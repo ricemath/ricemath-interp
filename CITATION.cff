@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ricemath-interp"
+version: 0.0.0
+license: "MIT OR Apache-2.0"
+authors:
+  - family-names: "Rice"
+    given-names: "Kevin J."
+abstract: "Interpolation for f32 and f64: linear, cubic splines (not-a-knot, natural, clamped, second derivative, periodic), PCHIP, Akima and makima with derivatives and integrals, bilinear and bicubic on a grid; no_std, no allocation."

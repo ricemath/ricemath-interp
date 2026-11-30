@@ -1,0 +1,31 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: Linear
+kind: struct
+module: linear
+status: implemented
+row: seed
+signature: "pub struct Linear<T>"
+methods:
+  - "pub fn new(x: &'a [T], y: &'a [T], extrapolate: Extrapolate) -> Result<Self, Error>"
+  - "pub fn eval(&self, t: T) -> Result<[T; 2], Error>"
+  - "pub fn value(&self, t: T) -> Result<T, Error>"
+  - "pub fn derivative(&self, t: T) -> Result<T, Error>"
+  - "pub fn integral(&self, a: T, b: T) -> Result<T, Error>"
+summary: "Linear interpolation (the broken line): value, derivative, integral."
+fixture: "linear"
+formulas: "on the piece i with h = x_(i+1) - x_i, s = (t - x_i)/h: value y_i + s (y_(i+1) - y_i); derivative (y_(i+1) - y_i)/h; whole piece h (y_i + y_(i+1))/2; a part u (y_i + (u/h) (y_(i+1) - y_i)/2)"
+citations:
+  - source: "Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) of the defining equations for the binary inputs, rounded to binary64: tests/fixtures/slopes.tsv, points.tsv, integrals.tsv and the _f32 files, rows linear; the checks of the fixture headers"
+    test: tests/linear.rs
+  - route: S
+    what: "a second calculation in mpmath at 60 digits (the moment form of the spline system, the Hermite basis, a Gauss-Legendre rule on each piece, nested 1-D splines); the generator fails when it differs from route O by more than 1e-40 times the scale of the row; route X (scipy 1.16 in double) is a coarse check inside the generator"
+    test: tests/linear.rs
+  - route: P
+    what: "the replay properties of tests/common/mod.rs (the error rows; the scale rule: values times 2 give results times 2, positions times 2 give derivatives times 1/2 and 1/4 and integrals times 2); and in the test file of the row: the value at each knot but the last is y_i exactly; the derivative is the secant of the piece on the right; the integral changes sign exactly and is additive within 64 eps"
+    test: tests/linear.rs
+types: [f32, f64]

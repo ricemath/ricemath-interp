@@ -1,0 +1,28 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: pchip_slopes
+kind: fn
+module: pchip
+status: planned
+row: PCHIP-MONOTONE-SLOPES
+signature: "pub fn pchip_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error>"
+summary: "The PCHIP slopes: a monotone C1 piecewise cubic."
+fixture: "pchip"
+formulas: "m_k = (y_(k+1) - y_k)/h_k; interior: 0 when sign(m_(k-1)) sign(m_k) <= 0, else (w1 + w2)/(w1/m_(k-1) + w2/m_k) with w1 = 2 h_k + h_(k-1), w2 = h_k + 2 h_(k-1); end: e = ((2 h_0 + h_1) m_0 - h_0 m_1)/(h_0 + h_1); 0 when sign(e) != sign(m_0); 3 m_0 when sign(m_0) != sign(m_1) and |e| > 3 |m_0|; else e; the right end the same with h_(n-2), h_(n-3), m_(n-2), m_(n-3); n = 2: the line. This is the end rule of scipy PchipInterpolator (measured by route X: no difference)"
+citations:
+  - source: "Fritsch, F. N. and Carlson, R. E. (1980), Monotone piecewise cubic interpolation, SIAM J. Numer. Anal."
+    locator: "missing"
+    read: none
+  - source: "Fritsch, F. N. and Butland, J. (1984), A method for constructing local monotone piecewise cubic interpolants, SIAM J. Sci. Stat. Comput."
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) of the defining equations for the binary inputs, rounded to binary64: tests/fixtures/slopes.tsv, points.tsv, integrals.tsv and the _f32 files, rows pchip; the checks of the fixture headers"
+    test: tests/pchip.rs
+  - route: S
+    what: "a second calculation in mpmath at 60 digits (the moment form of the spline system, the Hermite basis, a Gauss-Legendre rule on each piece, nested 1-D splines); the generator fails when it differs from route O by more than 1e-40 times the scale of the row; route X (scipy 1.16 in double) is a coarse check inside the generator"
+    test: tests/pchip.rs
+  - route: P
+    what: "the replay properties of tests/common/mod.rs (the error rows; the scale rule: values times 2 give results times 2, positions times 2 give derivatives times 1/2 and 1/4 and integrals times 2); and in the test file of the row: monotone data give a monotone interpolant (case 06-monotone-steep: the values at 64 points in each piece do not decrease); a flat piece stays flat (case 05: the values on [1, 3] are 1 exactly); a slope is 0 where the secants change sign"
+    test: tests/pchip.rs
+types: [f32, f64]

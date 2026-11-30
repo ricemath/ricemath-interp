@@ -1,0 +1,101 @@
+//! The tests of `PiecewiseCubic`: the replay of every fixture row of the item `hermite` (the
+//! slopes are given in the column `extra`; f64 and f32: route O, the error rows and the scale
+//! rule of route P) and the properties of `spec/piecewise_cubic.yaml`.
+
+mod common;
+
+use ricemath_interp::{Error, Extrapolate, Float, PiecewiseCubic};
+
+fn points<T: Float>() -> common::Report {
+    common::replay_points::<T, _>("hermite", |c| {
+        PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.eval(c.t)
+    })
+}
+
+fn integrals<T: Float>() -> common::Report {
+    common::replay_integrals::<T, _>("hermite", |c| {
+        PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.integral(c.a, c.b)
+    })
+}
+
+#[test]
+fn points_f64() {
+    let r = points::<f64>();
+    assert_eq!((r.rows, r.error_rows), (196, 28));
+}
+
+#[test]
+fn points_f32() {
+    let r = points::<f32>();
+    assert_eq!((r.rows, r.error_rows), (196, 28));
+}
+
+#[test]
+fn integrals_f64() {
+    let r = integrals::<f64>();
+    assert_eq!((r.rows, r.error_rows), (60, 10));
+}
+
+#[test]
+fn integrals_f32() {
+    let r = integrals::<f32>();
+    assert_eq!((r.rows, r.error_rows), (55, 10));
+}
+
+const X: [f64; 5] = [-1.0, -0.25, 0.5, 2.0, 2.125];
+const Y: [f64; 5] = [3.0, -1.5, 0.25, 0.25, 9.0];
+const D: [f64; 5] = [1.0, -2.0, 0.0, 4.5, -3.0];
+
+#[test]
+fn value_and_slope_at_each_knot() {
+    let c = PiecewiseCubic::new(&X, &Y, &D, Extrapolate::Error).unwrap();
+    for i in 0..X.len() - 1 {
+        let [v, d1, _] = c.eval(X[i]).unwrap();
+        assert_eq!((v, d1), (Y[i], D[i]), "knot {i}");
+    }
+    let [v, d1, _] = c.eval(X[4]).unwrap();
+    assert!((v - Y[4]).abs() <= 64.0 * f64::EPSILON * 9.0);
+    assert!((d1 - D[4]).abs() <= 64.0 * f64::EPSILON * 80.0);
+    assert_eq!(c.value(2.25), Err(Error::OutsideGrid));
+}
+
+#[test]
+fn integral_is_additive_and_changes_sign() {
+    let c = PiecewiseCubic::new(&X, &Y, &D, Extrapolate::EndPiece).unwrap();
+    let cuts = [-2.0, -1.0, -0.5, 0.5, 1.75, 2.0, 2.125, 2.5];
+    for &a in &cuts {
+        for &b in &cuts {
+            let ab = c.integral(a, b).unwrap();
+            assert_eq!(c.integral(b, a), Ok(-ab));
+            for &e in &cuts {
+                let (be, ae) = (c.integral(b, e).unwrap(), c.integral(a, e).unwrap());
+                assert!(
+                    (ab + be - ae).abs() <= 64.0 * f64::EPSILON * 4000.0,
+                    "{a} {b} {e}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_cubic_with_its_own_slopes_is_reproduced() {
+    // p(t) = 2 - t + t^2/2 - t^3/8 with exact slopes; binary points keep every step exact
+    // enough for 16 eps.
+    let p = |t: f64| 2.0 - t + 0.5 * t * t - 0.125 * t * t * t;
+    let dp = |t: f64| -1.0 + t - 0.375 * t * t;
+    let x = [-2.0, -0.5, 0.0, 1.0, 3.0];
+    let y = x.map(p);
+    let d = x.map(dp);
+    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::EndPiece).unwrap();
+    for k in 0..=40 {
+        let t = -3.0 + 0.15625 * f64::from(k);
+        let [v, d1, d2] = c.eval(t).unwrap();
+        assert!((v - p(t)).abs() <= 16.0 * f64::EPSILON * 40.0, "t = {t}");
+        assert!((d1 - dp(t)).abs() <= 16.0 * f64::EPSILON * 40.0, "t = {t}");
+        assert!(
+            (d2 - (1.0 - 0.75 * t)).abs() <= 16.0 * f64::EPSILON * 40.0,
+            "t = {t}"
+        );
+    }
+}

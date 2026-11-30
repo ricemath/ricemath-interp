@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: EndCondition
+kind: enum
+module: spline
+status: implemented
+row: seed
+signature: "pub enum EndCondition<T>"
+summary: "The end condition of a cubic spline: not-a-knot, natural, clamped, second derivative given."
+fixture: "spline_not_a_knot, spline_natural, spline_clamped, spline_second"
+formulas: "see spec/cubic_spline_slopes.yaml"
+citations:
+  - source: "Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) of the defining equations for the binary inputs, rounded to binary64: tests/fixtures/slopes.tsv, points.tsv, integrals.tsv and the _f32 files, rows spline_not_a_knot, spline_natural, spline_clamped, spline_second; the checks of the fixture headers"
+    test: tests/fixtures.rs
+  - route: S
+    what: "a second calculation in mpmath at 60 digits (the moment form of the spline system, the Hermite basis, a Gauss-Legendre rule on each piece, nested 1-D splines); the generator fails when it differs from route O by more than 1e-40 times the scale of the row; route X (scipy 1.16 in double) is a coarse check inside the generator"
+    test: tests/fixtures.rs
+  - route: P
+    what: "the replay properties of tests/common/mod.rs (the error rows; the scale rule: values times 2 give results times 2, positions times 2 give derivatives times 1/2 and 1/4 and integrals times 2); tests/fixtures.rs checks that the fixture files hold rows of each end condition; the row CUBIC-SPLINE-SLOPES-FOUR-END-CONDITIONS replays them in tests/spline.rs"
+    test: tests/fixtures.rs
+types: [f32, f64]

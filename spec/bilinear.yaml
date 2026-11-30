@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: bilinear
+kind: fn
+module: bilinear
+status: planned
+row: BILINEAR-ON-A-RECTILINEAR-GRID
+signature: "pub fn bilinear<T: Float>(x: &[T], y: &[T], z: &[T], p: [T; 2], extrapolate: Extrapolate) -> Result<[T; 3], Error>"
+summary: "Bilinear interpolation on a rectilinear grid: value, dz/dx, dz/dy."
+fixture: "bilinear"
+formulas: "cell (i, j); sx = (px - x_i)/hx, sy = (py - y_j)/hy; a = z00 + sx (z10 - z00); b = z01 + sx (z11 - z01); value a + sy (b - a); dz/dx = gx0 + sy (gx1 - gx0), gx0 = (z10 - z00)/hx, gx1 = (z11 - z01)/hx; dz/dy = (b - a)/hy"
+citations:
+  - source: "Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); bilinear interpolation"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) of the defining equations for the binary inputs, rounded to binary64: tests/fixtures/grid2d.tsv and grid2d_f32.tsv, rows bilinear; the checks of the fixture headers"
+    test: tests/bilinear.rs
+  - route: S
+    what: "a second calculation in mpmath at 60 digits (the moment form of the spline system, the Hermite basis, a Gauss-Legendre rule on each piece, nested 1-D splines); the generator fails when it differs from route O by more than 1e-40 times the scale of the row; route X (scipy 1.16 in double) is a coarse check inside the generator"
+    test: tests/bilinear.rs
+  - route: P
+    what: "the replay properties of tests/common/mod.rs (the error rows; the scale rule: values times 2 give results times 2, positions times 2 give derivatives times 1/2 and 1/4 and integrals times 2); and in the test file of the row: the value at each grid node is z exactly; a plane z = a + b x + c y is reproduced within the row tolerance; on a grid line y = y_j the value is the 1-D Linear value of that row"
+    test: tests/bilinear.rs
+types: [f32, f64]

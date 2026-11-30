@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: akima_slopes
+kind: fn
+module: akima
+status: planned
+row: AKIMA-AND-MAKIMA-SLOPES
+signature: "pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error>"
+summary: "The Akima (1970) slopes."
+fixture: "akima"
+formulas: "m_0..m_(n-2) the secants, m_(-1) = 2 m_0 - m_1, m_(-2) = 2 m_(-1) - m_0, m_(n-1) = 2 m_(n-2) - m_(n-3), m_n = 2 m_(n-1) - m_(n-2); w1 = |m_(i+1) - m_i|, w2 = |m_(i-1) - m_(i-2)|; d_i = m_(i-1) + (w2/(w1 + w2)) (m_i - m_(i-1)); w1 + w2 = 0 exactly: d_i = (m_(i-1) + m_i)/2; n = 2: the line. scipy Akima1DInterpolator uses a relative threshold for a small w1 + w2 and no extrapolation by default (route X uses extrapolate=True; no difference on the fixture cases)"
+citations:
+  - source: "Akima, H. (1970), A new method of interpolation and smooth curve fitting based on local procedures, J. ACM"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) of the defining equations for the binary inputs, rounded to binary64: tests/fixtures/slopes.tsv, points.tsv, integrals.tsv and the _f32 files, rows akima; the checks of the fixture headers"
+    test: tests/akima.rs
+  - route: S
+    what: "a second calculation in mpmath at 60 digits (the moment form of the spline system, the Hermite basis, a Gauss-Legendre rule on each piece, nested 1-D splines); the generator fails when it differs from route O by more than 1e-40 times the scale of the row; route X (scipy 1.16 in double) is a coarse check inside the generator"
+    test: tests/akima.rs
+  - route: P
+    what: "the replay properties of tests/common/mod.rs (the error rows; the scale rule: values times 2 give results times 2, positions times 2 give derivatives times 1/2 and 1/4 and integrals times 2); and in the test file of the row: the line y = 3 x - 1 on the knots of case 03 gives every slope 3 exactly and values within 4 eps of their size; the slope at a knot depends only on the 2 knots on each side (a change of y_6 does not change d_0..d_3 of case 03)"
+    test: tests/akima.rs
+types: [f32, f64]

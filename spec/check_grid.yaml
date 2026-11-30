@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: check_grid
+kind: fn
+module: grid
+status: implemented
+row: seed
+signature: "pub fn check_grid<T: Float>(name: &'static str, x: &[T], min_points: usize) -> Result<(), Error>"
+summary: "Checks a grid of knots: at least min_points, finite, strictly increasing."
+fixture: "all"
+formulas: "count first (TooFewPoints); then for each index from 0: finite (NotFinite), greater than the point before (NotIncreasing)"
+citations:
+  - source: "no formula: the input rules of PLAN.md"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) of the defining equations for the binary inputs, rounded to binary64: tests/fixtures/slopes.tsv, points.tsv, integrals.tsv and the _f32 files, rows all; the checks of the fixture headers"
+    test: tests/fixtures.rs
+  - route: S
+    what: "a second calculation in mpmath at 60 digits (the moment form of the spline system, the Hermite basis, a Gauss-Legendre rule on each piece, nested 1-D splines); the generator fails when it differs from route O by more than 1e-40 times the scale of the row; route X (scipy 1.16 in double) is a coarse check inside the generator"
+    test: tests/fixtures.rs
+  - route: P
+    what: "the replay properties of tests/common/mod.rs (the error rows; the scale rule: values times 2 give results times 2, positions times 2 give derivatives times 1/2 and 1/4 and integrals times 2); and in the test file of the row: the error rows of every item come from these checks; unit tests in src/grid.rs"
+    test: tests/fixtures.rs
+types: [f32, f64]
