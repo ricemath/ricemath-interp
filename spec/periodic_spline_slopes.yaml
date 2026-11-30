@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: periodic_spline_slopes
+kind: fn
+module: periodic
+status: planned
+row: PERIODIC-CUBIC-SPLINE-SLOPES
+signature: "pub fn periodic_spline_slopes<T: Float>(x: &[T], y: &[T], work: &mut [T], d: &mut [T]) -> Result<(), Error>"
+summary: "The slopes of the periodic C2 cubic spline (period x_(n-1) - x_0)."
+fixture: "spline_periodic"
+formulas: "unknowns d_0..d_(n-2), d_(n-1) = d_0; m = n - 1; row i (i = 0..m-1, with the left piece n-2 for i = 0): a_i = h_i (coefficient of d_(i-1), for i = 0 of d_(m-1)), b_i = 2 (h_left + h_i), c_i = h_left (coefficient of d_(i+1), for i = m-1 of d_0), r_i = 3 (h_i s_left + h_left s_i); m = 2: Cramer's rule on [[b_0, c_0 + a_0], [a_1 + c_1, b_1]]; m >= 3: Sherman-Morrison with gamma = -b_0, b'_0 = b_0 - gamma, b'_(m-1) = b_(m-1) - a_0 c_(m-1)/gamma, u = [gamma, 0, .., c_(m-1)], v = [1, 0, .., a_0/gamma], d = y - z (v.y)/(1 + v.z)"
+citations:
+  - source: "Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the periodic spline and the Sherman-Morrison formula"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) of the defining equations for the binary inputs, rounded to binary64: tests/fixtures/slopes.tsv, points.tsv, integrals.tsv and the _f32 files, rows spline_periodic; the checks of the fixture headers"
+    test: tests/periodic.rs
+  - route: S
+    what: "a second calculation in mpmath at 60 digits (the moment form of the spline system, the Hermite basis, a Gauss-Legendre rule on each piece, nested 1-D splines); the generator fails when it differs from route O by more than 1e-40 times the scale of the row; route X (scipy 1.16 in double) is a coarse check inside the generator"
+    test: tests/periodic.rs
+  - route: P
+    what: "the replay properties of tests/common/mod.rs (the error rows; the scale rule: values times 2 give results times 2, positions times 2 give derivatives times 1/2 and 1/4 and integrals times 2); and in the test file of the row: d_(n-1) equals d_0 exactly; the second derivatives at x_0 (first piece) and at x_(n-1) (last piece) agree within the row tolerance; constant data give slopes 0 exactly"
+    test: tests/periodic.rs
+types: [f32, f64]

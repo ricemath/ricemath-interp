@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: bicubic_slopes
+kind: fn
+module: bicubic
+status: planned
+row: BICUBIC-TENSOR-SPLINE-ON-A-GRID
+signature: "pub fn bicubic_slopes<T: Float>(x: &[T], y: &[T], z: &[T], work: &mut [T], slopes: &mut [T]) -> Result<(), Error>"
+summary: "The node slopes zx, zy, zxy of the not-a-knot tensor cubic spline."
+fixture: "bicubic"
+formulas: "zx: not-a-knot slopes along x for each j; zy: along y for each i; zxy: along y of zx for each i (cubic_spline_slopes)"
+citations:
+  - source: "de Boor, C., A Practical Guide to Splines (tensor product splines)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) of the defining equations for the binary inputs, rounded to binary64: tests/fixtures/grid2d.tsv and grid2d_f32.tsv, rows bicubic; the checks of the fixture headers"
+    test: tests/bicubic.rs
+  - route: S
+    what: "a second calculation in mpmath at 60 digits (the moment form of the spline system, the Hermite basis, a Gauss-Legendre rule on each piece, nested 1-D splines); the generator fails when it differs from route O by more than 1e-40 times the scale of the row; route X (scipy 1.16 in double) is a coarse check inside the generator"
+    test: tests/bicubic.rs
+  - route: P
+    what: "the replay properties of tests/common/mod.rs (the error rows; the scale rule: values times 2 give results times 2, positions times 2 give derivatives times 1/2 and 1/4 and integrals times 2); and in the test file of the row: zx on the row j equals cubic_spline_slopes of that row (same bits)"
+    test: tests/bicubic.rs
+types: [f32, f64]

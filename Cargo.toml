@@ -1,0 +1,30 @@
+[package]
+name = "ricemath-interp"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Interpolation for f32 and f64: linear, cubic splines (not-a-knot, natural, clamped, second derivative, periodic), PCHIP, Akima and makima with derivatives and integrals, bilinear and bicubic on a grid; no_std, no allocation."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["interpolation", "spline", "pchip", "akima", "no-std"]
+categories = ["science", "mathematics", "no-std"]
+repository = "https://github.com/ricemath/ricemath-interp-rust"
+# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
+
+[features]
+default = ["std"]
+std = []
+
+# The only dependency (owner decision 2026-11-28: all math that is not exact in IEEE 754
+# arithmetic goes through libm, so results are bit-identical on every platform). No
+# dev-dependency.
+[dependencies]
+libm = "0.2"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

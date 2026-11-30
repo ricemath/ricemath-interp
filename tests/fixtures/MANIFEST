@@ -1,0 +1,11 @@
+# sha256 of each fixture file and of the generator sources; rows = data rows (0 for a source file). Written by tools/oracle/gen_fixtures.py; checked by tools/check_fixtures.py.
+c40e872e3109ffefa5b4d2c93ef3d1278a8e285632af899d82d817df9e6258e3  280  tests/fixtures/grid2d.tsv
+c80448707d0b19692f59d71326160f1e1a781f1faa05470ddc9d12fe1b48a0c1  280  tests/fixtures/grid2d_f32.tsv
+6364409e62b1752a38c3548163782c03d169a1534f273fb739aaabdd23f42ec3  624  tests/fixtures/integrals.tsv
+a6066bced756d6fceb0c6a172dcaf6290d3f4a0a7c03cf2f7d19abcb0db45aa9  540  tests/fixtures/integrals_f32.tsv
+fba63ee16fd0dc9685c5ade18388e719a0347d97adb172735e027f3f20ab26ab  1939  tests/fixtures/points.tsv
+98447fe03739d07258d4611f1f03ead062c70f77ef6fd8b9125796fe25b68108  1939  tests/fixtures/points_f32.tsv
+8e730fef53bb392d956ddfbb3c70f2a96d7fa67bf3623119dcab02bb5293172b  135  tests/fixtures/slopes.tsv
+841d4b45846dc2e97923f8a355e7ae38e76578fe373ef20146fefcd488a4e9fe  135  tests/fixtures/slopes_f32.tsv
+4a470120f72b746dc7993a8fe0f0d91a649366fba501d87eb544843c72219b05  0  tools/oracle/methods.py
+28a46af7bcf18905d0ebb94ef4d14d539cfcf931651def8c9337ffd8a74a21bb  0  tools/oracle/gen_fixtures.py
