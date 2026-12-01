@@ -79,27 +79,21 @@ fn guide_pages_have_sections_and_executed_rust_blocks() {
         let path = format!("{}/docs/guide/{page}.md", env!("CARGO_MANIFEST_DIR"));
         let text = std::fs::read_to_string(path).expect("guide must exist");
         assert!(text.lines().count() <= 70, "{page} is too long");
-        for heading in [
-            "## Compute",
-            "## Inputs",
-            "## Handle errors",
-            "## Accuracy",
-            "## Pitfalls",
-            "## Related",
-        ] {
-            assert!(text.contains(heading), "{page}: missing {heading}");
+        for heading in "Compute|Inputs|Handle errors|Accuracy|Pitfalls|Related".split('|') {
+            assert!(
+                text.contains(&format!("## {heading}")),
+                "{page}: missing {heading}"
+            );
         }
-        let blocks: Vec<_> = text.split("```rust\n").skip(1).collect();
-        assert_eq!(blocks.len(), 1, "{page}: one complete example");
-        for (index, block) in blocks.iter().enumerate() {
-            let body = block.split("```").next().unwrap();
-            let indented: String = body.lines().map(|line| format!("    {line}\n")).collect();
-            let name = format!("fn {}_block_{}()", page.replace('-', "_"), index + 1);
-            let executed = tests.split_once(&name).expect("named example test").1;
-            assert!(executed.starts_with(&format!(
-                " -> Result<(), ricemath_interp::Error> {{\n{indented}}}"
-            )));
-        }
+        let (_, block) = text.split_once("```rust\n").expect("one Rust example");
+        let (body, rest) = block.split_once("```").expect("closed Rust block");
+        assert!(!rest.contains("```rust"), "{page}: one example per page");
+        let indented: String = body.lines().map(|line| format!("    {line}\n")).collect();
+        let name = format!("fn {}_block_1()", page.replace('-', "_"));
+        let executed = tests.split_once(&name).expect("named example test").1;
+        assert!(executed.starts_with(&format!(
+            " -> Result<(), ricemath_interp::Error> {{\n{indented}}}"
+        )));
     }
 }
 

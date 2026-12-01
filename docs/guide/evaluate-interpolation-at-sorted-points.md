@@ -2,7 +2,7 @@
 
 Evaluate linear or cubic interpolation at many sorted coordinates in U and write values in V to a caller-owned slice. Use `linear_values_sorted` or `cubic_values_sorted` with an existing curve. Both accept repeated queries and empty batches.
 
-## Compute
+## Compute distance from time
 
 Run this body in a function returning `Result<(), ricemath_interp::Error>`.
 
@@ -39,7 +39,7 @@ Output length is checked first. Nonfinite or decreasing queries return `InvalidI
 
 ## Accuracy
 
-[Validation report](../validation-report.json): ratio = `abs(result - oracle) / (k * eps * scale)`; ≤ 1 passes. These fixture measurements use row-specific scales and tolerances, not a uniform relative-error guarantee. The report has no separate batch entry. Scalar `linear/points` maxima: f64 **0.01293**, f32 **0.007235**; `hermite/points`: f64 **0.07257**, f32 **0.06129**. [Batch tests](../../tests/batch.rs) check agreement with scalar evaluation, including identical bits.
+[Validation report](../validation-report.json): route O ratio = `abs(result - oracle) / (k * eps * scale)`; ≤ 1 passes. These fixture measurements use row-specific scales and tolerances, not a uniform relative-error guarantee. The report has no separate batch entry. Scalar `linear/points` maxima: f64 **0.01293**, f32 **0.007235**; `hermite/points`: f64 **0.07257**, f32 **0.06129**. [Batch tests](../../tests/batch.rs) check agreement with scalar evaluation, including identical bits.
 
 ## Pitfalls
 
