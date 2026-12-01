@@ -88,10 +88,23 @@ use ricemath_interp_capi::{RmInterpError, error_record, error_status, extrapolat
 
 /// Function numbers, including the reserved functions of part 2.
 pub const FUNCTION_NAMES: [&CStr; 17] = [
-    c"check_grid", c"check_values", c"find_interval", c"linear_eval", c"linear_integral",
-    c"cubic_eval", c"cubic_integral", c"cubic_spline_slopes", c"periodic_spline_slopes",
-    c"pchip_slopes", c"akima_slopes", c"makima_slopes", c"linear_values_sorted",
-    c"cubic_values_sorted", c"bilinear", c"bicubic_slopes", c"bicubic",
+    c"check_grid",
+    c"check_values",
+    c"find_interval",
+    c"linear_eval",
+    c"linear_integral",
+    c"cubic_eval",
+    c"cubic_integral",
+    c"cubic_spline_slopes",
+    c"periodic_spline_slopes",
+    c"pchip_slopes",
+    c"akima_slopes",
+    c"makima_slopes",
+    c"linear_values_sorted",
+    c"cubic_values_sorted",
+    c"bilinear",
+    c"bicubic_slopes",
+    c"bicubic",
 ];
 /// Invalid function, outside rule, count or argument header.
 pub const RM_INTERP_WASM_BAD_CALL: i32 = 100;
@@ -104,22 +117,40 @@ pub enum Fault {
     Core(Error),
 }
 impl From<Error> for Fault {
-    fn from(e: Error) -> Self { Self::Core(e) }
+    fn from(e: Error) -> Self {
+        Self::Core(e)
+    }
 }
 fn count(v: f64) -> Result<usize, Fault> {
     if (0.0..=16777216.0).contains(&v) && v == (v as u32) as f64 {
         Ok(v as usize)
-    } else { Err(Fault::BadCall("count must be an integer from 0 to 16777216")) }
+    } else {
+        Err(Fault::BadCall(
+            "count must be an integer from 0 to 16777216",
+        ))
+    }
 }
 /// Dispatch a numbered call through the core, converting each float input to `T`.
 /// Results are replaced on success and cleared on error.
 /// # Errors
 /// Returns `BadCall` for unsupported calls or malformed headers, otherwise `Core`.
-pub fn call<T: Float>(function: u32, code: i32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+pub fn call<T: Float>(
+    function: u32,
+    code: i32,
+    args: &[f64],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
     out.clear();
-    let fixed = match function { 0 | 2 => 1, 1 => 0, 3 | 5 => 2, 4 | 6 => 3,
-        _ => return Err(Fault::BadCall("unsupported function")), };
-    if args.len() < fixed { return Err(Fault::BadCall("too few fixed arguments")); }
+    let fixed = match function {
+        0 | 2 => 1,
+        1 => 0,
+        3 | 5 => 2,
+        4 | 6 => 3,
+        _ => return Err(Fault::BadCall("unsupported function")),
+    };
+    if args.len() < fixed {
+        return Err(Fault::BadCall("too few fixed arguments"));
+    }
     let values: Vec<T> = args[fixed..].iter().map(|&v| T::from_f64(v)).collect();
     match function {
         0 => grid::check_grid("x", &values, count(args[0])?)?,
@@ -129,26 +160,38 @@ pub fn call<T: Float>(function: u32, code: i32, args: &[f64], out: &mut Vec<f64>
             out.push(grid::find_interval(&values, T::from_f64(args[0])) as f64);
         }
         _ => {
-            let ext = extrapolate_from_code(code).ok_or(Fault::BadCall("outside rule must be 0 or 1"))?;
+            let ext =
+                extrapolate_from_code(code).ok_or(Fault::BadCall("outside rule must be 0 or 1"))?;
             let n = count(args[fixed - 1])?;
             let (x, rest) = values.split_at(n.min(values.len()));
             let a = T::from_f64(args[0]);
             if function <= 4 {
                 let curve = Linear::new(x, rest, ext)?;
-                if function == 3 { out.extend(curve.eval(a)?.map(T::to_f64)); }
-                else { out.push(curve.integral(a, T::from_f64(args[1]))?.to_f64()); }
+                if function == 3 {
+                    out.extend(curve.eval(a)?.map(T::to_f64));
+                } else {
+                    out.push(curve.integral(a, T::from_f64(args[1]))?.to_f64());
+                }
             } else {
                 let (y, d) = rest.split_at(n.min(rest.len()));
                 let curve = PiecewiseCubic::new(x, y, d, ext)?;
-                if function == 5 { out.extend(curve.eval(a)?.map(T::to_f64)); }
-                else { out.push(curve.integral(a, T::from_f64(args[1]))?.to_f64()); }
+                if function == 5 {
+                    out.extend(curve.eval(a)?.map(T::to_f64));
+                } else {
+                    out.push(curve.integral(a, T::from_f64(args[1]))?.to_f64());
+                }
             }
         }
     }
     Ok(())
 }
 const ZERO: RmInterpError = RmInterpError {
-    expected: 0, found: 0, index: 0, status: 0, name: [0; 20], reason: [0; 80],
+    expected: 0,
+    found: 0,
+    index: 0,
+    status: 0,
+    name: [0; 20],
+    reason: [0; 80],
 };
 std::thread_local! {
     static STATE: RefCell<(Vec<f64>, Vec<f64>, RmInterpError)> = const {
@@ -156,27 +199,46 @@ std::thread_local! {
     };
 }
 fn args_ptr(count: u32) -> *mut f64 {
-    if count > 16777216 { return core::ptr::null_mut(); }
-    STATE.with_borrow_mut(|s| { s.0.clear(); s.0.resize(count as usize, 0.0); s.0.as_mut_ptr() })
+    if count > 16777216 {
+        return core::ptr::null_mut();
+    }
+    STATE.with_borrow_mut(|s| {
+        s.0.clear();
+        s.0.resize(count as usize, 0.0);
+        s.0.as_mut_ptr()
+    })
 }
 fn run<T: Float>(function: u32, code: i32) -> i32 {
     STATE.with_borrow_mut(|s| {
         let (args, out, record) = s;
         *record = match call::<T>(function, code, args, out) {
             Ok(()) => ZERO,
-            Err(Fault::Core(e)) => { let mut r = error_record(&e); r.status = error_status(&e); r }
+            Err(Fault::Core(e)) => {
+                let mut r = error_record(&e);
+                r.status = error_status(&e);
+                r
+            }
             Err(Fault::BadCall(reason)) => {
-                let mut r = RmInterpError { status: RM_INTERP_WASM_BAD_CALL, ..ZERO };
-                for (dst, byte) in r.reason.iter_mut().take(79).zip(reason.bytes()) { *dst = byte as _; }
+                let mut r = RmInterpError {
+                    status: RM_INTERP_WASM_BAD_CALL,
+                    ..ZERO
+                };
+                for (dst, byte) in r.reason.iter_mut().take(79).zip(reason.bytes()) {
+                    *dst = byte as _;
+                }
                 r
             }
         };
-        if record.status != 0 { out.clear(); }
+        if record.status != 0 {
+            out.clear();
+        }
         record.status
     })
 }
 fn status_name(status: i32) -> &'static CStr {
-    if status == RM_INTERP_WASM_BAD_CALL { return c"bad_call"; }
+    if status == RM_INTERP_WASM_BAD_CALL {
+        return c"bad_call";
+    }
     // SAFETY: the C helper has no preconditions and returns static NUL-terminated text.
     unsafe { CStr::from_ptr(ricemath_interp_capi::rm_interp_status_name(status)) }
 }
