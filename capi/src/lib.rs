@@ -1,6 +1,17 @@
 //! C ABI for checked interpolation with caller-owned buffers.
 #[rustfmt::skip]
 #[cfg(test)]
+#[expect(
+    clippy::too_many_lines,
+    clippy::items_after_statements,
+    clippy::cast_sign_loss,
+    reason = "lint standard v1 baseline: macro-generated slope tests, refactory clears it"
+)]
+#[expect(
+    trivial_casts,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: casts select the macro type, refactory clears it"
+)]
 mod tests { use super::*; use core::ffi::CStr;
     macro_rules! slope_cases {
         ($test:ident, $t:ty, $cs:ident, $ps:ident, $pc:ident, $ak:ident, $mk:ident, $eval:ident) => {
