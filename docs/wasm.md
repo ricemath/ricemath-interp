@@ -10,7 +10,7 @@ It builds with cargo and `wasm32-unknown-unknown`, with no imports, wasm-bindgen
 | 1 | crate `wasm/`, call exports, grid checks and curves | done |
 | 2 | slope routines, batch, 2-D grids | done |
 | 3 | JavaScript wrapper `wasm/js/` with types | done |
-| 4 | gate step: build, types check, fixture replay under Node with equal bits | planned |
+| 4 | gate step: build, types check, fixture replay under Node with equal bits | done |
 | 5 | document, Node example, README | planned |
 
 ## Module ABI
@@ -89,6 +89,34 @@ excessive length gives bad_call. The module allocates n work values for call 7,
 2 n for call 8, and 3 max(nx, ny) for call 15. Slopes from call 15 are in the core's
 layout: nx ny values of dz/dx, then nx ny of dz/dy, then nx ny mixed derivatives;
 z uses index i ny + j for node (x[i], y[j]). Batch errors leave no results.
+
+## Tests and proof of equal bits
+
+After the C library checks, `tools/gate.sh` builds the release wasm32 module and copies it to
+`target/wasm/ricemath_interp_wasm.wasm`. It skips this step with an explicit message when Node
+or the `wasm32-unknown-unknown` target is absent. No npm packages are needed.
+
+`wasm/examples/fixture_results.rs` reads all rows of the eight slopes, points, integrals and
+grid2d fixture files, including their f32 forms. It checks expected core errors and writes
+native call traces to `target/wasm/fixture_results.tsv`. Short Hermite value lists omit the
+slopes from the packed tail so that the core reports the value-length error first.
+Each trace line has ten tab-separated fields:
+`C`, precision (`f64` or `f32`), file stem, case, ABI function name, rule code, arguments,
+status, results, and error record input name. Arguments and results are comma-separated
+16-digit hexadecimal f64 bit patterns; `-` means an empty list or absent error name.
+Errors have no results. The final line is `END <number of C lines>`.
+
+`wasm/tests/check-types.mjs` compares JavaScript exports, TypeScript value declarations and
+the loaded instance members, and checks the private package metadata.
+`wasm/tests/replay.mjs` verifies that the module has no imports, replays every native call,
+compares status, result count, result bits and error input names, and checks all 15 ABI
+names other than the two validation helpers in both precisions. It also checks wrapper
+packing, errors and the version. The scripts print:
+
+```text
+types check: 3 exports, 9 declarations, 41 members match
+wasm replay: 14059 calls with equal bits (f64 7210, f32 6849), 15 wrapper checks
+```
 
 ## JavaScript wrapper
 

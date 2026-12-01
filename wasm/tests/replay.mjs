@@ -39,9 +39,10 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       assert.equal(results, '-', 'error results');
       assert.equal(error.input, input === '-' ? '' : input, 'error input');
     } else {
-      const expected = decode(results);
+      const expected = results === '-' ? [] : results.split(',');
+      for (const hex of expected) assert.match(hex, /^[0-9a-f]{16}$/);
       assert.equal(output.length, expected.length, 'result count');
-      assert.deepEqual(Array.from(output, bits), expected.map(bits), 'result bits');
+      assert.deepEqual(Array.from(output, bits), expected, 'result bits');
     }
   } catch (e) {
     if (++differences <= 20) console.error(`${type} ${file} ${caseName} ${name}: ${e.message}`);
