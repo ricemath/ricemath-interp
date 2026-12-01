@@ -2,7 +2,7 @@
 name: cubic_spline_slopes
 kind: fn
 module: spline
-status: planned
+status: implemented
 row: CUBIC-SPLINE-SLOPES-FOUR-END-CONDITIONS
 signature: "pub fn cubic_spline_slopes<T: Float>(x: &[T], y: &[T], end: EndCondition<T>, work: &mut [T], d: &mut [T]) -> Result<(), Error>"
 summary: "The slopes of the C2 cubic spline with the end conditions not-a-knot, natural, clamped, second derivative given."
