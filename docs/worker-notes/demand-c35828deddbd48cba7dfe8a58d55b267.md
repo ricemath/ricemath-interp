@@ -7,3 +7,6 @@ Added both Node checks and native row dispatcher; initial types test fails as ex
 Native replay exposed short Hermite y being masked by packed slopes; omit d after short y to preserve the documented grid/value-first validation. Full replay and declaration checks now running.
 Deliberate missing bicubic declaration: check-types exits 1 with Functions f64 assertion; declaration restored.
 Deliberate wasm32-only cubic integral limits exchange: replay exits 1 and names cubic_integral; source restored, rebuilding correct module next.
+Positive checks: types 3 exports/9 declarations/41 members; replay 14059 calls (7210 f64, 6849 f32), 15 wrapper checks. Both scripts finish under one second.
+Fault checks: missing bicubic declaration exits 1 in 0.050s; wasm-only swapped cubic integral limits exit 1 in 0.590s and identify cubic_integral. Both injected changes restored.
+Full project gate running; documentation records exact protocol and measured counts. No core, wrapper, fixture or Cargo changes retained.
