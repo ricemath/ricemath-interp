@@ -2,7 +2,7 @@
 name: cubic_values_sorted
 kind: fn
 module: batch
-status: planned
+status: implemented
 row: SORTED-BATCH-EVALUATION
 signature: "pub fn cubic_values_sorted<T: Float>(c: &PiecewiseCubic<'_, T>, t: &[T], out: &mut [T]) -> Result<(), Error>"
 summary: "The values of a piecewise cubic at sorted points, one forward walk."
