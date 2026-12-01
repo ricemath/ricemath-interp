@@ -2,7 +2,7 @@
 name: periodic_spline_slopes
 kind: fn
 module: periodic
-status: planned
+status: implemented
 row: PERIODIC-CUBIC-SPLINE-SLOPES
 signature: "pub fn periodic_spline_slopes<T: Float>(x: &[T], y: &[T], work: &mut [T], d: &mut [T]) -> Result<(), Error>"
 summary: "The slopes of the periodic C2 cubic spline (period x_(n-1) - x_0)."
