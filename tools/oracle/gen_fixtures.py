@@ -30,6 +30,35 @@ import pathlib
 import sys
 from fractions import Fraction
 
+
+def refresh_source_hashes():
+    """Refresh source provenance after edits, verifying all fixture bytes first."""
+    root = pathlib.Path(__file__).resolve().parents[2]
+    manifest = root / "tests" / "fixtures" / "MANIFEST"
+    lines = manifest.read_text(encoding="utf-8").splitlines()
+    updated = []
+    sources = {"tools/oracle/methods.py", "tools/oracle/gen_fixtures.py"}
+    for line in lines:
+        if not line or line.startswith("#"):
+            updated.append(line)
+            continue
+        digest, count, name = line.split()
+        actual = hashlib.sha256((root / name).read_bytes()).hexdigest()
+        if name in sources:
+            updated.append(f"{actual}  {count}  {name}")
+        elif actual != digest:
+            raise SystemExit(f"fixture changed: {name}; regenerate rather than refresh")
+        else:
+            updated.append(line)
+    manifest.write_text("\n".join(updated) + "\n", encoding="utf-8")
+
+
+# This provenance-only command needs no numerical oracle dependencies.
+if __name__ == "__main__" and sys.argv[1:] == ["--refresh-source-hashes"]:
+    refresh_source_hashes()
+    raise SystemExit(0)
+
+
 import mpmath
 import numpy as np
 import scipy
