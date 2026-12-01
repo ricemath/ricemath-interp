@@ -68,6 +68,12 @@ fixture item is reported, including batch evaluation (checked against scalar eva
 | `bicubic_slopes` | `bicubic` | function | `x`: nx >= 2; `y`: ny >= 2; `z`: N; `slopes`: 3N; `work`: >= 3 max(nx, ny) | 1.254e-01 | 1.162e-01 |
 | `bicubic` | `bicubic` | function | `x`: nx >= 2; `y`: ny >= 2; `z`: N; `slopes`: 3N | 1.254e-01 | 1.162e-01 |
 
+## C library
+
+The C library `capi/` gives every function to C with the bits of the Rust result.
+It uses `unsafe` only at the C boundary; the Rust crate has no unsafe code.
+It is not published; see [docs/c-api.md](docs/c-api.md).
+
 ## Licence
 
 MIT OR Apache-2.0. See `NOTICE` for the third-party material used to check it.
