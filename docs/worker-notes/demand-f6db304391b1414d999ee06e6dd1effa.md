@@ -5,3 +5,4 @@ Selected first five README tasks; CodeGraph index has no symbols, using internal
 - 2026-12-01T18:40:38Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-f6db304391b1414d999ee06e6dd1effa.md, tests/doc_examples.rs.
 Guide contract failed for missing pages as intended; wrote five guides and matching public-API examples. Next: format, focused tests, gate.
 All five examples passed; exact-copy check found rustfmt changes. Syncing formatted bodies into guides before gate.
+Focused documentation suite passed: 9 tests in 0.00 s. Full declared gate is running; reviewing guide links and numerical claims.
