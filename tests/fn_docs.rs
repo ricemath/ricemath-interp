@@ -14,7 +14,12 @@ fn check(source: &str) -> Output {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    child.stdin.take().unwrap().write_all(source.as_bytes()).unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(source.as_bytes())
+        .unwrap();
     child.wait_with_output().unwrap()
 }
 
@@ -22,40 +27,61 @@ const DOCS: &str = "/// # Usage\n/// Call it.\n/// # Examples\n/// An example.\n
 
 #[test]
 fn given_missing_sections_when_checked_then_reports_each_function_and_line() {
-    let output = check("pub fn first() {}\nimpl Thing {\n    pub fn second() -> Result<(), Error> {}\n}\n");
+    let output =
+        check("pub fn first() {}\nimpl Thing {\n    pub fn second() -> Result<(), Error> {}\n}\n");
     assert_eq!(output.status.code(), Some(1));
     let errors = String::from_utf8(output.stderr).unwrap();
-    assert!(errors.contains("src/nested/sample.rs:1: first: missing # Usage, # Examples, # See also"));
-    assert!(errors.contains("src/nested/sample.rs:3: second: missing # Usage, # Examples, # See also, # Errors"));
+    assert!(
+        errors.contains("src/nested/sample.rs:1: first: missing # Usage, # Examples, # See also")
+    );
+    assert!(errors.contains(
+        "src/nested/sample.rs:3: second: missing # Usage, # Examples, # See also, # Errors"
+    ));
 }
 
 #[test]
 fn given_each_missing_heading_when_checked_then_fails() {
     for heading in ["Usage", "Examples", "See also"] {
-        let source = format!("{}pub fn value() {{}}", DOCS.replace(&format!("/// # {heading}\n"), ""));
+        let source = format!(
+            "{}pub fn value() {{}}",
+            DOCS.replace(&format!("/// # {heading}\n"), "")
+        );
         let output = check(&source);
         assert_eq!(output.status.code(), Some(1));
-        assert!(String::from_utf8(output.stderr).unwrap().contains(&format!("missing # {heading}")));
+        assert!(
+            String::from_utf8(output.stderr)
+                .unwrap()
+                .contains(&format!("missing # {heading}"))
+        );
     }
 }
 
 #[test]
 fn given_result_return_when_checked_then_requires_errors_only_for_return_type() {
     for result in ["Result<(), Error>", "core::result::Result<(), Error>"] {
-        let source = format!("{DOCS}pub fn make<T>(\n input: T,\n) ->\n {result}\nwhere T: Copy {{}}\n");
+        let source =
+            format!("{DOCS}pub fn make<T>(\n input: T,\n) ->\n {result}\nwhere T: Copy {{}}\n");
         let output = check(&source);
         assert_eq!(output.status.code(), Some(1));
-        assert!(String::from_utf8(output.stderr).unwrap().contains("missing # Errors"));
+        assert!(
+            String::from_utf8(output.stderr)
+                .unwrap()
+                .contains("missing # Errors")
+        );
         let output = check(&format!("/// # Errors\n/// Invalid input.\n{source}"));
         assert!(output.status.success(), "{output:?}");
     }
-    let output = check(&format!("{DOCS}pub fn consume(input: Result<(), E>, f: fn() -> Result<(), E>) -> usize {{ 0 }}"));
+    let output = check(&format!(
+        "{DOCS}pub fn consume(input: Result<(), E>, f: fn() -> Result<(), E>) -> usize {{ 0 }}"
+    ));
     assert!(output.status.success(), "{output:?}");
 }
 
 #[test]
 fn given_methods_attributes_and_qualifiers_when_documented_then_passes() {
-    let source = format!("impl Thing {{\n{DOCS}#[inline]\n#[cfg(\n feature = \"std\"\n)]\npub const fn value(&self) -> usize {{ 0 }}\n}}\n{DOCS}pub async unsafe extern \"C\" fn other() {{}}\n");
+    let source = format!(
+        "impl Thing {{\n{DOCS}#[inline]\n#[cfg(\n feature = \"std\"\n)]\npub const fn value(&self) -> usize {{ 0 }}\n}}\n{DOCS}pub async unsafe extern \"C\" fn other() {{}}\n"
+    );
     let output = check(&source);
     assert!(output.status.success(), "{output:?}");
 }
@@ -77,10 +103,16 @@ pub(super) fn parent() {}
 
 #[test]
 fn given_headings_in_examples_or_previous_items_when_checked_then_fail() {
-    let source = format!("{DOCS}pub struct Thing;\n/// ```text\n/// # Usage\n/// # Examples\n/// # See also\n/// ```\npub fn missing() {{}}\n");
+    let source = format!(
+        "{DOCS}pub struct Thing;\n/// ```text\n/// # Usage\n/// # Examples\n/// # See also\n/// ```\npub fn missing() {{}}\n"
+    );
     let output = check(&source);
     assert_eq!(output.status.code(), Some(1));
-    assert!(String::from_utf8(output.stderr).unwrap().contains("missing # Usage, # Examples, # See also"));
+    assert!(
+        String::from_utf8(output.stderr)
+            .unwrap()
+            .contains("missing # Usage, # Examples, # See also")
+    );
 }
 
 #[test]
@@ -91,5 +123,9 @@ fn given_crate_when_linted_then_all_public_functions_pass() {
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
-    assert!(String::from_utf8(output.stdout).unwrap().contains("public functions"));
+    assert!(
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .contains("public functions")
+    );
 }
