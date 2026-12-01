@@ -1,6 +1,6 @@
 //! Monotone piecewise cubic Hermite (PCHIP) slopes without allocation.
 
-use crate::{check_grid, check_values, Error, Float};
+use crate::{Error, Float, check_grid, check_values};
 
 /// Computes PCHIP slopes into the caller's slice `d`.
 ///
