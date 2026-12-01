@@ -61,7 +61,7 @@ static int failed;
     CALL("cubic batch" #S, rm_interp_cubic_values_sorted##S(&curve, t, 7, out)); \
     FINITE("cubic batch output" #S, out, 7); \
     CALL("bilinear" #S, rm_interp_bilinear##S(&grid, 0.5, 1, RM_INTERP_EXT_ERROR, out)); \
-    CHECK("bilinear exact" #S, out[0] == 4.5 && out[1] == -1 && out[2] == 3); \
+    CHECK("bilinear exact" #S, out[0] == (T)4.5 && out[1] == -1 && out[2] == 3); \
     for (i = 0; i < 12; ++i) bz[i] = bx[i / 3] * bx[i / 3] * by[i % 3] + by[i % 3]; \
     CALL("bicubic slopes" #S, rm_interp_bicubic_slopes##S(&bic, work, slopes)); \
     FINITE("bicubic slopes output" #S, slopes, 36); \
@@ -95,7 +95,7 @@ int main(void)
     const char *names[] = {"ok", "too_few_points", "not_increasing", "not_finite",
         "length_mismatch", "buffer_too_short", "invalid_input", "outside_grid",
         "out_of_range", "null_pointer", "panic", "unknown_error"};
-    size_t i;
+    size_t status;
     CHECK("error size", sizeof(rm_interp_error) == 128);
     CHECK("expected offset", offsetof(rm_interp_error, expected) == 0);
     CHECK("found offset", offsetof(rm_interp_error, found) == 8);
@@ -109,8 +109,8 @@ int main(void)
     CHECK("end f32 left offset", offsetof(rm_interp_end_f32, left) == 4);
     RUN(double, );
     RUN(float, _f32);
-    for (i = 0; i < 12; ++i)
-        CHECK("status name", strcmp(rm_interp_status_name((int32_t)i), names[i]) == 0);
+    for (status = 0; status < 12; ++status)
+        CHECK("status name", strcmp(rm_interp_status_name((int32_t)status), names[status]) == 0);
     CHECK("unknown status", strcmp(rm_interp_status_name(99), "unknown") == 0);
     CHECK("version", rm_interp_version()[0] != '\0');
     printf("%u checks\n", checks);
