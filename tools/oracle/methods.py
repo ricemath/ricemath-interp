@@ -57,7 +57,8 @@ def secants(x, y):
 def hermite_local(x, y, d, i, t, T):
     """Value, first and second derivative of the local cubic of piece i at t (float mirror and
     exact form): u = t - x_i, delta = (y_(i+1) - y_i)/h, c2 = (3 delta - 2 d_i - d_(i+1))/h,
-    c3 = (d_i + d_(i+1) - 2 delta)/(h h); Horner in u."""
+    c3 = (d_i + d_(i+1) - 2 delta)/(h h); Horner in u.
+    """
     h = x[i + 1] - x[i]
     u = t - x[i]
     delta = (y[i + 1] - y[i]) / h
@@ -86,7 +87,8 @@ def hermite_full(x, y, d, i, T):
 
 def hermite_integral(x, y, d, a, b, T):
     """Integral from a to b (b < a gives the negative): the part of the piece of a from a to its
-    right end, the whole pieces between, and the part of the piece of b up to b."""
+    right end, the whole pieces between, and the part of the piece of b up to b.
+    """
     if b < a:
         return -hermite_integral(x, y, d, b, a, T)
     ia = find_interval(x, a)
@@ -138,7 +140,8 @@ def _sign(v, T):
 
 def pchip(x, y, T):
     """PCHIP slopes (Fritsch-Carlson monotone rule with the weighted harmonic mean of
-    Fritsch-Butland; the three-point end rule with the two limits). n = 2 gives the line."""
+    Fritsch-Butland; the three-point end rule with the two limits). n = 2 gives the line.
+    """
     n = len(x)
     h = [x[i + 1] - x[i] for i in range(n - 1)]
     m = [(y[i + 1] - y[i]) / h[i] for i in range(n - 1)]
@@ -174,7 +177,8 @@ def akima(x, y, T, modified=False):
     w2 = |m_(i-1) - m_(i-2)|; makima adds |m_(i+1) + m_i|/2 and |m_(i-1) + m_(i-2)|/2.
     d_i = (w1 m_(i-1) + w2 m_i)/(w1 + w2), computed as m_(i-1) + (w2/(w1 + w2)) (m_i - m_(i-1));
     when w1 + w2 = 0 exactly: (m_(i-1) + m_i)/2.
-    n = 2 gives the line."""
+    n = 2 gives the line.
+    """
     n = len(x)
     s = secants(x, y)
     if n == 2:
@@ -208,7 +212,8 @@ def akima(x, y, T, modified=False):
 
 def spline_rows(x, y, end, T):
     """The tridiagonal system of the slopes (sub a, diagonal b, super c, right side r) for the
-    end conditions natural, clamped, second and not-a-knot (n >= 4). See spec/cubic_spline_slopes.yaml."""
+    end conditions natural, clamped, second and not-a-knot (n >= 4). See spec/cubic_spline_slopes.yaml.
+    """
     n = len(x)
     h = [x[i + 1] - x[i] for i in range(n - 1)]
     s = [(y[i + 1] - y[i]) / h[i] for i in range(n - 1)]
@@ -268,7 +273,8 @@ def spline_float(x, y, end, T):
 
 def nak_small(x, y, T):
     """not-a-knot with 2 points: the line; with 3 points: the parabola through the points,
-    p(t) = y_0 + s_0 (t - x_0) + q (t - x_0)(t - x_1) with q = (s_1 - s_0)/(h_0 + h_1)."""
+    p(t) = y_0 + s_0 (t - x_0) + q (t - x_0)(t - x_1) with q = (s_1 - s_0)/(h_0 + h_1).
+    """
     s = secants(x, y)
     if len(x) == 2:
         return [s[0], s[0]]
@@ -280,7 +286,8 @@ def nak_small(x, y, T):
 def periodic_float(x, y, T):
     """Float mirror of periodic_spline_slopes: the cyclic system of the m = n - 1 slopes
     d_0..d_(n-2) (d_(n-1) = d_0). m = 2: Cramer's rule. m >= 3: Sherman-Morrison with
-    gamma = -b_0 and two Thomas solves."""
+    gamma = -b_0 and two Thomas solves.
+    """
     n = len(x)
     m = n - 1
     h = [x[i + 1] - x[i] for i in range(n - 1)]
@@ -343,7 +350,8 @@ def third(i, h, s):
 
 def spline_exact(x, y, end):
     """Route O of cubic_spline_slopes: the slopes from the conditions (C2 at each interior
-    knot; end conditions on the second derivative, the slope or the third derivative)."""
+    knot; end conditions on the second derivative, the slope or the third derivative).
+    """
     n = len(x)
     h = [x[i + 1] - x[i] for i in range(n - 1)]
     s = [(y[i + 1] - y[i]) / h[i] for i in range(n - 1)]
@@ -405,7 +413,8 @@ def spline_exact(x, y, end):
 
 def periodic_exact(x, y):
     """Route O of periodic_spline_slopes: unknowns d_0..d_(n-2), d_(n-1) = d_0; C2 at each
-    interior knot and across the wrap (p_0''(x_0) = p_(n-2)''(x_(n-1)))."""
+    interior knot and across the wrap (p_0''(x_0) = p_(n-2)''(x_(n-1))).
+    """
     n = len(x)
     m = n - 1
     h = [x[i + 1] - x[i] for i in range(n - 1)]
@@ -441,7 +450,8 @@ def _mp_slopes_from_moments(h, s, M):
 
 def spline_mp(x, y, end):
     """Route S of cubic_spline_slopes: the moments M_i (second derivatives) from
-    h_(i-1) M_(i-1) + 2 (h_(i-1) + h_i) M_i + h_i M_(i+1) = 6 (s_i - s_(i-1)) and the end rows."""
+    h_(i-1) M_(i-1) + 2 (h_(i-1) + h_i) M_i + h_i M_(i+1) = 6 (s_i - s_(i-1)) and the end rows.
+    """
     n = len(x)
     xm = [mpmath.mpf(v) for v in x]
     ym = [mpmath.mpf(v) for v in y]
@@ -533,7 +543,8 @@ def hermite_basis_mp(x, y, d, t):
 
 def integral_quad_mp(x, y, d, a, b, linear=False):
     """Route S of the integral: the 3-point Gauss-Legendre rule (nodes 0 and +-sqrt(3/5) at 60
-    digits; exact for a polynomial of degree 5) on each part between a, the knots and b."""
+    digits; exact for a polynomial of degree 5) on each part between a, the knots and b.
+    """
     am, bm = mpmath.mpf(a), mpmath.mpf(b)
     sign = 1
     if bm < am:
@@ -570,7 +581,8 @@ def _hermite_piece_mp(x, y, d, i, t):
 
 def bilinear(x, y, z, px, py, T):
     """Value, d/dx, d/dy: a = z00 + sx (z10 - z00), b = z01 + sx (z11 - z01) with
-    sx = (px - x_i)/hx; value = a + sy (b - a) with sy = (py - y_j)/hy."""
+    sx = (px - x_i)/hx; value = a + sy (b - a) with sy = (py - y_j)/hy.
+    """
     ny = len(y)
     i = find_interval(x, px)
     j = find_interval(y, py)
@@ -592,7 +604,8 @@ def bilinear(x, y, z, px, py, T):
 
 def bicubic_slopes(x, y, z, slopes_1d, T):
     """zx, zy, zxy at the nodes: not-a-knot spline slopes along x for each j, along y for each
-    i, and along y of zx for each i. slopes_1d(line_x, line_values) gives the slopes."""
+    i, and along y of zx for each i. slopes_1d(line_x, line_values) gives the slopes.
+    """
     nx, ny = len(x), len(y)
     zx = [None] * (nx * ny)
     zy = [None] * (nx * ny)
@@ -612,7 +625,8 @@ def bicubic_slopes(x, y, z, slopes_1d, T):
 
 def bicubic_eval(x, y, z, zx, zy, zxy, px, py, T):
     """Value, d/dx, d/dy of the bicubic Hermite patch: along x on the two edges j and j+1
-    (values from z, zx; y-slopes from zy, zxy), then along y between the edges."""
+    (values from z, zx; y-slopes from zy, zxy), then along y between the edges.
+    """
     ny = len(y)
     i = find_interval(x, px)
     j = find_interval(y, py)
@@ -631,7 +645,8 @@ def bicubic_eval(x, y, z, zx, zy, zxy, px, py, T):
 
 def bicubic_nested_mp(x, y, z, px, py):
     """Route S of bicubic: for each j the 1-D not-a-knot spline along x (moment form) at px,
-    with its x-derivative; then the 1-D spline along y of those values at py."""
+    with its x-derivative; then the 1-D spline along y of those values at py.
+    """
     nx, ny = len(x), len(y)
     vals, dvals = [], []
     for j in range(ny):
