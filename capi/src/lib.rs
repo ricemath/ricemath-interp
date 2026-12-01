@@ -343,6 +343,21 @@ pub struct RmInterpCurve<T> {
     /// Outside rule: 0 for error, 1 for end piece.
     pub extrapolate: i32,
 }
+/// Borrowed rectilinear grid; z[i * ny + j] is the value at (x[i], y[j]).
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct RmInterpGrid2<T> {
+    /// Pointer to nx knots.
+    pub x: *const T,
+    /// Number of x knots.
+    pub nx: usize,
+    /// Pointer to ny knots.
+    pub y: *const T,
+    /// Number of y knots.
+    pub ny: usize,
+    /// Pointer to nx * ny values in row-major order.
+    pub z: *const T,
+}
 /// C spline end condition. Kinds 0 and 1 ignore the endpoint values.
 /// Layout: f64 size 24, left/right offsets 8/16; f32 size 12, offsets 4/8.
 #[repr(C)]
@@ -706,3 +721,163 @@ static VERSION: [u8; ricemath_interp::VERSION.len() + 1] = {
 pub unsafe extern "C" fn rm_interp_version() -> *const c_char {
     VERSION.as_ptr().cast()
 }
+
+// Validate element and byte counts before constructing any borrowed array.
+fn array_len<T>(n: Option<usize>, name: &'static str) -> Result<usize, Error> {
+    n.filter(|&n| n <= isize::MAX as usize / size_of::<T>())
+        .ok_or(Error::InvalidInput {
+            name,
+            reason: "is too large",
+        })
+}
+// Descriptor and extra pointers are checked before the shared panic guard creates slices.
+unsafe fn grid_run<T: Float, U, const N: usize>(
+    p: *const RmInterpGrid2<T>,
+    extra: [(*const T, &str); N],
+    out: *mut U,
+    code: i32,
+    cubic: bool,
+    f: impl FnOnce([&[T]; 3], [usize; 2], Extrapolate) -> Result<U, Error>,
+) -> i32 {
+    if p.is_null() {
+        return null("grid");
+    }
+    // SAFETY: caller supplies one readable aligned descriptor.
+    let g = unsafe { *p };
+    for (p, name) in [(g.x, "x"), (g.y, "y"), (g.z, "z")]
+        .into_iter()
+        .chain(extra)
+    {
+        if p.is_null() {
+            return null(name);
+        }
+    }
+    // SAFETY: run uses no input slices here; caller supplies the documented output storage.
+    unsafe {
+        run::<T, U, 0>(0, [], out, code, |[], ext| {
+            let nx = array_len::<T>(Some(g.nx), "nx")?;
+            let ny = array_len::<T>(Some(g.ny), "ny")?;
+            let n = array_len::<T>(nx.checked_mul(ny), "nx")?;
+            let triple =
+                |n: usize| array_len::<T>(n.checked_mul(2).and_then(|v| v.checked_add(n)), "nx");
+            let lengths = if cubic {
+                [triple(n)?, triple(nx.max(ny))?]
+            } else {
+                [0, 0]
+            };
+            // SAFETY: all pointers are non-null and lengths fit isize; caller supplies live aligned storage.
+            let inputs =
+                [(g.x, nx), (g.y, ny), (g.z, n)].map(|(p, n)| core::slice::from_raw_parts(p, n));
+            f(inputs, lengths, ext)
+        })
+    }
+}
+unsafe fn batch_run<T: Float>(
+    c: *const RmInterpCurve<T>,
+    t: *const T,
+    m: usize,
+    out: *mut T,
+    cubic: bool,
+) -> i32 {
+    if t.is_null() {
+        return null("t");
+    }
+    if out.is_null() {
+        return null("out");
+    }
+    // SAFETY: curve validates descriptor and inputs; caller supplies disjoint output storage.
+    unsafe {
+        curve(c, &mut (), cubic, |[x, y, d], ext| {
+            let m = array_len::<T>(Some(m), "m")?;
+            // SAFETY: t and out are non-null, m fits isize, and caller supplies live disjoint arrays.
+            let t = core::slice::from_raw_parts(t, m);
+            let out = slice_mut(out, m);
+            if cubic {
+                ricemath_interp::batch::cubic_values_sorted(
+                    &PiecewiseCubic::new(x, y, d, ext)?,
+                    t,
+                    out,
+                )
+            } else {
+                ricemath_interp::batch::linear_values_sorted(&Linear::new(x, y, ext)?, t, out)
+            }
+        })
+    }
+}
+#[rustfmt::skip]
+macro_rules! grid_batch_exports {
+    ($t:ty, $linear:ident, $cubic:ident, $bilinear:ident, $slopes:ident, $bicubic:ident) => {
+        grid_batch_exports!(@batch $t, $linear, false, "Evaluate linear values at sorted points; curve.d is ignored.");
+        grid_batch_exports!(@batch $t, $cubic, true, "Evaluate cubic values at sorted points; curve.d has n slopes.");
+        /// Evaluate [value, dz/dx, dz/dy], writing three outputs only on success.
+        /// x/y have nx/ny values; z has nx*ny values. Null pointers return 9 even for zero counts.
+        /// Overflow or excessive byte lengths return 6 for nx/ny with reason "is too large".
+        /// Zero counts reach the core. LengthMismatch and BufferTooShort cannot occur.
+        /// extrapolate must be 0 or 1; other codes return 6 named extrapolate.
+        /// # Safety
+        /// grid and its stated arrays must be readable, aligned and live; out holds three
+        /// writable aligned values and overlaps no other array.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $bilinear(grid: *const RmInterpGrid2<$t>, px: $t, py: $t,
+            extrapolate: i32, out: *mut $t) -> i32 {
+            // SAFETY: caller supplies descriptor, readable grid arrays and disjoint output storage.
+            unsafe { grid_run(grid, [], out.cast::<[$t;3]>(), extrapolate, false, |[x,y,z], _, ext| {
+                ricemath_interp::bilinear::bilinear(x,y,z,[px,py],ext)
+            }) }
+        }
+        /// Compute slopes in zx, zy, zxy blocks, each in z order.
+        /// x/y have nx/ny values; z has nx*ny; slopes has 3*nx*ny; work has 3*max(nx,ny).
+        /// Null pointers return 9 even for zero counts; zero counts otherwise reach the core.
+        /// Overflow or excessive byte lengths return 6 for nx/ny with reason "is too large".
+        /// LengthMismatch and BufferTooShort cannot occur. On error, slopes/work are unspecified.
+        /// # Safety
+        /// grid and its stated arrays must be readable, aligned and live. work/slopes hold the
+        /// stated writable aligned counts. Each writable array overlaps no other array.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $slopes(grid: *const RmInterpGrid2<$t>, work: *mut $t, slopes: *mut $t) -> i32 {
+            // SAFETY: caller supplies descriptor and disjoint writable arrays with the documented lengths.
+            unsafe { grid_run(grid, [(work.cast_const(), "work"), (slopes.cast_const(), "slopes")],
+                &mut (), 0, true, |[x,y,z], [ns,nw], _| {
+                    ricemath_interp::bicubic::bicubic_slopes(x,y,z,slice_mut(work,nw),slice_mut(slopes,ns))
+                }) }
+        }
+        /// Evaluate [value, dz/dx, dz/dy], writing three outputs only on success.
+        /// x/y have nx/ny values; z has nx*ny; slopes has 3*nx*ny in zx, zy, zxy blocks.
+        /// Null pointers return 9 even for zero counts; zero counts otherwise reach the core.
+        /// Overflow or excessive byte lengths return 6 for nx/ny with reason "is too large".
+        /// LengthMismatch and BufferTooShort cannot occur. extrapolate must be 0 or 1 (else 6).
+        /// # Safety
+        /// grid, its stated arrays and slopes must be readable, aligned and live; out holds
+        /// three writable aligned values and overlaps no other array.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $bicubic(grid: *const RmInterpGrid2<$t>, slopes: *const $t,
+            px: $t, py: $t, extrapolate: i32, out: *mut $t) -> i32 {
+            // SAFETY: caller supplies descriptor, readable grid/slopes and disjoint output storage.
+            unsafe { grid_run(grid, [(slopes,"slopes")], out.cast::<[$t;3]>(), extrapolate, true,
+                |[x,y,z], [ns,_], ext| {
+                    ricemath_interp::bicubic::bicubic(x,y,z,core::slice::from_raw_parts(slopes,ns),[px,py],ext)
+                }) }
+        }
+    };
+    (@batch $t:ty, $name:ident, $cubic:literal, $doc:literal) => {
+        #[doc = $doc]
+        /// curve.x/y have n values; t/out have m values. Null pointers return 9 even for zero counts.
+        /// n/m above isize::MAX/size_of(T) return 6 for n/m with reason "is too large".
+        /// Zero counts reach the core. LengthMismatch and BufferTooShort cannot occur.
+        /// Invalid extrapolate codes return 6. On error, values before the bad point are written.
+        /// # Safety
+        /// curve and its stated arrays and t must be readable, aligned and live; out holds m
+        /// writable aligned values and overlaps no other array.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(curve: *const RmInterpCurve<$t>, t: *const $t, m: usize, out: *mut $t) -> i32 {
+            // SAFETY: caller supplies the documented descriptor and disjoint arrays.
+            unsafe { batch_run(curve,t,m,out,$cubic) }
+        }
+    };
+}
+#[rustfmt::skip]
+grid_batch_exports!(f64, rm_interp_linear_values_sorted, rm_interp_cubic_values_sorted,
+    rm_interp_bilinear, rm_interp_bicubic_slopes, rm_interp_bicubic);
+#[rustfmt::skip]
+grid_batch_exports!(f32, rm_interp_linear_values_sorted_f32, rm_interp_cubic_values_sorted_f32,
+    rm_interp_bilinear_f32, rm_interp_bicubic_slopes_f32, rm_interp_bicubic_f32);
