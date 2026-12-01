@@ -15,8 +15,8 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 ///
 /// # Usage
 ///
-/// Call it once per grid, then call [`bicubic`] for each point with the same `slopes`.
-/// For a rougher but cheaper surface use [`bilinear`](crate::bilinear). `x` and `y` are
+/// Call it once per grid, then call [`bicubic()`](crate::bicubic()) for each point with the same `slopes`.
+/// For a rougher but cheaper surface use [`bilinear`](crate::bilinear()). `x` and `y` are
 /// strictly increasing with at least 2 knots each; `z[i * ny + j]` is at `(x[i], y[j])`.
 /// Use `f64` unless the data is `f32`. Common mistakes: `z` stored with y first, a
 /// `slopes` buffer not of length `3 * nx * ny`, a `work` buffer that is too short.
@@ -42,8 +42,8 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 ///
 /// # See also
 ///
-/// - [`bicubic`]: evaluates the surface with these slopes.
-/// - [`cubic_spline_slopes`](crate::cubic_spline_slopes): the 1-D slopes used on each line.
+/// - [`bicubic()`](crate::bicubic()): evaluates the surface with these slopes.
+/// - [`cubic_spline_slopes`](crate::spline::cubic_spline_slopes): the 1-D slopes used on each line.
 pub fn bicubic_slopes<T: Float>(
     x: &[T],
     y: &[T],
@@ -125,7 +125,7 @@ pub fn bicubic_slopes<T: Float>(
 /// # Usage
 ///
 /// Use it for a smooth surface on a rectilinear grid; compute `slopes` first with
-/// [`bicubic_slopes`]. Use [`bilinear`](crate::bilinear) for a cheaper, continuous but
+/// [`bicubic_slopes`]. Use [`bilinear`](crate::bilinear()) for a cheaper, continuous but
 /// not smooth surface. `p = [x, y]` has the units of the axes; with [`Extrapolate::Error`]
 /// it must lie inside both axes. Use `f64` unless the data is `f32`. Common mistakes: `p`
 /// in the order `[y, x]`, and slopes computed for a different `z`.
@@ -153,7 +153,7 @@ pub fn bicubic_slopes<T: Float>(
 /// # See also
 ///
 /// - [`bicubic_slopes`]: makes the `slopes` argument.
-/// - [`bilinear`](crate::bilinear): the same grid, linear in each cell.
+/// - [`bilinear`](crate::bilinear()): the same grid, linear in each cell.
 pub fn bicubic<T: Float>(
     x: &[T],
     y: &[T],
