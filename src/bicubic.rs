@@ -43,7 +43,7 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 /// # See also
 ///
 /// - [`bicubic()`](crate::bicubic()): evaluates the surface with these slopes.
-/// - [`cubic_spline_slopes`](crate::spline::cubic_spline_slopes): the 1-D slopes used on each line.
+/// - [`cubic_spline_slopes`]: the 1-D slopes used on each line.
 pub fn bicubic_slopes<T: Float>(
     x: &[T],
     y: &[T],
