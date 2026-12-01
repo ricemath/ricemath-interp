@@ -57,7 +57,7 @@ mod tests {
         let (status, out, record) = invoke::<f64>(3, 0, &[0.5, 3., 0., 1., 3., 1., 2.]);
         assert_eq!((status, record.name[0] as u8, record.expected, record.found), (4, b'y', 3, 2));
         assert!(out.is_empty());
-        for (f, code, a) in [(17, 0, &[][..]), (7, 0, &[]), (3, 2, &[0.5, 3.]),
+        for (f, code, a) in [(17, 0, &[][..]), (17, 0, &[]), (3, 2, &[0.5, 3.]),
             (3, 0, &[0.5, 1.5]), (5, 0, &[]), (0, 0, &[-1.]), (0, 0, &[16777217.]),
             (0, 0, &[f64::NAN]), (0, 0, &[f64::INFINITY])] {
             let (status, out, record) = invoke::<f64>(f, code, a);
@@ -74,6 +74,93 @@ mod tests {
         let p = args_ptr(3); assert!(!p.is_null());
         STATE.with_borrow(|s| assert_eq!(s.0, [0.; 3]));
     }
+    fn check<T: Float>(f: u32, code: i32, a: &[f64], expected: &[T]) {
+        let (status, out, record) = invoke::<T>(f, code, a);
+        assert_eq!((status, record), (0, ZERO), "function {f}");
+        bits(&out, &expected.iter().map(|v| v.to_f64()).collect::<Vec<_>>());
+    }
+    fn slopes_batch_grid<T: Float>() {
+        use ricemath_interp::{akima, batch, bicubic, bilinear, pchip, periodic, spline};
+        let xf = [0., 0.5, 2., 3., 4.5];
+        let yf = [1., -1., 2., 2., 0.];
+        let x = xf.map(T::from_f64); let y = yf.map(T::from_f64);
+        let mut d = [T::ZERO; 5]; let mut work = [T::ZERO; 10];
+        for code in 0..4 {
+            let end = ricemath_interp_capi::end_from_code(code, T::from_f64(0.5), T::from_f64(-1.)).unwrap();
+            spline::cubic_spline_slopes(&x, &y, end, &mut work, &mut d).unwrap();
+            let mut a = vec![0.5, -1., 5.]; a.extend(xf); a.extend(yf);
+            check::<T>(7, code, &a, &d);
+        }
+        for f in 8..=11 {
+            let mut yy = yf; if f == 8 { yy[4] = 1.; }
+            let y = yy.map(T::from_f64);
+            match f {
+                8 => periodic::periodic_spline_slopes(&x, &y, &mut work, &mut d),
+                9 => pchip::pchip_slopes(&x, &y, &mut d),
+                10 => akima::akima_slopes(&x, &y, &mut d),
+                _ => akima::makima_slopes(&x, &y, &mut d),
+            }.unwrap();
+            let mut a = vec![5.]; a.extend(xf); a.extend(yy);
+            check::<T>(f, 99, &a, &d);
+        }
+        let tf = [-0.5, 0.5, 2., 4.5, 5.]; let t = tf.map(T::from_f64);
+        for f in 12..=13 {
+            let mut expected = [T::ZERO; 5];
+            let mut a = vec![5.]; a.extend(xf); a.extend(yf);
+            if f == 12 {
+                let curve = Linear::new(&x, &y, grid::Extrapolate::EndPiece).unwrap();
+                batch::linear_values_sorted(&curve, &t, &mut expected).unwrap();
+            } else {
+                let curve = PiecewiseCubic::new(&x, &y, &d, grid::Extrapolate::EndPiece).unwrap();
+                batch::cubic_values_sorted(&curve, &t, &mut expected).unwrap();
+                a.extend(d.map(T::to_f64));
+            }
+            a.extend(tf); check::<T>(f, 1, &a, &expected);
+        }
+        let x2 = [0., 1.].map(T::from_f64); let y2 = [0., 2.].map(T::from_f64);
+        let z2 = [2., 8., 1., 7.].map(T::from_f64);
+        let expected = bilinear::bilinear(&x2, &y2, &z2,
+            [T::from_f64(0.5), T::ONE], grid::Extrapolate::Error).unwrap();
+        bits(&expected.map(T::to_f64), &[4.5, -1., 3.]);
+        check::<T>(14, 0, &[0.5, 1., 2., 2., 0., 1., 0., 2., 2., 8., 1., 7.], &expected);
+        let xf = [0., 1., 2., 3.]; let yf = [0., 0.5, 2.];
+        let zf = [1., -2., 4., 3., 0.5, 7., -1., 2., 9., 5., -3., 6.];
+        let x = xf.map(T::from_f64); let y = yf.map(T::from_f64); let z = zf.map(T::from_f64);
+        let mut slopes = [T::ZERO; 36]; let mut work = [T::ZERO; 12];
+        bicubic::bicubic_slopes(&x, &y, &z, &mut work, &mut slopes).unwrap();
+        let mut a = vec![4., 3.]; a.extend(xf); a.extend(yf); a.extend(zf);
+        check::<T>(15, 99, &a, &slopes);
+        a.splice(..0, [1.5, 1.]); a.extend(slopes.map(T::to_f64));
+        let expected = bicubic::bicubic(&x, &y, &z, &slopes,
+            [T::from_f64(1.5), T::ONE], grid::Extrapolate::Error).unwrap();
+        check::<T>(16, 0, &a, &expected);
+    }
+    fn new_errors<T: Float>() {
+        let mut a = vec![5., 0., 0.5, 2., 3., 4.5, 1., -1., 2., 2., 0.];
+        let (status, out, record) = invoke::<T>(8, 99, &a);
+        assert_eq!((status, record.name[0] as u8), (6, b'y')); assert!(out.is_empty());
+        a.extend([0.5, 0.25]);
+        for f in [12, 13] {
+            let mut args = a.clone(); if f == 13 { args.splice(11..11, [0.; 5]); }
+            let (status, out, record) = invoke::<T>(f, 1, &args);
+            assert_eq!((status, record.name[0] as u8), (6, b't')); assert!(out.is_empty());
+        }
+        let (status, out, record) = invoke::<T>(15, 0, &[2., 3., 0., 1., 0., 1., 2., 1., 2., 3., 4., 5.]);
+        assert_eq!((status, record.name[0] as u8, record.expected, record.found), (4, b'z', 6, 5));
+        assert!(out.is_empty());
+        let (status, out, _) = invoke::<T>(14, 0, &[3., 1., 2., 2., 0., 1., 0., 2., 2., 8., 1., 7.]);
+        assert_eq!(status, 7); assert!(out.is_empty());
+        for (f, code, args) in [(7, 4, vec![0.5, -1., 5.]),
+            (15, 0, vec![16777216., 16777216.]), (8, 0, vec![16777216.]),
+            (15, 0, vec![4096., 2048.]), (16, 0, vec![0., 0., 16777216., 16777216.])] {
+            let (status, out, record) = invoke::<T>(f, code, &args);
+            assert_eq!((status, record.status), (100, 100)); assert!(out.is_empty());
+        }
+    }
+    #[test] fn double_slopes_batch_grid() { slopes_batch_grid::<f64>(); }
+    #[test] fn single_slopes_batch_grid() { slopes_batch_grid::<f32>(); }
+    #[test] fn double_new_errors() { new_errors::<f64>(); }
+    #[test] fn single_new_errors() { new_errors::<f32>(); }
     #[test] fn names_and_version() {
         assert_eq!(status_name(100), c"bad_call");
         assert_eq!(version().to_str().unwrap(), ricemath_interp::VERSION);
@@ -86,7 +173,7 @@ use core::{cell::RefCell, ffi::CStr};
 use ricemath_interp::{Error, Float, cubic::PiecewiseCubic, grid, linear::Linear};
 use ricemath_interp_capi::{RmInterpError, error_record, error_status, extrapolate_from_code};
 
-/// Function numbers, including the reserved functions of part 2.
+/// Function numbers for the interpolation core.
 pub const FUNCTION_NAMES: [&CStr; 17] = [
     c"check_grid",
     c"check_values",
@@ -141,6 +228,9 @@ pub fn call<T: Float>(
     out: &mut Vec<f64>,
 ) -> Result<(), Fault> {
     out.clear();
+    if (7..=16).contains(&function) {
+        return call_extra::<T>(function, code, args, out);
+    }
     let fixed = match function {
         0 | 2 => 1,
         1 => 0,
@@ -181,6 +271,111 @@ pub fn call<T: Float>(
                     out.push(curve.integral(a, T::from_f64(args[1]))?.to_f64());
                 }
             }
+        }
+    }
+    Ok(())
+}
+fn length(n: Option<usize>) -> Result<usize, Fault> {
+    n.filter(|&n| n <= 16777216)
+        .ok_or(Fault::BadCall("length exceeds 16777216 values"))
+}
+fn take<T>(values: &[T], n: usize) -> (&[T], &[T]) {
+    values.split_at(n.min(values.len()))
+}
+fn call_extra<T: Float>(
+    function: u32,
+    code: i32,
+    args: &[f64],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    let fixed = match function {
+        7 => 3,
+        8..=13 => 1,
+        15 => 2,
+        _ => 4,
+    };
+    if args.len() < fixed {
+        return Err(Fault::BadCall("too few fixed arguments"));
+    }
+    length(Some(args.len()))?;
+    let nx = count(args[if function >= 14 { fixed - 2 } else { fixed - 1 }])?;
+    let ny = if function >= 14 {
+        count(args[fixed - 1])?
+    } else {
+        0
+    };
+    let nodes = if function >= 14 {
+        length(nx.checked_mul(ny))?
+    } else {
+        nx
+    };
+    let slopes_len = if function >= 15 {
+        length(nodes.checked_mul(3))?
+    } else {
+        nodes
+    };
+    let work_len = match function {
+        7 => nx,
+        8 => length(nx.checked_add(nx))?,
+        15 => length(nx.max(ny).checked_mul(3))?,
+        _ => 0,
+    };
+    let values: Vec<T> = args[fixed..].iter().map(|&v| T::from_f64(v)).collect();
+    let (x, rest) = take(&values, nx);
+    if function <= 11 {
+        let mut d = vec![T::ZERO; x.len()];
+        let mut work = vec![T::ZERO; work_len];
+        match function {
+            7 => {
+                let end = ricemath_interp_capi::end_from_code(
+                    code,
+                    T::from_f64(args[0]),
+                    T::from_f64(args[1]),
+                )
+                .ok_or(Fault::BadCall("end kind must be from 0 to 3"))?;
+                ricemath_interp::spline::cubic_spline_slopes(x, rest, end, &mut work, &mut d)?;
+            }
+            8 => ricemath_interp::periodic::periodic_spline_slopes(x, rest, &mut work, &mut d)?,
+            9 => ricemath_interp::pchip::pchip_slopes(x, rest, &mut d)?,
+            10 => ricemath_interp::akima::akima_slopes(x, rest, &mut d)?,
+            _ => ricemath_interp::akima::makima_slopes(x, rest, &mut d)?,
+        }
+        out.extend(d.into_iter().map(T::to_f64));
+    } else if function <= 13 {
+        let ext =
+            extrapolate_from_code(code).ok_or(Fault::BadCall("outside rule must be 0 or 1"))?;
+        let (y, rest) = take(rest, nx);
+        let result = if function == 12 {
+            let curve = Linear::new(x, y, ext)?;
+            let mut result = vec![T::ZERO; rest.len()];
+            ricemath_interp::batch::linear_values_sorted(&curve, rest, &mut result)?;
+            result
+        } else {
+            let (d, t) = take(rest, nx);
+            let curve = PiecewiseCubic::new(x, y, d, ext)?;
+            let mut result = vec![T::ZERO; t.len()];
+            ricemath_interp::batch::cubic_values_sorted(&curve, t, &mut result)?;
+            result
+        };
+        out.extend(result.into_iter().map(T::to_f64));
+    } else {
+        let (y, rest) = take(rest, ny);
+        if function == 15 {
+            let mut slopes = vec![T::ZERO; slopes_len];
+            let mut work = vec![T::ZERO; work_len];
+            ricemath_interp::bicubic::bicubic_slopes(x, y, rest, &mut work, &mut slopes)?;
+            out.extend(slopes.into_iter().map(T::to_f64));
+        } else {
+            let ext =
+                extrapolate_from_code(code).ok_or(Fault::BadCall("outside rule must be 0 or 1"))?;
+            let p = [T::from_f64(args[0]), T::from_f64(args[1])];
+            let result = if function == 14 {
+                ricemath_interp::bilinear::bilinear(x, y, rest, p, ext)?
+            } else {
+                let (z, slopes) = take(rest, nodes);
+                ricemath_interp::bicubic::bicubic(x, y, z, slopes, p, ext)?
+            };
+            out.extend(result.map(T::to_f64));
         }
     }
     Ok(())
