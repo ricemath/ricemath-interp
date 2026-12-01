@@ -120,7 +120,7 @@ mod tests {
         }
         let x2 = [0., 1.].map(T::from_f64); let y2 = [0., 2.].map(T::from_f64);
         let z2 = [2., 8., 1., 7.].map(T::from_f64);
-        let expected = bilinear::bilinear(&x2, &y2, &z2,
+        let expected = bilinear(&x2, &y2, &z2,
             [T::from_f64(0.5), T::ONE], grid::Extrapolate::Error).unwrap();
         bits(&expected.map(T::to_f64), &[4.5, -1., 3.]);
         check::<T>(14, 0, &[0.5, 1., 2., 2., 0., 1., 0., 2., 2., 8., 1., 7.], &expected);
@@ -132,7 +132,7 @@ mod tests {
         let mut args = vec![4., 3.]; args.extend(xf); args.extend(yf); args.extend(zf);
         check::<T>(15, 99, &args, &slopes);
         args.splice(..0, [1.5, 1.]); args.extend(slopes.map(T::to_f64));
-        let expected = bicubic::bicubic(&x, &y, &z, &slopes,
+        let expected = bicubic(&x, &y, &z, &slopes,
             [T::from_f64(1.5), T::ONE], grid::Extrapolate::Error).unwrap();
         check::<T>(16, 0, &args, &expected);
     }
