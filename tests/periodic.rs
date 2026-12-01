@@ -96,8 +96,7 @@ fn constant_data_have_zero_slopes() {
 fn three_points_solve_two_unknowns() {
     let (x, y) = case("01-three-points");
     let d = solve(&x, &y).unwrap();
-    let expected = (y[1] - y[0]) / (x[1] - x[0])
-        + (y[2] - y[1]) / (x[2] - x[1]);
+    let expected = (y[1] - y[0]) / (x[1] - x[0]) + (y[2] - y[1]) / (x[2] - x[1]);
     assert_eq!(d, vec![expected; 3]);
 }
 
@@ -108,13 +107,21 @@ fn buffer_lengths_and_check_order() {
     let mut work = [0.0; 7];
     assert_eq!(
         periodic_spline_slopes(&x, &y, &mut work[..5], &mut d),
-        Err(Error::BufferTooShort { name: "work", needed: 6, got: 5 })
+        Err(Error::BufferTooShort {
+            name: "work",
+            needed: 6,
+            got: 5
+        })
     );
     for len in [2, 4] {
         let mut wrong = vec![0.0; len];
         assert_eq!(
             periodic_spline_slopes(&x, &y, &mut [], &mut wrong),
-            Err(Error::LengthMismatch { name: "d", expected: 3, got: len })
+            Err(Error::LengthMismatch {
+                name: "d",
+                expected: 3,
+                got: len
+            })
         );
     }
     periodic_spline_slopes(&x, &y, &mut work, &mut d).unwrap();
