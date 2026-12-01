@@ -223,19 +223,19 @@ fn linear_points<T: Float>() -> common::Report {
 }
 
 fn linear_integrals<T: Float>() -> common::Report {
-    common::replay_integrals("linear", |c| {
+    common::replay_integrals::<T, _>("linear", |c| {
         Linear::new(&c.x, &c.y, c.ext)?.integral(c.a, c.b)
     })
 }
 
 fn hermite_points<T: Float>() -> common::Report {
-    common::replay_points("hermite", |c| {
+    common::replay_points::<T, _>("hermite", |c| {
         PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.eval(c.t)
     })
 }
 
 fn hermite_integrals<T: Float>() -> common::Report {
-    common::replay_integrals("hermite", |c| {
+    common::replay_integrals::<T, _>("hermite", |c| {
         PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.integral(c.a, c.b)
     })
 }
@@ -276,7 +276,7 @@ fn periodic_d<T: Float>(c: &common::Input<T>) -> Result<Vec<T>, Error> {
 }
 
 fn bilinear_rows<T: Float>() -> common::Report {
-    common::replay_grid2d("bilinear", |c| bilinear(&c.x, &c.y, &c.z, c.p, c.ext))
+    common::replay_grid2d::<T, _>("bilinear", |c| bilinear(&c.x, &c.y, &c.z, c.p, c.ext))
 }
 
 fn bicubic_rows<T: Float>() -> common::Report {
