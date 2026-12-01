@@ -143,7 +143,8 @@ fn replay<T: Float>(file: &str, text: &str, count: &mut usize) -> usize {
             }
             let linear = item == "linear";
             let mut curve = xy.clone();
-            if !linear {
+            // A short y consumes the packed tail; omit d so grid/value checks fail first.
+            if !linear && y.len() >= x.len() {
                 curve.extend(&d);
             }
             if file.starts_with("integrals") {
