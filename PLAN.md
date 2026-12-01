@@ -83,6 +83,7 @@ row of its own after 0.1).
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, the dead-code attribute, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | the seven rows above |
 | RELEASE-0-1-DRY-RUN | README item table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` (the owner publishes) | report row |
 | C-LIBRARY-1 to -7 | C library `capi/`: C functions for every public function in f64 and f32, header, C test, fixture replay through C, thread test, docs/c-api.md | RELEASE-0-1-DRY-RUN |
+| WASM-1 to -5 | WebAssembly module `wasm/` with a plain C ABI, JavaScript wrapper `wasm/js/` with `.d.ts`, types check, fixture replay under Node with equal bits, docs/wasm.md | C-LIBRARY-1 to -7 |
 
 Each item row edits only its own module file and spec files and creates its own test file, so the six rows
 with no dependency run in parallel without conflicts.
