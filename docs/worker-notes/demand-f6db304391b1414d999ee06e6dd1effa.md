@@ -2,3 +2,4 @@ Will add task-focused interpolation guides and runnable public-API examples.
 Read repository rules and plan; will use README links and internal validation sources.
 Will run focused examples and the declared gate; no library or fixture changes.
 Selected first five README tasks; CodeGraph index has no symbols, using internal specs and source.
+- 2026-12-01T18:40:38Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-f6db304391b1414d999ee06e6dd1effa.md, tests/doc_examples.rs.
