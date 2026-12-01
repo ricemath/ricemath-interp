@@ -11,3 +11,6 @@ Positive checks: types 3 exports/9 declarations/41 members; replay 14059 calls (
 Fault checks: missing bicubic declaration exits 1 in 0.050s; wasm-only swapped cubic integral limits exit 1 in 0.590s and identify cubic_integral. Both injected changes restored.
 Full project gate running; documentation records exact protocol and measured counts. No core, wrapper, fixture or Cargo changes retained.
 Full gate exit 0; elapsed 32.665s; added WebAssembly step 1.678s including corrected wasm release rebuild.
+Full gate with Node detection forced absent: exit 0, exact node SKIPPED message, last line GATE GREEN; no WebAssembly checks executed.
+Commit evidence: types check passes (3 exports, 9 declarations, 41 members); replay passes (14059 calls, f64 7210/f32 6849, 15 wrappers). Missing bicubic declaration rejected (exit 1, 0.050s); wasm32-only cubic_integral reversed bounds rejected (exit 1, 0.590s). Full gate GREEN; WebAssembly step adds 1.678s including rebuild (full gate 32.665s).
+Finished all five product files plus required worker notes. No git writes, publication, dependency changes, fixture edits, or retained fault injections; launcher handles the commit.
