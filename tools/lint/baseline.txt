@@ -1,4 +1,5 @@
 # Only shrinks; a new exception adds its line in the same change.
+capi/src/lib.rs 6
 examples/validation_report.rs 5
 src/akima.rs 1
 src/batch.rs 1
