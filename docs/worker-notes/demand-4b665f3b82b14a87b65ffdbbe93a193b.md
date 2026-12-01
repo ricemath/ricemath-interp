@@ -3,3 +3,4 @@ Compare README task groups with part 1 pages and use repository specs for claims
 Add runnable public-API examples and verify local links.
 Run focused documentation tests and the declared project gate.
 Confirmed five existing pages; only the rectilinear grid task remains. Added coverage and link checks before writing the missing page and index.
+Observed three expected failures for missing documentation. Wrote the grid guide, six-page index and runnable example; corrected the coverage check to exclude the index self-link.

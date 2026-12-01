@@ -4,7 +4,7 @@ Rust interpolation for engineers and scientists: linear, cubic splines, monotone
 
 ## What you can compute
 
-These guide pages are planned; their links reserve names for the next documentation rows.
+Browse the [guide index and “Which function do I need?” map](docs/guide/index.md).
 
 - [Interpolate values, derivatives and integrals in one dimension](docs/guide/interpolate-values-derivatives-and-integrals.md): linear and cubic Hermite curves.
 - [Fit cubic splines with end conditions](docs/guide/fit-cubic-splines-with-end-conditions.md): not-a-knot, natural, clamped, given second derivatives and periodic ends.
