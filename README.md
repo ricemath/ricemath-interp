@@ -151,5 +151,13 @@ The [item specs](spec/) record the sources below with `read: none` and
 [Provenance](PROVENANCE.md) records the validation tools: Python `fractions`,
 mpmath, numpy and scipy. [NOTICE](NOTICE) records their use and licences.
 
+## C library
+
+The C library `capi/` gives every function to C with the bits of the Rust result.
+It uses `unsafe` only at the C boundary; the Rust crate has no unsafe code.
+It is not published; see [docs/c-api.md](docs/c-api.md).
+
+## Licence
+
 Licence: MIT OR Apache-2.0, as declared in [Cargo.toml](Cargo.toml).
 See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
