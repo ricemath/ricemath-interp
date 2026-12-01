@@ -1,5 +1,6 @@
 //! Periodic C2 cubic spline slopes from a cyclic tridiagonal system.
 
+#![expect(clippy::indexing_slicing, reason = "lint standard v1 baseline: refactory clears it")]
 use crate::error::all_finite;
 use crate::grid::{check_grid, check_values};
 use crate::{Error, Float};

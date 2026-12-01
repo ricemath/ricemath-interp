@@ -6,6 +6,7 @@
 //! exact IEEE 754 operations. The two functions that are not (`sqrt`, `mul_add`) go through the
 //! crate `libm`, so a function gives the same bits on every platform.
 
+#![expect(clippy::cast_possible_truncation, clippy::cast_precision_loss, reason = "lint standard v1 baseline: refactory clears it")]
 use core::fmt::{Debug, Display};
 use core::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
 
@@ -138,6 +139,7 @@ mod tests {
         assert_eq!(Float::abs(-2.5_f32), 2.5);
     }
 
+    #[expect(clippy::float_cmp_const, reason = "lint standard v1 baseline: refactory clears it")]
     #[test]
     fn constants_conversions_and_flags() {
         assert_eq!(<f32 as Float>::from_f64(0.1), 0.1_f32);
