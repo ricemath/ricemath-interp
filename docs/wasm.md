@@ -19,7 +19,6 @@ Addresses are u32 byte offsets in exported `memory`; counts and function numbers
 All argument and result elements occupy eight bytes (f64, little endian), including single-precision calls.
 The f32 call rounds each float argument to f32 before invoking the core and widens results to f64.
 Counts must be integers from 0 through 16777216; counts are not rounded to f32.
-
 | Export | Parameters | Result |
 |---|---|---|
 | `rm_interp_wasm_args` | count | argument address; 0 if count exceeds 16777216 |
@@ -55,7 +54,6 @@ Statuses match `capi/`: 0 `ok`, 1 `too_few_points`, 2 `not_increasing`, 3 `not_f
 4 `length_mismatch`, 5 `buffer_too_short`, 6 `invalid_input`, 7 `outside_grid`, 8 `out_of_range`,
 9 `null_pointer`, 10 `panic`, 11 `unknown_error`; 100 is `bad_call`. Other status names are `unknown`.
 A wasm panic traps rather than returning status 10.
-
 | Number | Function | Arguments | Results |
 |---|---|---|---|
 | 0 | check_grid | min_points, x... | none |
