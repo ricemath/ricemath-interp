@@ -235,5 +235,11 @@ node wasm/js/example.mjs target/wasm/ricemath_interp_wasm.wasm
 <!-- expected output of wasm/js/example.mjs -->
 
 ```text
-placeholder
+cubic spline slopes: 4.66666666666667 -0.0833333333333330 -1.33333333333333 6.66666666666667
+cubic at t = 3 (value, d1, d2): 1.50000000000000 0.916666666666666 4.00000000000000
+cubic integral from 0 to 4: 9.33333333333334
+f32 pchip slopes: 3.50000 0.00000 0.00000 3.16667
+linear values: 2.00000000000000 2.50000000000000 3.50000000000000
+bilinear (value, dx, dy): 4.50000000000000 -1.00000000000000 3.00000000000000
+error: status=7 code=outside_grid input="" reason=""
 ```
