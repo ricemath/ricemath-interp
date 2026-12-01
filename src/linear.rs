@@ -66,7 +66,7 @@ impl<'a, T: Float> Linear<'a, T> {
     ///
     /// - [`eval`](Self::eval): value and derivative at a point.
     /// - [`PiecewiseCubic::new`](crate::PiecewiseCubic::new): a cubic curve with slopes.
-    /// - [`bilinear`](crate::bilinear): linear interpolation on a 2-D grid.
+    /// - [`bilinear`](crate::bilinear()): linear interpolation on a 2-D grid.
     pub fn new(x: &'a [T], y: &'a [T], extrapolate: Extrapolate) -> Result<Self, Error> {
         check_grid("x", x, 2)?;
         check_values("y", y, x.len())?;
