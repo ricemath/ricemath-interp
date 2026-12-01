@@ -46,7 +46,7 @@
    of the finished module.
 3. When an item exists, set `status: implemented` in its spec. `tools/check_specs.py` checks this.
 4. A row adds at most 400 lines outside `tests/fixtures/` and at most 3 new files. No `unsafe`, no new
-   `allow` of a lint, no `todo!()`, no `unimplemented!()`.
+   `allow` of a lint, no `todo!()`, no `unimplemented!()`. Exception: the crate `capi/` (the C library) uses `unsafe` only at the C boundary, each time with a `// SAFETY:` comment; the core crate keeps `unsafe_code = "forbid"`.
 5. A row puts each new file in a folder (`src/`, `tests/`, `spec/`, `docs/`, `examples/`). A new file in the
    repository root is not saved by the factory. Every root file of release 0.1 is in the seed.
 6. A file that `tools/gate.sh` compares (for example `docs/validation-report.json`) is committed by the row

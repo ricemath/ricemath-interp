@@ -23,6 +23,8 @@ std = []
 libm = "0.2"
 
 [workspace]
+members = ["capi"]
+resolver = "3"
 
 [lints]
 workspace = true
@@ -59,4 +61,3 @@ undocumented_unsafe_blocks = "deny"
 unimplemented = "deny"
 unreachable = "deny"
 unwrap_used = "deny"
-
