@@ -19,6 +19,7 @@ tests/common/mod.rs 4
 tests/cubic.rs 1
 tests/fixtures.rs 1
 tests/linear.rs 1
+tests/lint_standard.rs 1
 tests/pchip.rs 1
 tests/periodic.rs 1
 tests/replay_guard.rs 2

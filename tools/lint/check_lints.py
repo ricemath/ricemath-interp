@@ -142,6 +142,25 @@ def check(root, *, use_ruff=True):
             else "deny"
             for name in names
         }
+    # Preserve the specified order and one-entry-per-line representation as well.
+    cargo_text = read("Cargo.toml")
+    for group, names in (("rust", RUST_LINTS), ("clippy", CLIPPY_LINTS)):
+        match = re.search(
+            r"^\[workspace\.lints\." + group + r"\]\s*\n(.*?)(?=^\[|\Z)",
+            cargo_text,
+            re.MULTILINE | re.DOTALL,
+        )
+        wanted = []
+        for name in names:
+            value = expected[group][name]
+            literal = (
+                '{ level = "deny", priority = -1 }'
+                if isinstance(value, dict)
+                else json.dumps(value)
+            )
+            wanted.append(f"{name} = {literal}")
+        if match is None or significant(match[1]) != wanted:
+            fault("Cargo.toml", f"workspace {group} lint order or text differs from standard v1")
     if cargo.get("workspace", {}).get("lints") != expected:
         fault("Cargo.toml", "workspace lint tables differ from standard v1")
     # Check every repository manifest, including future C and wasm workspace crates.
@@ -152,8 +171,10 @@ def check(root, *, use_ruff=True):
             data = toml(name)
             if "package" in data and data.get("lints") != {"workspace": True}:
                 fault(name, "package must inherit workspace lints without local tables")
-    if not any(re.fullmatch(r"\s*forbid\s*\(\s*unsafe_code\s*\)\s*", masked)
-               for _, masked in rust_attributes(read("src/lib.rs"))):
+    if not any(
+        re.fullmatch(r"\s*forbid\s*\(\s*unsafe_code\s*\)\s*", masked)
+        for _, masked in rust_attributes(read("src/lib.rs"))
+    ):
         fault("src/lib.rs", "missing forbid(unsafe_code)")
     for name, content in CONFIGS.items():
         actual = read(name)
@@ -304,6 +325,41 @@ def self_test(root):
                 ),
             ),
         ]
+        mutations.extend(
+            [
+                (
+                    "src/lib.rs",
+                    lambda text: (
+                        text + "\n#[cfg_attr(test, allow(dead_code))]\nfn lint_probe() {}\n"
+                    ),
+                ),
+                ("src/lib.rs", lambda text: text + "\n#[expect(dead_code)]\nfn lint_probe() {}\n"),
+                (
+                    "src/lib.rs",
+                    lambda text: text.replace(
+                        "#![forbid(unsafe_code)]", "// #![forbid(unsafe_code)]"
+                    ),
+                ),
+                (
+                    "Cargo.toml",
+                    lambda text: text.replace("workspace = true", "workspace = false", 1),
+                ),
+                (
+                    "tools/lint/clippy.toml",
+                    lambda text: text.replace("threshold = 20", "threshold = 21"),
+                ),
+                (
+                    "tools/lint/tsconfig.lint.json",
+                    lambda text: text.replace('"strict": true', '"strict": false'),
+                ),
+                ("tools/lint/check_lints.py", lambda text: text + "\n# noqa: E501\n"),
+                ("tools/lint/baseline.txt", lambda text: text + "src/absent.rs 1\n"),
+                (
+                    "tools/lint/ruff-baseline.toml",
+                    lambda text: text + '\n[lint]\nignore = ["ALL"]\n',
+                ),
+            ]
+        )
         for name, mutate in mutations:
             path = copy / name
             original = path.read_text()
