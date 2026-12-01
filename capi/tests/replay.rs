@@ -1,7 +1,8 @@
-//! Bit-exact replay of the six 1-D fixture files through the exported C boundary.
+//! Bit-exact replay of the 1-D and 2-D fixture files and sorted batches through the C boundary.
 
 use ricemath_interp::{
-    Error, Extrapolate, Float, Linear, PiecewiseCubic, akima, pchip, periodic, spline,
+    Error, Extrapolate, Float, Linear, PiecewiseCubic, akima, batch, bicubic, bilinear, pchip,
+    periodic, spline,
 };
 use ricemath_interp_capi::*;
 use std::collections::BTreeMap;
@@ -108,9 +109,27 @@ fn replay(name: &str, text: &str, run: impl Fn(&Row<'_>, bool) -> (bool, Vec<Str
     );
 }
 
+/// Rows of the items `linear` and `hermite`, keyed by `(item, case, ext)`.
+fn batch_groups(text: &str) -> BTreeMap<(&str, &str, &str), Vec<Vec<&str>>> {
+    let mut lines = text.lines().filter(|l| !l.starts_with('#'));
+    let columns: Vec<_> = lines.next().expect("columns").split('\t').collect();
+    let at = |name: &str| columns.iter().position(|&c| c == name).expect("column");
+    let mut groups = BTreeMap::<_, Vec<Vec<&str>>>::new();
+    for line in lines {
+        let cells: Vec<_> = line.split('\t').collect();
+        assert_eq!(cells.len(), columns.len(), "{line}");
+        let key = (cells[at("item")], cells[at("case")], cells[at("ext")]);
+        if matches!(key.0, "linear" | "hermite") {
+            groups.entry(key).or_default().push(cells);
+        }
+    }
+    groups
+}
+
 macro_rules! precision {
     ($module:ident, $t:ty, $cs:ident, $ps:ident, $pc:ident, $ak:ident, $mk:ident,
-     $le:ident, $li:ident, $ce:ident, $ci:ident, $slopes:literal, $points:literal, $integrals:literal) => {
+     $le:ident, $li:ident, $ce:ident, $ci:ident, $slopes:literal, $points:literal, $integrals:literal,
+     $bl:ident, $bs:ident, $bc:ident, $lv:ident, $cv:ident, $grids:literal) => {
         mod $module {
             use super::*;
 
