@@ -1,0 +1,16 @@
+{
+  "name": "@ricemath/interp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "JavaScript wrapper of the ricemath-interp WebAssembly module. Not published.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "main": "./interp.js",
+  "types": "./interp.d.ts",
+  "exports": {
+    ".": {
+      "types": "./interp.d.ts",
+      "default": "./interp.js"
+    }
+  }
+}
