@@ -296,6 +296,10 @@ unsafe fn slice_mut<'a, T>(p: *mut T, n: usize) -> &'a mut [T] {
     unsafe { core::slice::from_raw_parts_mut(p, n) }
 }
 // work pairs its pointer with the number of workspace elements per knot.
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one unsafe region wraps the checked run helper and its slice closure"
+)]
 unsafe fn slope_run<T: Float>(
     n: usize,
     args: [(*const T, &str); 2],
@@ -341,8 +345,8 @@ unsafe fn slope_run<T: Float>(
 macro_rules! slope_exports {
     ($t:ty, $cs:ident, $ps:ident, $pc:ident, $ak:ident, $mk:ident) => {
         /// Compute cubic spline slopes. n gives every length: x, y, d and work have n values.
-        /// Null pointers return 9 even for n=0; n=0/1 otherwise gives TooFewPoints.
-        /// LengthMismatch and BufferTooShort cannot occur. On error, d/work are unspecified.
+        /// Null pointers return 9 even for n=0; `n=0/1` otherwise gives `TooFewPoints`.
+        /// `LengthMismatch` and `BufferTooShort` cannot occur. On error, `d`/`work` are unspecified.
         /// # Safety
         /// x/y point to n readable aligned values; d/work point to n writable aligned values.
         /// d and work overlap no other array. Pointers remain live throughout the call.
@@ -358,7 +362,7 @@ macro_rules! slope_exports {
         }
         /// Compute periodic slopes. n gives every length: x/y/d have n values; work has 2*n.
         /// Overflow of 2*n or a byte length returns 6 for n. Null pointers return 9 even for n=0.
-        /// n=0/1 otherwise gives TooFewPoints. LengthMismatch and BufferTooShort cannot occur.
+        /// `n=0/1` otherwise gives `TooFewPoints`. `LengthMismatch` and `BufferTooShort` cannot occur.
         /// On error, d/work are unspecified.
         /// # Safety
         /// x/y point to n readable aligned values; d to n writable values; work to 2*n writable values.
@@ -377,8 +381,8 @@ macro_rules! slope_exports {
     (@simple $t:ty, $name:ident, $module:ident, $core:ident, $doc:literal) => {
         #[doc = $doc]
         /// n gives every length: x, y and d have n values.
-        /// Null pointers return 9 even for n=0; n=0/1 otherwise gives TooFewPoints.
-        /// LengthMismatch and BufferTooShort cannot occur. On error, d is unspecified.
+        /// Null pointers return 9 even for n=0; `n=0/1` otherwise gives `TooFewPoints`.
+        /// `LengthMismatch` and `BufferTooShort` cannot occur. On error, `d` is unspecified.
         /// # Safety
         /// x/y point to n readable aligned values; d points to n writable aligned values.
         /// d overlaps no other array. Pointers remain live throughout the call.
