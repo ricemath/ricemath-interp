@@ -110,8 +110,9 @@ fn slopes<T: Float>(x: &[T], y: &[T], d: &mut [T], modified: bool) -> Result<(),
     let mm1 = T::TWO * m0 - m1;
     let mm2 = T::TWO * mm1 - m0;
     let mut w = [mm2, mm1, m0, m1];
-    for i in 0..n - 1 {
-        d[i] = weighted(w[0], w[1], w[2], w[3], modified);
+    let (head, last) = d.split_at_mut(n - 1);
+    for (i, di) in head.iter_mut().enumerate() {
+        *di = weighted(w[0], w[1], w[2], w[3], modified);
         let k = i + 2;
         let next = if k + 1 < n {
             secant(k)
@@ -121,7 +122,7 @@ fn slopes<T: Float>(x: &[T], y: &[T], d: &mut [T], modified: bool) -> Result<(),
         };
         w = [w[1], w[2], w[3], next];
     }
-    d[n - 1] = weighted(w[0], w[1], w[2], w[3], modified);
+    last[0] = weighted(w[0], w[1], w[2], w[3], modified);
     all_finite("d", d)
 }
 
