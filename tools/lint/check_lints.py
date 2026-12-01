@@ -14,10 +14,63 @@ import tomllib
 from collections import Counter
 from pathlib import Path
 
-CONFIGS = {".cargo/config.toml": '[env]\nCLIPPY_CONF_DIR = { value = "tools/lint", relative = true }\n', "tools/lint/clippy.toml": "cognitive-complexity-threshold = 20\ntoo-many-lines-threshold = 80\ntoo-many-arguments-threshold = 8\nallow-unwrap-in-tests = true\nallow-expect-in-tests = true\nallow-panic-in-tests = true\nallow-indexing-slicing-in-tests = true\nallow-print-in-tests = true\n", "tools/lint/ruff.toml": 'line-length = 100\n\n[lint]\nselect = ["ALL"]\nignore = ["D203", "D213", "COM812", "ISC001", "N802", "N803", "N806", "PLR2004", "CPY001", "INP001", "S101", "T201"]\n', "tools/lint/clang-tidy.yaml": "Checks: '-*,bugprone-*,cert-*,clang-analyzer-*,performance-*,portability-*,readability-*,-bugprone-easily-swappable-parameters,-readability-identifier-length,-readability-magic-numbers,-readability-math-missing-parentheses,-readability-uppercase-literal-suffix,-cert-err33-c,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'\nWarningsAsErrors: '*'\nHeaderFilterRegex: 'capi/'\nCheckOptions:\n  readability-function-cognitive-complexity.Threshold: 20\n  readability-function-size.LineThreshold: 80\n", "tools/lint/tsconfig.lint.json": '{\n  "compilerOptions": {\n    "strict": true,\n    "allowJs": true,\n    "checkJs": true,\n    "noEmit": true,\n    "noUnusedLocals": true,\n    "noUnusedParameters": true,\n    "noImplicitReturns": true,\n    "noFallthroughCasesInSwitch": true,\n    "exactOptionalPropertyTypes": true,\n    "noImplicitOverride": true,\n    "target": "es2022",\n    "lib": [\n      "es2022",\n      "dom"\n    ],\n    "module": "nodenext",\n    "moduleResolution": "nodenext",\n    "types": []\n  },\n  "include": [\n    "../../wasm/js/*.js",\n    "../../wasm/js/*.d.ts"\n  ]\n}\n'}
-RUST_LINTS = ["rust_2018_idioms", "missing_docs", "missing_debug_implementations", "unreachable_pub", "trivial_casts", "trivial_numeric_casts", "unused_qualifications", "unsafe_op_in_unsafe_fn"]
-CLIPPY_LINTS = ["all", "pedantic", "many_single_char_names", "allow_attributes", "allow_attributes_without_reason", "cognitive_complexity", "dbg_macro", "expect_used", "float_cmp_const", "indexing_slicing", "lossy_float_literal", "multiple_unsafe_ops_per_block", "panic", "print_stderr", "print_stdout", "std_instead_of_core", "todo", "undocumented_unsafe_blocks", "unimplemented", "unreachable", "unwrap_used"]
-OPTIONS = {"strict": True, "allowJs": True, "checkJs": True, "noEmit": True, "noUnusedLocals": True, "noUnusedParameters": True, "noImplicitReturns": True, "noFallthroughCasesInSwitch": True, "exactOptionalPropertyTypes": True, "noImplicitOverride": True, "target": "es2022", "lib": ["es2022", "dom"], "module": "nodenext", "moduleResolution": "nodenext", "types": []}
+CONFIGS = {
+    ".cargo/config.toml": '[env]\nCLIPPY_CONF_DIR = { value = "tools/lint", relative = true }\n',
+    "tools/lint/clippy.toml": "cognitive-complexity-threshold = 20\ntoo-many-lines-threshold = 80\ntoo-many-arguments-threshold = 8\nallow-unwrap-in-tests = true\nallow-expect-in-tests = true\nallow-panic-in-tests = true\nallow-indexing-slicing-in-tests = true\nallow-print-in-tests = true\n",
+    "tools/lint/ruff.toml": 'line-length = 100\n\n[lint]\nselect = ["ALL"]\nignore = ["D203", "D213", "COM812", "ISC001", "N802", "N803", "N806", "PLR2004", "CPY001", "INP001", "S101", "T201"]\n',
+    "tools/lint/clang-tidy.yaml": "Checks: '-*,bugprone-*,cert-*,clang-analyzer-*,performance-*,portability-*,readability-*,-bugprone-easily-swappable-parameters,-readability-identifier-length,-readability-magic-numbers,-readability-math-missing-parentheses,-readability-uppercase-literal-suffix,-cert-err33-c,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'\nWarningsAsErrors: '*'\nHeaderFilterRegex: 'capi/'\nCheckOptions:\n  readability-function-cognitive-complexity.Threshold: 20\n  readability-function-size.LineThreshold: 80\n",
+    "tools/lint/tsconfig.lint.json": '{\n  "compilerOptions": {\n    "strict": true,\n    "allowJs": true,\n    "checkJs": true,\n    "noEmit": true,\n    "noUnusedLocals": true,\n    "noUnusedParameters": true,\n    "noImplicitReturns": true,\n    "noFallthroughCasesInSwitch": true,\n    "exactOptionalPropertyTypes": true,\n    "noImplicitOverride": true,\n    "target": "es2022",\n    "lib": [\n      "es2022",\n      "dom"\n    ],\n    "module": "nodenext",\n    "moduleResolution": "nodenext",\n    "types": []\n  },\n  "include": [\n    "../../wasm/js/*.js",\n    "../../wasm/js/*.d.ts"\n  ]\n}\n',
+}
+RUST_LINTS = [
+    "rust_2018_idioms",
+    "missing_docs",
+    "missing_debug_implementations",
+    "unreachable_pub",
+    "trivial_casts",
+    "trivial_numeric_casts",
+    "unused_qualifications",
+    "unsafe_op_in_unsafe_fn",
+]
+CLIPPY_LINTS = [
+    "all",
+    "pedantic",
+    "many_single_char_names",
+    "allow_attributes",
+    "allow_attributes_without_reason",
+    "cognitive_complexity",
+    "dbg_macro",
+    "expect_used",
+    "float_cmp_const",
+    "indexing_slicing",
+    "lossy_float_literal",
+    "multiple_unsafe_ops_per_block",
+    "panic",
+    "print_stderr",
+    "print_stdout",
+    "std_instead_of_core",
+    "todo",
+    "undocumented_unsafe_blocks",
+    "unimplemented",
+    "unreachable",
+    "unwrap_used",
+]
+OPTIONS = {
+    "strict": True,
+    "allowJs": True,
+    "checkJs": True,
+    "noEmit": True,
+    "noUnusedLocals": True,
+    "noUnusedParameters": True,
+    "noImplicitReturns": True,
+    "noFallthroughCasesInSwitch": True,
+    "exactOptionalPropertyTypes": True,
+    "noImplicitOverride": True,
+    "target": "es2022",
+    "lib": ["es2022", "dom"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": [],
+}
 
 SKIP = {"target", ".git", "node_modules", ".codegraph", "__pycache__"}
 
@@ -35,8 +88,11 @@ def files(root):
 
 def significant(text):
     """Ignore blank and comment-only configuration lines."""
-    return [line.strip() for line in text.splitlines()
-            if line.strip() and not line.lstrip().startswith("#")]
+    return [
+        line.strip()
+        for line in text.splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
 
 
 def rust_attributes(text):
@@ -81,7 +137,9 @@ def check(root, *, use_ruff=True):
         expected[group] = {
             name: {"level": "deny", "priority": -1}
             if name in {"rust_2018_idioms", "all", "pedantic"}
-            else "allow" if name == "many_single_char_names" else "deny"
+            else "allow"
+            if name == "many_single_char_names"
+            else "deny"
             for name in names
         }
     if cargo.get("workspace", {}).get("lints") != expected:
@@ -110,7 +168,18 @@ def check(root, *, use_ruff=True):
     counts = Counter()
     for path in paths:
         name = path.relative_to(root).as_posix()
-        if path.suffix not in {".rs", ".py", ".c", ".h", ".cpp", ".hpp", ".js", ".mjs", ".ts", ".go"}:
+        if path.suffix not in {
+            ".rs",
+            ".py",
+            ".c",
+            ".h",
+            ".cpp",
+            ".hpp",
+            ".js",
+            ".mjs",
+            ".ts",
+            ".go",
+        }:
             continue
         text = path.read_text()
         if path.suffix == ".rs":
@@ -118,7 +187,7 @@ def check(root, *, use_ruff=True):
                 if re.search(r"\ballow\s*\(", masked):
                     fault(name, "allow attribute is forbidden")
                 for match in re.finditer(r"\bexpect\s*\(", masked):
-                    tail = original[match.end():]
+                    tail = original[match.end() :]
                     # Lint names precede the mandatory reason argument.
                     before, separator, after = tail.partition("reason")
                     if not separator or not re.match(r'\s*=\s*"', after):
@@ -128,13 +197,18 @@ def check(root, *, use_ruff=True):
         if path.suffix == ".py":
             try:
                 comments = tokenize.generate_tokens(io.StringIO(text).readline)
-                if any(tok.type == tokenize.COMMENT and re.match(r"#\s*noqa\b", tok.string, re.IGNORECASE)
-                       for tok in comments):
+                if any(
+                    tok.type == tokenize.COMMENT
+                    and re.match(r"#\s*noqa\b", tok.string, re.IGNORECASE)
+                    for tok in comments
+                ):
                     fault(name, "noqa comment is forbidden")
             except (tokenize.TokenError, IndentationError) as error:
                 fault(name, str(error))
         else:
-            counts[name] += len(re.findall(r"\bNOLINT(?:NEXTLINE)?\b|\bcppcheck-suppress\b|//\s*nolint:", text))
+            counts[name] += len(
+                re.findall(r"\bNOLINT(?:NEXTLINE)?\b|\bcppcheck-suppress\b|//\s*nolint:", text)
+            )
     counts = +counts
     baseline = {}
     for line in read("tools/lint/baseline.txt").splitlines():
@@ -150,10 +224,17 @@ def check(root, *, use_ruff=True):
             fault("tools/lint/baseline.txt", f"invalid entry: {line}")
     for name in sorted(counts.keys() | baseline.keys()):
         if counts.get(name, 0) != baseline.get(name, 0):
-            fault(name, f"exception count {counts.get(name, 0)} differs from baseline {baseline.get(name, 0)}")
+            fault(
+                name,
+                f"exception count {counts.get(name, 0)} differs from baseline {baseline.get(name, 0)}",
+            )
     ruff = toml("tools/lint/ruff-baseline.toml")
     ignores = ruff.get("lint", {}).get("extend-per-file-ignores", {})
-    if set(ruff) != {"extend", "lint"} or ruff.get("extend") != "ruff.toml" or ruff.get("lint") != {"extend-per-file-ignores": ignores}:
+    if (
+        set(ruff) != {"extend", "lint"}
+        or ruff.get("extend") != "ruff.toml"
+        or ruff.get("lint") != {"extend-per-file-ignores": ignores}
+    ):
         fault("tools/lint/ruff-baseline.toml", "only extend and per-file ignores are permitted")
     pairs = set()
     for name, codes in ignores.items():
@@ -162,18 +243,38 @@ def check(root, *, use_ruff=True):
             continue
         pairs.update((name, code) for code in codes)
     if use_ruff and shutil.which("ruff"):
-        python_files = [str(path.relative_to(root)) for path in paths
-                        if path.suffix == ".py" and path.relative_to(root).parts[0] in {"tools", "tests"}]
-        result = subprocess.run(["ruff", "check", "--config", "tools/lint/ruff.toml",
-                                 "--output-format", "json", *python_files],
-                                cwd=root, capture_output=True, text=True, check=False)
+        python_files = [
+            str(path.relative_to(root))
+            for path in paths
+            if path.suffix == ".py" and path.relative_to(root).parts[0] in {"tools", "tests"}
+        ]
+        result = subprocess.run(
+            [
+                "ruff",
+                "check",
+                "--config",
+                "tools/lint/ruff.toml",
+                "--output-format",
+                "json",
+                *python_files,
+            ],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
         try:
             if result.returncode not in {0, 1}:
                 raise ValueError(result.stderr)
-            actual = {(Path(item["filename"]).relative_to(root).as_posix(), item["code"])
-                      for item in json.loads(result.stdout)}
+            actual = {
+                (Path(item["filename"]).relative_to(root).as_posix(), item["code"])
+                for item in json.loads(result.stdout)
+            }
             if actual != pairs:
-                fault("tools/lint/ruff-baseline.toml", f"ruff pairs differ: missing {sorted(actual-pairs)}, stale {sorted(pairs-actual)}")
+                fault(
+                    "tools/lint/ruff-baseline.toml",
+                    f"ruff pairs differ: missing {sorted(actual - pairs)}, stale {sorted(pairs - actual)}",
+                )
         except (ValueError, KeyError, TypeError) as error:
             fault("tools/lint/ruff-baseline.toml", f"ruff check failed: {error}")
     return faults, sum(baseline.values())
@@ -189,8 +290,18 @@ def self_test(root):
             return faults
         mutations = [
             ("src/lib.rs", lambda text: text + "\n#[allow(dead_code)]\nfn lint_probe() {}\n"),
-            ("Cargo.toml", lambda text: text.replace('pedantic = { level = "deny", priority = -1 }', 'pedantic = "warn"')),
-            ("src/lib.rs", lambda text: text + '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn lint_probe() {}\n'),
+            (
+                "Cargo.toml",
+                lambda text: text.replace(
+                    'pedantic = { level = "deny", priority = -1 }', 'pedantic = "warn"'
+                ),
+            ),
+            (
+                "src/lib.rs",
+                lambda text: (
+                    text + '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn lint_probe() {}\n'
+                ),
+            ),
         ]
         for name, mutate in mutations:
             path = copy / name
