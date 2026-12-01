@@ -19,7 +19,7 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 /// # Usage
 ///
 /// Use it for a fast, never-overshooting lookup in a table on a rectilinear grid. Use
-/// [`bicubic`](crate::bicubic) when you need a smooth surface and continuous
+/// [`bicubic`](crate::bicubic()) when you need a smooth surface and continuous
 /// derivatives. `p = [x, y]` has the units of the axes; with `Extrapolate::Error` it
 /// must lie inside both axes. Use `f64` unless the data is `f32`. Common mistakes: `z`
 /// stored with y first, and `p` in the order `[y, x]`. The derivatives jump at cell edges.
@@ -45,7 +45,7 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 ///
 /// # See also
 ///
-/// - [`bicubic`](crate::bicubic): smooth surface on the same grid.
+/// - [`bicubic`](crate::bicubic()): smooth surface on the same grid.
 /// - [`Linear`](crate::Linear): the 1-D form.
 pub fn bilinear<T: Float>(
     x: &[T],
