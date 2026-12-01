@@ -1,0 +1,352 @@
+//! Bit-exact replay of the six 1-D fixture files through the exported C boundary.
+
+use ricemath_interp::{
+    Error, Extrapolate, Float, Linear, PiecewiseCubic, akima, pchip, periodic, spline,
+};
+use ricemath_interp_capi::*;
+use std::collections::BTreeMap;
+
+struct Row<'a> {
+    columns: &'a [&'a str],
+    cells: Vec<&'a str>,
+}
+
+impl Row<'_> {
+    fn get(&self, column: &str) -> Option<&str> {
+        self.columns
+            .iter()
+            .position(|&c| c == column)
+            .map(|i| self.cells[i])
+    }
+
+    fn required(&self, column: &str) -> &str {
+        self.get(column)
+            .unwrap_or_else(|| panic!("missing {column}"))
+    }
+
+    fn number<T: Float>(&self, column: &str) -> T {
+        T::from_f64(self.get(column).map_or(0.0, |v| v.parse().expect("number")))
+    }
+
+    fn list<T: Float>(&self, column: &str) -> Vec<T> {
+        match self.required(column) {
+            "-" => Vec::new(),
+            v => v
+                .split(',')
+                .map(|n| T::from_f64(n.parse().expect("list number")))
+                .collect(),
+        }
+    }
+}
+
+#[derive(Default)]
+struct Counts {
+    replayed: usize,
+    skipped: usize,
+    errors: usize,
+}
+
+fn replay(name: &str, text: &str, run: impl Fn(&Row<'_>, bool) -> (bool, Vec<String>)) {
+    let start = std::time::Instant::now();
+    let mut lines = text.lines().filter(|l| !l.starts_with('#'));
+    let columns: Vec<_> = lines.next().expect("columns").split('\t').collect();
+    let mut counts = BTreeMap::<String, Counts>::new();
+    let mut failed = Vec::new();
+    let mut rows = 0;
+    for line in lines {
+        rows += 1;
+        let row = Row {
+            columns: &columns,
+            cells: line.split('\t').collect(),
+        };
+        assert_eq!(row.cells.len(), columns.len(), "{name}: {line}");
+        let item = row.required("item");
+        let count = counts.entry(item.to_owned()).or_default();
+        let (error, differences) = run(&row, name.starts_with("slopes"));
+        if differences.first().is_some_and(|d| d == "skip") {
+            count.skipped += 1;
+            continue;
+        }
+        count.replayed += 1;
+        count.errors += usize::from(error);
+        for difference in differences {
+            failed.push(format!(
+                "{name}: {item}: {}: {difference}",
+                row.required("case")
+            ));
+        }
+    }
+    let mut total = Counts::default();
+    for (item, c) in counts {
+        println!(
+            "{name} {item}: replayed={} skipped={} errors={}",
+            c.replayed, c.skipped, c.errors
+        );
+        assert!(c.replayed > 0, "{name}: {item} has no replayed rows");
+        total.replayed += c.replayed;
+        total.skipped += c.skipped;
+        total.errors += c.errors;
+    }
+    println!(
+        "{name}: replayed={} skipped={} errors={} seconds={:.6}",
+        total.replayed,
+        total.skipped,
+        total.errors,
+        start.elapsed().as_secs_f64()
+    );
+    assert_eq!(total.replayed + total.skipped, rows, "{name}");
+    assert!(total.errors > 0, "{name}: no replayed error");
+    assert!(
+        start.elapsed().as_secs() < 60,
+        "{name}: exceeded one minute"
+    );
+    assert!(
+        failed.is_empty(),
+        "{} differences:\n{}",
+        failed.len(),
+        failed.join("\n")
+    );
+}
+
+macro_rules! precision {
+    ($module:ident, $t:ty, $cs:ident, $ps:ident, $pc:ident, $ak:ident, $mk:ident,
+     $le:ident, $li:ident, $ce:ident, $ci:ident, $slopes:literal, $points:literal, $integrals:literal) => {
+        mod $module {
+            use super::*;
+
+            fn compare(
+                expected: Result<Vec<$t>, Error>,
+                status: i32,
+                out: &[$t],
+            ) -> (bool, Vec<String>) {
+                let mut differences = Vec::new();
+                let error = expected.is_err();
+                match expected {
+                    Err(e) => {
+                        // Initialize every field; last_error must overwrite the whole record.
+                        let mut record = RmInterpError {
+                            expected: u64::MAX,
+                            found: u64::MAX,
+                            index: u64::MAX,
+                            status: -1,
+                            name: [1; 20],
+                            reason: [1; 80],
+                        };
+                        // SAFETY: record is live, aligned, exclusive writable storage.
+                        let copied = unsafe { rm_interp_last_error(&mut record) };
+                        if status != error_status(&e) || copied != 0 || record != error_record(&e) {
+                            differences.push(format!(
+                                "expected {e:?}; status={status}, record={record:?}, copy={copied}"
+                            ));
+                        }
+                    }
+                    Ok(values) => {
+                        let expected: Vec<_> = values.iter().map(|v| v.to_bits()).collect();
+                        let actual: Vec<_> = out.iter().map(|v| v.to_bits()).collect();
+                        if status != 0 || expected != actual {
+                            differences
+                                .push(format!("status={status}, bits {actual:?} != {expected:?}"));
+                        }
+                    }
+                }
+                (error, differences)
+            }
+
+            fn run(row: &Row<'_>, slope_file: bool) -> (bool, Vec<String>) {
+                let item = row.required("item");
+                let x = row.list::<$t>("x");
+                let y = row.list::<$t>("y");
+                let extra = row.list::<$t>("extra");
+                let n = x.len();
+                // The C ABI has a single n, so it cannot express unequal input lengths.
+                if y.len() != n
+                    || (item == "hermite" && extra.len() != n)
+                    || (matches!(item, "spline_clamped" | "spline_second") && extra.len() != 2)
+                {
+                    return (false, vec!["skip".to_owned()]);
+                }
+                let mut d = vec![0.0 as $t; n];
+                let mut cd = vec![0.0 as $t; n];
+                let mut work = vec![0.0 as $t; 2 * n];
+                let mut cwork = vec![0.0 as $t; 2 * n];
+                let mut differences = Vec::new();
+                if item == "hermite" {
+                    d.copy_from_slice(&extra);
+                    cd.copy_from_slice(&extra);
+                } else if item != "linear" {
+                    let (core, status);
+                    // SAFETY: x/y have n live aligned elements (including non-null empty Vec pointers).
+                    // d/cd have n writable elements; work/cwork have 2*n. All buffers are disjoint.
+                    unsafe {
+                        match item {
+                            "spline_not_a_knot" | "spline_natural" | "spline_clamped"
+                            | "spline_second" => {
+                                let kind = match item {
+                                    "spline_not_a_knot" => 0,
+                                    "spline_natural" => 1,
+                                    "spline_clamped" => 2,
+                                    _ => 3,
+                                };
+                                let left = extra.first().copied().unwrap_or(0.0);
+                                let right = extra.get(1).copied().unwrap_or(0.0);
+                                core = spline::cubic_spline_slopes(
+                                    &x,
+                                    &y,
+                                    end_from_code(kind, left, right).expect("end kind"),
+                                    &mut work,
+                                    &mut d,
+                                );
+                                status = $cs(
+                                    x.as_ptr(),
+                                    y.as_ptr(),
+                                    n,
+                                    RmInterpEnd { kind, left, right },
+                                    cwork.as_mut_ptr(),
+                                    cd.as_mut_ptr(),
+                                );
+                            }
+                            "spline_periodic" => {
+                                core = periodic::periodic_spline_slopes(&x, &y, &mut work, &mut d);
+                                status = $ps(
+                                    x.as_ptr(),
+                                    y.as_ptr(),
+                                    n,
+                                    cwork.as_mut_ptr(),
+                                    cd.as_mut_ptr(),
+                                );
+                            }
+                            "pchip" => {
+                                core = pchip::pchip_slopes(&x, &y, &mut d);
+                                status = $pc(x.as_ptr(), y.as_ptr(), n, cd.as_mut_ptr());
+                            }
+                            "akima" => {
+                                core = akima::akima_slopes(&x, &y, &mut d);
+                                status = $ak(x.as_ptr(), y.as_ptr(), n, cd.as_mut_ptr());
+                            }
+                            "makima" => {
+                                core = akima::makima_slopes(&x, &y, &mut d);
+                                status = $mk(x.as_ptr(), y.as_ptr(), n, cd.as_mut_ptr());
+                            }
+                            _ => panic!("unknown item {item}"),
+                        }
+                    }
+                    let (error, diff) = compare(core.map(|()| d.clone()), status, &cd);
+                    differences.extend(diff.into_iter().map(|d| format!("slopes: {d}")));
+                    if error || status != 0 || slope_file {
+                        return (error, differences);
+                    }
+                }
+                assert!(!slope_file, "unexpected slope item {item}");
+                let extrapolate = i32::from(row.get("ext") != Some("error"));
+                let ext = if extrapolate == 0 {
+                    Extrapolate::Error
+                } else {
+                    Extrapolate::EndPiece
+                };
+                let curve = RmInterpCurve {
+                    x: x.as_ptr(),
+                    y: y.as_ptr(),
+                    d: cd.as_ptr(),
+                    n,
+                    extrapolate,
+                };
+                let integral = row.get("a").is_some();
+                let (t, a, b) = (
+                    row.number::<$t>("t"),
+                    row.number::<$t>("a"),
+                    row.number::<$t>("b"),
+                );
+                let mut out = [0.0 as $t; 3];
+                let (core, status, len);
+                // SAFETY: descriptor and n-element inputs remain live; cd is the C-computed slope
+                // buffer. out has three aligned writable elements and overlaps no input.
+                unsafe {
+                    if item == "linear" {
+                        let line = Linear::new(&x, &y, ext);
+                        if integral {
+                            core = line.and_then(|c| c.integral(a, b)).map(|v| vec![v]);
+                            status = $li(&curve, a, b, out.as_mut_ptr());
+                            len = 1;
+                        } else {
+                            core = line.and_then(|c| c.eval(t)).map(|v| v.to_vec());
+                            status = $le(&curve, t, out.as_mut_ptr());
+                            len = 2;
+                        }
+                    } else {
+                        let cubic = PiecewiseCubic::new(&x, &y, &d, ext);
+                        if integral {
+                            core = cubic.and_then(|c| c.integral(a, b)).map(|v| vec![v]);
+                            status = $ci(&curve, a, b, out.as_mut_ptr());
+                            len = 1;
+                        } else {
+                            core = cubic.and_then(|c| c.eval(t)).map(|v| v.to_vec());
+                            status = $ce(&curve, t, out.as_mut_ptr());
+                            len = 3;
+                        }
+                    }
+                }
+                let (error, diff) = compare(core, status, &out[..len]);
+                differences.extend(diff);
+                (error, differences)
+            }
+
+            #[test]
+            fn slopes() {
+                replay(
+                    $slopes,
+                    include_str!(concat!("../../tests/fixtures/", $slopes)),
+                    run,
+                );
+            }
+            #[test]
+            fn points() {
+                replay(
+                    $points,
+                    include_str!(concat!("../../tests/fixtures/", $points)),
+                    run,
+                );
+            }
+            #[test]
+            fn integrals() {
+                replay(
+                    $integrals,
+                    include_str!(concat!("../../tests/fixtures/", $integrals)),
+                    run,
+                );
+            }
+        }
+    };
+}
+
+precision!(
+    double,
+    f64,
+    rm_interp_cubic_spline_slopes,
+    rm_interp_periodic_spline_slopes,
+    rm_interp_pchip_slopes,
+    rm_interp_akima_slopes,
+    rm_interp_makima_slopes,
+    rm_interp_linear_eval,
+    rm_interp_linear_integral,
+    rm_interp_cubic_eval,
+    rm_interp_cubic_integral,
+    "slopes.tsv",
+    "points.tsv",
+    "integrals.tsv"
+);
+precision!(
+    single,
+    f32,
+    rm_interp_cubic_spline_slopes_f32,
+    rm_interp_periodic_spline_slopes_f32,
+    rm_interp_pchip_slopes_f32,
+    rm_interp_akima_slopes_f32,
+    rm_interp_makima_slopes_f32,
+    rm_interp_linear_eval_f32,
+    rm_interp_linear_integral_f32,
+    rm_interp_cubic_eval_f32,
+    rm_interp_cubic_integral_f32,
+    "slopes_f32.tsv",
+    "points_f32.tsv",
+    "integrals_f32.tsv"
+);
