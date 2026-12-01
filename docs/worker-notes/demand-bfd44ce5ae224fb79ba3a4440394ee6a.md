@@ -1,0 +1,4 @@
+Implement C slope entry points in capi/src/lib.rs only, plus this required work record.
+Read boundary helpers and core signatures; add failing tests before implementation.
+Preserve caller-owned buffers and thread-local error handling; verify both float widths.
+Run focused C API tests and the declared gate; leave git writes to the launcher.
