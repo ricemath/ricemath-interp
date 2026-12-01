@@ -2,6 +2,124 @@
 #[rustfmt::skip]
 #[cfg(test)]
 mod tests { use super::*; use std::ffi::CStr;
+    macro_rules! slope_cases {
+        ($test:ident, $t:ty, $cs:ident, $ps:ident, $pc:ident, $ak:ident, $mk:ident, $eval:ident) => {
+            #[test]
+            fn $test() {
+                use ricemath_interp::{spline, periodic, pchip, akima};
+                let x = [0.0 as $t, 0.5, 2.0, 3.0, 4.5];
+                let y = [1.0 as $t, -1.0, 2.0, 2.0, 0.0];
+                let periodic_y = [1.0 as $t, -1.0, 2.0, 2.0, 1.0];
+                let mut d = [99.0 as $t; 5];
+                let mut expected = [0.0 as $t; 5];
+                let mut work = [0.0 as $t; 10];
+                let mut record = ZERO;
+                // SAFETY: live arrays have the stated capacities and disjoint writable storage;
+                // null pointers and excessive lengths are rejected before access.
+                unsafe {
+                    for method in 0..8 {
+                        let values = if method == 4 { &periodic_y } else { &y };
+                        let end = RmInterpEnd { kind: method, left: 0.5 as $t, right: -1.0 };
+                        let status = match method {
+                            0..=3 => {
+                                let condition = match method {
+                                    0 => spline::EndCondition::NotAKnot,
+                                    1 => spline::EndCondition::Natural,
+                                    2 => spline::EndCondition::Clamped { left: 0.5, right: -1.0 },
+                                    _ => spline::EndCondition::SecondDerivative { left: 0.5, right: -1.0 },
+                                };
+                                assert_eq!(end_from_code(end.kind, end.left, end.right), Some(condition));
+                                spline::cubic_spline_slopes(&x, values, condition, &mut work, &mut expected).unwrap();
+                                $cs(x.as_ptr(), values.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr())
+                            }
+                            4 => {
+                                periodic::periodic_spline_slopes(&x, values, &mut work, &mut expected).unwrap();
+                                $ps(x.as_ptr(), values.as_ptr(), 5, work.as_mut_ptr(), d.as_mut_ptr())
+                            }
+                            _ => {
+                                let calls = [($pc as unsafe extern "C" fn(_, _, _, _) -> _, pchip::pchip_slopes::<$t> as fn(_, _, _) -> _),
+                                    ($ak, akima::akima_slopes::<$t>), ($mk, akima::makima_slopes::<$t>)];
+                                let (c, core) = calls[(method - 5) as usize];
+                                core(&x, values, &mut expected).unwrap();
+                                c(x.as_ptr(), values.as_ptr(), 5, d.as_mut_ptr())
+                            }
+                        };
+                        assert_eq!(status, 0);
+                        assert_eq!(d.map(<$t>::to_bits), expected.map(<$t>::to_bits));
+                        rm_interp_last_error(&mut record); assert_eq!(record, ZERO);
+                        let curve = RmInterpCurve { x: x.as_ptr(), y: values.as_ptr(), d: d.as_ptr(), n: 5, extrapolate: 0 };
+                        let mut out = [0.0 as $t; 3];
+                        assert_eq!($eval(&curve, 1.25, out.as_mut_ptr()), 0);
+                        let reference = PiecewiseCubic::new(&x, values, &expected, Extrapolate::Error).unwrap().eval(1.25).unwrap();
+                        assert_eq!(out.map(<$t>::to_bits), reference.map(<$t>::to_bits));
+                    }
+                    let mut end = RmInterpEnd { kind: 4, left: 0.5 as $t, right: -1.0 };
+                    assert!(end_from_code(end.kind, end.left, end.right).is_none());
+                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), 6);
+                    rm_interp_last_error(&mut record);
+                    assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"end");
+                    assert_eq!(CStr::from_ptr(record.reason.as_ptr()).to_bytes(), b"kind must be 0 to 3");
+                    end.kind = 2; end.left = <$t>::NAN;
+                    let error = spline::cubic_spline_slopes(&x, &y, spline::EndCondition::Clamped { left: end.left, right: end.right }, &mut work, &mut expected).unwrap_err();
+                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), error_status(&error));
+                    rm_interp_last_error(&mut record); assert_eq!(record, error_record(&error));
+                    for kind in [RM_INTERP_END_NOT_A_KNOT, RM_INTERP_END_NATURAL] {
+                        end.kind = kind;
+                        assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), 0);
+                    }
+                    end = RmInterpEnd::default();
+                    let bad_y = [1.0 as $t, <$t>::NAN, 2.0, 2.0, 0.0];
+                    // A common call table exercises every pointer and small-count boundary.
+                    type Call = fn(*const $t, *const $t, usize, RmInterpEnd<$t>, *mut $t, *mut $t) -> i32;
+                    let calls: [Call; 5] = [
+                        |x,y,n,e,w,d| $cs(x,y,n,e,w,d), |x,y,n,_,w,d| $ps(x,y,n,w,d),
+                        |x,y,n,_,_,d| $pc(x,y,n,d), |x,y,n,_,_,d| $ak(x,y,n,d), |x,y,n,_,_,d| $mk(x,y,n,d)];
+                    for (method, call) in calls.into_iter().enumerate() {
+                        assert_eq!(call(x.as_ptr(), bad_y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), 3);
+                        rm_interp_last_error(&mut record);
+                        assert_eq!(record, error_record(&Error::NotFinite { name: "y", index: 1 }));
+                        d.fill(99.0);
+                        assert_eq!(call(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), core::ptr::null_mut()), 9);
+                        rm_interp_last_error(&mut record);
+                        assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"d");
+                        if method < 2 {
+                            assert_eq!(call(x.as_ptr(), y.as_ptr(), 5, end, core::ptr::null_mut(), d.as_mut_ptr()), 9);
+                            rm_interp_last_error(&mut record);
+                            assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"work");
+                        }
+                        assert_eq!(d, [99.0; 5]);
+                        for n in [0, 1] {
+                            assert_eq!(call(x.as_ptr(), y.as_ptr(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 1);
+                            rm_interp_last_error(&mut record);
+                            assert_eq!((record.expected, record.found), (if method == 1 { 3 } else { 2 }, n as u64));
+                            assert_eq!(call(core::ptr::null(), y.as_ptr(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 9);
+                            assert_eq!(call(x.as_ptr(), core::ptr::null(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 9);
+                        }
+                        assert_eq!(call(x.as_ptr(), y.as_ptr(), usize::MAX, end, work.as_mut_ptr(), d.as_mut_ptr()), 6);
+                        rm_interp_last_error(&mut record);
+                        assert_eq!(record, error_record(&Error::InvalidInput { name: "n", reason: "is too large" }));
+                    }
+                    assert_eq!($ps(x.as_ptr(), y.as_ptr(), 5, work.as_mut_ptr(), d.as_mut_ptr()), 6);
+                    rm_interp_last_error(&mut record);
+                    assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"y");
+                    assert_eq!($ps(x.as_ptr(), y.as_ptr(), 2, work.as_mut_ptr(), d.as_mut_ptr()), 1);
+                    rm_interp_last_error(&mut record);
+                    assert_eq!((record.expected, record.found), (3, 2));
+                }
+            }
+        };
+    }
+    slope_cases!(slope_double, f64, rm_interp_cubic_spline_slopes, rm_interp_periodic_spline_slopes,
+        rm_interp_pchip_slopes, rm_interp_akima_slopes, rm_interp_makima_slopes, rm_interp_cubic_eval);
+    slope_cases!(slope_single, f32, rm_interp_cubic_spline_slopes_f32, rm_interp_periodic_spline_slopes_f32,
+        rm_interp_pchip_slopes_f32, rm_interp_akima_slopes_f32, rm_interp_makima_slopes_f32, rm_interp_cubic_eval_f32);
+    #[test]
+    fn end_layout() {
+        assert_eq!(size_of::<RmInterpEnd<f64>>(), 24);
+        assert_eq!([core::mem::offset_of!(RmInterpEnd<f64>, left), core::mem::offset_of!(RmInterpEnd<f64>, right)], [8, 16]);
+        assert_eq!(size_of::<RmInterpEnd<f32>>(), 12);
+        assert_eq!([core::mem::offset_of!(RmInterpEnd<f32>, left), core::mem::offset_of!(RmInterpEnd<f32>, right)], [4, 8]);
+    }
     #[test]
     fn layout_and_text() { assert_eq!(size_of::<RmInterpError>(), 128); assert_eq!( [
                 core::mem::offset_of!(RmInterpError, expected), core::mem::offset_of!(RmInterpError, found),
