@@ -23,7 +23,7 @@ std = []
 libm = "0.2"
 
 [workspace]
-members = ["capi"]
+members = ["capi", "wasm"]
 resolver = "3"
 
 [lints]
