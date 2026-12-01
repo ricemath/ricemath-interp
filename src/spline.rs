@@ -112,7 +112,7 @@ pub fn cubic_spline_slopes<T: Float>(
             d[i] = (r - a * d[i - 1]) / den;
         }
         for i in (0..n - 1).rev() {
-            d[i] = d[i] - work[i] * d[i + 1];
+            d[i] -= work[i] * d[i + 1];
         }
     }
     crate::error::all_finite("d", d)
