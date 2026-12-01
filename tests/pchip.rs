@@ -124,20 +124,36 @@ fn two_points_and_length<T: Float>() {
     for len in [0, 1, 3] {
         assert_eq!(
             pchip_slopes(&x, &y, &mut vec![T::ZERO; len]),
-            Err(Error::LengthMismatch { name: "d", expected: 2, got: len })
+            Err(Error::LengthMismatch {
+                name: "d",
+                expected: 2,
+                got: len
+            })
         );
     }
 }
 
 #[test]
-fn monotone_f64() { monotone::<f64>(); }
+fn monotone_f64() {
+    monotone::<f64>();
+}
 #[test]
-fn monotone_f32() { monotone::<f32>(); }
+fn monotone_f32() {
+    monotone::<f32>();
+}
 #[test]
-fn flat_and_sign_changes_f64() { flat_and_sign_changes::<f64>(); }
+fn flat_and_sign_changes_f64() {
+    flat_and_sign_changes::<f64>();
+}
 #[test]
-fn flat_and_sign_changes_f32() { flat_and_sign_changes::<f32>(); }
+fn flat_and_sign_changes_f32() {
+    flat_and_sign_changes::<f32>();
+}
 #[test]
-fn two_points_and_length_f64() { two_points_and_length::<f64>(); }
+fn two_points_and_length_f64() {
+    two_points_and_length::<f64>();
+}
 #[test]
-fn two_points_and_length_f32() { two_points_and_length::<f32>(); }
+fn two_points_and_length_f32() {
+    two_points_and_length::<f32>();
+}
