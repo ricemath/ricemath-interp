@@ -80,9 +80,9 @@ mod tests { use super::*; use core::ffi::CStr;
         rm_interp_cubic_eval, rm_interp_cubic_integral ); cases!( single, f32, rm_interp_check_grid_f32,
         rm_interp_check_values_f32, rm_interp_find_interval_f32, rm_interp_linear_eval_f32,
         rm_interp_linear_integral_f32, rm_interp_cubic_eval_f32, rm_interp_cubic_integral_f32 ); }
+use core::panic::AssertUnwindSafe;
 use core::{cell::Cell, ffi::c_char, mem::size_of};
 use ricemath_interp::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
-use core::panic::AssertUnwindSafe;
 use std::panic::catch_unwind;
 macro_rules! codes {
     ($($name:ident = $value:expr;)*) => {$(
@@ -352,11 +352,13 @@ pub unsafe extern "C" fn rm_interp_status_name(status: i32) -> *const c_char { m
 static VERSION: [u8; ricemath_interp::VERSION.len() + 1] = {
     let mut bytes = [0; ricemath_interp::VERSION.len() + 1];
     let mut input = ricemath_interp::VERSION.as_bytes();
-    let mut output = bytes.as_mut_slice();
+    let mut output: &mut [u8] = &mut bytes;
     while let Some((byte, rest)) = input.split_first() {
         if let Some((dst, tail)) = output.split_first_mut() {
             *dst = *byte;
             output = tail;
+        } else {
+            break;
         }
         input = rest;
     }
