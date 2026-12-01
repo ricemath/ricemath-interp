@@ -63,3 +63,33 @@ fn readme_sections_and_root_function_index() {
         }
     }
 }
+
+#[test]
+fn guide_pages_have_sections_and_executed_rust_blocks() {
+    // Given each guide, when its sections and Rust blocks are checked, then the example is an executed test body.
+    let pages = [
+        "interpolate-values-derivatives-and-integrals",
+        "fit-cubic-splines-with-end-conditions",
+        "interpolate-monotone-data-with-pchip",
+        "interpolate-with-akima-and-makima",
+        "evaluate-interpolation-at-sorted-points",
+    ];
+    let tests = include_str!("doc_examples.rs");
+    for page in pages {
+        let path = format!("{}/docs/guide/{page}.md", env!("CARGO_MANIFEST_DIR"));
+        let text = std::fs::read_to_string(path).expect("guide must exist");
+        assert!(text.lines().count() <= 70, "{page} is too long");
+        for heading in ["## Compute", "## Inputs", "## Handle errors", "## Accuracy", "## Pitfalls", "## Related"] {
+            assert!(text.contains(heading), "{page}: missing {heading}");
+        }
+        let blocks: Vec<_> = text.split("```rust\n").skip(1).collect();
+        assert_eq!(blocks.len(), 1, "{page}: one complete example");
+        for (index, block) in blocks.iter().enumerate() {
+            let body = block.split("```").next().unwrap();
+            let indented: String = body.lines().map(|line| format!("    {line}\n")).collect();
+            let name = format!("fn {}_block_{}()", page.replace('-', "_"), index + 1);
+            let executed = tests.split_once(&name).expect("named example test").1;
+            assert!(executed.starts_with(&format!(" -> Result<(), ricemath_interp::Error> {{\n{indented}}}")));
+        }
+    }
+}
