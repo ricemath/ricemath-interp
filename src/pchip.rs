@@ -1,6 +1,9 @@
 //! Monotone piecewise cubic Hermite (PCHIP) slopes without allocation.
 
-#![expect(clippy::indexing_slicing, reason = "lint standard v1 baseline: refactory clears it")]
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use crate::{Error, Float, check_grid, check_values};
 
 /// Computes PCHIP slopes into the caller's slice `d`.

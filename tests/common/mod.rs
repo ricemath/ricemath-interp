@@ -31,8 +31,19 @@
 //! Items here are used by some test files and not by others, so dead-code warnings are
 //! switched off for this module only.
 
-#![expect(clippy::needless_pass_by_value, reason = "lint standard v1 baseline: refactory clears it")]
-#![cfg_attr(not(test), expect(clippy::expect_used, clippy::indexing_slicing, clippy::panic, reason = "lint standard v1 baseline: refactory clears it"))]
+#![expect(
+    clippy::needless_pass_by_value,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+#![cfg_attr(
+    not(test),
+    expect(
+        clippy::expect_used,
+        clippy::indexing_slicing,
+        clippy::panic,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
