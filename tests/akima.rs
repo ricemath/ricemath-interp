@@ -1,6 +1,7 @@
 //! Replay of the fixture items `akima` and `makima` (f64 and f32) and the properties of
 //! `spec/akima_slopes.yaml` and `spec/makima_slopes.yaml`.
 
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_interp::akima::{akima_slopes, makima_slopes};

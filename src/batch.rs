@@ -1,5 +1,6 @@
 //! Evaluation at sorted points with one forward walk over the pieces, without allocation.
 
+#![expect(clippy::indexing_slicing, reason = "lint standard v1 baseline: refactory clears it")]
 use crate::cubic::hermite_local;
 use crate::error::{check_point, finite};
 use crate::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
