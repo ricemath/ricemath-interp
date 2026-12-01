@@ -35,10 +35,38 @@ impl<'a, T: Float> Linear<'a, T> {
     /// Checks the knots `x` (at least 2, finite, strictly increasing) and the values `y` (the
     /// length of `x`, finite), in this order.
     ///
+    /// # Usage
+    ///
+    /// Use it for the broken line through data; for a smooth curve compute slopes (for
+    /// example [`pchip_slopes`](crate::pchip_slopes)) and use
+    /// [`PiecewiseCubic`](crate::PiecewiseCubic).
+    /// `x` and `y` may have any units; `x` is strictly increasing with at least 2 knots.
+    /// `f64` is the safer choice: in `f32`, close knots can round to equal ones.
+    /// Common mistakes: unsorted `x`; `x` and `y` of different lengths.
+    ///
     /// # Errors
     ///
-    /// [`Error::TooFewPoints`], [`Error::NotFinite`], [`Error::NotIncreasing`] for `x`;
-    /// [`Error::LengthMismatch`], [`Error::NotFinite`] for `y`.
+    /// - [`Error::TooFewPoints`]: fewer than 2 knots.
+    /// - [`Error::NotFinite`]: a NaN or infinite entry of `x`, then of `y`.
+    /// - [`Error::NotIncreasing`]: a knot is not greater than the knot before it.
+    /// - [`Error::LengthMismatch`]: `y.len() != x.len()`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, Linear};
+    /// // Temperature (degrees C) against time (s).
+    /// let (t, temp) = ([0.0_f64, 10.0, 30.0], [20.0, 30.0, 20.0]);
+    /// let line = Linear::new(&t, &temp, Extrapolate::Error)?;
+    /// assert_eq!(line.value(5.0)?, 25.0);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`eval`](Self::eval): value and derivative at a point.
+    /// - [`PiecewiseCubic::new`](crate::PiecewiseCubic::new): a cubic curve with slopes.
+    /// - [`bilinear`](crate::bilinear): linear interpolation on a 2-D grid.
     pub fn new(x: &'a [T], y: &'a [T], extrapolate: Extrapolate) -> Result<Self, Error> {
         check_grid("x", x, 2)?;
         check_values("y", y, x.len())?;
@@ -46,27 +74,110 @@ impl<'a, T: Float> Linear<'a, T> {
     }
 
     /// The knots `x`.
+    ///
+    /// # Usage
+    ///
+    /// Use it to read back the grid, for example to find its ends; for the data at the knots
+    /// use [`values`](Self::values). No input; the unit is that of the `x` given to `new`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, Linear};
+    /// let line = Linear::new(&[0.0_f64, 10.0], &[20.0, 30.0], Extrapolate::Error)?;
+    /// assert_eq!(line.knots(), [0.0, 10.0]);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`values`](Self::values): the values at these knots.
+    /// - [`find_interval`]: the piece of a point on these knots.
     pub fn knots(&self) -> &'a [T] {
         self.x
     }
 
     /// The values `y` at the knots.
+    ///
+    /// # Usage
+    ///
+    /// Use it to read back the data; for a value between knots use [`value`](Self::value).
+    /// No input; the unit is that of the `y` given to `new`.
+    /// Common mistake: confusing it with `value(t)`, which interpolates.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, Linear};
+    /// let line = Linear::new(&[0.0_f64, 10.0], &[20.0, 30.0], Extrapolate::Error)?;
+    /// assert_eq!(line.values(), [20.0, 30.0]);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`knots`](Self::knots): the positions of these values.
+    /// - [`value`](Self::value): the interpolated value at any point.
     pub fn values(&self) -> &'a [T] {
         self.y
     }
 
     /// The rule for points outside the grid.
+    ///
+    /// # Usage
+    ///
+    /// Use it to ask whether this line rejects outside points ([`Extrapolate::Error`]) or
+    /// continues its end pieces ([`Extrapolate::EndPiece`]). No input.
+    /// Common mistake: expecting `EndPiece` to hold the end value; it continues the slope.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, Linear};
+    /// let line = Linear::new(&[0.0_f64, 10.0], &[20.0, 30.0], Extrapolate::EndPiece)?;
+    /// assert_eq!(line.extrapolate(), Extrapolate::EndPiece);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`new`](Self::new): where the rule is chosen.
+    /// - [`eval`](Self::eval): applies the rule to a point.
     pub fn extrapolate(&self) -> Extrapolate {
         self.extrapolate
     }
 
     /// The value and the derivative at `t`.
     ///
+    /// # Usage
+    ///
+    /// Use it when you need both results at one point; otherwise use [`value`](Self::value)
+    /// or [`derivative`](Self::derivative). `t` is finite, in the unit of `x`, and inside the
+    /// grid unless the rule is [`Extrapolate::EndPiece`]. The derivative is in `y` units per
+    /// `x` unit; at an interior knot it is that of the piece on the right.
+    /// Common mistake: giving `t` in another unit than `x` (ms for s).
+    ///
     /// # Errors
     ///
-    /// [`Error::InvalidInput`] (name `"t"`) when `t` is not finite; [`Error::OutsideGrid`]
-    /// when `t` is outside `[x_0, x_(n-1)]` and the rule is [`Extrapolate::Error`];
-    /// [`Error::OutOfRange`] (name `"value"`) when a result is not finite.
+    /// - [`Error::InvalidInput`] (name `"t"`): `t` is not finite.
+    /// - [`Error::OutsideGrid`]: `t` is outside `[x_0, x_(n-1)]` and the rule is
+    ///   [`Extrapolate::Error`].
+    /// - [`Error::OutOfRange`] (name `"value"`): a result is not finite.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, Linear};
+    /// let line = Linear::new(&[0.0_f64, 10.0, 30.0], &[20.0, 30.0, 20.0], Extrapolate::Error)?;
+    /// assert_eq!(line.eval(20.0)?, [25.0, -0.5]);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`value`](Self::value): the value only.
+    /// - [`derivative`](Self::derivative): the derivative only.
+    /// - [`linear_values_sorted`](crate::linear_values_sorted): values at many sorted points.
     pub fn eval(&self, t: T) -> Result<[T; 2], Error> {
         let i = locate("t", self.x, t, self.extrapolate)?;
         let h = self.x[i + 1] - self.x[i];
