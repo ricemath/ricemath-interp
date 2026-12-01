@@ -1,4 +1,4 @@
-//! Executable README examples and checks that the function index follows the root API.
+//! Executable README and guide examples, navigation, and root API index checks.
 mod common;
 
 #[test]
@@ -73,6 +73,7 @@ fn guide_pages_have_sections_and_executed_rust_blocks() {
         "interpolate-monotone-data-with-pchip",
         "interpolate-with-akima-and-makima",
         "evaluate-interpolation-at-sorted-points",
+        "interpolate-a-rectilinear-grid",
     ];
     let tests = include_str!("doc_examples.rs");
     for page in pages {
@@ -185,4 +186,50 @@ fn evaluate_interpolation_at_sorted_points_block_1() -> Result<(), ricemath_inte
     assert_eq!(linear_m, queries_s);
     assert_eq!(cubic_m, queries_s);
     Ok(())
+}
+
+#[test]
+fn guide_index_covers_readme_tasks_and_questions() {
+    // Given README task links, when the index is read, then every task has a page and question map.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let index = std::fs::read_to_string(root.join("docs/guide/index.md")).expect("guide index");
+    let (_, questions) = index.split_once("## Which function do I need?").expect("question map");
+    for line in include_str!("../README.md").lines() {
+        if let Some((_, rest)) = line.split_once("](docs/guide/") {
+            let (page, _) = rest.split_once(')').unwrap();
+            assert!(root.join("docs/guide").join(page).is_file(), "missing {page}");
+            assert!(index.contains(&format!("]({page})")), "unlisted {page}");
+            if page != "index.md" {
+                assert!(questions.contains(&format!("]({page})")), "unmapped {page}");
+            }
+        }
+    }
+    for synonym in ["Hermite", "PCHIP", "Fritsch", "makima", "periodic", "batch", "bilinear", "bicubic"] {
+        assert!(questions.contains(synonym), "missing synonym {synonym}");
+    }
+}
+
+fn check_local_markdown_links(root: &std::path::Path, document: &std::path::Path) {
+    let text = std::fs::read_to_string(document).unwrap();
+    for rest in text.split("](").skip(1) {
+        let (target, _) = rest.split_once(')').expect("closed link");
+        assert!(!target.contains("://"), "expected repository link: {target}");
+        let path = target.split('#').next().unwrap();
+        let resolved = document.parent().unwrap().join(path).canonicalize()
+            .unwrap_or_else(|_| panic!("{}: broken link {target}", document.display()));
+        assert!(resolved.starts_with(root), "link leaves repository: {target}");
+    }
+}
+
+#[test]
+fn readme_and_guide_links_resolve_inside_repository() {
+    // Given README and every guide, when local links resolve, then their targets exist in this repository.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap();
+    check_local_markdown_links(&root, &root.join("README.md"));
+    for entry in std::fs::read_dir(root.join("docs/guide")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|extension| extension == "md") {
+            check_local_markdown_links(&root, &path);
+        }
+    }
 }
