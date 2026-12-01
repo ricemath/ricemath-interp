@@ -68,10 +68,7 @@ fn reproduces_a_plane_and_its_gradient_at_twenty_points() {
 #[test]
 fn grid_line_matches_linear_at_ten_points() {
     let z = values();
-    let row = X.map(|x| {
-        let i = X.iter().position(|&v| v == x).unwrap();
-        z[i * Y.len() + 2]
-    });
+    let row: [f64; 5] = core::array::from_fn(|i| z[i * Y.len() + 2]);
     let line = Linear::new(&X, &row, Extrapolate::Error).unwrap();
     for k in 0..10 {
         let x = X[4] * f64::from(k) / 9.0;
@@ -94,4 +91,43 @@ fn nan_in_either_coordinate_is_invalid_p() {
             );
         }
     }
+}
+
+#[test]
+fn nonfinite_value_or_either_partial_is_out_of_range() {
+    let tiny = [0.0_f64, f64::MIN_POSITIVE];
+    let unit = [0.0_f64, 1.0];
+    let err = Err(Error::OutOfRange { name: "value" });
+    // The value is finite at the origin while the x partial overflows.
+    assert_eq!(
+        bilinear(
+            &tiny,
+            &unit,
+            &[0.0, 0.0, 8.0, 8.0],
+            [0.0; 2],
+            Extrapolate::Error
+        ),
+        err
+    );
+    // The value and x partial are finite while the y partial overflows.
+    assert_eq!(
+        bilinear(
+            &unit,
+            &tiny,
+            &[0.0, 8.0, 0.0, 8.0],
+            [0.0; 2],
+            Extrapolate::Error
+        ),
+        err
+    );
+    assert_eq!(
+        bilinear(
+            &unit,
+            &unit,
+            &[0.0, 0.0, 2.0, 2.0],
+            [f64::MAX, 0.0],
+            Extrapolate::EndPiece
+        ),
+        err
+    );
 }
