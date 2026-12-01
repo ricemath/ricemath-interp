@@ -5,3 +5,4 @@ Plan: re-export public items of spline, periodic, pchip, akima, batch, bilinear 
 Why: the release needs root re-exports and a measured report the gate checks, without changing fixtures, tests/common, or the Petri net.
 
 Next: read replay helpers and each test file's closures so the example matches them.
+- 2026-12-01T05:13:42Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-6ddeff0310714495a252bafb0c8ff5bc.md.
