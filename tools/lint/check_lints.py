@@ -12,14 +12,42 @@ import tempfile
 import tokenize
 import tomllib
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
 
 CONFIGS = {
     ".cargo/config.toml": '[env]\nCLIPPY_CONF_DIR = { value = "tools/lint", relative = true }\n',
-    "tools/lint/clippy.toml": "cognitive-complexity-threshold = 20\ntoo-many-lines-threshold = 80\ntoo-many-arguments-threshold = 8\nallow-unwrap-in-tests = true\nallow-expect-in-tests = true\nallow-panic-in-tests = true\nallow-indexing-slicing-in-tests = true\nallow-print-in-tests = true\n",
-    "tools/lint/ruff.toml": 'line-length = 100\n\n[lint]\nselect = ["ALL"]\nignore = ["D203", "D213", "COM812", "ISC001", "N802", "N803", "N806", "PLR2004", "CPY001", "INP001", "S101", "T201"]\n',
-    "tools/lint/clang-tidy.yaml": "Checks: '-*,bugprone-*,cert-*,clang-analyzer-*,performance-*,portability-*,readability-*,-bugprone-easily-swappable-parameters,-readability-identifier-length,-readability-magic-numbers,-readability-math-missing-parentheses,-readability-uppercase-literal-suffix,-cert-err33-c,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'\nWarningsAsErrors: '*'\nHeaderFilterRegex: 'capi/'\nCheckOptions:\n  readability-function-cognitive-complexity.Threshold: 20\n  readability-function-size.LineThreshold: 80\n",
-    "tools/lint/tsconfig.lint.json": '{\n  "compilerOptions": {\n    "strict": true,\n    "allowJs": true,\n    "checkJs": true,\n    "noEmit": true,\n    "noUnusedLocals": true,\n    "noUnusedParameters": true,\n    "noImplicitReturns": true,\n    "noFallthroughCasesInSwitch": true,\n    "exactOptionalPropertyTypes": true,\n    "noImplicitOverride": true,\n    "target": "es2022",\n    "lib": [\n      "es2022",\n      "dom"\n    ],\n    "module": "nodenext",\n    "moduleResolution": "nodenext",\n    "types": []\n  },\n  "include": [\n    "../../wasm/js/*.js",\n    "../../wasm/js/*.d.ts"\n  ]\n}\n',
+    "tools/lint/clippy.toml": (
+        "cognitive-complexity-threshold = 20\ntoo-many-lines-threshold = 80\nto"
+        "o-many-arguments-threshold = 8\nallow-unwrap-in-tests = true\nallow-ex"
+        "pect-in-tests = true\nallow-panic-in-tests = true\nallow-indexing-slic"
+        "ing-in-tests = true\nallow-print-in-tests = true\n"
+    ),
+    "tools/lint/ruff.toml": (
+        'line-length = 100\n\n[lint]\nselect = ["ALL"]\nignore = ["D203", "D213",'
+        ' "COM812", "ISC001", "N802", "N803", "N806", "PLR2004", "CPY001", "I'
+        'NP001", "S101", "T201"]\n'
+    ),
+    "tools/lint/clang-tidy.yaml": (
+        "Checks: '-*,bugprone-*,cert-*,clang-analyzer-*,performance-*,portabi"
+        "lity-*,readability-*,-bugprone-easily-swappable-parameters,-readabil"
+        "ity-identifier-length,-readability-magic-numbers,-readability-math-m"
+        "issing-parentheses,-readability-uppercase-literal-suffix,-cert-err33"
+        "-c,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHand"
+        "ling'\nWarningsAsErrors: '*'\nHeaderFilterRegex: 'capi/'\nCheckOptions:"
+        "\n  readability-function-cognitive-complexity.Threshold: 20\n  readabi"
+        "lity-function-size.LineThreshold: 80\n"
+    ),
+    "tools/lint/tsconfig.lint.json": (
+        '{\n  "compilerOptions": {\n    "strict": true,\n    "allowJs": true,\n  '
+        '  "checkJs": true,\n    "noEmit": true,\n    "noUnusedLocals": true,\n '
+        '   "noUnusedParameters": true,\n    "noImplicitReturns": true,\n    "n'
+        'oFallthroughCasesInSwitch": true,\n    "exactOptionalPropertyTypes": '
+        'true,\n    "noImplicitOverride": true,\n    "target": "es2022",\n    "l'
+        'ib": [\n      "es2022",\n      "dom"\n    ],\n    "module": "nodenext",\n'
+        '    "moduleResolution": "nodenext",\n    "types": []\n  },\n  "include"'
+        ': [\n    "../../wasm/js/*.js",\n    "../../wasm/js/*.d.ts"\n  ]\n}\n'
+    ),
 }
 RUST_LINTS = [
     "rust_2018_idioms",
@@ -75,7 +103,7 @@ OPTIONS = {
 SKIP = {"target", ".git", "node_modules", ".codegraph", "__pycache__"}
 
 
-def files(root):
+def files(root: Path) -> Iterator[Path]:
     """Yield project files without traversing build or dependency directories."""
     for child in sorted(root.iterdir()):
         if child.name in SKIP or child.is_symlink():
@@ -86,7 +114,7 @@ def files(root):
             yield child
 
 
-def significant(text):
+def significant(text: str) -> list[str]:
     """Ignore blank and comment-only configuration lines."""
     return [
         line.strip()
@@ -95,7 +123,7 @@ def significant(text):
     ]
 
 
-def rust_attributes(text):
+def rust_attributes(text: str) -> Iterator[tuple[str, str, bool]]:
     """Locate attributes, masking comments and string contents before searching."""
     # Mask literals and comments so example text cannot introduce a lint attribute.
     token = re.compile(r'r(#+)?".*?"\1|"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', re.DOTALL)
@@ -110,203 +138,240 @@ def rust_attributes(text):
                 break
 
 
-def check(root, *, use_ruff=True):
-    """Return all policy faults, together with the number of listed exceptions."""
-    faults = []
+class Policy:
+    """Collect diagnostics while validating the independent lint policy rules."""
 
-    def fault(path, message):
-        faults.append(f"check_lints: {path}: {message}")
+    def __init__(self, root: Path) -> None:
+        """Keep the project root and diagnostics for one validation run."""
+        self.root = root
+        self.paths = list(files(root))
+        self.faults: list[str] = []
 
-    def read(name):
+    def fault(self, path: str, message: str) -> None:
+        """Record a policy violation in the command's diagnostic format."""
+        self.faults.append(f"check_lints: {path}: {message}")
+
+    def read(self, name: str) -> str:
+        """Read project text, recording inaccessible files as faults."""
         try:
-            return (root / name).read_text()
+            return (self.root / name).read_text()
         except OSError as error:
-            fault(name, str(error))
+            self.fault(name, str(error))
             return ""
 
-    def toml(name):
+    def toml(self, name: str) -> dict:
+        """Read a TOML document, recording invalid documents as faults."""
         try:
-            return tomllib.loads(read(name))
+            return tomllib.loads(self.read(name))
         except tomllib.TOMLDecodeError as error:
-            fault(name, str(error))
+            self.fault(name, str(error))
             return {}
 
-    cargo = toml("Cargo.toml")
-    expected = {}
-    for group, names in (("rust", RUST_LINTS), ("clippy", CLIPPY_LINTS)):
-        expected[group] = {
-            name: {"level": "deny", "priority": -1}
-            if name in {"rust_2018_idioms", "all", "pedantic"}
-            else "allow"
-            if name == "many_single_char_names"
-            else "deny"
-            for name in names
-        }
-    # Preserve the specified order and one-entry-per-line representation as well.
-    cargo_text = read("Cargo.toml")
-    for group, names in (("rust", RUST_LINTS), ("clippy", CLIPPY_LINTS)):
-        match = re.search(
-            r"^\[workspace\.lints\." + group + r"\]\s*\n(.*?)(?=^\[|\Z)",
-            cargo_text,
-            re.MULTILINE | re.DOTALL,
-        )
-        wanted = []
-        for name in names:
-            value = expected[group][name]
-            literal = (
-                '{ level = "deny", priority = -1 }'
-                if isinstance(value, dict)
-                else json.dumps(value)
-            )
-            wanted.append(f"{name} = {literal}")
-        if match is None or significant(match[1]) != wanted:
-            fault("Cargo.toml", f"workspace {group} lint order or text differs from standard v1")
-    if cargo.get("workspace", {}).get("lints") != expected:
-        fault("Cargo.toml", "workspace lint tables differ from standard v1")
-    # Check every repository manifest, including future C and wasm workspace crates.
-    paths = list(files(root))
-    for path in paths:
-        if path.name == "Cargo.toml":
-            name = path.relative_to(root).as_posix()
-            data = toml(name)
-            if "package" in data and data.get("lints") != {"workspace": True}:
-                fault(name, "package must inherit workspace lints without local tables")
-    if not any(
-        re.fullmatch(r"\s*forbid\s*\(\s*unsafe_code\s*\)\s*", masked)
-        for _, masked, inner in rust_attributes(read("src/lib.rs"))
-        if inner
-    ):
-        fault("src/lib.rs", "missing forbid(unsafe_code)")
-    for name, content in CONFIGS.items():
-        actual = read(name)
-        if name.endswith(".json"):
-            try:
-                equal = json.loads(actual) == json.loads(content)
-            except json.JSONDecodeError:
-                equal = False
-        else:
-            equal = significant(actual) == significant(content)
-        if not equal:
-            fault(name, "configuration differs from standard v1")
-    counts = Counter()
-    for path in paths:
-        name = path.relative_to(root).as_posix()
-        if path.suffix not in {
-            ".rs",
-            ".py",
-            ".c",
-            ".h",
-            ".cpp",
-            ".hpp",
-            ".js",
-            ".mjs",
-            ".ts",
-            ".go",
-        }:
-            continue
-        text = path.read_text()
-        if path.suffix == ".rs":
-            for original, masked, _ in rust_attributes(text):
-                if re.search(r"\ballow\s*\(", masked):
-                    fault(name, "allow attribute is forbidden")
-                for match in re.finditer(r"\bexpect\s*\(", masked):
-                    tail = masked[match.end() :]
-                    # Match syntax in masked text so comments cannot supply the reason.
-                    reason = re.search(r"\breason\s*=", tail.split(")")[0])
-                    if reason is None or not original[
-                        match.end() + reason.end() :
-                    ].lstrip().startswith('"'):
-                        fault(name, "expect attribute requires a reason string")
-                    before = tail[: reason.start()] if reason else tail.split(")")[0]
-                    lints = re.findall(r"(?:[A-Za-z_]\w*::)*[A-Za-z_]\w*", before)
-                    counts[name] += len(lints)
-        if path.suffix == ".py":
-            try:
-                comments = tokenize.generate_tokens(io.StringIO(text).readline)
-                if any(
-                    tok.type == tokenize.COMMENT
-                    and re.match(r"#\s*noqa\b", tok.string, re.IGNORECASE)
-                    for tok in comments
-                ):
-                    fault(name, "noqa comment is forbidden")
-            except (tokenize.TokenError, IndentationError) as error:
-                fault(name, str(error))
-        else:
-            counts[name] += len(
-                re.findall(r"\bNOLINT(?:NEXTLINE)?\b|\bcppcheck-suppress\b|//\s*nolint:", text)
-            )
-    counts = +counts
-    baseline = {}
-    for line in read("tools/lint/baseline.txt").splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        try:
-            name, number = line.split()
-            count = int(number)
-            if name in baseline or count <= 0:
-                raise ValueError("duplicate or nonpositive count")
-            baseline[name] = count
-        except ValueError:
-            fault("tools/lint/baseline.txt", f"invalid entry: {line}")
-    for name in sorted(counts.keys() | baseline.keys()):
-        if counts.get(name, 0) != baseline.get(name, 0):
-            fault(
-                name,
-                f"exception count {counts.get(name, 0)} differs from baseline {baseline.get(name, 0)}",
-            )
-    ruff = toml("tools/lint/ruff-baseline.toml")
-    ignores = ruff.get("lint", {}).get("extend-per-file-ignores", {})
-    if (
-        set(ruff) != {"extend", "lint"}
-        or ruff.get("extend") != "ruff.toml"
-        or ruff.get("lint") != {"extend-per-file-ignores": ignores}
-    ):
-        fault("tools/lint/ruff-baseline.toml", "only extend and per-file ignores are permitted")
-    pairs = set()
-    for name, codes in ignores.items():
-        if not isinstance(codes, list) or not codes or len(codes) != len(set(codes)):
-            fault("tools/lint/ruff-baseline.toml", f"invalid codes for {name}")
-            continue
-        pairs.update((name, code) for code in codes)
-    if use_ruff and shutil.which("ruff"):
-        python_files = [
-            str(path.relative_to(root))
-            for path in paths
-            if path.suffix == ".py" and path.relative_to(root).parts[0] in {"tools", "tests"}
-        ]
-        result = subprocess.run(
-            [
-                "ruff",
-                "check",
-                "--config",
-                "tools/lint/ruff.toml",
-                "--output-format",
-                "json",
-                *python_files,
-            ],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        try:
-            if result.returncode not in {0, 1}:
-                raise ValueError(result.stderr)
-            actual = {
-                (Path(item["filename"]).relative_to(root).as_posix(), item["code"])
-                for item in json.loads(result.stdout)
+    def cargo(self) -> None:
+        """Validate workspace lint declarations and the unsafe-code prohibition."""
+        cargo = self.toml("Cargo.toml")
+        expected = {}
+        for group, names in (("rust", RUST_LINTS), ("clippy", CLIPPY_LINTS)):
+            expected[group] = {
+                name: {"level": "deny", "priority": -1}
+                if name in {"rust_2018_idioms", "all", "pedantic"}
+                else "allow"
+                if name == "many_single_char_names"
+                else "deny"
+                for name in names
             }
-            if actual != pairs:
-                fault(
-                    "tools/lint/ruff-baseline.toml",
-                    f"ruff pairs differ: missing {sorted(actual - pairs)}, stale {sorted(pairs - actual)}",
+        # Preserve the specified order and one-entry-per-line representation as well.
+        cargo_text = self.read("Cargo.toml")
+        for group, names in (("rust", RUST_LINTS), ("clippy", CLIPPY_LINTS)):
+            match = re.search(
+                r"^\[workspace\.lints\." + group + r"\]\s*\n(.*?)(?=^\[|\Z)",
+                cargo_text,
+                re.MULTILINE | re.DOTALL,
+            )
+            wanted = []
+            for name in names:
+                value = expected[group][name]
+                literal = (
+                    '{ level = "deny", priority = -1 }'
+                    if isinstance(value, dict)
+                    else json.dumps(value)
                 )
-        except (ValueError, KeyError, TypeError) as error:
-            fault("tools/lint/ruff-baseline.toml", f"ruff check failed: {error}")
-    return faults, sum(baseline.values())
+                wanted.append(f"{name} = {literal}")
+            if match is None or significant(match[1]) != wanted:
+                self.fault(
+                    "Cargo.toml", f"workspace {group} lint order or text differs from standard v1"
+                )
+        if cargo.get("workspace", {}).get("lints") != expected:
+            self.fault("Cargo.toml", "workspace lint tables differ from standard v1")
+        # Check every repository manifest, including future C and wasm workspace crates.
+        for path in self.paths:
+            if path.name == "Cargo.toml":
+                name = path.relative_to(self.root).as_posix()
+                data = self.toml(name)
+                if "package" in data and data.get("lints") != {"workspace": True}:
+                    self.fault(name, "package must inherit workspace lints without local tables")
+        if not any(
+            re.fullmatch(r"\s*forbid\s*\(\s*unsafe_code\s*\)\s*", masked)
+            for _, masked, inner in rust_attributes(self.read("src/lib.rs"))
+            if inner
+        ):
+            self.fault("src/lib.rs", "missing forbid(unsafe_code)")
+
+    def configs(self) -> None:
+        """Compare tool configuration with the canonical standard."""
+        for name, content in CONFIGS.items():
+            actual = self.read(name)
+            if name.endswith(".json"):
+                try:
+                    equal = json.loads(actual) == json.loads(content)
+                except json.JSONDecodeError:
+                    equal = False
+            else:
+                equal = significant(actual) == significant(content)
+            if not equal:
+                self.fault(name, "configuration differs from standard v1")
+
+    def counts(self) -> Counter[str]:
+        """Count suppression markers and validate source attributes."""
+        counts = Counter()
+        for path in self.paths:
+            name = path.relative_to(self.root).as_posix()
+            if path.suffix not in {
+                ".rs",
+                ".py",
+                ".c",
+                ".h",
+                ".cpp",
+                ".hpp",
+                ".js",
+                ".mjs",
+                ".ts",
+                ".go",
+            }:
+                continue
+            text = path.read_text()
+            if path.suffix == ".rs":
+                for original, masked, _ in rust_attributes(text):
+                    if re.search(r"\ballow\s*\(", masked):
+                        self.fault(name, "allow attribute is forbidden")
+                    for match in re.finditer(r"\bexpect\s*\(", masked):
+                        tail = masked[match.end() :]
+                        # Match syntax in masked text so comments cannot supply the reason.
+                        reason = re.search(r"\breason\s*=", tail.split(")")[0])
+                        if reason is None or not original[
+                            match.end() + reason.end() :
+                        ].lstrip().startswith('"'):
+                            self.fault(name, "expect attribute requires a reason string")
+                        before = tail[: reason.start()] if reason else tail.split(")")[0]
+                        lints = re.findall(r"(?:[A-Za-z_]\w*::)*[A-Za-z_]\w*", before)
+                        counts[name] += len(lints)
+            if path.suffix == ".py":
+                try:
+                    comments = tokenize.generate_tokens(io.StringIO(text).readline)
+                    if any(
+                        tok.type == tokenize.COMMENT
+                        and re.match(r"#\s*noqa\b", tok.string, re.IGNORECASE)
+                        for tok in comments
+                    ):
+                        self.fault(name, "noqa comment is forbidden")
+                except (tokenize.TokenError, IndentationError) as error:
+                    self.fault(name, str(error))
+            else:
+                counts[name] += len(
+                    re.findall(r"\bNOLINT(?:NEXTLINE)?\b|\bcppcheck-suppress\b|//\s*nolint:", text)
+                )
+        counts = +counts
+        return counts
+
+    def baseline(self, counts: Counter[str]) -> int:
+        """Check that the exception inventory exactly matches source markers."""
+        baseline = {}
+        for line in self.read("tools/lint/baseline.txt").splitlines():
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            try:
+                name, number = line.split()
+                count = int(number)
+                if name in baseline or count <= 0:
+                    raise ValueError("duplicate or nonpositive count")
+                baseline[name] = count
+            except ValueError:
+                self.fault("tools/lint/baseline.txt", f"invalid entry: {line}")
+        for name in sorted(counts.keys() | baseline.keys()):
+            if counts.get(name, 0) != baseline.get(name, 0):
+                self.fault(
+                    name,
+                    f"exception count {counts.get(name, 0)} differs from baseline {baseline.get(name, 0)}",
+                )
+        return sum(baseline.values())
+
+    def ruff(self, *, use_ruff: bool) -> None:
+        """Validate the Python baseline and compare it with installed Ruff."""
+        ruff = self.toml("tools/lint/ruff-baseline.toml")
+        ignores = ruff.get("lint", {}).get("extend-per-file-ignores", {})
+        if (
+            set(ruff) != {"extend", "lint"}
+            or ruff.get("extend") != "ruff.toml"
+            or ruff.get("lint") != {"extend-per-file-ignores": ignores}
+        ):
+            self.fault(
+                "tools/lint/ruff-baseline.toml", "only extend and per-file ignores are permitted"
+            )
+        pairs = set()
+        for name, codes in ignores.items():
+            if not isinstance(codes, list) or not codes or len(codes) != len(set(codes)):
+                self.fault("tools/lint/ruff-baseline.toml", f"invalid codes for {name}")
+                continue
+            pairs.update((name, code) for code in codes)
+        if use_ruff and shutil.which("ruff"):
+            python_files = [
+                str(path.relative_to(self.root))
+                for path in self.paths
+                if path.suffix == ".py"
+                and path.relative_to(self.root).parts[0] in {"tools", "tests"}
+            ]
+            result = subprocess.run(
+                [
+                    "ruff",
+                    "check",
+                    "--config",
+                    "tools/lint/ruff.toml",
+                    "--output-format",
+                    "json",
+                    *python_files,
+                ],
+                cwd=self.root,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            try:
+                if result.returncode not in {0, 1}:
+                    raise ValueError(result.stderr)
+                actual = {
+                    (Path(item["filename"]).relative_to(self.root).as_posix(), item["code"])
+                    for item in json.loads(result.stdout)
+                }
+                if actual != pairs:
+                    self.fault(
+                        "tools/lint/ruff-baseline.toml",
+                        f"ruff pairs differ: missing {sorted(actual - pairs)}, stale {sorted(pairs - actual)}",
+                    )
+            except (ValueError, KeyError, TypeError) as error:
+                self.fault("tools/lint/ruff-baseline.toml", f"ruff check failed: {error}")
 
 
-def self_test(root):
+def check(root: Path, *, use_ruff: bool = True) -> tuple[list[str], int]:
+    """Return all policy faults, together with the number of listed exceptions."""
+    policy = Policy(root)
+    policy.cargo()
+    policy.configs()
+    count = policy.baseline(policy.counts())
+    policy.ruff(use_ruff=use_ruff)
+    return policy.faults, count
+
+
+def self_test(root: Path) -> list[str]:
     """Prove a clean copy passes and each independent policy mutation fails."""
     with tempfile.TemporaryDirectory(prefix="interp-lint-") as temporary:
         copy = Path(temporary) / "repo"
@@ -386,7 +451,7 @@ def self_test(root):
     return []
 
 
-def main():
+def main() -> int:
     """Run policy validation, optionally followed by isolated mutation tests."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
