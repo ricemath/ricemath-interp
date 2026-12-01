@@ -2,7 +2,7 @@
 name: bilinear
 kind: fn
 module: bilinear
-status: planned
+status: implemented
 row: BILINEAR-ON-A-RECTILINEAR-GRID
 signature: "pub fn bilinear<T: Float>(x: &[T], y: &[T], z: &[T], p: [T; 2], extrapolate: Extrapolate) -> Result<[T; 3], Error>"
 summary: "Bilinear interpolation on a rectilinear grid: value, dz/dx, dz/dy."
