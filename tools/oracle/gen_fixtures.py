@@ -405,7 +405,8 @@ def x_close(xv, o, scale):
 
 def queries(x):
     """Points of a valid case: every knot, the midpoint of every piece, the quarter points of
-    the first and last piece, and points outside (half a piece and two spans) on each side."""
+    the first and last piece, and points outside (half a piece and two spans) on each side.
+    """
     n = len(x)
     X = [fr(v) for v in x]
     ts = list(X)
@@ -596,7 +597,8 @@ def one_d(tname, stats):
 
 def naive_value(x, y, d, i, t):
     """Error of the naive form (the local cubic expanded in powers of t about 0, in float64)
-    against the exact value."""
+    against the exact value.
+    """
     X, Y, D = [fr(v) for v in x], [fr(v) for v in y], [fr(v) for v in d]
     exact = M.hermite_local(X, Y, D, i, fr(t), Fraction)[0]
     h = x[i + 1] - x[i]

@@ -30,7 +30,6 @@
 //!
 //! Items here are used by some test files and not by others, so dead-code warnings are
 //! switched off for this module only.
-#![allow(dead_code)]
 
 use std::collections::HashMap;
 use std::fs;

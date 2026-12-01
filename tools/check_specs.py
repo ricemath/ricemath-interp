@@ -41,12 +41,12 @@ def main():
             errors.append(f"module {mod}: src/{mod}.rs missing or not declared in src/lib.rs")
             continue
         sources[mod] = path.read_text(encoding="utf-8")
-        for kind, name in re.findall(r"^pub (fn|struct|enum) (\w+)", sources[mod], re.M):
+        for kind, name in re.findall(r"^pub (fn|struct|enum) (\w+)", sources[mod], re.MULTILINE):
             items[name] = (kind, mod)
     seen = set()
     for spec in sorted((ROOT / "spec").glob("*.yaml")):
         text = spec.read_text(encoding="utf-8")
-        top = dict(re.findall(r"^(\w+):\s*(.*)$", text, re.M))
+        top = dict(re.findall(r"^(\w+):\s*(.*)$", text, re.MULTILINE))
         where = spec.relative_to(ROOT)
         missing = [k for k in KEYS if k not in top]
         if missing:
@@ -59,7 +59,7 @@ def main():
         if mod not in sources:
             errors.append(f"{where}: module {mod} is not an item module")
             continue
-        methods = re.findall(r'^  - "pub fn (\w+)[<(]', text, re.M)
+        methods = re.findall(r'^  - "pub fn (\w+)[<(]', text, re.MULTILINE)
         sig = top["signature"].strip('"')
         if kind == "fn":
             if not sig.startswith(f"pub fn {name}<") and not sig.startswith(f"pub fn {name}("):
@@ -78,13 +78,13 @@ def main():
         for n in names:
             if n != "all" and n not in fixture_names:
                 errors.append(f"{where}: fixture {n} has no rows in tests/fixtures/")
-        reads = re.findall(r"^\s+read:\s*(\S+)", text, re.M)
+        reads = re.findall(r"^\s+read:\s*(\S+)", text, re.MULTILINE)
         if not reads or any(r not in READ for r in reads):
             errors.append(f"{where}: each citation needs read: direct, via or none")
-        if len(re.findall(r"^\s+read:\s*via\b", text, re.M)) != len(re.findall(r"^\s+via:", text, re.M)):
+        if len(re.findall(r"^\s+read:\s*via\b", text, re.MULTILINE)) != len(re.findall(r"^\s+via:", text, re.MULTILINE)):
             errors.append(f"{where}: each citation with read: via needs a via: line")
-        routes = re.findall(r"^\s+- route:\s*(\S+)", text, re.M)
-        tests = re.findall(r"^\s+test:\s*(\S+)", text, re.M)
+        routes = re.findall(r"^\s+- route:\s*(\S+)", text, re.MULTILINE)
+        tests = re.findall(r"^\s+test:\s*(\S+)", text, re.MULTILINE)
         if sorted(routes) != ["O", "P", "S"] or len(tests) != 3:
             errors.append(f"{where}: needs the routes O, S and P, each with a test")
         exists = items.get(name) == (kind, mod)
@@ -95,7 +95,7 @@ def main():
         elif status == "implemented":
             errors += [f"{where}: test file {t} missing" for t in tests if not (ROOT / t).is_file()]
             errors += [f"{where}: method pub fn {m} is not in src/{mod}.rs" for m in methods
-                       if not re.search(rf"^\s+pub fn {m}[<(]", sources[mod], re.M)]
+                       if not re.search(rf"^\s+pub fn {m}[<(]", sources[mod], re.MULTILINE)]
         elif f"Row `{top['row']}`" not in sources[mod]:
             errors.append(f"{where}: the stub doc of src/{mod}.rs does not name the row {top['row']}")
     errors += [f"src/{mod}.rs: pub {kind} {n} has no spec/{snake(n)}.yaml"
