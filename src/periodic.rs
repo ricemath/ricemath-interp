@@ -17,25 +17,48 @@ use crate::{Error, Float};
 /// slopes can be passed to [`crate::PiecewiseCubic`]; extrapolation continues
 /// the end piece when requested, rather than repeating the period.
 ///
+/// # Usage
+///
+/// Use it for one cycle of a repeating signal; for other data use
+/// [`cubic_spline_slopes`](crate::cubic_spline_slopes).
+/// `x` (at least 3, finite, strictly increasing; the period is `x_(n-1) - x_0`) and `y`
+/// (finite, `y[0] == y[n-1]` exactly) may have any units; `d` is in `y` per `x` unit.
+/// In `f32`, steep data can overflow (values near `1e36` on steps of `1e-5`): use `f64`.
+/// Common mistakes: a last value that differs by rounding (copy `y[0]` to it); expecting
+/// evaluation outside the grid to repeat (reduce the point into one period first).
+///
 /// # Errors
 ///
-/// Checks, in order: finite, strictly increasing `x` with at least 3 knots
-/// ([`Error::TooFewPoints`], [`Error::NotFinite`], [`Error::NotIncreasing`]);
-/// length and finiteness of `y` ([`Error::LengthMismatch`], [`Error::NotFinite`]);
-/// equal endpoint values ([`Error::InvalidInput`] for `y`); length of `d`
-/// ([`Error::LengthMismatch`]); length of `work` ([`Error::BufferTooShort`]).
-/// A nonfinite computed slope gives [`Error::OutOfRange`] for `d`.
+/// Checks in this order: `x`, `y`, the endpoint values, `d`, `work`.
 ///
-/// # Example
+/// - [`Error::TooFewPoints`]: fewer than 3 knots.
+/// - [`Error::NotFinite`]: a NaN or infinite entry of `x` or `y`.
+/// - [`Error::NotIncreasing`]: a knot is not greater than the knot before it.
+/// - [`Error::LengthMismatch`]: `y` or `d` does not have the length of `x`.
+/// - [`Error::InvalidInput`] (name `"y"`): the two endpoint values differ.
+/// - [`Error::BufferTooShort`] (name `"work"`): `work.len() < 2 * n`.
+/// - [`Error::OutOfRange`] (name `"d"`): a computed slope is not finite.
+///
+/// # Examples
 ///
 /// ```
-/// use ricemath_interp::periodic::periodic_spline_slopes;
-/// let mut work = [0.0_f64; 6];
-/// let mut d = [0.0; 3];
-/// periodic_spline_slopes(&[0.0, 1.0, 2.0], &[2.0; 3], &mut work, &mut d)?;
-/// assert_eq!(d, [0.0; 3]);
+/// use ricemath_interp::periodic_spline_slopes;
+/// // One cycle of a wave, sampled at quarter periods.
+/// let x = [0.0_f64, 1.0, 2.0, 3.0, 4.0];
+/// let y = [0.0, 1.0, 0.0, -1.0, 0.0];
+/// let (mut work, mut d) = ([0.0; 10], [0.0; 5]);
+/// periodic_spline_slopes(&x, &y, &mut work, &mut d)?;
+/// for (got, want) in d.iter().zip([1.5, 0.0, -1.5, 0.0, 1.5]) {
+///     assert!((got - want).abs() < 1e-12);
+/// }
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # See also
+///
+/// - [`cubic_spline_slopes`](crate::cubic_spline_slopes): non-periodic end conditions.
+/// - [`PiecewiseCubic::new`](crate::PiecewiseCubic::new): evaluates the curve from `d`.
+/// - [`cubic_values_sorted`](crate::cubic_values_sorted): values at many sorted points.
 pub fn periodic_spline_slopes<T: Float>(
     x: &[T],
     y: &[T],

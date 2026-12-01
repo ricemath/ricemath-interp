@@ -13,23 +13,42 @@ use crate::{Error, Float, check_grid, check_values};
 /// its magnitude exceeds `3*abs(m0)`. The right end uses reversed intervals.
 /// Two points give the secant at both ends.
 ///
+/// # Usage
+///
+/// Use it when the curve must keep the monotonicity of the data (no overshoot); for a C2
+/// curve use [`cubic_spline_slopes`](crate::cubic_spline_slopes).
+/// `x` (at least 2, finite, strictly increasing) and `y` (finite) may have any units; `d`
+/// receives `y` units per `x` unit and goes to [`PiecewiseCubic`](crate::PiecewiseCubic).
+/// In `f32`, steep data can overflow (values near `1e36` on steps of `1e-5`): use `f64`.
+/// Common mistakes: unsorted `x`; reading `d` as interpolated values (they are slopes).
+///
 /// # Errors
 ///
-/// Checks `x` first (at least two finite, strictly increasing knots), then `y`
-/// (matching length and finite values), then the length of `d`. Returns
-/// [`Error::TooFewPoints`], [`Error::NotFinite`], [`Error::NotIncreasing`] or
-/// [`Error::LengthMismatch`] for these checks. A nonfinite computed slope gives
-/// [`Error::OutOfRange`] with name `"d"`.
+/// Checks `x` first, then `y`, then `d`.
+///
+/// - [`Error::TooFewPoints`]: fewer than 2 knots.
+/// - [`Error::NotFinite`]: a NaN or infinite entry of `x` or `y`.
+/// - [`Error::NotIncreasing`]: a knot is not greater than the knot before it.
+/// - [`Error::LengthMismatch`]: `y` or `d` does not have the length of `x`.
+/// - [`Error::OutOfRange`] (name `"d"`): a computed slope is not finite.
 ///
 /// # Examples
 ///
 /// ```
-/// use ricemath_interp::pchip::pchip_slopes;
-/// let mut d = [0.0; 3];
-/// pchip_slopes(&[0.0, 1.0, 2.0], &[0.0, 1.0, 2.0], &mut d)?;
-/// assert_eq!(d, [1.0; 3]);
+/// use ricemath_interp::pchip_slopes;
+/// let mut d = [0.0_f64; 4];
+/// pchip_slopes(&[0.0, 1.0, 2.0, 3.0], &[0.0, 1.0, 1.0, 2.0], &mut d)?;
+/// // The flat step stays flat.
+/// assert_eq!([d[1], d[2]], [0.0, 0.0]);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # See also
+///
+/// - [`akima_slopes`](crate::akima_slopes): local slopes without the monotone guarantee.
+/// - [`makima_slopes`](crate::makima_slopes): the modified Akima weights.
+/// - [`cubic_spline_slopes`](crate::cubic_spline_slopes): C2, may overshoot.
+/// - [`PiecewiseCubic::new`](crate::PiecewiseCubic::new): evaluates the curve from `d`.
 pub fn pchip_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error> {
     check_grid("x", x, 2)?;
     let n = x.len();
