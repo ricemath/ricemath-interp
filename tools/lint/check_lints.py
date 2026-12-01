@@ -152,7 +152,8 @@ def check(root, *, use_ruff=True):
             data = toml(name)
             if "package" in data and data.get("lints") != {"workspace": True}:
                 fault(name, "package must inherit workspace lints without local tables")
-    if "#![forbid(unsafe_code)]" not in read("src/lib.rs"):
+    if not any(re.fullmatch(r"\s*forbid\s*\(\s*unsafe_code\s*\)\s*", masked)
+               for _, masked in rust_attributes(read("src/lib.rs"))):
         fault("src/lib.rs", "missing forbid(unsafe_code)")
     for name, content in CONFIGS.items():
         actual = read(name)
