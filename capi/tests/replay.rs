@@ -355,8 +355,7 @@ macro_rules! precision {
                 if error || status != 0 {
                     return (error, differences);
                 }
-                let core =
-                    bicubic::bicubic(&x, &y, &z, &slopes, [px, py], ext).map(|v| v.to_vec());
+                let core = bicubic::bicubic(&x, &y, &z, &slopes, [px, py], ext).map(|v| v.to_vec());
                 // SAFETY: grid and C-computed slopes are live; out has three writable elements.
                 let status =
                     unsafe { $bc(&grid, cslopes.as_ptr(), px, py, code, out.as_mut_ptr()) };
