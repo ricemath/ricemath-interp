@@ -2,7 +2,7 @@
 name: pchip_slopes
 kind: fn
 module: pchip
-status: planned
+status: implemented
 row: PCHIP-MONOTONE-SLOPES
 signature: "pub fn pchip_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error>"
 summary: "The PCHIP slopes: a monotone C1 piecewise cubic."

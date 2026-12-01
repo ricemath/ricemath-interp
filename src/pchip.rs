@@ -1,37 +1,91 @@
-//! The PCHIP slopes: the monotone piecewise cubic Hermite interpolant.
-//!
-//! Status: planned. Row `PCHIP-MONOTONE-SLOPES` writes the function of this module and its
-//! test file `tests/pchip.rs`, and sets `status: implemented` in the spec file named below.
-//! Nothing else is in this file yet.
-//!
-//! Item to write (keep the signature exactly; the spec file holds the formulas and the
-//! routes):
-//!
-//! ```text
-//! pub fn pchip_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error>
-//! ```
-//!
-//! | Item | Spec | Fixture items |
-//! |---|---|---|
-//! | `pchip_slopes` | `spec/pchip_slopes.yaml` | `pchip` |
-//!
-//! Input checks, in this order (helpers of `crate::grid` and `crate::error`):
-//! `check_grid("x", x, 2)`; `check_values("y", y, n)`; `d.len() == n`, else
-//! `Error::LengthMismatch` with the name `"d"`. After the formulas: a slope that is not finite
-//! gives `Error::OutOfRange` with the name `"d"`.
-//!
-//! How (design point I8 of `PLAN.md`): with `h_k` and the secants `m_k`: an interior slope is
-//! 0 when `m_(k-1)` and `m_k` have different signs or one is 0; else the weighted harmonic
-//! mean `(w1 + w2)/(w1/m_(k-1) + w2/m_k)` with `w1 = 2 h_k + h_(k-1)`, `w2 = h_k + 2 h_(k-1)`.
-//! The end slopes: the three-point formula `((2 h_0 + h_1) m_0 - h_0 m_1)/(h_0 + h_1)`; 0 when
-//! its sign differs from the sign of `m_0`; `3 m_0` when the signs of `m_0` and `m_1` differ
-//! and its size is more than `3 |m_0|`; the same at the right end with `h_(n-2)`, `h_(n-3)`.
-//! 2 points give the line. The sign test compares signs, not a product (no underflow). No
-//! allocation.
-//!
-//! The same calculation in Python: `pchip` and `_pchip_end` in `tools/oracle/methods.py`
-//! (read it, do not change it). Keep its order of operations: the tolerance factor `k` of
-//! each fixture row was measured with that order.
-//!
-//! Source: Fritsch and Carlson (1980), Fritsch and Butland (1984); no source text was read
-//! (`read: none`). See the spec.
+//! Monotone piecewise cubic Hermite (PCHIP) slopes without allocation.
+
+use crate::{Error, Float, check_grid, check_values};
+
+/// Computes PCHIP slopes into the caller's slice `d`.
+///
+/// All three slices must have the same length, at least two. With interval widths `h`
+/// and secants `m`, an interior slope is zero when adjacent secants have opposite signs
+/// or either is zero. Otherwise it is `(w1 + w2)/(w1/m_left + w2/m_right)`, where
+/// `w1 = 2*h_right + h_left` and `w2 = h_right + 2*h_left`.
+/// The three-point end slope `((2*h0 + h1)*m0 - h0*m1)/(h0 + h1)` is limited to zero
+/// if its sign differs from `m0`, or to `3*m0` if adjacent secants differ in sign and
+/// its magnitude exceeds `3*abs(m0)`. The right end uses reversed intervals.
+/// Two points give the secant at both ends.
+///
+/// # Errors
+///
+/// Checks `x` first (at least two finite, strictly increasing knots), then `y`
+/// (matching length and finite values), then the length of `d`. Returns
+/// [`Error::TooFewPoints`], [`Error::NotFinite`], [`Error::NotIncreasing`] or
+/// [`Error::LengthMismatch`] for these checks. A nonfinite computed slope gives
+/// [`Error::OutOfRange`] with name `"d"`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_interp::pchip::pchip_slopes;
+/// let mut d = [0.0; 3];
+/// pchip_slopes(&[0.0, 1.0, 2.0], &[0.0, 1.0, 2.0], &mut d)?;
+/// assert_eq!(d, [1.0; 3]);
+/// # Ok::<(), ricemath_interp::Error>(())
+/// ```
+pub fn pchip_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error> {
+    check_grid("x", x, 2)?;
+    let n = x.len();
+    check_values("y", y, n)?;
+    if d.len() != n {
+        return Err(Error::LengthMismatch {
+            name: "d",
+            expected: n,
+            got: d.len(),
+        });
+    }
+    let mut h_left = x[1] - x[0];
+    let mut m_left = (y[1] - y[0]) / h_left;
+    if n == 2 {
+        d.fill(m_left);
+    } else {
+        let h_next = x[2] - x[1];
+        let m_next = (y[2] - y[1]) / h_next;
+        d[0] = end_slope(h_left, h_next, m_left, m_next);
+        for k in 1..n - 1 {
+            let h_right = x[k + 1] - x[k];
+            let m_right = (y[k + 1] - y[k]) / h_right;
+            d[k] = if sign(m_left) * sign(m_right) <= 0 {
+                T::ZERO
+            } else {
+                let w1 = T::TWO * h_right + h_left;
+                let w2 = h_right + T::TWO * h_left;
+                (w1 + w2) / (w1 / m_left + w2 / m_right)
+            };
+            h_left = h_right;
+            m_left = m_right;
+        }
+        let h_previous = x[n - 2] - x[n - 3];
+        let m_previous = (y[n - 2] - y[n - 3]) / h_previous;
+        d[n - 1] = end_slope(h_left, h_previous, m_left, m_previous);
+    }
+    crate::error::all_finite("d", d)
+}
+
+fn sign<T: Float>(v: T) -> i8 {
+    if v > T::ZERO {
+        1
+    } else if v < T::ZERO {
+        -1
+    } else {
+        0
+    }
+}
+
+fn end_slope<T: Float>(h0: T, h1: T, m0: T, m1: T) -> T {
+    let e = ((T::TWO * h0 + h1) * m0 - h0 * m1) / (h0 + h1);
+    if sign(e) != sign(m0) {
+        T::ZERO
+    } else if sign(m0) != sign(m1) && e.abs() > T::THREE * m0.abs() {
+        T::THREE * m0
+    } else {
+        e
+    }
+}
