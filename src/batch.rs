@@ -1,41 +1,115 @@
-//! Evaluation at many sorted points with one forward walk over the pieces.
-//!
-//! Status: planned. Row `SORTED-BATCH-EVALUATION` writes the two functions of this module and
-//! its test file `tests/batch.rs`, and sets `status: implemented` in the spec files named
-//! below. Nothing else is in this file yet.
-//!
-//! Items to write (keep each signature exactly; the spec files hold the rules and the
-//! routes):
-//!
-//! ```text
-//! pub fn cubic_values_sorted<T: Float>(
-//!     c: &PiecewiseCubic<'_, T>,
-//!     t: &[T],
-//!     out: &mut [T],
-//! ) -> Result<(), Error>
-//! pub fn linear_values_sorted<T: Float>(
-//!     line: &Linear<'_, T>,
-//!     t: &[T],
-//!     out: &mut [T],
-//! ) -> Result<(), Error>
-//! ```
-//!
-//! | Item | Spec | Fixture items |
-//! |---|---|---|
-//! | `cubic_values_sorted` | `spec/cubic_values_sorted.yaml` | `hermite` |
-//! | `linear_values_sorted` | `spec/linear_values_sorted.yaml` | `linear` |
-//!
-//! Input checks, in this order: `out.len() == t.len()`, else `Error::LengthMismatch` with
-//! the name `"out"`; then for each point in order: finite, else `Error::InvalidInput` with
-//! the name `"t"`; not less than the point before it, else `Error::InvalidInput` with the name
-//! `"t"`; inside the grid unless the rule is `Extrapolate::EndPiece`, else
-//! `Error::OutsideGrid`; a result that is not finite gives `Error::OutOfRange` with the name
-//! `"value"`. On an error the values before the bad point are written.
-//!
-//! How: keep the index of the current piece and move it forward while `t >= x_(i+1)` and
-//! `i < n - 2` (the rule of `crate::find_interval`). Each value has the same bits as
-//! `PiecewiseCubic::value` (use `crate::cubic::hermite_local`) or `Linear::value` at that
-//! point: the public getters `knots`, `values`, `slopes` and `extrapolate` give the data. No
-//! allocation.
-//!
-//! Source: no source text (`read: none`). See the spec files.
+//! Evaluation at sorted points with one forward walk over the pieces, without allocation.
+
+use crate::cubic::hermite_local;
+use crate::error::{check_point, finite};
+use crate::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
+
+/// Writes a piecewise cubic's values at nondecreasing points `t` into `out`.
+///
+/// `out.len()` must equal `t.len()`; empty slices and repeated points are allowed.
+/// On piece `i`, set `h = x[i+1] - x[i]`, `u = t - x[i]`,
+/// `delta = (y[i+1] - y[i])/h`, `c2 = (3 delta - 2 d[i] - d[i+1])/h`,
+/// `c3 = (d[i] + d[i+1] - 2 delta)/(h h)`. The value is
+/// `y[i] + u (d[i] + u (c2 + u c3))`, with the bits of scalar evaluation.
+/// The piece index advances at each interior knot. Cost is `O(n + t.len())`
+/// for `n` knots, with constant additional storage.
+///
+/// # Errors
+///
+/// Checks output length first ([`Error::LengthMismatch`], name `"out"`), then
+/// each point: finite and nondecreasing ([`Error::InvalidInput`], name `"t"`),
+/// inside the grid with [`Extrapolate::Error`] ([`Error::OutsideGrid`]), and
+/// a finite result ([`Error::OutOfRange`], name `"value"`). Only outputs before
+/// the first failing point are written.
+///
+/// ```
+/// use ricemath_interp::{Extrapolate, PiecewiseCubic, batch::cubic_values_sorted};
+/// let c = PiecewiseCubic::new(&[0.0_f64, 1.0], &[0.0, 1.0], &[1.0, 1.0],
+///                             Extrapolate::Error)?;
+/// let mut out = [0.0; 3];
+/// cubic_values_sorted(&c, &[0.0, 0.5, 1.0], &mut out)?;
+/// assert_eq!(out, [0.0, 0.5, 1.0]);
+/// # Ok::<(), ricemath_interp::Error>(())
+/// ```
+pub fn cubic_values_sorted<T: Float>(
+    c: &PiecewiseCubic<'_, T>,
+    t: &[T],
+    out: &mut [T],
+) -> Result<(), Error> {
+    let (x, y, d) = (c.knots(), c.values(), c.slopes());
+    walk(x, c.extrapolate(), t, out, |i, point| {
+        hermite_local([x[i], x[i + 1]], [y[i], y[i + 1]], [d[i], d[i + 1]], point)[0]
+    })
+}
+
+/// Writes a broken line's values at nondecreasing points `t` into `out`.
+///
+/// `out.len()` must equal `t.len()`; empty slices and repeated points are allowed.
+/// On piece `i`, computes `s = (t - x[i])/(x[i+1] - x[i])`, then
+/// `y[i] + s * (y[i+1] - y[i])`, with the bits of scalar evaluation.
+/// A single forward walk takes `O(n + t.len())` time for `n` knots and
+/// constant additional storage.
+///
+/// # Errors
+///
+/// Checks output length first ([`Error::LengthMismatch`], name `"out"`), then
+/// each point: finite and nondecreasing ([`Error::InvalidInput`], name `"t"`),
+/// inside the grid with [`Extrapolate::Error`] ([`Error::OutsideGrid`]), and
+/// a finite result ([`Error::OutOfRange`], name `"value"`). Only outputs before
+/// the first failing point are written.
+///
+/// ```
+/// use ricemath_interp::{Extrapolate, Linear, batch::linear_values_sorted};
+/// let line = Linear::new(&[0.0_f32, 1.0], &[1.0, 3.0], Extrapolate::EndPiece)?;
+/// let mut out = [0.0; 3];
+/// linear_values_sorted(&line, &[-1.0, 0.5, 2.0], &mut out)?;
+/// assert_eq!(out, [-1.0, 2.0, 5.0]);
+/// # Ok::<(), ricemath_interp::Error>(())
+/// ```
+pub fn linear_values_sorted<T: Float>(
+    line: &Linear<'_, T>,
+    t: &[T],
+    out: &mut [T],
+) -> Result<(), Error> {
+    let (x, y) = (line.knots(), line.values());
+    walk(x, line.extrapolate(), t, out, |i, point| {
+        let h = x[i + 1] - x[i];
+        let dy = y[i + 1] - y[i];
+        let s = (point - x[i]) / h;
+        y[i] + s * dy
+    })
+}
+
+fn walk<T: Float>(
+    x: &[T],
+    ext: Extrapolate,
+    t: &[T],
+    out: &mut [T],
+    value: impl Fn(usize, T) -> T,
+) -> Result<(), Error> {
+    if out.len() != t.len() {
+        return Err(Error::LengthMismatch {
+            name: "out",
+            expected: t.len(),
+            got: out.len(),
+        });
+    }
+    let mut i = 0;
+    for (j, &point) in t.iter().enumerate() {
+        check_point("t", point)?;
+        if j > 0 && point < t[j - 1] {
+            return Err(Error::InvalidInput {
+                name: "t",
+                reason: "must be nondecreasing",
+            });
+        }
+        if ext == Extrapolate::Error && (point < x[0] || point > x[x.len() - 1]) {
+            return Err(Error::OutsideGrid);
+        }
+        while i < x.len() - 2 && point >= x[i + 1] {
+            i += 1;
+        }
+        out[j] = finite("value", value(i, point))?;
+    }
+    Ok(())
+}
