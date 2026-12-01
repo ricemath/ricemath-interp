@@ -13,6 +13,14 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 /// along y of `zx`. Two knots give a line, three give a parabola.
 /// `work` needs at least `3 * max(x.len(), y.len())` entries.
 ///
+/// # Usage
+///
+/// Call it once per grid, then call [`bicubic`] for each point with the same `slopes`.
+/// For a rougher but cheaper surface use [`bilinear`](crate::bilinear). `x` and `y` are
+/// strictly increasing with at least 2 knots each; `z[i * ny + j]` is at `(x[i], y[j])`.
+/// Use `f64` unless the data is `f32`. Common mistakes: `z` stored with y first, a
+/// `slopes` buffer not of length `3 * nx * ny`, a `work` buffer that is too short.
+///
 /// # Errors
 ///
 /// Checks x then y (at least two finite, increasing knots), finite z with
@@ -24,13 +32,18 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 /// # Examples
 ///
 /// ```
-/// use ricemath_interp::bicubic::bicubic_slopes;
+/// use ricemath_interp::bicubic_slopes;
 /// let mut slopes = [0.0; 12];
 /// bicubic_slopes(&[0.0, 1.0], &[0.0, 1.0], &[0.0, 2.0, 1.0, 3.0],
 ///                &mut [0.0; 6], &mut slopes)?;
 /// assert_eq!(&slopes[..4], &[1.0; 4]);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # See also
+///
+/// - [`bicubic`]: evaluates the surface with these slopes.
+/// - [`cubic_spline_slopes`](crate::cubic_spline_slopes): the 1-D slopes used on each line.
 pub fn bicubic_slopes<T: Float>(
     x: &[T],
     y: &[T],
@@ -109,6 +122,14 @@ pub fn bicubic_slopes<T: Float>(
 /// give values and y slopes; Hermite interpolation along y combines them.
 /// The x derivatives of those edges give `dz/dx` in the same way.
 ///
+/// # Usage
+///
+/// Use it for a smooth surface on a rectilinear grid; compute `slopes` first with
+/// [`bicubic_slopes`]. Use [`bilinear`](crate::bilinear) for a cheaper, continuous but
+/// not smooth surface. `p = [x, y]` has the units of the axes; with [`Extrapolate::Error`]
+/// it must lie inside both axes. Use `f64` unless the data is `f32`. Common mistakes: `p`
+/// in the order `[y, x]`, and slopes computed for a different `z`.
+///
 /// # Errors
 ///
 /// Checks x, y, z, then slopes (`TooFewPoints`, `NotIncreasing`, `NotFinite`,
@@ -119,8 +140,7 @@ pub fn bicubic_slopes<T: Float>(
 /// # Examples
 ///
 /// ```
-/// use ricemath_interp::bicubic::{bicubic, bicubic_slopes};
-/// use ricemath_interp::Extrapolate;
+/// use ricemath_interp::{Extrapolate, bicubic, bicubic_slopes};
 /// let axis = [0.0, 1.0];
 /// let z = [0.0, 2.0, 1.0, 3.0];
 /// let mut d = [0.0; 12];
@@ -129,6 +149,11 @@ pub fn bicubic_slopes<T: Float>(
 ///            [1.5, 1.0, 2.0]);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # See also
+///
+/// - [`bicubic_slopes`]: makes the `slopes` argument.
+/// - [`bilinear`](crate::bilinear): the same grid, linear in each cell.
 pub fn bicubic<T: Float>(
     x: &[T],
     y: &[T],
