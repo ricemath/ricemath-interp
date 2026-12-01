@@ -196,7 +196,7 @@ mod tests {
         assert_eq!(find_interval(&x, f32::NAN), 0);
         assert_eq!(find_interval(&[1.0_f64], 2.0), 0);
         // every piece of a long grid
-        let g: [f64; 9] = core::array::from_fn(|i| (i * i) as f64);
+        let g: [f64; 9] = core::array::from_fn(|i| f64::from(u32::try_from(i * i).unwrap()));
         for i in 0..8 {
             assert_eq!(find_interval(&g, g[i]), i);
             assert_eq!(find_interval(&g, f64::midpoint(g[i], g[i + 1])), i);

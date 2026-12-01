@@ -178,7 +178,8 @@ fn two_points_give_the_line() {
     let x = [0.0_f64, 2.0];
     let y = [-1.0, 5.0];
     let s = (y[1] - y[0]) / (x[1] - x[0]);
-    for f in [akima_slopes::<f64>, makima_slopes::<f64>] as [SlopeFn; 2] {
+    let functions: [SlopeFn; 2] = [akima_slopes::<f64>, makima_slopes::<f64>];
+    for f in functions {
         let mut d = [0.0; 2];
         f(&x, &y, &mut d).unwrap();
         assert_eq!(d, [s, s]);

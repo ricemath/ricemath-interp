@@ -120,7 +120,7 @@ def linear_integral(x, y, a, b, T):
     ib = find_interval(x, b)
     if ia == ib:
         return linear_antiderivative(x, y, ia, b - x[ia], T) - linear_antiderivative(x, y, ia, a - x[ia], T)
-    full = lambda i: (x[i + 1] - x[i]) * (y[i] + y[i + 1]) / T(2)  # noqa: E731
+    full = lambda i: (x[i + 1] - x[i]) * (y[i] + y[i + 1]) / T(2)
     total = full(ia) - linear_antiderivative(x, y, ia, a - x[ia], T)
     for i in range(ia + 1, ib):
         total = total + full(i)
@@ -410,7 +410,7 @@ def periodic_exact(x, y):
     m = n - 1
     h = [x[i + 1] - x[i] for i in range(n - 1)]
     s = [(y[i + 1] - y[i]) / h[i] for i in range(n - 1)]
-    idx = lambda j: j % m  # noqa: E731  (d_(n-1) is d_0)
+    idx = lambda j: j % m
     rows, rhs = [], []
     for k in range(1, n):  # knot k (k = n-1 is the wrap at x_(n-1) = x_0)
         left, right = k - 1, k % m if k < n - 1 else 0

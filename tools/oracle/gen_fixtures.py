@@ -37,7 +37,7 @@ from scipy import interpolate
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import methods as M  # noqa: E402
+import methods as M
 
 ROOT = HERE.parent.parent
 FIX = ROOT / "tests" / "fixtures"
@@ -643,13 +643,13 @@ def two_d(tname, stats):
             secx = [abs((Z[(i + 1) * ny + j] - Z[i * ny + j]) / (X[i + 1] - X[i])) for i in range(nx - 1) for j in range(ny)]
             secy = [abs((Z[i * ny + j + 1] - Z[i * ny + j]) / (Y[j + 1] - Y[j])) for i in range(nx) for j in range(ny - 1)]
             if item == "bicubic":
-                nak_exact = lambda xx, vv: M.spline_exact(xx, vv, ("not_a_knot",))  # noqa: E731
+                nak_exact = lambda xx, vv: M.spline_exact(xx, vv, ("not_a_knot",))
                 zx, zy, zxy = M.bicubic_slopes(X, Y, Z, nak_exact, Fraction)
                 secx += [abs(v) for v in zx]
                 secy += [abs(v) for v in zy]
                 with np.errstate(all="ignore"):
                     Xt, Yt, Zt = [T(q) for q in x], [T(q) for q in y], [T(q) for q in z]
-                    nak_f = lambda xx, vv: M.spline_float(xx, vv, ("not_a_knot",), T)  # noqa: E731
+                    nak_f = lambda xx, vv: M.spline_float(xx, vv, ("not_a_knot",), T)
                     fzx, fzy, fzxy = M.bicubic_slopes(Xt, Yt, Zt, nak_f, T)
             sxm, sym = max(secx), max(secy)
             sp = None
@@ -662,10 +662,10 @@ def two_d(tname, stats):
                 if item == "bilinear":
                     rgi = interpolate.RegularGridInterpolator((np.array(x), np.array(y)), zz, method="linear",
                                                               bounds_error=False, fill_value=None)
-                    sp = lambda a, b: rgi([[a, b]])[0]  # noqa: E731
+                    sp = lambda a, b: rgi([[a, b]])[0]
                 elif nx >= 4 and ny >= 4:
                     rbs = interpolate.RectBivariateSpline(np.array(x), np.array(y), zz, kx=3, ky=3, s=0)
-                    sp = lambda a, b: rbs(a, b)[0][0]  # noqa: E731
+                    sp = lambda a, b: rbs(a, b)[0][0]
                 else:
                     stats.skip(item)
             pts = []
