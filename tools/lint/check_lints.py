@@ -106,7 +106,7 @@ def rust_attributes(text):
         for end in range(start, len(masked)):
             depth += (masked[end] == "[") - (masked[end] == "]")
             if depth == 0:
-                yield text[start:end], masked[start:end]
+                yield text[start:end], masked[start:end], "!" in match[0]
                 break
 
 
@@ -173,7 +173,8 @@ def check(root, *, use_ruff=True):
                 fault(name, "package must inherit workspace lints without local tables")
     if not any(
         re.fullmatch(r"\s*forbid\s*\(\s*unsafe_code\s*\)\s*", masked)
-        for _, masked in rust_attributes(read("src/lib.rs"))
+        for _, masked, inner in rust_attributes(read("src/lib.rs"))
+        if inner
     ):
         fault("src/lib.rs", "missing forbid(unsafe_code)")
     for name, content in CONFIGS.items():
@@ -205,16 +206,19 @@ def check(root, *, use_ruff=True):
             continue
         text = path.read_text()
         if path.suffix == ".rs":
-            for original, masked in rust_attributes(text):
+            for original, masked, _ in rust_attributes(text):
                 if re.search(r"\ballow\s*\(", masked):
                     fault(name, "allow attribute is forbidden")
                 for match in re.finditer(r"\bexpect\s*\(", masked):
-                    tail = original[match.end() :]
-                    # Lint names precede the mandatory reason argument.
-                    before, separator, after = tail.partition("reason")
-                    if not separator or not re.match(r'\s*=\s*"', after):
+                    tail = masked[match.end() :]
+                    # Match syntax in masked text so comments cannot supply the reason.
+                    reason = re.search(r"\breason\s*=", tail.split(")")[0])
+                    if reason is None or not original[
+                        match.end() + reason.end() :
+                    ].lstrip().startswith('"'):
                         fault(name, "expect attribute requires a reason string")
-                    lints = re.findall(r"(?:[A-Za-z_]\w*::)*[A-Za-z_]\w*", before.split(")")[0])
+                    before = tail[: reason.start()] if reason else tail.split(")")[0]
+                    lints = re.findall(r"(?:[A-Za-z_]\w*::)*[A-Za-z_]\w*", before)
                     counts[name] += len(lints)
         if path.suffix == ".py":
             try:
