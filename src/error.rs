@@ -111,7 +111,6 @@ pub(crate) fn finite<T: Float>(name: &'static str, v: T) -> Result<T, Error> {
 }
 
 /// Checks that every value of `v` is finite, else [`Error::OutOfRange`] with `name`.
-#[allow(dead_code, reason = "the slope rows use it")]
 pub(crate) fn all_finite<T: Float>(name: &'static str, v: &[T]) -> Result<(), Error> {
     if v.iter().all(|q| q.is_finite()) {
         Ok(())
