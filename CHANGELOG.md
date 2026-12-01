@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- C library `capi/` (static and shared library, header `capi/include/ricemath_interp.h`, every function in f64 and f32, not published).
+
 ## 0.1.0 (not yet published)
 
 - Allocation-free interpolation for `f32` and `f64`, with `no_std` support, a sealed
