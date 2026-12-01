@@ -2,6 +2,124 @@
 #[rustfmt::skip]
 #[cfg(test)]
 mod tests { use super::*; use core::ffi::CStr;
+    macro_rules! slope_cases {
+        ($test:ident, $t:ty, $cs:ident, $ps:ident, $pc:ident, $ak:ident, $mk:ident, $eval:ident) => {
+            #[test]
+            fn $test() {
+                use ricemath_interp::{spline, periodic, pchip, akima};
+                let x = [0.0 as $t, 0.5, 2.0, 3.0, 4.5];
+                let y = [1.0 as $t, -1.0, 2.0, 2.0, 0.0];
+                let periodic_y = [1.0 as $t, -1.0, 2.0, 2.0, 1.0];
+                let mut d = [99.0 as $t; 5];
+                let mut expected = [0.0 as $t; 5];
+                let mut work = [0.0 as $t; 10];
+                let mut record = ZERO;
+                // SAFETY: live arrays have the stated capacities and disjoint writable storage;
+                // null pointers and excessive lengths are rejected before access.
+                unsafe {
+                    for method in 0..8 {
+                        let values = if method == 4 { &periodic_y } else { &y };
+                        let end = RmInterpEnd { kind: method, left: 0.5 as $t, right: -1.0 };
+                        let status = match method {
+                            0..=3 => {
+                                let condition = match method {
+                                    0 => spline::EndCondition::NotAKnot,
+                                    1 => spline::EndCondition::Natural,
+                                    2 => spline::EndCondition::Clamped { left: 0.5, right: -1.0 },
+                                    _ => spline::EndCondition::SecondDerivative { left: 0.5, right: -1.0 },
+                                };
+                                assert_eq!(end_from_code(end.kind, end.left, end.right), Some(condition));
+                                spline::cubic_spline_slopes(&x, values, condition, &mut work, &mut expected).unwrap();
+                                $cs(x.as_ptr(), values.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr())
+                            }
+                            4 => {
+                                periodic::periodic_spline_slopes(&x, values, &mut work, &mut expected).unwrap();
+                                $ps(x.as_ptr(), values.as_ptr(), 5, work.as_mut_ptr(), d.as_mut_ptr())
+                            }
+                            _ => {
+                                let calls = [($pc as unsafe extern "C" fn(_, _, _, _) -> _, pchip::pchip_slopes::<$t> as fn(_, _, _) -> _),
+                                    ($ak, akima::akima_slopes::<$t>), ($mk, akima::makima_slopes::<$t>)];
+                                let (c, core) = calls[(method - 5) as usize];
+                                core(&x, values, &mut expected).unwrap();
+                                c(x.as_ptr(), values.as_ptr(), 5, d.as_mut_ptr())
+                            }
+                        };
+                        assert_eq!(status, 0);
+                        assert_eq!(d.map(<$t>::to_bits), expected.map(<$t>::to_bits));
+                        rm_interp_last_error(&mut record); assert_eq!(record, ZERO);
+                        let curve = RmInterpCurve { x: x.as_ptr(), y: values.as_ptr(), d: d.as_ptr(), n: 5, extrapolate: 0 };
+                        let mut out = [0.0 as $t; 3];
+                        assert_eq!($eval(&curve, 1.25, out.as_mut_ptr()), 0);
+                        let reference = PiecewiseCubic::new(&x, values, &expected, Extrapolate::Error).unwrap().eval(1.25).unwrap();
+                        assert_eq!(out.map(<$t>::to_bits), reference.map(<$t>::to_bits));
+                    }
+                    let mut end = RmInterpEnd { kind: 4, left: 0.5 as $t, right: -1.0 };
+                    assert!(end_from_code(end.kind, end.left, end.right).is_none());
+                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), 6);
+                    rm_interp_last_error(&mut record);
+                    assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"end");
+                    assert_eq!(CStr::from_ptr(record.reason.as_ptr()).to_bytes(), b"kind must be 0 to 3");
+                    end.kind = 2; end.left = <$t>::NAN;
+                    let error = spline::cubic_spline_slopes(&x, &y, spline::EndCondition::Clamped { left: end.left, right: end.right }, &mut work, &mut expected).unwrap_err();
+                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), error_status(&error));
+                    rm_interp_last_error(&mut record); assert_eq!(record, error_record(&error));
+                    for kind in [RM_INTERP_END_NOT_A_KNOT, RM_INTERP_END_NATURAL] {
+                        end.kind = kind;
+                        assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), 0);
+                    }
+                    end = RmInterpEnd::default();
+                    let bad_y = [1.0 as $t, <$t>::NAN, 2.0, 2.0, 0.0];
+                    // A common call table exercises every pointer and small-count boundary.
+                    type Call = fn(*const $t, *const $t, usize, RmInterpEnd<$t>, *mut $t, *mut $t) -> i32;
+                    let calls: [Call; 5] = [
+                        |x,y,n,e,w,d| $cs(x,y,n,e,w,d), |x,y,n,_,w,d| $ps(x,y,n,w,d),
+                        |x,y,n,_,_,d| $pc(x,y,n,d), |x,y,n,_,_,d| $ak(x,y,n,d), |x,y,n,_,_,d| $mk(x,y,n,d)];
+                    for (method, call) in calls.into_iter().enumerate() {
+                        assert_eq!(call(x.as_ptr(), bad_y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), 3);
+                        rm_interp_last_error(&mut record);
+                        assert_eq!(record, error_record(&Error::NotFinite { name: "y", index: 1 }));
+                        d.fill(99.0);
+                        assert_eq!(call(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), core::ptr::null_mut()), 9);
+                        rm_interp_last_error(&mut record);
+                        assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"d");
+                        if method < 2 {
+                            assert_eq!(call(x.as_ptr(), y.as_ptr(), 5, end, core::ptr::null_mut(), d.as_mut_ptr()), 9);
+                            rm_interp_last_error(&mut record);
+                            assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"work");
+                        }
+                        assert_eq!(d, [99.0; 5]);
+                        for n in [0, 1] {
+                            assert_eq!(call(x.as_ptr(), y.as_ptr(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 1);
+                            rm_interp_last_error(&mut record);
+                            assert_eq!((record.expected, record.found), (if method == 1 { 3 } else { 2 }, n as u64));
+                            assert_eq!(call(core::ptr::null(), y.as_ptr(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 9);
+                            assert_eq!(call(x.as_ptr(), core::ptr::null(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 9);
+                        }
+                        assert_eq!(call(x.as_ptr(), y.as_ptr(), usize::MAX, end, work.as_mut_ptr(), d.as_mut_ptr()), 6);
+                        rm_interp_last_error(&mut record);
+                        assert_eq!(record, error_record(&Error::InvalidInput { name: "n", reason: "is too large" }));
+                    }
+                    assert_eq!($ps(x.as_ptr(), y.as_ptr(), 5, work.as_mut_ptr(), d.as_mut_ptr()), 6);
+                    rm_interp_last_error(&mut record);
+                    assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"y");
+                    assert_eq!($ps(x.as_ptr(), y.as_ptr(), 2, work.as_mut_ptr(), d.as_mut_ptr()), 1);
+                    rm_interp_last_error(&mut record);
+                    assert_eq!((record.expected, record.found), (3, 2));
+                }
+            }
+        };
+    }
+    slope_cases!(slope_double, f64, rm_interp_cubic_spline_slopes, rm_interp_periodic_spline_slopes,
+        rm_interp_pchip_slopes, rm_interp_akima_slopes, rm_interp_makima_slopes, rm_interp_cubic_eval);
+    slope_cases!(slope_single, f32, rm_interp_cubic_spline_slopes_f32, rm_interp_periodic_spline_slopes_f32,
+        rm_interp_pchip_slopes_f32, rm_interp_akima_slopes_f32, rm_interp_makima_slopes_f32, rm_interp_cubic_eval_f32);
+    #[test]
+    fn end_layout() {
+        assert_eq!(size_of::<RmInterpEnd<f64>>(), 24);
+        assert_eq!([core::mem::offset_of!(RmInterpEnd<f64>, left), core::mem::offset_of!(RmInterpEnd<f64>, right)], [8, 16]);
+        assert_eq!(size_of::<RmInterpEnd<f32>>(), 12);
+        assert_eq!([core::mem::offset_of!(RmInterpEnd<f32>, left), core::mem::offset_of!(RmInterpEnd<f32>, right)], [4, 8]);
+    }
     #[test]
     fn layout_and_text() { assert_eq!(size_of::<RmInterpError>(), 128); assert_eq!( [
                 core::mem::offset_of!(RmInterpError, expected), core::mem::offset_of!(RmInterpError, found),
@@ -96,6 +214,8 @@ codes! {
     RM_INTERP_INVALID_INPUT = 6; RM_INTERP_OUTSIDE_GRID = 7; RM_INTERP_OUT_OF_RANGE = 8;
     RM_INTERP_NULL_POINTER = 9; RM_INTERP_PANIC = 10; RM_INTERP_UNKNOWN_ERROR = 11;
     RM_INTERP_EXT_ERROR = 0; RM_INTERP_EXT_END_PIECE = 1;
+    RM_INTERP_END_NOT_A_KNOT = 0; RM_INTERP_END_NATURAL = 1;
+    RM_INTERP_END_CLAMPED = 2; RM_INTERP_END_SECOND_DERIVATIVE = 3;
 }
 /// Calling-thread error record. Start with all fields zero, then set status.
 /// `TooFewPoints` sets name, expected=needed, found=count; `NotIncreasing`/`NotFinite` set
@@ -143,6 +263,150 @@ pub struct RmInterpCurve<T> {
     /// Outside rule: 0 for error, 1 for end piece.
     pub extrapolate: i32,
 }
+/// C spline end condition. Kinds 0 and 1 ignore the endpoint values.
+/// Layout: f64 size 24, left/right offsets 8/16; f32 size 12, offsets 4/8.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RmInterpEnd<T> {
+    /// 0: not-a-knot, 1: natural, 2: clamped, 3: second derivative.
+    pub kind: i32,
+    /// Left end slope (kind 2) or second derivative (kind 3).
+    pub left: T,
+    /// Right end slope (kind 2) or second derivative (kind 3).
+    pub right: T,
+}
+/// Decode an end kind; endpoint values are used only for kinds 2 and 3.
+pub fn end_from_code<T: Float>(
+    kind: i32,
+    left: T,
+    right: T,
+) -> Option<ricemath_interp::spline::EndCondition<T>> {
+    use ricemath_interp::spline::EndCondition;
+    match kind {
+        RM_INTERP_END_NOT_A_KNOT => Some(EndCondition::NotAKnot),
+        RM_INTERP_END_NATURAL => Some(EndCondition::Natural),
+        RM_INTERP_END_CLAMPED => Some(EndCondition::Clamped { left, right }),
+        RM_INTERP_END_SECOND_DERIVATIVE => Some(EndCondition::SecondDerivative { left, right }),
+        _ => None,
+    }
+}
+// The caller supplies exclusive storage; null and byte lengths are checked before this helper.
+unsafe fn slice_mut<'a, T>(p: *mut T, n: usize) -> &'a mut [T] {
+    // SAFETY: caller guarantees writable, aligned, live, exclusive storage for n elements.
+    unsafe { core::slice::from_raw_parts_mut(p, n) }
+}
+// work pairs its pointer with the number of workspace elements per knot.
+unsafe fn slope_run<T: Float>(
+    n: usize,
+    args: [(*const T, &str); 2],
+    work: Option<(*mut T, usize)>,
+    d: *mut T,
+    f: impl FnOnce([&[T]; 2], &mut [T], &mut [T]) -> Result<(), Error>,
+) -> i32 {
+    if d.is_null() {
+        return null("d");
+    }
+    let work_len = if let Some((p, factor)) = work {
+        if p.is_null() {
+            return null("work");
+        }
+        let Some(len) = n
+            .checked_mul(factor)
+            .filter(|&len| len <= isize::MAX as usize / size_of::<T>())
+        else {
+            return finish(error_record(&Error::InvalidInput {
+                name: "n",
+                reason: "is too large",
+            }));
+        };
+        len
+    } else {
+        0
+    };
+    // SAFETY: caller supplies input arrays; run checks their nullness and n before creating slices.
+    unsafe {
+        run(n, args, &mut (), 0, |inputs, _| {
+            // SAFETY: run checked n; caller supplies exclusive writable d storage disjoint from inputs/work.
+            let d = slice_mut(d, n);
+            // SAFETY: work was checked for null and byte length; caller supplies exclusive writable storage.
+            let work = match work {
+                Some((p, _)) => slice_mut(p, work_len),
+                None => &mut [],
+            };
+            f(inputs, work, d)
+        })
+    }
+}
+#[rustfmt::skip]
+macro_rules! slope_exports {
+    ($t:ty, $cs:ident, $ps:ident, $pc:ident, $ak:ident, $mk:ident) => {
+        /// Compute cubic spline slopes. n gives every length: x, y, d and work have n values.
+        /// Null pointers return 9 even for n=0; n=0/1 otherwise gives TooFewPoints.
+        /// LengthMismatch and BufferTooShort cannot occur. On error, d/work are unspecified.
+        /// # Safety
+        /// x/y point to n readable aligned values; d/work point to n writable aligned values.
+        /// d and work overlap no other array. Pointers remain live throughout the call.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $cs(x: *const $t, y: *const $t, n: usize,
+            end: RmInterpEnd<$t>, work: *mut $t, d: *mut $t) -> i32 {
+            // SAFETY: caller upholds the documented array sizes and disjoint writable storage.
+            unsafe { slope_run(n, [(x, "x"), (y, "y")], Some((work, 1)), d, |[x,y], work, d| {
+                let end = end_from_code(end.kind, end.left, end.right).ok_or(Error::InvalidInput {
+                    name: "end", reason: "kind must be 0 to 3" })?;
+                ricemath_interp::spline::cubic_spline_slopes(x, y, end, work, d)
+            }) }
+        }
+        /// Compute periodic slopes. n gives every length: x/y/d have n values; work has 2*n.
+        /// Overflow of 2*n or a byte length returns 6 for n. Null pointers return 9 even for n=0.
+        /// n=0/1 otherwise gives TooFewPoints. LengthMismatch and BufferTooShort cannot occur.
+        /// On error, d/work are unspecified.
+        /// # Safety
+        /// x/y point to n readable aligned values; d to n writable values; work to 2*n writable values.
+        /// d/work are aligned, overlap no other array, and all pointers remain live throughout the call.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $ps(x: *const $t, y: *const $t, n: usize, work: *mut $t, d: *mut $t) -> i32 {
+            // SAFETY: caller upholds the documented array sizes and disjoint writable storage.
+            unsafe { slope_run(n, [(x, "x"), (y, "y")], Some((work, 2)), d, |[x,y], work, d| {
+                ricemath_interp::periodic::periodic_spline_slopes(x, y, work, d)
+            }) }
+        }
+        slope_exports!(@simple $t, $pc, pchip, pchip_slopes, "Compute PCHIP slopes.");
+        slope_exports!(@simple $t, $ak, akima, akima_slopes, "Compute Akima slopes.");
+        slope_exports!(@simple $t, $mk, akima, makima_slopes, "Compute makima slopes.");
+    };
+    (@simple $t:ty, $name:ident, $module:ident, $core:ident, $doc:literal) => {
+        #[doc = $doc]
+        /// n gives every length: x, y and d have n values.
+        /// Null pointers return 9 even for n=0; n=0/1 otherwise gives TooFewPoints.
+        /// LengthMismatch and BufferTooShort cannot occur. On error, d is unspecified.
+        /// # Safety
+        /// x/y point to n readable aligned values; d points to n writable aligned values.
+        /// d overlaps no other array. Pointers remain live throughout the call.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(x: *const $t, y: *const $t, n: usize, d: *mut $t) -> i32 {
+            // SAFETY: caller upholds the documented array sizes and disjoint writable storage.
+            unsafe { slope_run(n, [(x, "x"), (y, "y")], None, d, |[x,y], _, d| {
+                ricemath_interp::$module::$core(x, y, d)
+            }) }
+        }
+    };
+}
+slope_exports!(
+    f64,
+    rm_interp_cubic_spline_slopes,
+    rm_interp_periodic_spline_slopes,
+    rm_interp_pchip_slopes,
+    rm_interp_akima_slopes,
+    rm_interp_makima_slopes
+);
+slope_exports!(
+    f32,
+    rm_interp_cubic_spline_slopes_f32,
+    rm_interp_periodic_spline_slopes_f32,
+    rm_interp_pchip_slopes_f32,
+    rm_interp_akima_slopes_f32,
+    rm_interp_makima_slopes_f32
+);
 fn text<const N: usize>(out: &mut [c_char; N], s: &str) {
     for (dst, byte) in out.iter_mut().take(N - 1).zip(s.bytes()) {
         *dst = c_char::from_ne_bytes([byte]);
