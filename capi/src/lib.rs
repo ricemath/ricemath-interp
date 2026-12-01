@@ -815,25 +815,25 @@ unsafe fn grid_run<T: Float, U, const N: usize>(
             return null(name);
         }
     }
-    // SAFETY: run uses no input slices here; caller supplies the documented output storage.
-    unsafe {
-        run::<T, U, 0>(0, [], out, code, |[], ext| {
-            let nx = array_len::<T>(Some(g.nx), "nx")?;
-            let ny = array_len::<T>(Some(g.ny), "ny")?;
-            let n = array_len::<T>(nx.checked_mul(ny), "nx")?;
-            let triple =
-                |n: usize| array_len::<T>(n.checked_mul(2).and_then(|v| v.checked_add(n)), "nx");
-            let lengths = if cubic {
-                [triple(n)?, triple(nx.max(ny))?]
-            } else {
-                [0, 0]
-            };
+    let body = |_: [&[T]; 0], ext: Extrapolate| -> Result<U, Error> {
+        let nx = array_len::<T>(Some(g.nx), "nx")?;
+        let ny = array_len::<T>(Some(g.ny), "ny")?;
+        let n = array_len::<T>(nx.checked_mul(ny), "nx")?;
+        let triple =
+            |n: usize| array_len::<T>(n.checked_mul(2).and_then(|v| v.checked_add(n)), "nx");
+        let lengths = if cubic {
+            [triple(n)?, triple(nx.max(ny))?]
+        } else {
+            [0, 0]
+        };
+        let inputs = [(g.x, nx), (g.y, ny), (g.z, n)].map(|(p, n)| {
             // SAFETY: all pointers are non-null and lengths fit isize; caller supplies live aligned storage.
-            let inputs =
-                [(g.x, nx), (g.y, ny), (g.z, n)].map(|(p, n)| core::slice::from_raw_parts(p, n));
-            f(inputs, lengths, ext)
-        })
-    }
+            unsafe { core::slice::from_raw_parts(p, n) }
+        });
+        f(inputs, lengths, ext)
+    };
+    // SAFETY: run uses no input slices here; caller supplies the documented output storage.
+    unsafe { run::<T, U, 0>(0, [], out, code, body) }
 }
 unsafe fn batch_run<T: Float>(
     c: *const RmInterpCurve<T>,
@@ -848,24 +848,24 @@ unsafe fn batch_run<T: Float>(
     if out.is_null() {
         return null("out");
     }
+    let body = |[x, y, d]: [&[T]; 3], ext: Extrapolate| -> Result<(), Error> {
+        let m = array_len::<T>(Some(m), "m")?;
+        // SAFETY: t is non-null, m fits isize, and caller supplies a live readable array.
+        let t = unsafe { core::slice::from_raw_parts(t, m) };
+        // SAFETY: out is non-null, m fits isize, and caller supplies live disjoint writable storage.
+        let out = unsafe { slice_mut(out, m) };
+        if cubic {
+            ricemath_interp::batch::cubic_values_sorted(
+                &PiecewiseCubic::new(x, y, d, ext)?,
+                t,
+                out,
+            )
+        } else {
+            ricemath_interp::batch::linear_values_sorted(&Linear::new(x, y, ext)?, t, out)
+        }
+    };
     // SAFETY: curve validates descriptor and inputs; caller supplies disjoint output storage.
-    unsafe {
-        curve(c, &mut (), cubic, |[x, y, d], ext| {
-            let m = array_len::<T>(Some(m), "m")?;
-            // SAFETY: t and out are non-null, m fits isize, and caller supplies live disjoint arrays.
-            let t = core::slice::from_raw_parts(t, m);
-            let out = slice_mut(out, m);
-            if cubic {
-                ricemath_interp::batch::cubic_values_sorted(
-                    &PiecewiseCubic::new(x, y, d, ext)?,
-                    t,
-                    out,
-                )
-            } else {
-                ricemath_interp::batch::linear_values_sorted(&Linear::new(x, y, ext)?, t, out)
-            }
-        })
-    }
+    unsafe { curve(c, &mut (), cubic, body) }
 }
 #[rustfmt::skip]
 macro_rules! grid_batch_exports {
@@ -875,7 +875,7 @@ macro_rules! grid_batch_exports {
         /// Evaluate [value, dz/dx, dz/dy], writing three outputs only on success.
         /// x/y have nx/ny values; z has nx*ny values. Null pointers return 9 even for zero counts.
         /// Overflow or excessive byte lengths return 6 for nx/ny with reason "is too large".
-        /// Zero counts reach the core. LengthMismatch and BufferTooShort cannot occur.
+        /// Zero counts reach the core. `LengthMismatch` and `BufferTooShort` cannot occur.
         /// extrapolate must be 0 or 1; other codes return 6 named extrapolate.
         /// # Safety
         /// grid and its stated arrays must be readable, aligned and live; out holds three
@@ -892,7 +892,7 @@ macro_rules! grid_batch_exports {
         /// x/y have nx/ny values; z has nx*ny; slopes has 3*nx*ny; work has 3*max(nx,ny).
         /// Null pointers return 9 even for zero counts; zero counts otherwise reach the core.
         /// Overflow or excessive byte lengths return 6 for nx/ny with reason "is too large".
-        /// LengthMismatch and BufferTooShort cannot occur. On error, slopes/work are unspecified.
+        /// `LengthMismatch` and `BufferTooShort` cannot occur. On error, slopes/work are unspecified.
         /// # Safety
         /// grid and its stated arrays must be readable, aligned and live. work/slopes hold the
         /// stated writable aligned counts. Each writable array overlaps no other array.
@@ -908,7 +908,7 @@ macro_rules! grid_batch_exports {
         /// x/y have nx/ny values; z has nx*ny; slopes has 3*nx*ny in zx, zy, zxy blocks.
         /// Null pointers return 9 even for zero counts; zero counts otherwise reach the core.
         /// Overflow or excessive byte lengths return 6 for nx/ny with reason "is too large".
-        /// LengthMismatch and BufferTooShort cannot occur. extrapolate must be 0 or 1 (else 6).
+        /// `LengthMismatch` and `BufferTooShort` cannot occur. extrapolate must be 0 or 1 (else 6).
         /// # Safety
         /// grid, its stated arrays and slopes must be readable, aligned and live; out holds
         /// three writable aligned values and overlaps no other array.
@@ -925,8 +925,8 @@ macro_rules! grid_batch_exports {
     (@batch $t:ty, $name:ident, $cubic:literal, $doc:literal) => {
         #[doc = $doc]
         /// curve.x/y have n values; t/out have m values. Null pointers return 9 even for zero counts.
-        /// n/m above isize::MAX/size_of(T) return 6 for n/m with reason "is too large".
-        /// Zero counts reach the core. LengthMismatch and BufferTooShort cannot occur.
+        /// n/m above `isize::MAX/size_of(T)` return 6 for n/m with reason "is too large".
+        /// Zero counts reach the core. `LengthMismatch` and `BufferTooShort` cannot occur.
         /// Invalid extrapolate codes return 6. On error, values before the bad point are written.
         /// # Safety
         /// curve and its stated arrays and t must be readable, aligned and live; out holds m
