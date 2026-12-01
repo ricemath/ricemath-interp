@@ -126,7 +126,7 @@ fn line_slopes(f: SlopeFn) {
     assert_eq!(d, [3.0; 8]);
     let c = PiecewiseCubic::new(&CASE_03_X, &y, &d, Extrapolate::Error).unwrap();
     for i in 0..CASE_03_X.len() - 1 {
-        let t = (CASE_03_X[i] + CASE_03_X[i + 1]) / 2.0;
+        let t = f64::midpoint(CASE_03_X[i], CASE_03_X[i + 1]);
         let got = c.value(t).unwrap();
         let want = 3.0 * t - 1.0;
         assert!(

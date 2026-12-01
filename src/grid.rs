@@ -198,7 +198,7 @@ mod tests {
         let g: [f64; 9] = core::array::from_fn(|i| (i * i) as f64);
         for i in 0..8 {
             assert_eq!(find_interval(&g, g[i]), i);
-            assert_eq!(find_interval(&g, 0.5 * (g[i] + g[i + 1])), i);
+            assert_eq!(find_interval(&g, f64::midpoint(g[i], g[i + 1])), i);
         }
     }
 
