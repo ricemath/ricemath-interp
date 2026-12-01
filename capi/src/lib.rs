@@ -18,8 +18,8 @@ mod tests { use super::*; use std::ffi::CStr;
                 // SAFETY: arrays have the documented capacities and disjoint writable storage;
                 // null pointers and excessive counts are rejected before creating slices.
                 unsafe {
-                    for call in [$linear, $cubic] {
-                        let is_cubic = call as usize == $cubic as *const () as usize;
+                    for (kind, call) in [$linear, $cubic].into_iter().enumerate() {
+                        let is_cubic = kind == 1;
                         if is_cubic { batch::cubic_values_sorted(&cubic, &t, &mut expected).unwrap(); }
                         else { batch::linear_values_sorted(&line, &t, &mut expected).unwrap(); }
                         assert_eq!(call(&c, t.as_ptr(), 7, out.as_mut_ptr()), 0);
@@ -77,9 +77,42 @@ mod tests { use super::*; use std::ffi::CStr;
                         assert_eq!($slopes(gp, wp, slopes.as_mut_ptr()), 9); rm_interp_last_error(&mut record);
                         assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), name.as_bytes());
                     }
-                    grid.z = core::ptr::null();
-                    assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr()), 9);
-                    rm_interp_last_error(&mut record); assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"z");
+                    type GridCall = fn(*const RmInterpGrid2<$t>, *mut $t, *mut $t, *mut $t) -> i32;
+                    let calls: [GridCall; 3] = [|g,_,_,o| $bilinear(g,3.5,-1.0,0,o),
+                        |g,w,s,_| $slopes(g,w,s), |g,_,s,o| $bicubic(g,s,3.5,-1.0,0,o)];
+                    for (kind, call) in calls.into_iter().enumerate() {
+                        grid.nx = 4;
+                        if kind != 1 {
+                            out.fill(99.0);
+                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 7);
+                            assert_eq!(out, [99.0; 7]);
+                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),core::ptr::null_mut()), 9);
+                            rm_interp_last_error(&mut record); assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"out");
+                        }
+                        if kind != 0 {
+                            assert_eq!(call(&grid,work.as_mut_ptr(),core::ptr::null_mut(),out.as_mut_ptr()), 9);
+                            rm_interp_last_error(&mut record); assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"slopes");
+                        }
+                        for n in [0, 1] {
+                            grid.nx = n;
+                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 1);
+                            rm_interp_last_error(&mut record); assert_eq!((record.expected, record.found), (2,n as u64));
+                        }
+                        grid.nx = 4;
+                        for field in 0..3 {
+                            let mut bad = grid;
+                            let name = match field { 0 => { bad.x = core::ptr::null(); "x" },
+                                1 => { bad.y = core::ptr::null(); "y" }, _ => { bad.z = core::ptr::null(); "z" } };
+                            assert_eq!(call(&bad,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 9);
+                            rm_interp_last_error(&mut record); assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), name.as_bytes());
+                        }
+                        for (nx,ny) in [(usize::MAX,3), (4,usize::MAX), (isize::MAX as usize / size_of::<$t>(),3)] {
+                            grid.nx = nx; grid.ny = ny;
+                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 6);
+                            rm_interp_last_error(&mut record); assert_eq!(CStr::from_ptr(record.reason.as_ptr()).to_bytes(), b"is too large");
+                        }
+                        grid.ny = 3;
+                    }
                 }
             }
         };
@@ -343,7 +376,7 @@ pub struct RmInterpCurve<T> {
     /// Outside rule: 0 for error, 1 for end piece.
     pub extrapolate: i32,
 }
-/// Borrowed rectilinear grid; z[i * ny + j] is the value at (x[i], y[j]).
+/// Borrowed rectilinear grid; `z[i * ny + j]` is the value at `(x[i], y[j])`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct RmInterpGrid2<T> {
