@@ -15,3 +15,4 @@ Next: read replay helpers and each test file's closures so the example matches t
 - 2026-12-01T05:20:42Z launcher: no commit for 60 s; 510 s elapsed. Files changed so far: docs/worker-notes/demand-6ddeff0310714495a252bafb0c8ff5bc.md.
 
 - Read replay closures in the eight test files. all_finite is used by the slope modules, so only the allow line goes. Writing re-exports, the example, and the gate step next.
+- 2026-12-01T05:23:42Z launcher: no commit for 60 s; 690 s elapsed. Files changed so far: docs/validation-report.json, docs/worker-notes/demand-6ddeff0310714495a252bafb0c8ff5bc.md, examples/validation_report.rs, src/error.rs, src/lib.rs, tools/gate.sh.
