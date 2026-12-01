@@ -3,3 +3,4 @@ Read boundary helpers and core signatures; add failing tests before implementati
 Preserve caller-owned buffers and thread-local error handling; verify both float widths.
 Run focused C API tests and the declared gate; leave git writes to the launcher.
 Read the C ABI and core slope contracts. CodeGraph index is empty; direct reads supply the missing source.
+Added tests first; focused build failed on missing slope exports and RmInterpEnd as expected. Implemented wrappers using the existing guarded runner.
