@@ -1,5 +1,4 @@
 //! C ABI for checked interpolation with caller-owned buffers.
-
 #[rustfmt::skip]
 #[cfg(test)]
 mod tests { use super::*; use std::ffi::CStr;
@@ -17,7 +16,6 @@ mod tests { use super::*; use std::ffi::CStr;
         // SAFETY: version returns a static NUL-terminated string.
         unsafe { assert_eq!( CStr::from_ptr(rm_interp_version()).to_str().unwrap(), ricemath_interp::VERSION );
         } }
-    #[rustfmt::skip]
     macro_rules! cases {
         ($test:ident, $t:ty, $grid:ident, $values:ident, $find:ident, $le:ident, $li:ident, $ce:ident, $ci:ident) => {
             #[test]
@@ -60,16 +58,26 @@ mod tests { use super::*; use std::ffi::CStr;
                     assert_eq!(rm_interp_last_error(core::ptr::null_mut()), 9); let mut again = ZERO;
                     rm_interp_last_error(&mut again); assert_eq!(again, record);
                     assert_eq!($grid(x.as_ptr(), 3, 2), 0); rm_interp_last_error(&mut record);
-                    assert_eq!(record, ZERO); } } }; } cases!( double, f64, rm_interp_check_grid,
+                    assert_eq!(record, ZERO);
+                    assert_eq!($le(core::ptr::null(), 0.0, out.as_mut_ptr()), 9);
+                    assert_eq!($le(&c, 0.0, core::ptr::null_mut()), 9);
+                    c.y = y.as_ptr(); c.extrapolate = 0; c.n = 0;
+                    assert_eq!($le(&c, 0.0, out.as_mut_ptr()), 1);
+                    assert_eq!($grid(core::ptr::null(), 0, 2), 9);
+                    c.n = isize::MAX as usize / size_of::<$t>() + 1; c.extrapolate = 2;
+                    assert_eq!($ce(&c, 0.0, out.as_mut_ptr()), 6); rm_interp_last_error(&mut record);
+                    assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"n");
+                    c.n = 3; c.extrapolate = 0; c.d = core::ptr::null();
+                    assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 0);
+                    assert_eq!($ce(&c, 0.5, out.as_mut_ptr()), 9);
+ } } }; } cases!( double, f64, rm_interp_check_grid,
         rm_interp_check_values, rm_interp_find_interval, rm_interp_linear_eval, rm_interp_linear_integral,
         rm_interp_cubic_eval, rm_interp_cubic_integral ); cases!( single, f32, rm_interp_check_grid_f32,
         rm_interp_check_values_f32, rm_interp_find_interval_f32, rm_interp_linear_eval_f32,
         rm_interp_linear_integral_f32, rm_interp_cubic_eval_f32, rm_interp_cubic_integral_f32 ); }
-
 use core::{cell::Cell, ffi::c_char, mem::size_of};
 use ricemath_interp::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 use std::panic::{AssertUnwindSafe, catch_unwind};
-
 macro_rules! codes {
     ($($name:ident = $value:expr;)*) => {$(
         #[doc = concat!("C status or extrapolation code: `", stringify!($name), "`.")]
@@ -159,7 +167,6 @@ pub fn error_record(e: &Error) -> RmInterpError { let mut r = RmInterpError { st
             r.expected = needed as u64; r.found = got as u64; name } Error::InvalidInput { name, reason } => {
             text(&mut r.reason, reason); name } Error::OutOfRange { name } => name, _ => "", };
     text(&mut r.name, name); r }
-
 /// Decode the C outside rule.
 pub fn extrapolate_from_code(code: i32) -> Option<Extrapolate> {
     match code {
@@ -304,26 +311,12 @@ macro_rules! exports {
             // SAFETY: caller provides the descriptor, inputs and one output element.
             unsafe { curve(c, out, true, |[x, y, d], e| { PiecewiseCubic::new(x, y, d, e)?.integral(a, b)
                 }) } } }; }
-exports!(
-    f64,
-    rm_interp_check_grid,
-    rm_interp_check_values,
-    rm_interp_find_interval,
-    rm_interp_linear_eval,
-    rm_interp_linear_integral,
-    rm_interp_cubic_eval,
-    rm_interp_cubic_integral
-);
-exports!(
-    f32,
-    rm_interp_check_grid_f32,
-    rm_interp_check_values_f32,
-    rm_interp_find_interval_f32,
-    rm_interp_linear_eval_f32,
-    rm_interp_linear_integral_f32,
-    rm_interp_cubic_eval_f32,
-    rm_interp_cubic_integral_f32
-);
+#[rustfmt::skip]
+exports!(f64, rm_interp_check_grid, rm_interp_check_values, rm_interp_find_interval,
+    rm_interp_linear_eval, rm_interp_linear_integral, rm_interp_cubic_eval, rm_interp_cubic_integral);
+#[rustfmt::skip]
+exports!(f32, rm_interp_check_grid_f32, rm_interp_check_values_f32, rm_interp_find_interval_f32,
+    rm_interp_linear_eval_f32, rm_interp_linear_integral_f32, rm_interp_cubic_eval_f32, rm_interp_cubic_integral_f32);
 /// Copy the calling thread error without changing it; null returns 9.
 /// # Safety
 /// A non-null out must point to writable aligned storage for one error record.
@@ -347,7 +340,6 @@ pub unsafe extern "C" fn rm_interp_status_name(status: i32) -> *const c_char { m
         1 => c"too_few_points", 2 => c"not_increasing", 3 => c"not_finite", 4 => c"length_mismatch",
         5 => c"buffer_too_short", 6 => c"invalid_input", 7 => c"outside_grid", 8 => c"out_of_range",
         9 => c"null_pointer", 10 => c"panic", 11 => c"unknown_error", _ => c"unknown", } .as_ptr() }
-
 static VERSION: [u8; ricemath_interp::VERSION.len() + 1] = {
     let mut bytes = [0; ricemath_interp::VERSION.len() + 1];
     let mut i = 0;
