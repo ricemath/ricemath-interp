@@ -1,42 +1,76 @@
-//! Bilinear interpolation on a rectilinear grid.
-//!
-//! Status: planned. Row `BILINEAR-ON-A-RECTILINEAR-GRID` writes the function of this module
-//! and its test file `tests/bilinear.rs`, and sets `status: implemented` in the spec file
-//! named below. Nothing else is in this file yet.
-//!
-//! Item to write (keep the signature exactly; the spec file holds the formulas and the
-//! routes):
-//!
-//! ```text
-//! pub fn bilinear<T: Float>(
-//!     x: &[T],
-//!     y: &[T],
-//!     z: &[T],
-//!     p: [T; 2],
-//!     extrapolate: Extrapolate,
-//! ) -> Result<[T; 3], Error>
-//! ```
-//!
-//! | Item | Spec | Fixture items |
-//! |---|---|---|
-//! | `bilinear` | `spec/bilinear.yaml` | `bilinear` |
-//!
-//! The grid values are in row-major order: `z[i * ny + j]` is the value at `(x_i, y_j)`. The
-//! result is `[value, dz/dx, dz/dy]` at `p = [px, py]`.
-//!
-//! Input checks, in this order (helpers of `crate::grid` and `crate::error`):
-//! `check_grid("x", x, 2)`; `check_grid("y", y, 2)`; `check_values("z", z, nx * ny)`; `p[0]`
-//! and `p[1]` finite, else `Error::InvalidInput` with the name `"p"`; with
-//! `Extrapolate::Error` a point outside the grid on either axis gives `Error::OutsideGrid`;
-//! a result that is not finite gives `Error::OutOfRange` with the name `"value"`.
-//!
-//! How (design point I10 of `PLAN.md`): the cell `(i, j)` from `crate::find_interval` on each
-//! axis; `sx = (px - x_i)/hx`, `sy = (py - y_j)/hy`; `a = z00 + sx (z10 - z00)`,
-//! `b = z01 + sx (z11 - z01)`; value `a + sy (b - a)`; `dz/dx = gx0 + sy (gx1 - gx0)` with
-//! `gx0 = (z10 - z00)/hx`, `gx1 = (z11 - z01)/hx`; `dz/dy = (b - a)/hy`. No allocation.
-//!
-//! The same calculation in Python: `bilinear` in `tools/oracle/methods.py` (read it, do not
-//! change it). Keep its order of operations: the tolerance factor `k` of each fixture row was
-//! measured with that order.
-//!
-//! Source: textbook numerical analysis; no source text was read (`read: none`). See the spec.
+//! Bilinear interpolation and first partial derivatives on a rectilinear grid.
+
+use crate::error::{check_point, finite};
+use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
+
+/// Returns `[value, dz/dx, dz/dy]` at `p` without allocating.
+///
+/// Each axis must contain at least two finite, strictly increasing knots. `z` has
+/// length `x.len() * y.len()`, with `z[i * y.len() + j]` at `(x[i], y[j])`.
+/// Interior knots use the cell on their right; the last knot uses the last cell.
+/// `Extrapolate::EndPiece` continues the boundary cell outside either axis.
+///
+/// In the selected cell, let `hx = x[i+1] - x[i]`, `hy = y[j+1] - y[j]`,
+/// `sx = (p[0] - x[i])/hx`, and `sy = (p[1] - y[j])/hy`. Then
+/// `a = z00 + sx*(z10-z00)`, `b = z01 + sx*(z11-z01)`, and
+/// `value = a + sy*(b-a)`. With `gx0 = (z10-z00)/hx` and
+/// `gx1 = (z11-z01)/hx`, the partials are `gx0 + sy*(gx1-gx0)` and `(b-a)/hy`.
+///
+/// # Errors
+///
+/// Checks `x`, then `y` for [`Error::TooFewPoints`], [`Error::NotFinite`], or
+/// [`Error::NotIncreasing`]; then `z` for [`Error::LengthMismatch`] or
+/// [`Error::NotFinite`]. Nonfinite coordinates give [`Error::InvalidInput`]
+/// named `"p"`. Outside points give [`Error::OutsideGrid`] when extrapolation
+/// is `Error`. Any nonfinite result gives [`Error::OutOfRange`] named `"value"`.
+///
+/// ```
+/// use ricemath_interp::bilinear::bilinear;
+/// use ricemath_interp::Extrapolate;
+/// let x = [0.0_f64, 1.0];
+/// let y = [0.0, 2.0];
+/// let z = [2.0, 8.0, 1.0, 7.0]; // z = 2 - x + 3*y
+/// assert_eq!(bilinear(&x, &y, &z, [0.5, 1.0], Extrapolate::Error),
+///            Ok([4.5, -1.0, 3.0]));
+/// ```
+pub fn bilinear<T: Float>(
+    x: &[T],
+    y: &[T],
+    z: &[T],
+    p: [T; 2],
+    extrapolate: Extrapolate,
+) -> Result<[T; 3], Error> {
+    check_grid("x", x, 2)?;
+    check_grid("y", y, 2)?;
+    let ny = y.len();
+    check_values("z", z, x.len() * ny)?;
+    check_point("p", p[0])?;
+    check_point("p", p[1])?;
+    if extrapolate == Extrapolate::Error
+        && (p[0] < x[0] || p[0] > x[x.len() - 1] || p[1] < y[0] || p[1] > y[ny - 1])
+    {
+        return Err(Error::OutsideGrid);
+    }
+    let i = find_interval(x, p[0]);
+    let j = find_interval(y, p[1]);
+    let hx = x[i + 1] - x[i];
+    let hy = y[j + 1] - y[j];
+    let z00 = z[i * ny + j];
+    let z01 = z[i * ny + j + 1];
+    let z10 = z[(i + 1) * ny + j];
+    let z11 = z[(i + 1) * ny + j + 1];
+    let sx = (p[0] - x[i]) / hx;
+    let sy = (p[1] - y[j]) / hy;
+    let a = z00 + sx * (z10 - z00);
+    let b = z01 + sx * (z11 - z01);
+    let value = a + sy * (b - a);
+    let gx_lo = (z10 - z00) / hx;
+    let gx_hi = (z11 - z01) / hx;
+    let dx = gx_lo + sy * (gx_hi - gx_lo);
+    let dy = (b - a) / hy;
+    Ok([
+        finite("value", value)?,
+        finite("value", dx)?,
+        finite("value", dy)?,
+    ])
+}
