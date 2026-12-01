@@ -25,3 +25,4 @@ tests/pchip.rs 1
 tests/periodic.rs 1
 tests/replay_guard.rs 2
 tests/spline.rs 2
+wasm/src/lib.rs 2
