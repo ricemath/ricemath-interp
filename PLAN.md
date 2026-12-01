@@ -1,8 +1,7 @@
 # PLAN: ricemath-interp
 
-Status 2026-11-30: repository seeded (shared API, `PiecewiseCubic`, `Linear`, `EndCondition`, oracle and
-fixtures of every planned item, stubs and specs, gate). The rows below are drafted for the SkyBuild project of
-this repository; a row key is written here by its tail (the service adds the project prefix `INTERP-`).
+Status 2026-11-30: all rows of release 0.1 are done; the owner resolves the release decisions and publishes.
+Row keys below use their tails (the service adds the project prefix `INTERP-`).
 Nothing is published. Plan source: the owner's `ricemathplan` directory (domains/num-numerics-core.md row
 NUM-5, 04-licensing-and-provenance.md, 14-citations-and-validation.md, 10-catalog-strategy.md).
 
