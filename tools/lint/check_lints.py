@@ -335,6 +335,17 @@ def self_test(root):
                 ),
                 ("src/lib.rs", lambda text: text + "\n#[expect(dead_code)]\nfn lint_probe() {}\n"),
                 (
+                    "src/grid.rs",
+                    lambda text: text.replace(
+                        'reason = "lint standard v1 baseline: refactory clears it"',
+                        '/* reason = "lint standard v1 baseline: refactory clears it" */',
+                    ),
+                ),
+                (
+                    "src/lib.rs",
+                    lambda text: text.replace("#![forbid(unsafe_code)]", "#[forbid(unsafe_code)]"),
+                ),
+                (
                     "src/lib.rs",
                     lambda text: text.replace(
                         "#![forbid(unsafe_code)]", "// #![forbid(unsafe_code)]"
