@@ -81,3 +81,138 @@ mod tests {
         assert_eq!(rm_interp_wasm_function_count(), 17); assert_eq!(rm_interp_wasm_function_name(17), 0);
     }
 }
+
+use core::{cell::RefCell, ffi::CStr};
+use ricemath_interp::{Error, Float, cubic::PiecewiseCubic, grid, linear::Linear};
+use ricemath_interp_capi::{RmInterpError, error_record, error_status, extrapolate_from_code};
+
+/// Function numbers, including the reserved functions of part 2.
+pub const FUNCTION_NAMES: [&CStr; 17] = [
+    c"check_grid", c"check_values", c"find_interval", c"linear_eval", c"linear_integral",
+    c"cubic_eval", c"cubic_integral", c"cubic_spline_slopes", c"periodic_spline_slopes",
+    c"pchip_slopes", c"akima_slopes", c"makima_slopes", c"linear_values_sorted",
+    c"cubic_values_sorted", c"bilinear", c"bicubic_slopes", c"bicubic",
+];
+/// Invalid function, outside rule, count or argument header.
+pub const RM_INTERP_WASM_BAD_CALL: i32 = 100;
+/// A malformed call or an error returned by the interpolation core.
+#[derive(Debug)]
+pub enum Fault {
+    /// Invalid call shape, with its reason.
+    BadCall(&'static str),
+    /// Core validation or calculation error.
+    Core(Error),
+}
+impl From<Error> for Fault {
+    fn from(e: Error) -> Self { Self::Core(e) }
+}
+fn count(v: f64) -> Result<usize, Fault> {
+    if (0.0..=16777216.0).contains(&v) && v == (v as u32) as f64 {
+        Ok(v as usize)
+    } else { Err(Fault::BadCall("count must be an integer from 0 to 16777216")) }
+}
+/// Dispatch a numbered call through the core, converting each float input to `T`.
+/// Results are replaced on success and cleared on error.
+/// # Errors
+/// Returns `BadCall` for unsupported calls or malformed headers, otherwise `Core`.
+pub fn call<T: Float>(function: u32, code: i32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    out.clear();
+    let fixed = match function { 0 | 2 => 1, 1 => 0, 3 | 5 => 2, 4 | 6 => 3,
+        _ => return Err(Fault::BadCall("unsupported function")), };
+    if args.len() < fixed { return Err(Fault::BadCall("too few fixed arguments")); }
+    let values: Vec<T> = args[fixed..].iter().map(|&v| T::from_f64(v)).collect();
+    match function {
+        0 => grid::check_grid("x", &values, count(args[0])?)?,
+        1 => grid::check_values("y", &values, values.len())?,
+        2 => {
+            grid::check_grid("x", &values, 2)?;
+            out.push(grid::find_interval(&values, T::from_f64(args[0])) as f64);
+        }
+        _ => {
+            let ext = extrapolate_from_code(code).ok_or(Fault::BadCall("outside rule must be 0 or 1"))?;
+            let n = count(args[fixed - 1])?;
+            let (x, rest) = values.split_at(n.min(values.len()));
+            let a = T::from_f64(args[0]);
+            if function <= 4 {
+                let curve = Linear::new(x, rest, ext)?;
+                if function == 3 { out.extend(curve.eval(a)?.map(T::to_f64)); }
+                else { out.push(curve.integral(a, T::from_f64(args[1]))?.to_f64()); }
+            } else {
+                let (y, d) = rest.split_at(n.min(rest.len()));
+                let curve = PiecewiseCubic::new(x, y, d, ext)?;
+                if function == 5 { out.extend(curve.eval(a)?.map(T::to_f64)); }
+                else { out.push(curve.integral(a, T::from_f64(args[1]))?.to_f64()); }
+            }
+        }
+    }
+    Ok(())
+}
+const ZERO: RmInterpError = RmInterpError {
+    expected: 0, found: 0, index: 0, status: 0, name: [0; 20], reason: [0; 80],
+};
+std::thread_local! {
+    static STATE: RefCell<(Vec<f64>, Vec<f64>, RmInterpError)> = const {
+        RefCell::new((Vec::new(), Vec::new(), ZERO))
+    };
+}
+fn args_ptr(count: u32) -> *mut f64 {
+    if count > 16777216 { return core::ptr::null_mut(); }
+    STATE.with_borrow_mut(|s| { s.0.clear(); s.0.resize(count as usize, 0.0); s.0.as_mut_ptr() })
+}
+fn run<T: Float>(function: u32, code: i32) -> i32 {
+    STATE.with_borrow_mut(|s| {
+        let (args, out, record) = s;
+        *record = match call::<T>(function, code, args, out) {
+            Ok(()) => ZERO,
+            Err(Fault::Core(e)) => { let mut r = error_record(&e); r.status = error_status(&e); r }
+            Err(Fault::BadCall(reason)) => {
+                let mut r = RmInterpError { status: RM_INTERP_WASM_BAD_CALL, ..ZERO };
+                for (dst, byte) in r.reason.iter_mut().take(79).zip(reason.bytes()) { *dst = byte as _; }
+                r
+            }
+        };
+        if record.status != 0 { out.clear(); }
+        record.status
+    })
+}
+fn status_name(status: i32) -> &'static CStr {
+    if status == RM_INTERP_WASM_BAD_CALL { return c"bad_call"; }
+    // SAFETY: the C helper has no preconditions and returns static NUL-terminated text.
+    unsafe { CStr::from_ptr(ricemath_interp_capi::rm_interp_status_name(status)) }
+}
+fn version() -> &'static CStr {
+    // SAFETY: the C helper has no preconditions and returns static NUL-terminated text.
+    unsafe { CStr::from_ptr(ricemath_interp_capi::rm_interp_version()) }
+}
+macro_rules! exports {
+    ($($(#[$doc:meta])* fn $name:ident($($arg:ident: $ty:ty),*) -> $ret:ty $body:block)*) => {$(
+        $(#[$doc])*
+        // SAFETY: each symbol is unique and exposes the documented WebAssembly ABI.
+        #[unsafe(no_mangle)]
+        pub extern "C" fn $name($($arg: $ty),*) -> $ret $body
+    )*};
+}
+exports! {
+    /// Allocate and zero the argument list; return its address, or 0 for an excessive count.
+    fn rm_interp_wasm_args(count: u32) -> u32 { args_ptr(count) as usize as u32 }
+    /// Execute a call in double precision.
+    fn rm_interp_wasm_call(function: u32, code: i32) -> i32 { run::<f64>(function, code) }
+    /// Execute a call with float inputs rounded to single precision.
+    fn rm_interp_wasm_call_f32(function: u32, code: i32) -> i32 { run::<f32>(function, code) }
+    /// Address of the current f64 result list.
+    fn rm_interp_wasm_result_ptr() -> u32 { STATE.with_borrow(|s| s.1.as_ptr() as usize as u32) }
+    /// Number of f64 results.
+    fn rm_interp_wasm_result_len() -> u32 { STATE.with_borrow(|s| s.1.len() as u32) }
+    /// Address of the current 128-byte error record.
+    fn rm_interp_wasm_error_ptr() -> u32 { STATE.with_borrow(|s| &s.2 as *const _ as usize as u32) }
+    /// Number of assigned function numbers, including reserved calls.
+    fn rm_interp_wasm_function_count() -> u32 { FUNCTION_NAMES.len() as u32 }
+    /// Address of a static NUL-terminated function name; 0 for an invalid number.
+    fn rm_interp_wasm_function_name(function: u32) -> u32 {
+        FUNCTION_NAMES.get(function as usize).map_or(0, |s| s.as_ptr() as usize as u32)
+    }
+    /// Address of a static NUL-terminated status name.
+    fn rm_interp_wasm_status_name(status: i32) -> u32 { status_name(status).as_ptr() as usize as u32 }
+    /// Address of the static NUL-terminated core version.
+    fn rm_interp_wasm_version() -> u32 { version().as_ptr() as usize as u32 }
+}
