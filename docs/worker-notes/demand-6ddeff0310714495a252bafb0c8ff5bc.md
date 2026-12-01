@@ -1,0 +1,7 @@
+# INTERP-ROOT-RE-EXPORTS-AND-VALIDATION-REPORT
+
+Plan: re-export public items of spline, periodic, pchip, akima, batch, bilinear and bicubic at the crate root (I14); drop the dead_code allow on all_finite; write examples/validation_report.rs that replays fixtures the same way the test files do and emits deterministic JSON; commit docs/validation-report.json; add a gate step that cmp's a fresh run against that file.
+
+Why: the release needs root re-exports and a measured report the gate checks, without changing fixtures, tests/common, or the Petri net.
+
+Next: read replay helpers and each test file's closures so the example matches them.
