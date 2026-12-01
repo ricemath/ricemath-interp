@@ -10,3 +10,4 @@ Deliberate wasm32-only cubic integral limits exchange: replay exits 1 and names 
 Positive checks: types 3 exports/9 declarations/41 members; replay 14059 calls (7210 f64, 6849 f32), 15 wrapper checks. Both scripts finish under one second.
 Fault checks: missing bicubic declaration exits 1 in 0.050s; wasm-only swapped cubic integral limits exit 1 in 0.590s and identify cubic_integral. Both injected changes restored.
 Full project gate running; documentation records exact protocol and measured counts. No core, wrapper, fixture or Cargo changes retained.
+Full gate exit 0; elapsed 32.665s; added WebAssembly step 1.678s including corrected wasm release rebuild.
