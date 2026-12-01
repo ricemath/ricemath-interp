@@ -12,8 +12,11 @@ import tempfile
 import tokenize
 import tomllib
 from collections import Counter
-from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 CONFIGS = {
     ".cargo/config.toml": '[env]\nCLIPPY_CONF_DIR = { value = "tools/lint", relative = true }\n',
@@ -266,22 +269,24 @@ class Policy:
                         lints = re.findall(r"(?:[A-Za-z_]\w*::)*[A-Za-z_]\w*", before)
                         counts[name] += len(lints)
             if path.suffix == ".py":
-                try:
-                    comments = tokenize.generate_tokens(io.StringIO(text).readline)
-                    if any(
-                        tok.type == tokenize.COMMENT
-                        and re.match(r"#\s*noqa\b", tok.string, re.IGNORECASE)
-                        for tok in comments
-                    ):
-                        self.fault(name, "noqa comment is forbidden")
-                except (tokenize.TokenError, IndentationError) as error:
-                    self.fault(name, str(error))
+                self.python_comments(name, text)
             else:
                 counts[name] += len(
                     re.findall(r"\bNOLINT(?:NEXTLINE)?\b|\bcppcheck-suppress\b|//\s*nolint:", text)
                 )
-        counts = +counts
-        return counts
+        return +counts
+
+    def python_comments(self, name: str, text: str) -> None:
+        """Reject Python suppression comments without matching string literals."""
+        try:
+            comments = tokenize.generate_tokens(io.StringIO(text).readline)
+            if any(
+                tok.type == tokenize.COMMENT and re.match(r"#\s*noqa\b", tok.string, re.IGNORECASE)
+                for tok in comments
+            ):
+                self.fault(name, "noqa comment is forbidden")
+        except (tokenize.TokenError, IndentationError) as error:
+            self.fault(name, str(error))
 
     def baseline(self, counts: Counter[str]) -> int:
         """Check that the exception inventory exactly matches source markers."""
@@ -292,16 +297,19 @@ class Policy:
             try:
                 name, number = line.split()
                 count = int(number)
-                if name in baseline or count <= 0:
-                    raise ValueError("duplicate or nonpositive count")
-                baseline[name] = count
             except ValueError:
                 self.fault("tools/lint/baseline.txt", f"invalid entry: {line}")
+                continue
+            if name in baseline or count <= 0:
+                self.fault("tools/lint/baseline.txt", f"invalid entry: {line}")
+                continue
+            baseline[name] = count
         for name in sorted(counts.keys() | baseline.keys()):
             if counts.get(name, 0) != baseline.get(name, 0):
                 self.fault(
                     name,
-                    f"exception count {counts.get(name, 0)} differs from baseline {baseline.get(name, 0)}",
+                    f"exception count {counts.get(name, 0)} "
+                    f"differs from baseline {baseline.get(name, 0)}",
                 )
         return sum(baseline.values())
 
@@ -323,16 +331,18 @@ class Policy:
                 self.fault("tools/lint/ruff-baseline.toml", f"invalid codes for {name}")
                 continue
             pairs.update((name, code) for code in codes)
-        if use_ruff and shutil.which("ruff"):
+        executable = shutil.which("ruff")
+        if use_ruff and executable:
             python_files = [
                 str(path.relative_to(self.root))
                 for path in self.paths
                 if path.suffix == ".py"
                 and path.relative_to(self.root).parts[0] in {"tools", "tests"}
             ]
+            # Use the resolved Ruff executable and separate arguments, without a shell.
             result = subprocess.run(
                 [
-                    "ruff",
+                    executable,
                     "check",
                     "--config",
                     "tools/lint/ruff.toml",
@@ -345,9 +355,10 @@ class Policy:
                 text=True,
                 check=False,
             )
+            if result.returncode not in {0, 1}:
+                self.fault("tools/lint/ruff-baseline.toml", f"ruff check failed: {result.stderr}")
+                return
             try:
-                if result.returncode not in {0, 1}:
-                    raise ValueError(result.stderr)
                 actual = {
                     (Path(item["filename"]).relative_to(self.root).as_posix(), item["code"])
                     for item in json.loads(result.stdout)
@@ -355,7 +366,8 @@ class Policy:
                 if actual != pairs:
                     self.fault(
                         "tools/lint/ruff-baseline.toml",
-                        f"ruff pairs differ: missing {sorted(actual - pairs)}, stale {sorted(pairs - actual)}",
+                        f"ruff pairs differ: missing {sorted(actual - pairs)}, "
+                        f"stale {sorted(pairs - actual)}",
                     )
             except (ValueError, KeyError, TypeError) as error:
                 self.fault("tools/lint/ruff-baseline.toml", f"ruff check failed: {error}")
