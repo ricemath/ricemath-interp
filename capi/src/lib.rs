@@ -855,11 +855,7 @@ unsafe fn batch_run<T: Float>(
         // SAFETY: out is non-null, m fits isize, and caller supplies live disjoint writable storage.
         let out = unsafe { slice_mut(out, m) };
         if cubic {
-            ricemath_interp::batch::cubic_values_sorted(
-                &PiecewiseCubic::new(x, y, d, ext)?,
-                t,
-                out,
-            )
+            ricemath_interp::batch::cubic_values_sorted(&PiecewiseCubic::new(x, y, d, ext)?, t, out)
         } else {
             ricemath_interp::batch::linear_values_sorted(&Linear::new(x, y, ext)?, t, out)
         }
