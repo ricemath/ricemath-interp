@@ -1,39 +1,143 @@
-//! The Akima slopes (1970 form) and the modified Akima slopes (makima).
+//! The Akima (1970) slopes and the modified Akima slopes (makima).
 //!
-//! Status: planned. Row `AKIMA-AND-MAKIMA-SLOPES` writes the two functions of this module and
-//! its test file `tests/akima.rs`, and sets `status: implemented` in the spec files named
-//! below. Nothing else is in this file yet.
-//!
-//! Items to write (keep each signature exactly; the spec files hold the formulas and the
-//! routes):
-//!
-//! ```text
-//! pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error>
-//! pub fn makima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error>
-//! ```
-//!
-//! | Item | Spec | Fixture items |
-//! |---|---|---|
-//! | `akima_slopes` | `spec/akima_slopes.yaml` | `akima` |
-//! | `makima_slopes` | `spec/makima_slopes.yaml` | `makima` |
-//!
-//! Input checks, in this order (helpers of `crate::grid` and `crate::error`):
-//! `check_grid("x", x, 2)`; `check_values("y", y, n)`; `d.len() == n`, else
-//! `Error::LengthMismatch` with the name `"d"`. After the formulas: a slope that is not finite
-//! gives `Error::OutOfRange` with the name `"d"`.
-//!
-//! How (design point I9 of `PLAN.md`): the secants `m_0..m_(n-2)` with two extra secants at
-//! each end, `m_(-1) = 2 m_0 - m_1`, `m_(-2) = 2 m_(-1) - m_0`, `m_(n-1) = 2 m_(n-2) - m_(n-3)`,
-//! `m_n = 2 m_(n-1) - m_(n-2)`. Akima: `w1 = |m_(i+1) - m_i|`, `w2 = |m_(i-1) - m_(i-2)|`;
-//! makima adds `|m_(i+1) + m_i|/2` to `w1` and `|m_(i-1) + m_(i-2)|/2` to `w2`. Then
-//! `d_i = m_(i-1) + (w2/(w1 + w2)) (m_i - m_(i-1))` (no product of a weight and a secant, so
-//! no overflow in `f32`); when `w1 + w2 = 0` exactly, `d_i = (m_(i-1) + m_i)/2`. 2 points
-//! give the line. Compute the secants in a window of four as `i` moves: no work slice and no
-//! allocation. A shared private function with a `modified: bool` argument is allowed.
-//!
-//! The same calculation in Python: `akima` in `tools/oracle/methods.py` (read it, do not
-//! change it). Keep its order of operations: the tolerance factor `k` of each fixture row was
-//! measured with that order.
-//!
-//! Source: Akima (1970); the modified form as published by MathWorks (2019); no source text
-//! was read (`read: none`). See the spec files.
+//! Both functions write one slope per knot. [`PiecewiseCubic`](crate::PiecewiseCubic)
+//! evaluates the cubic. The same calculation, in the same order, is `akima` in
+//! `tools/oracle/methods.py` (design point I9 of `PLAN.md`).
+
+use crate::error::{Error, all_finite};
+use crate::float::Float;
+use crate::grid::{check_grid, check_values};
+
+/// The Akima (1970) slope at each knot of `(x, y)`.
+///
+/// `m_0 .. m_(n-2)` are the secants `(y_(j+1) - y_j) / (x_(j+1) - x_j)`. Two more at
+/// each end come from linear extension: `m_(-1) = 2 m_0 - m_1`, `m_(-2) = 2 m_(-1) - m_0`,
+/// `m_(n-1) = 2 m_(n-2) - m_(n-3)`, `m_n = 2 m_(n-1) - m_(n-2)`. With
+/// `w1 = |m_(i+1) - m_i|` and `w2 = |m_(i-1) - m_(i-2)|`,
+///
+/// ```text
+/// d_i = m_(i-1) + (w2 / (w1 + w2)) (m_i - m_(i-1))
+/// ```
+///
+/// When `w1 + w2 = 0` exactly, `d_i = (m_(i-1) + m_i) / 2`. Two knots give the line:
+/// both slopes are the one secant.
+///
+/// `x` has at least 2 knots. `y` and `d` have that length. The function writes `d` and
+/// allocates nothing.
+///
+/// # Errors
+///
+/// [`Error::TooFewPoints`], [`Error::NotFinite`] and [`Error::NotIncreasing`] for `x`,
+/// in that order; [`Error::LengthMismatch`] and [`Error::NotFinite`] for `y`;
+/// [`Error::LengthMismatch`] (name `"d"`) when `d` has a different length;
+/// [`Error::OutOfRange`] (name `"d"`) when a slope is not finite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_interp::akima::akima_slopes;
+/// // The line y = 3 x - 1. Every slope is 3.
+/// let x = [0.0_f64, 1.0, 2.0];
+/// let y = [-1.0, 2.0, 5.0];
+/// let mut d = [0.0; 3];
+/// akima_slopes(&x, &y, &mut d)?;
+/// assert_eq!(d, [3.0, 3.0, 3.0]);
+/// # Ok::<(), ricemath_interp::Error>(())
+/// ```
+pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error> {
+    slopes(x, y, d, false)
+}
+
+/// The modified Akima (makima) slope at each knot of `(x, y)`.
+///
+/// The secants, the end extension, the step form and the exact-zero rule are the same as
+/// [`akima_slopes`]. The weights add a term that keeps a flat run flat:
+///
+/// ```text
+/// w1 = |m_(i+1) - m_i| + |m_(i+1) + m_i| / 2
+/// w2 = |m_(i-1) - m_(i-2)| + |m_(i-1) + m_(i-2)| / 2
+/// ```
+///
+/// `x` has at least 2 knots. `y` and `d` have that length. The function writes `d` and
+/// allocates nothing.
+///
+/// # Errors
+///
+/// The same errors as [`akima_slopes`], checked in the same order.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_interp::akima::makima_slopes;
+/// // The line y = 3 x - 1. Every slope is 3.
+/// let x = [0.0_f64, 1.0, 2.0];
+/// let y = [-1.0, 2.0, 5.0];
+/// let mut d = [0.0; 3];
+/// makima_slopes(&x, &y, &mut d)?;
+/// assert_eq!(d, [3.0, 3.0, 3.0]);
+/// # Ok::<(), ricemath_interp::Error>(())
+/// ```
+pub fn makima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error> {
+    slopes(x, y, d, true)
+}
+
+/// Shared Akima / makima slopes. `modified` selects the makima weights.
+///
+/// The four-secant window moves one knot at a time, so there is no work slice and no
+/// allocation. The step form is the product form rewritten: a product of a weight and a
+/// secant overflows in `f32` on large data.
+fn slopes<T: Float>(x: &[T], y: &[T], d: &mut [T], modified: bool) -> Result<(), Error> {
+    check_grid("x", x, 2)?;
+    let n = x.len();
+    check_values("y", y, n)?;
+    if d.len() != n {
+        return Err(Error::LengthMismatch {
+            name: "d",
+            expected: n,
+            got: d.len(),
+        });
+    }
+    if n == 2 {
+        let s = (y[1] - y[0]) / (x[1] - x[0]);
+        d[0] = s;
+        d[1] = s;
+        return all_finite("d", d);
+    }
+    let secant = |j: usize| (y[j + 1] - y[j]) / (x[j + 1] - x[j]);
+    let m0 = secant(0);
+    let m1 = secant(1);
+    // m_(-1) = 2 m_0 - m_1, then m_(-2) = 2 m_(-1) - m_0. Same order as the oracle.
+    let mm1 = T::TWO * m0 - m1;
+    let mm2 = T::TWO * mm1 - m0;
+    let mut w = [mm2, mm1, m0, m1];
+    let (head, last) = d.split_at_mut(n - 1);
+    for (i, di) in head.iter_mut().enumerate() {
+        *di = weighted(w[0], w[1], w[2], w[3], modified);
+        let k = i + 2;
+        let next = if k + 1 < n {
+            secant(k)
+        } else {
+            // m_(n-1) = 2 m_(n-2) - m_(n-3), then m_n = 2 m_(n-1) - m_(n-2).
+            T::TWO * w[3] - w[2]
+        };
+        w = [w[1], w[2], w[3], next];
+    }
+    last[0] = weighted(w[0], w[1], w[2], w[3], modified);
+    all_finite("d", d)
+}
+
+/// One slope from the window `m_(i-2), m_(i-1), m_i, m_(i+1)`.
+fn weighted<T: Float>(mm2: T, mm1: T, m0: T, mp1: T, modified: bool) -> T {
+    let mut w1 = (mp1 - m0).abs();
+    let mut w2 = (mm1 - mm2).abs();
+    if modified {
+        w1 += (mp1 + m0).abs() / T::TWO;
+        w2 += (mm1 + mm2).abs() / T::TWO;
+    }
+    let sum = w1 + w2;
+    if sum == T::ZERO {
+        (mm1 + m0) / T::TWO
+    } else {
+        mm1 + (w2 / sum) * (m0 - mm1)
+    }
+}

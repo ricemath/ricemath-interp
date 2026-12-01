@@ -2,7 +2,7 @@
 name: akima_slopes
 kind: fn
 module: akima
-status: planned
+status: implemented
 row: AKIMA-AND-MAKIMA-SLOPES
 signature: "pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error>"
 summary: "The Akima (1970) slopes."
