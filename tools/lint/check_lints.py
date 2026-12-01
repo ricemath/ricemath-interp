@@ -126,7 +126,7 @@ class Policy:
     """Collect diagnostics while validating the independent lint policy rules."""
 
     def __init__(self, root: Path, *, use_ruff: bool = True) -> None:
-        """Keep the project root and diagnostics for one validation run."""
+        """Discover project sources and validate all policy rules."""
         self.root = root
         self.paths = []
         for directory, children, names in os.walk(root):
@@ -155,7 +155,7 @@ class Policy:
             return {} if toml else ""
 
     def cargo(self) -> None:
-        """Validate workspace lint declarations and the unsafe-code prohibition."""
+        """Validate workspace lint declarations and canonical tool configurations."""
         cargo = self.read("Cargo.toml", toml=True)
         expected = {}
         for group, names in (("rust", RUST_LINTS), ("clippy", CLIPPY_LINTS)):
@@ -191,16 +191,12 @@ class Policy:
                 != wanted
             ):
                 self.faults.append(
-                    "check_lints: {}: {}".format(
-                        "Cargo.toml",
-                        f"workspace {group} lint order or text differs from standard v1",
-                    )
+                    f"check_lints: Cargo.toml: workspace {group} "
+                    "lint order or text differs from standard v1"
                 )
         if cargo.get("workspace", {}).get("lints") != expected:
             self.faults.append(
-                "check_lints: {}: {}".format(
-                    "Cargo.toml", "workspace lint tables differ from standard v1"
-                )
+                "check_lints: Cargo.toml: workspace lint tables differ from standard v1"
             )
         # Include future C and wasm workspace crates.
         manifests = {
@@ -220,9 +216,7 @@ class Policy:
             for _, masked, inner in rust_attributes(self.read("src/lib.rs"))
             if inner
         ):
-            self.faults.append(
-                "check_lints: {}: {}".format("src/lib.rs", "missing forbid(unsafe_code)")
-            )
+            self.faults.append("check_lints: src/lib.rs: missing forbid(unsafe_code)")
 
         for name, content in CONFIGS.items():
             actual = self.read(name)
@@ -242,35 +236,19 @@ class Policy:
                 ]
                 equal = equal[0] == equal[1]
             if not equal:
-                self.faults.append(
-                    "check_lints: {}: {}".format(name, "configuration differs from standard v1")
-                )
+                self.faults.append(f"check_lints: {name}: configuration differs from standard v1")
 
     def counts(self) -> Counter[str]:
-        """Validate source attributes and compare marker counts with the baseline."""
+        """Validate attributes and count source suppression markers."""
         counts = Counter()
-        for path in self.paths:
+        source_extensions = {".rs", ".py", ".c", ".h", ".cpp", ".hpp", ".js", ".mjs", ".ts", ".go"}
+        for path in (path for path in self.paths if path.suffix in source_extensions):
             name = path.relative_to(self.root).as_posix()
-            if path.suffix not in {
-                ".rs",
-                ".py",
-                ".c",
-                ".h",
-                ".cpp",
-                ".hpp",
-                ".js",
-                ".mjs",
-                ".ts",
-                ".go",
-            }:
-                continue
             text = path.read_text()
             if path.suffix == ".rs":
                 for original, masked, _ in rust_attributes(text):
                     if re.search(r"\ballow\s*\(", masked):
-                        self.faults.append(
-                            "check_lints: {}: {}".format(name, "allow attribute is forbidden")
-                        )
+                        self.faults.append(f"check_lints: {name}: allow attribute is forbidden")
                     for match in re.finditer(r"\bexpect\s*\(", masked):
                         tail = masked[match.end() :]
                         # Match syntax in masked text so comments cannot supply the reason.
@@ -279,9 +257,7 @@ class Policy:
                             match.end() + reason.end() :
                         ].lstrip().startswith('"'):
                             self.faults.append(
-                                "check_lints: {}: {}".format(
-                                    name, "expect attribute requires a reason string"
-                                )
+                                f"check_lints: {name}: expect attribute requires a reason string"
                             )
                         before = tail[: reason.start()] if reason else tail.split(")")[0]
                         lints = re.findall(r"(?:[A-Za-z_]\w*::)*[A-Za-z_]\w*", before)
@@ -294,9 +270,7 @@ class Policy:
                         and re.match(r"#\s*noqa\b", tok.string, re.IGNORECASE)
                         for tok in comments
                     ):
-                        self.faults.append(
-                            "check_lints: {}: {}".format(name, "noqa comment is forbidden")
-                        )
+                        self.faults.append(f"check_lints: {name}: noqa comment is forbidden")
                 except (tokenize.TokenError, IndentationError) as error:
                     self.faults.append(f"check_lints: {name}: {error!s}")
             else:
@@ -315,28 +289,17 @@ class Policy:
                 name, number = line.split()
                 count = int(number)
             except ValueError:
-                self.faults.append(
-                    "check_lints: {}: {}".format(
-                        "tools/lint/baseline.txt", f"invalid entry: {line}"
-                    )
-                )
+                self.faults.append(f"check_lints: tools/lint/baseline.txt: invalid entry: {line}")
                 continue
             if name in baseline or count <= 0:
-                self.faults.append(
-                    "check_lints: {}: {}".format(
-                        "tools/lint/baseline.txt", f"invalid entry: {line}"
-                    )
-                )
+                self.faults.append(f"check_lints: tools/lint/baseline.txt: invalid entry: {line}")
                 continue
             baseline[name] = count
         for name in sorted(counts.keys() | baseline.keys()):
             if counts.get(name, 0) != baseline.get(name, 0):
                 self.faults.append(
-                    "check_lints: {}: {}".format(
-                        name,
-                        f"exception count {counts.get(name, 0)} "
-                        f"differs from baseline {baseline.get(name, 0)}",
-                    )
+                    f"check_lints: {name}: exception count {counts.get(name, 0)} "
+                    f"differs from baseline {baseline.get(name, 0)}"
                 )
         return sum(baseline.values())
 
@@ -350,24 +313,21 @@ class Policy:
             or ruff.get("lint") != {"extend-per-file-ignores": ignores}
         ):
             self.faults.append(
-                "check_lints: {}: {}".format(
-                    "tools/lint/ruff-baseline.toml",
-                    "only extend and per-file ignores are permitted",
-                )
+                "check_lints: tools/lint/ruff-baseline.toml: "
+                "only extend and per-file ignores are permitted"
             )
         pairs = set()
         for name, codes in ignores.items():
             if not isinstance(codes, list) or not codes or len(codes) != len(set(codes)):
                 self.faults.append(
-                    "check_lints: {}: {}".format(
-                        "tools/lint/ruff-baseline.toml", f"invalid codes for {name}"
-                    )
+                    f"check_lints: tools/lint/ruff-baseline.toml: invalid codes for {name}"
                 )
                 continue
             pairs.update((name, code) for code in codes)
         executable = shutil.which("ruff")
         if use_ruff and executable:
-            # Use the resolved Ruff executable and separate arguments, without a shell.
+            # Execute only the resolved Ruff binary, without a shell.
+            # The fixed argv[0] labels the process; executable selects the actual path.
             result = subprocess.run(
                 [
                     "/ruff",
@@ -387,9 +347,8 @@ class Policy:
             )
             if result.returncode not in {0, 1}:
                 self.faults.append(
-                    "check_lints: {}: {}".format(
-                        "tools/lint/ruff-baseline.toml", f"ruff check failed: {result.stderr}"
-                    )
+                    "check_lints: tools/lint/ruff-baseline.toml: "
+                    f"ruff check failed: {result.stderr}"
                 )
                 return
             try:
@@ -399,17 +358,12 @@ class Policy:
                 }
                 if actual != pairs:
                     self.faults.append(
-                        "check_lints: {}: {}".format(
-                            "tools/lint/ruff-baseline.toml",
-                            f"ruff pairs differ: missing {sorted(actual - pairs)}, "
-                            f"stale {sorted(pairs - actual)}",
-                        )
+                        "check_lints: tools/lint/ruff-baseline.toml: ruff pairs differ: "
+                        f"missing {sorted(actual - pairs)}, stale {sorted(pairs - actual)}"
                     )
             except (ValueError, KeyError, TypeError) as error:
                 self.faults.append(
-                    "check_lints: {}: {}".format(
-                        "tools/lint/ruff-baseline.toml", f"ruff check failed: {error}"
-                    )
+                    f"check_lints: tools/lint/ruff-baseline.toml: ruff check failed: {error}"
                 )
 
 
