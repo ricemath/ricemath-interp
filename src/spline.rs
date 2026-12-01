@@ -37,23 +37,49 @@ pub enum EndCondition<T> {
 /// A Thomas solve stores the modified super-diagonal in `work` and slopes in `d`.
 /// `y` and `d` must have length `n = x.len()`, and `work` needs at least `n` entries.
 ///
+/// # Usage
+///
+/// Use it for a smooth (C2) curve; if the curve must not overshoot monotone data use
+/// [`pchip_slopes`](crate::pchip_slopes), for repeating data
+/// [`periodic_spline_slopes`](crate::periodic_spline_slopes).
+/// `x` (at least 2, finite, strictly increasing) and `y` may have any units. `Clamped` takes
+/// end slopes (`y` per `x`), `SecondDerivative` takes `y` per `x` squared; both finite.
+/// In `f32`, steep data can overflow (values near `1e36` on steps of `1e-5`): use `f64`.
+/// Common mistakes: end values in other units than the data; a short `d` or `work`.
+///
 /// # Errors
 ///
-/// Checks in order: at least two finite, increasing knots (`TooFewPoints`, `NotFinite`,
-/// `NotIncreasing`); matching finite values (`LengthMismatch`, `NotFinite`); finite
-/// end values (`InvalidInput`); output length (`LengthMismatch`); workspace length
-/// (`BufferTooShort`). Nonfinite computed slopes give `OutOfRange` for `d`.
+/// Checks in this order: `x`, `y`, `end`, `d`, `work`.
+///
+/// - [`Error::TooFewPoints`]: fewer than 2 knots.
+/// - [`Error::NotFinite`]: a NaN or infinite entry of `x` or `y`.
+/// - [`Error::NotIncreasing`]: a knot is not greater than the knot before it.
+/// - [`Error::LengthMismatch`]: `y` or `d` does not have the length of `x`.
+/// - [`Error::InvalidInput`] (name `"end"`): a given end value is not finite.
+/// - [`Error::BufferTooShort`] (name `"work"`): `work.len() < x.len()`.
+/// - [`Error::OutOfRange`] (name `"d"`): a computed slope is not finite.
 ///
 /// # Examples
 ///
 /// ```
-/// use ricemath_interp::spline::{EndCondition, cubic_spline_slopes};
-/// let mut d = [0.0; 2];
-/// cubic_spline_slopes(&[0.0, 1.0], &[1.0, 3.0], EndCondition::NotAKnot,
-///                     &mut [0.0; 2], &mut d)?;
-/// assert_eq!(d, [2.0, 2.0]);
+/// use ricemath_interp::{EndCondition, cubic_spline_slopes};
+/// // t^3 with its exact end slopes is reproduced.
+/// let end = EndCondition::Clamped { left: 0.0_f64, right: 12.0 };
+/// let (mut work, mut d) = ([0.0; 3], [0.0; 3]);
+/// cubic_spline_slopes(&[0.0, 1.0, 2.0], &[0.0, 1.0, 8.0], end, &mut work, &mut d)?;
+/// for (got, want) in d.iter().zip([0.0, 3.0, 12.0]) {
+///     assert!((got - want).abs() < 1e-12);
+/// }
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # See also
+///
+/// - [`periodic_spline_slopes`](crate::periodic_spline_slopes): the periodic end condition.
+/// - [`pchip_slopes`](crate::pchip_slopes): monotone, only C1.
+/// - [`akima_slopes`](crate::akima_slopes): local slopes, only C1.
+/// - [`PiecewiseCubic::new`](crate::PiecewiseCubic::new): evaluates the curve from `d`.
+/// - [`bicubic_slopes`](crate::bicubic_slopes): the not-a-knot spline on a 2-D grid.
 pub fn cubic_spline_slopes<T: Float>(
     x: &[T],
     y: &[T],
