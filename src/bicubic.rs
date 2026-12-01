@@ -1,60 +1,174 @@
-//! Bicubic interpolation on a rectilinear grid: the tensor product of the not-a-knot cubic
-//! spline.
-//!
-//! Status: planned. Row `BICUBIC-TENSOR-SPLINE-ON-A-GRID` writes the two functions of this
-//! module and its test file `tests/bicubic.rs`, and sets `status: implemented` in the spec
-//! files named below. It needs `crate::spline::cubic_spline_slopes` (row
-//! `CUBIC-SPLINE-SLOPES-FOUR-END-CONDITIONS`). Nothing else is in this file yet.
-//!
-//! Items to write (keep each signature exactly; the spec files hold the formulas and the
-//! routes):
-//!
-//! ```text
-//! pub fn bicubic_slopes<T: Float>(
-//!     x: &[T],
-//!     y: &[T],
-//!     z: &[T],
-//!     work: &mut [T],
-//!     slopes: &mut [T],
-//! ) -> Result<(), Error>
-//! pub fn bicubic<T: Float>(
-//!     x: &[T],
-//!     y: &[T],
-//!     z: &[T],
-//!     slopes: &[T],
-//!     p: [T; 2],
-//!     extrapolate: Extrapolate,
-//! ) -> Result<[T; 3], Error>
-//! ```
-//!
-//! | Item | Spec | Fixture items |
-//! |---|---|---|
-//! | `bicubic_slopes` | `spec/bicubic_slopes.yaml` | `bicubic` |
-//! | `bicubic` | `spec/bicubic.yaml` | `bicubic` |
-//!
-//! `z[i * ny + j]` is the value at `(x_i, y_j)`. `slopes` has `3 nx ny` values: `zx` (the
-//! slope along x) in `slopes[..N]`, `zy` in `slopes[N..2N]`, `zxy` in `slopes[2N..3N]`, each
-//! in the order of `z` (`N = nx ny`).
-//!
-//! Input checks of `bicubic_slopes`, in this order: `check_grid("x", x, 2)`;
-//! `check_grid("y", y, 2)`; `check_values("z", z, nx * ny)`; `slopes.len() == 3 nx ny`, else
-//! `Error::LengthMismatch` with the name `"slopes"`; `work.len() >= 3 max(nx, ny)`, else
-//! `Error::BufferTooShort` with the name `"work"`; a slope that is not finite gives
-//! `Error::OutOfRange` with the name `"slopes"`. Input checks of `bicubic`: the grid checks,
-//! `check_values("slopes", slopes, 3 nx ny)`, then the point checks and the result check of
-//! `crate::bilinear` (names `"p"` and `"value"`).
-//!
-//! How (design point I10 of `PLAN.md`): `zx` from `cubic_spline_slopes(.., NotAKnot, ..)`
-//! along x for each `j`; `zy` along y for each `i`; `zxy` along y of `zx` for each `i`. A line
-//! is copied into `work[..n]`, the spline uses `work[n..2n]` and gives its slopes in
-//! `work[2n..3n]`. The value at `p`: on the cell `(i, j)` the 1-D Hermite form
-//! (`crate::cubic::hermite_local`) along x on the edges `j` and `j + 1` (values from `z` and
-//! `zx`, y-slopes from `zy` and `zxy`), then along y between the two edges; `dz/dx` from the
-//! x-derivatives of the edges, `dz/dy` from the derivative along y. No allocation.
-//!
-//! The same calculation in Python: `bicubic_slopes` and `bicubic_eval` in
-//! `tools/oracle/methods.py` (read it, do not change it). Keep its order of operations: the
-//! tolerance factor `k` of each fixture row was measured with that order.
-//!
-//! Source: textbook numerical analysis (de Boor, A Practical Guide to Splines, for the tensor
-//! product); no source text was read (`read: none`). See the spec files.
+//! Allocation-free not-a-knot tensor cubic splines on rectilinear grids.
+
+use crate::cubic::hermite_local;
+use crate::error::{all_finite, check_point};
+use crate::spline::{EndCondition, cubic_spline_slopes};
+use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
+
+/// Computes node derivatives `zx`, `zy`, and `zxy` of a tensor cubic spline.
+///
+/// Values use `z[i * ny + j]`. For `N = x.len() * y.len()`, `z` needs `N`
+/// entries and `slopes` exactly `3*N`: first `zx`, then `zy`, then `zxy`.
+/// `zx` is the not-a-knot spline slope along x, `zy` along y, and `zxy`
+/// along y of `zx`. Two knots give a line, three give a parabola.
+/// `work` needs at least `3 * max(x.len(), y.len())` entries.
+///
+/// # Errors
+///
+/// Checks x then y (at least two finite, increasing knots), finite z with
+/// matching length, output length, then workspace length. These give
+/// `TooFewPoints`, `NotFinite`, `NotIncreasing`, `LengthMismatch`, or
+/// `BufferTooShort`. A spline failure or nonfinite derivative gives
+/// `OutOfRange` with name `slopes`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_interp::bicubic::bicubic_slopes;
+/// let mut slopes = [0.0; 12];
+/// bicubic_slopes(&[0.0, 1.0], &[0.0, 1.0], &[0.0, 2.0, 1.0, 3.0],
+///                &mut [0.0; 6], &mut slopes)?;
+/// assert_eq!(&slopes[..4], &[1.0; 4]);
+/// # Ok::<(), ricemath_interp::Error>(())
+/// ```
+pub fn bicubic_slopes<T: Float>(
+    x: &[T],
+    y: &[T],
+    z: &[T],
+    work: &mut [T],
+    slopes: &mut [T],
+) -> Result<(), Error> {
+    check_grid("x", x, 2)?;
+    check_grid("y", y, 2)?;
+    let (nx, ny) = (x.len(), y.len());
+    let n = nx * ny;
+    check_values("z", z, n)?;
+    if slopes.len() != 3 * n {
+        return Err(Error::LengthMismatch {
+            name: "slopes",
+            expected: 3 * n,
+            got: slopes.len(),
+        });
+    }
+    let m = nx.max(ny);
+    if work.len() < 3 * m {
+        return Err(Error::BufferTooShort {
+            name: "work",
+            needed: 3 * m,
+            got: work.len(),
+        });
+    }
+    let (zx, rest) = slopes.split_at_mut(n);
+    let (zy, zxy) = rest.split_at_mut(n);
+    let (line, rest) = work.split_at_mut(m);
+    let (scratch, d) = rest.split_at_mut(m);
+    let range = |_| Error::OutOfRange { name: "slopes" };
+    for j in 0..ny {
+        for i in 0..nx {
+            line[i] = z[i * ny + j];
+        }
+        cubic_spline_slopes(
+            x,
+            &line[..nx],
+            EndCondition::NotAKnot,
+            scratch,
+            &mut d[..nx],
+        )
+        .map_err(range)?;
+        for i in 0..nx {
+            zx[i * ny + j] = d[i];
+        }
+    }
+    for i in 0..nx {
+        let row = i * ny..(i + 1) * ny;
+        cubic_spline_slopes(
+            y,
+            &z[row.clone()],
+            EndCondition::NotAKnot,
+            scratch,
+            &mut zy[row.clone()],
+        )
+        .map_err(range)?;
+        cubic_spline_slopes(
+            y,
+            &zx[row.clone()],
+            EndCondition::NotAKnot,
+            scratch,
+            &mut zxy[row],
+        )
+        .map_err(range)?;
+    }
+    all_finite("slopes", slopes)
+}
+
+/// Evaluates `[value, dz/dx, dz/dy]` of a bicubic Hermite patch at `p`.
+///
+/// `z[i * ny + j]` contains the node values; `z` needs `N = nx*ny` entries.
+/// `slopes` needs `3*N` finite entries, in the `zx`, `zy`, `zxy` blocks
+/// produced by [`bicubic_slopes`]. Hermite cubics along x on both y edges
+/// give values and y slopes; Hermite interpolation along y combines them.
+/// The x derivatives of those edges give `dz/dx` in the same way.
+///
+/// # Errors
+///
+/// Checks x, y, z, then slopes (`TooFewPoints`, `NotIncreasing`, `NotFinite`,
+/// `LengthMismatch`). Nonfinite coordinates give `InvalidInput` named `p`;
+/// outside points give `OutsideGrid` with [`Extrapolate::Error`]. Any
+/// nonfinite result gives `OutOfRange` named `value`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_interp::bicubic::{bicubic, bicubic_slopes};
+/// use ricemath_interp::Extrapolate;
+/// let axis = [0.0, 1.0];
+/// let z = [0.0, 2.0, 1.0, 3.0];
+/// let mut d = [0.0; 12];
+/// bicubic_slopes(&axis, &axis, &z, &mut [0.0; 6], &mut d)?;
+/// assert_eq!(bicubic(&axis, &axis, &z, &d, [0.5, 0.5], Extrapolate::Error)?,
+///            [1.5, 1.0, 2.0]);
+/// # Ok::<(), ricemath_interp::Error>(())
+/// ```
+pub fn bicubic<T: Float>(
+    x: &[T],
+    y: &[T],
+    z: &[T],
+    slopes: &[T],
+    p: [T; 2],
+    extrapolate: Extrapolate,
+) -> Result<[T; 3], Error> {
+    check_grid("x", x, 2)?;
+    check_grid("y", y, 2)?;
+    let n = x.len() * y.len();
+    check_values("z", z, n)?;
+    check_values("slopes", slopes, 3 * n)?;
+    check_point("p", p[0])?;
+    check_point("p", p[1])?;
+    if extrapolate == Extrapolate::Error
+        && (p[0] < x[0] || p[0] > x[x.len() - 1] || p[1] < y[0] || p[1] > y[y.len() - 1])
+    {
+        return Err(Error::OutsideGrid);
+    }
+    let i = find_interval(x, p[0]);
+    let j = find_interval(y, p[1]);
+    let mut edge = [[T::ZERO; 4]; 2];
+    for (k, e) in edge.iter_mut().enumerate() {
+        let a = i * y.len() + j + k;
+        let b = (i + 1) * y.len() + j + k;
+        let [f, fx, _] =
+            hermite_local([x[i], x[i + 1]], [z[a], z[b]], [slopes[a], slopes[b]], p[0]);
+        let [g, gx, _] = hermite_local(
+            [x[i], x[i + 1]],
+            [slopes[n + a], slopes[n + b]],
+            [slopes[2 * n + a], slopes[2 * n + b]],
+            p[0],
+        );
+        *e = [f, fx, g, gx];
+    }
+    let ys = [y[j], y[j + 1]];
+    let [v, vy, _] = hermite_local(ys, [edge[0][0], edge[1][0]], [edge[0][2], edge[1][2]], p[1]);
+    let [vx, _, _] = hermite_local(ys, [edge[0][1], edge[1][1]], [edge[0][3], edge[1][3]], p[1]);
+    let result = [v, vx, vy];
+    all_finite("value", &result)?;
+    Ok(result)
+}
