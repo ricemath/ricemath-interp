@@ -54,6 +54,7 @@ mod tests {
             );
         }
     }
+    #[rustfmt::skip]
     macro_rules! cases {
         ($test:ident, $t:ty, $grid:ident, $values:ident, $find:ident, $le:ident, $li:ident, $ce:ident, $ci:ident) => {
             #[test]
@@ -68,8 +69,7 @@ mod tests {
                     y: y.as_ptr(),
                     d: d.as_ptr(),
                     n: 3,
-                    extrapolate: 0,
-                };
+                    extrapolate: 0, };
                 let mut out = [99.0 as $t; 3];
                 let mut record = ZERO;
                 // SAFETY: all non-null pointers refer to live arrays with sufficient capacity; invalid inputs are rejected before dereference.
@@ -96,13 +96,11 @@ mod tests {
                             assert_eq!(
                                 out.map(<$t>::to_bits),
                                 [v.to_bits(), d1.to_bits(), d2.to_bits()]
-                            );
-                        }
+                            ); }
                         assert_eq!($li(&c, 0.0, 3.0, out.as_mut_ptr()), 0);
                         assert_eq!(out[0].to_bits(), l.integral(0.0, 3.0).unwrap().to_bits());
                         assert_eq!($ci(&c, 0.0, 3.0, out.as_mut_ptr()), 0);
-                        assert_eq!(out[0].to_bits(), p.integral(0.0, 3.0).unwrap().to_bits());
-                    }
+                        assert_eq!(out[0].to_bits(), p.integral(0.0, 3.0).unwrap().to_bits()); }
                     c.extrapolate = 0;
                     out = [99.0; 3];
                     assert_eq!($ce(&c, 4.0, out.as_mut_ptr()), 7);
@@ -143,11 +141,7 @@ mod tests {
                     assert_eq!(again, record);
                     assert_eq!($grid(x.as_ptr(), 3, 2), 0);
                     rm_interp_last_error(&mut record);
-                    assert_eq!(record, ZERO);
-                }
-            }
-        };
-    }
+                    assert_eq!(record, ZERO); } } }; }
     cases!(
         double,
         f64,
@@ -380,6 +374,7 @@ unsafe fn curve<T: Float, U>(
         )
     }
 }
+#[rustfmt::skip]
 macro_rules! exports {
     ($t:ty, $grid:ident, $values:ident, $find:ident, $le:ident, $li:ident, $ce:ident, $ci:ident) => {
         /// Check n knots, requiring min_points.
@@ -392,9 +387,7 @@ macro_rules! exports {
             unsafe {
                 run(n, [(x, "x")], &mut out, 0, |[x], _| {
                     ricemath_interp::check_grid("x", x, min_points)
-                })
-            }
-        }
+                }) } }
         /// Check n finite values.
         /// # Safety
         /// v must reference n readable aligned elements, even for n=0; null is rejected.
@@ -405,9 +398,7 @@ macro_rules! exports {
             unsafe {
                 run(n, [(v, "y")], &mut out, 0, |[v], _| {
                     ricemath_interp::check_values("y", v, n)
-                })
-            }
-        }
+                }) } }
         /// Find the interval after checking the grid.
         /// # Safety
         /// x must reference n readable aligned elements; out must be writable and disjoint.
@@ -418,9 +409,7 @@ macro_rules! exports {
                 run(n, [(x, "x")], out, 0, |[x], _| {
                     ricemath_interp::check_grid("x", x, 2)?;
                     Ok(ricemath_interp::find_interval(x, t))
-                })
-            }
-        }
+                }) } }
         /// Evaluate linear value and derivative into two outputs.
         /// # Safety
         /// curve and its n knots/values must be readable and aligned; out must hold two
@@ -431,27 +420,20 @@ macro_rules! exports {
             unsafe {
                 curve(c, out.cast::<[$t; 2]>(), false, |[x, y, _], e| {
                     Linear::new(x, y, e)?.eval(t)
-                })
-            }
-        }
+                }) } }
         /// Integrate linear pieces into one output.
         /// # Safety
         /// curve and its n knots/values must be readable and aligned; out must hold one
         /// writable element disjoint from inputs. d may be null. Null pointers are rejected.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $li(
-            c: *const RmInterpCurve<$t>,
-            a: $t,
-            b: $t,
-            out: *mut $t,
+            c: *const RmInterpCurve<$t>, a: $t, b: $t, out: *mut $t,
         ) -> i32 {
             // SAFETY: caller provides the descriptor, inputs and one output element.
             unsafe {
                 curve(c, out, false, |[x, y, _], e| {
                     Linear::new(x, y, e)?.integral(a, b)
-                })
-            }
-        }
+                }) } }
         /// Evaluate cubic value and two derivatives into three outputs.
         /// # Safety
         /// curve and its n knots/values/slopes must be readable and aligned; out must hold
@@ -462,29 +444,20 @@ macro_rules! exports {
             unsafe {
                 curve(c, out.cast::<[$t; 3]>(), true, |[x, y, d], e| {
                     PiecewiseCubic::new(x, y, d, e)?.eval(t)
-                })
-            }
-        }
+                }) } }
         /// Integrate cubic pieces into one output.
         /// # Safety
         /// curve and its n knots/values/slopes must be readable and aligned; out must hold
         /// one writable element disjoint from inputs. Null pointers are rejected.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $ci(
-            c: *const RmInterpCurve<$t>,
-            a: $t,
-            b: $t,
-            out: *mut $t,
+            c: *const RmInterpCurve<$t>, a: $t, b: $t, out: *mut $t,
         ) -> i32 {
             // SAFETY: caller provides the descriptor, inputs and one output element.
             unsafe {
                 curve(c, out, true, |[x, y, d], e| {
                     PiecewiseCubic::new(x, y, d, e)?.integral(a, b)
-                })
-            }
-        }
-    };
-}
+                }) } } }; }
 exports!(
     f64,
     rm_interp_check_grid,
