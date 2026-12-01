@@ -9,7 +9,7 @@ It builds with cargo and `wasm32-unknown-unknown`, with no imports, wasm-bindgen
 |---|---|---|
 | 1 | crate `wasm/`, call exports, grid checks and curves | done |
 | 2 | slope routines, batch, 2-D grids | done |
-| 3 | JavaScript wrapper `wasm/js/` with types | planned |
+| 3 | JavaScript wrapper `wasm/js/` with types | done |
 | 4 | gate step: build, types check, fixture replay under Node with equal bits | planned |
 | 5 | document, Node example, README | planned |
 
@@ -89,3 +89,63 @@ excessive length gives bad_call. The module allocates n work values for call 7,
 2 n for call 8, and 3 max(nx, ny) for call 15. Slopes from call 15 are in the core's
 layout: nx ny values of dz/dx, then nx ny of dz/dy, then nx ny mixed derivatives;
 z uses index i ny + j for node (x[i], y[j]). Batch errors leave no results.
+
+## JavaScript wrapper
+
+`wasm/js/interp.js` is an ES module for Node 22 and browsers. Its exports are the frozen
+`STATUS` codes, `InterpError`, and `load`. Hand-written types are in `interp.d.ts`.
+The private package has no dependencies and does not include the `.wasm` file.
+
+`await load(source)` accepts an ArrayBuffer, a numeric typed array (including a Node Buffer),
+or a WebAssembly.Module. It instantiates with `{}` and returns exactly `version`, `exports`
+(the raw instance exports), `functionNames` (the frozen array of 17 ABI names), `f64`, and `f32`.
+The caller supplies bytes; the wrapper performs no network or filesystem access.
+
+Both precision objects have the following 18 members. Slice arguments accept number arrays
+or numeric typed arrays. All interpolation results come from the module; returned Float64Arrays
+are independent copies, valid after later calls and memory growth.
+
+| Member | Arguments | Result |
+|---|---|---|
+| `call` | name, args, code = 0 | Float64Array; name is an ABI name such as `linear_eval` |
+| `checkGrid` | x, minPoints | void |
+| `checkValues` | v | void |
+| `findInterval` | x, t | number |
+| `linearEval` | x, y, t, extrapolate | { value, d1 } |
+| `linearIntegral` | x, y, a, b, extrapolate | number |
+| `cubicEval` | x, y, d, t, extrapolate | { value, d1, d2 } |
+| `cubicIntegral` | x, y, d, a, b, extrapolate | number |
+| `cubicSplineSlopes` | x, y, end | Float64Array |
+| `periodicSplineSlopes` | x, y | Float64Array |
+| `pchipSlopes` | x, y | Float64Array |
+| `akimaSlopes` | x, y | Float64Array |
+| `makimaSlopes` | x, y | Float64Array |
+| `linearValuesSorted` | x, y, t, extrapolate | Float64Array |
+| `cubicValuesSorted` | x, y, d, t, extrapolate | Float64Array |
+| `bilinear` | x, y, z, px, py, extrapolate | { value, dx, dy } |
+| `bicubicSlopes` | x, y, z | Float64Array |
+| `bicubic` | x, y, z, slopes, px, py, extrapolate | { value, dx, dy } |
+
+`extrapolate` is `"error"` (default) or `0`, or `"endPiece"` or `1`.
+`end` is `"notAKnot"` (default), `"natural"`, `{ kind: "clamped", left, right }`,
+or `{ kind: "secondDerivative", left, right }`. Unknown function names, outside rules,
+and end kinds throw `InterpError` with status 100 before invoking an interpolation call.
+Slice lengths follow the ABI splitting rules above; core validation reports malformed inputs.
+
+Every module failure throws `InterpError`: `name` is `"InterpError"`, `status` is numeric,
+`code` is the module's status text, `input` is the record's argument name (or `""`),
+and `reason`, `expected`, `found`, and `index` carry the error details. The message starts
+with `code (status N)` and appends nonempty input and reason after `: `.
+The u64 record fields are read as BigInt and converted to JavaScript numbers.
+
+The `f32` object uses the module's single-precision entry point: the module rounds each float
+argument to f32 and each result is an f32 value, widened to a JavaScript number. Counts remain
+integers. Both precision objects return Float64Arrays for array results.
+
+```js
+import { load } from "./wasm/js/interp.js";
+// bytes is an ArrayBuffer or typed array supplied by the application.
+const interp = await load(bytes);
+const point = interp.f64.linearEval([0, 1, 3], [1, 3, 2], 0.5);
+console.log(point); // { value: 2, d1: 2 }
+```
