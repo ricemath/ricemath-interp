@@ -309,6 +309,177 @@ macro_rules! precision {
                 (error, differences)
             }
 
+            fn run_grid(row: &Row<'_>, _: bool) -> (bool, Vec<String>) {
+                let item = row.required("item");
+                let (x, y, z) = (
+                    row.list::<$t>("x"),
+                    row.list::<$t>("y"),
+                    row.list::<$t>("z"),
+                );
+                let (nx, ny) = (x.len(), y.len());
+                // RmInterpGrid2 has no length for z, so it cannot express another count.
+                if z.len() != nx * ny {
+                    return (false, vec!["skip".to_owned()]);
+                }
+                let ext = if row.get("ext") == Some("error") {
+                    Extrapolate::Error
+                } else {
+                    Extrapolate::EndPiece
+                };
+                let code = i32::from(row.get("ext") != Some("error"));
+                let (px, py) = (row.number::<$t>("px"), row.number::<$t>("py"));
+                let grid = RmInterpGrid2 {
+                    x: x.as_ptr(),
+                    nx,
+                    y: y.as_ptr(),
+                    ny,
+                    z: z.as_ptr(),
+                };
+                let mut out = [0.0 as $t; 3];
+                if item == "bilinear" {
+                    let core = bilinear::bilinear(&x, &y, &z, [px, py], ext).map(|v| v.to_vec());
+                    // SAFETY: grid arrays are live with the stated lengths; out has three elements.
+                    let status = unsafe { $bl(&grid, px, py, code, out.as_mut_ptr()) };
+                    return compare(core, status, &out);
+                }
+                assert_eq!(item, "bicubic", "unknown item");
+                let mut slopes = vec![0.0 as $t; 3 * nx * ny];
+                let mut cslopes = slopes.clone();
+                let mut work = vec![0.0 as $t; 3 * nx.max(ny)];
+                let mut cwork = work.clone();
+                let core = bicubic::bicubic_slopes(&x, &y, &z, &mut work, &mut slopes);
+                // SAFETY: grid arrays are live; cwork/cslopes are disjoint with the documented lengths.
+                let status = unsafe { $bs(&grid, cwork.as_mut_ptr(), cslopes.as_mut_ptr()) };
+                let (error, mut differences) =
+                    compare(core.map(|()| slopes.clone()), status, &cslopes);
+                if error || status != 0 {
+                    return (error, differences);
+                }
+                let core =
+                    bicubic::bicubic(&x, &y, &z, &slopes, [px, py], ext).map(|v| v.to_vec());
+                // SAFETY: grid and C-computed slopes are live; out has three writable elements.
+                let status =
+                    unsafe { $bc(&grid, cslopes.as_ptr(), px, py, code, out.as_mut_ptr()) };
+                let (error, diff) = compare(core, status, &out);
+                differences.extend(diff);
+                (error, differences)
+            }
+
+            #[test]
+            fn grid2d() {
+                let text = include_str!(concat!("../../tests/fixtures/", $grids));
+                // replay() demands a replayed row of every item that is present.
+                for item in ["bilinear\t", "bicubic\t"] {
+                    assert!(text.lines().any(|l| l.starts_with(item)), "no {item}");
+                }
+                replay($grids, text, run_grid);
+            }
+
+            #[test]
+            fn sorted_batch() {
+                let start = std::time::Instant::now();
+                let text = include_str!(concat!("../../tests/fixtures/", $points));
+                let columns: Vec<_> = text
+                    .lines()
+                    .find(|l| !l.starts_with('#'))
+                    .expect("columns")
+                    .split('\t')
+                    .collect();
+                let mut counts = BTreeMap::<(&str, &str), usize>::new();
+                let mut errors = 0;
+                let mut failed = Vec::new();
+                for ((item, case, rule), cells) in batch_groups(text) {
+                    let rows: Vec<_> = cells
+                        .into_iter()
+                        .map(|cells| Row {
+                            columns: &columns,
+                            cells,
+                        })
+                        .collect();
+                    let same = ["x", "y", "extra"]
+                        .iter()
+                        .all(|&c| rows.iter().all(|r| r.get(c) == rows[0].get(c)));
+                    let x = rows[0].list::<$t>("x");
+                    let y = rows[0].list::<$t>("y");
+                    let extra = rows[0].list::<$t>("extra");
+                    let cubic = item == "hermite";
+                    let n = x.len();
+                    if !same || y.len() != n || (cubic && extra.len() != n) {
+                        continue;
+                    }
+                    let ext = if rule == "error" {
+                        Extrapolate::Error
+                    } else {
+                        Extrapolate::EndPiece
+                    };
+                    let mut t: Vec<$t> = rows
+                        .iter()
+                        .map(|r| r.number::<$t>("t"))
+                        .filter(|t| t.is_finite())
+                        .collect();
+                    t.sort_by(<$t>::total_cmp);
+                    let mut out = vec![99.0 as $t; t.len()];
+                    let core = if cubic {
+                        let Ok(c) = PiecewiseCubic::new(&x, &y, &extra, ext) else {
+                            continue;
+                        };
+                        batch::cubic_values_sorted(&c, &t, &mut out)
+                    } else {
+                        let Ok(c) = Linear::new(&x, &y, ext) else {
+                            continue;
+                        };
+                        batch::linear_values_sorted(&c, &t, &mut out)
+                    };
+                    let curve = RmInterpCurve {
+                        x: x.as_ptr(),
+                        y: y.as_ptr(),
+                        d: if cubic {
+                            extra.as_ptr()
+                        } else {
+                            std::ptr::null()
+                        },
+                        n,
+                        extrapolate: i32::from(rule != "error"),
+                    };
+                    let call = if cubic { $cv } else { $lv };
+                    let mut cout = vec![99.0 as $t; t.len()];
+                    // SAFETY: curve arrays and t are live; cout has t.len() disjoint writable elements.
+                    let status = unsafe { call(&curve, t.as_ptr(), t.len(), cout.as_mut_ptr()) };
+                    let (error, mut differences) =
+                        compare(core.map(|()| out.clone()), status, &cout);
+                    // After an error, the values before the bad point (and the rest) also agree.
+                    if out
+                        .iter()
+                        .map(|v| v.to_bits())
+                        .ne(cout.iter().map(|v| v.to_bits()))
+                    {
+                        differences.push(format!("values {cout:?} != {out:?}"));
+                    }
+                    failed.extend(
+                        differences
+                            .into_iter()
+                            .map(|d| format!("{item}: {case}: {rule}: {d}")),
+                    );
+                    *counts.entry((item, rule)).or_default() += 1;
+                    errors += usize::from(error);
+                }
+                println!(
+                    "{} batch groups={counts:?} errors={errors} seconds={:.6}",
+                    $points,
+                    start.elapsed().as_secs_f64()
+                );
+                for item in ["linear", "hermite"] {
+                    for rule in ["end", "error"] {
+                        assert!(
+                            counts.contains_key(&(item, rule)),
+                            "{}: no {item} {rule} group",
+                            $points
+                        );
+                    }
+                }
+                assert!(failed.is_empty(), "{}", failed.join("\n"));
+            }
+
             #[test]
             fn slopes() {
                 replay(
@@ -351,7 +522,13 @@ precision!(
     rm_interp_cubic_integral,
     "slopes.tsv",
     "points.tsv",
-    "integrals.tsv"
+    "integrals.tsv",
+    rm_interp_bilinear,
+    rm_interp_bicubic_slopes,
+    rm_interp_bicubic,
+    rm_interp_linear_values_sorted,
+    rm_interp_cubic_values_sorted,
+    "grid2d.tsv"
 );
 precision!(
     single,
@@ -367,5 +544,11 @@ precision!(
     rm_interp_cubic_integral_f32,
     "slopes_f32.tsv",
     "points_f32.tsv",
-    "integrals_f32.tsv"
+    "integrals_f32.tsv",
+    rm_interp_bilinear_f32,
+    rm_interp_bicubic_slopes_f32,
+    rm_interp_bicubic_f32,
+    rm_interp_linear_values_sorted_f32,
+    rm_interp_cubic_values_sorted_f32,
+    "grid2d_f32.tsv"
 );
