@@ -2,7 +2,7 @@
 
 Use linear or cubic Hermite interpolation to compute values, derivatives and definite integrals, with units V, V/U and V·U. For distance in metres over time in seconds, cubic evaluation also gives acceleration in m/s². `PiecewiseCubic` uses supplied knot slopes; `Linear` needs only knots and values.
 
-## Compute
+## Compute distance from time
 
 Run this body in a function returning `Result<(), ricemath_interp::Error>`.
 
@@ -39,7 +39,14 @@ Correct invalid slices using the errors in the table. Propagate errors with `?`,
 
 ## Accuracy
 
-[Validation report](../validation-report.json): ratio = `abs(result - oracle) / (k * eps * scale)`; ≤ 1 passes. These fixture measurements use row-specific scales and tolerances, not a uniform relative-error guarantee. | Report item/file | f64 | f32 | |---|---|---| | linear/points | 0.01293 | 0.007235 | | linear/integrals | 0.01643 | 0.002930 | | hermite/points | 0.07257 | 0.06129 | | hermite/integrals | 0.01196 | 0.07129 |
+[Validation report](../validation-report.json): route O ratio = `abs(result - oracle) / (k * eps * scale)`; ≤ 1 passes. These fixture measurements use row-specific scales and tolerances, not a uniform relative-error guarantee.
+
+| Report item/file | f64 | f32 |
+|---|---|---|
+| linear/points | 0.01293 | 0.007235 |
+| linear/integrals | 0.01643 | 0.002930 |
+| hermite/points | 0.07257 | 0.06129 |
+| hermite/integrals | 0.01196 | 0.07129 |
 
 ## Pitfalls
 

@@ -2,7 +2,7 @@
 
 Use monotone piecewise cubic Hermite interpolation (PCHIP) to interpolate values in V without overshoot inside the grid. `pchip_slopes` uses Fritsch–Carlson monotonicity rules and the Fritsch–Butland weighted harmonic mean. Pass the resulting slopes in V/U to `PiecewiseCubic`.
 
-## Compute
+## Compute distance from time
 
 Run this body in a function returning `Result<(), ricemath_interp::Error>`.
 
@@ -35,7 +35,7 @@ Fix the grid or slice length reported by the error; propagate failures with `?`.
 
 ## Accuracy
 
-[Validation report](../validation-report.json): ratio = `abs(result - oracle) / (k * eps * scale)`; ≤ 1 passes. These fixture measurements use row-specific scales and tolerances, not a uniform relative-error guarantee. For `pchip`, maximum across slopes, points and integrals: f64 **0.1167**, f32 **0.1142**.
+[Validation report](../validation-report.json): route O ratio = `abs(result - oracle) / (k * eps * scale)`; ≤ 1 passes. These fixture measurements use row-specific scales and tolerances, not a uniform relative-error guarantee. For `pchip`, maximum across slopes, points and integrals: f64 **0.1167**, f32 **0.1142**.
 
 ## Pitfalls
 

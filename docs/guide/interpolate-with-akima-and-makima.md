@@ -2,7 +2,7 @@
 
 Use Akima (1970) or Moler’s modified Akima (makima, 2019) interpolation to compute local cubic values in V from slopes in V/U. Use `akima_slopes` or `makima_slopes`, then `PiecewiseCubic`. Makima adds weights that keep flat runs flat; use PCHIP when monotonicity is required.
 
-## Compute
+## Compute distance from time
 
 Run this body in a function returning `Result<(), ricemath_interp::Error>`.
 
@@ -37,7 +37,7 @@ Fix the grid or slice length reported by the error; propagate failures with `?`.
 
 ## Accuracy
 
-[Validation report](../validation-report.json): ratio = `abs(result - oracle) / (k * eps * scale)`; ≤ 1 passes. These fixture measurements use row-specific scales and tolerances, not a uniform relative-error guarantee. Maximum across slopes, points and integrals: `akima` f64 **0.1163**, f32 **0.09833**; `makima` f64 **0.08617**, f32 **0.1210**.
+[Validation report](../validation-report.json): route O ratio = `abs(result - oracle) / (k * eps * scale)`; ≤ 1 passes. These fixture measurements use row-specific scales and tolerances, not a uniform relative-error guarantee. Maximum across slopes, points and integrals: `akima` f64 **0.1163**, f32 **0.09833**; `makima` f64 **0.08617**, f32 **0.1210**.
 
 ## Pitfalls
 

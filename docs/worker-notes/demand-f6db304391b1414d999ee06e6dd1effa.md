@@ -6,3 +6,4 @@ Selected first five README tasks; CodeGraph index has no symbols, using internal
 Guide contract failed for missing pages as intended; wrote five guides and matching public-API examples. Next: format, focused tests, gate.
 All five examples passed; exact-copy check found rustfmt changes. Syncing formatted bodies into guides before gate.
 Focused documentation suite passed: 9 tests in 0.00 s. Full declared gate is running; reviewing guide links and numerical claims.
+Full gate reached GATE GREEN, including C and WebAssembly checks. Fixed an accuracy-table layout during final review; rerunning gate for final files.

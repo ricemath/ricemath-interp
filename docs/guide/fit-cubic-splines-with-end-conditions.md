@@ -2,7 +2,7 @@
 
 Fit a C2 cubic spline with not-a-knot, natural, clamped or given second-derivative ends; knot slopes have units V/U. Use `cubic_spline_slopes`, then `PiecewiseCubic` to evaluate it. For periodic ends, use `periodic_spline_slopes` instead.
 
-## Compute
+## Compute distance from time
 
 Run this body in a function returning `Result<(), ricemath_interp::Error>`.
 
@@ -39,7 +39,7 @@ Correct the input or buffer named by the error; propagate failures with `?`. A n
 
 ## Accuracy
 
-[Validation report](../validation-report.json): ratio = `abs(result - oracle) / (k * eps * scale)`; ≤ 1 passes. These fixture measurements use row-specific scales and tolerances, not a uniform relative-error guarantee. Maximum across each method’s slopes, points and integrals entries:
+[Validation report](../validation-report.json): route O ratio = `abs(result - oracle) / (k * eps * scale)`; ≤ 1 passes. These fixture measurements use row-specific scales and tolerances, not a uniform relative-error guarantee. Maximum across each method’s slopes, points and integrals entries:
 
 | Report item | f64 | f32 |
 |---|---|---|
