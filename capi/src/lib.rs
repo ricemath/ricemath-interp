@@ -37,10 +37,10 @@ mod tests {
                             assert_eq!($find(x.as_ptr(), 3, t, &mut i), 0);
                             assert_eq!(i, ricemath_interp::find_interval(&x, t));
                             assert_eq!($le(&c, t, out.as_mut_ptr()), 0);
-                            let (v, d1) = l.eval(t).unwrap();
+                            let [v, d1] = l.eval(t).unwrap();
                             assert_eq!([out[0].to_bits(), out[1].to_bits()], [v.to_bits(), d1.to_bits()]);
                             assert_eq!($ce(&c, t, out.as_mut_ptr()), 0);
-                            let (v, d1, d2) = p.eval(t).unwrap();
+                            let [v, d1, d2] = p.eval(t).unwrap();
                             assert_eq!(out.map(<$t>::to_bits), [v.to_bits(), d1.to_bits(), d2.to_bits()]);
                         }
                         assert_eq!($li(&c, 0.0, 3.0, out.as_mut_ptr()), 0);
@@ -88,3 +88,94 @@ mod tests {
     cases!(double, f64, rm_interp_check_grid, rm_interp_check_values, rm_interp_find_interval, rm_interp_linear_eval, rm_interp_linear_integral, rm_interp_cubic_eval, rm_interp_cubic_integral);
     cases!(single, f32, rm_interp_check_grid_f32, rm_interp_check_values_f32, rm_interp_find_interval_f32, rm_interp_linear_eval_f32, rm_interp_linear_integral_f32, rm_interp_cubic_eval_f32, rm_interp_cubic_integral_f32);
 }
+
+use core::{cell::Cell, ffi::c_char, mem::size_of};
+use ricemath_interp::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
+use std::panic::{AssertUnwindSafe, catch_unwind};
+
+macro_rules! codes {
+    ($($name:ident = $value:expr;)*) => {$(
+        #[doc = concat!("C status or extrapolation code: `", stringify!($name), "`.")]
+        pub const $name: i32 = $value;
+    )*};
+}
+codes! {
+    RM_INTERP_OK = 0; RM_INTERP_TOO_FEW_POINTS = 1; RM_INTERP_NOT_INCREASING = 2;
+    RM_INTERP_NOT_FINITE = 3; RM_INTERP_LENGTH_MISMATCH = 4; RM_INTERP_BUFFER_TOO_SHORT = 5;
+    RM_INTERP_INVALID_INPUT = 6; RM_INTERP_OUTSIDE_GRID = 7; RM_INTERP_OUT_OF_RANGE = 8;
+    RM_INTERP_NULL_POINTER = 9; RM_INTERP_PANIC = 10; RM_INTERP_UNKNOWN_ERROR = 11;
+    RM_INTERP_EXT_ERROR = 0; RM_INTERP_EXT_END_PIECE = 1;
+}
+/// Calling-thread error record. Start with all fields zero, then set status.
+/// TooFewPoints sets name, expected=needed, found=count; NotIncreasing/NotFinite set
+/// name and index; LengthMismatch sets name, expected, found=got; BufferTooShort
+/// sets name, expected=needed, found=got; InvalidInput sets name and reason;
+/// OutOfRange sets name; OutsideGrid sets only status. Text is truncated to 19/79
+/// bytes and NUL terminated. Layout: size 128, offsets 0, 8, 16, 24, 28, 48.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmInterpError {
+    /// Required count.
+    pub expected: u64,
+    /// Supplied count.
+    pub found: u64,
+    /// First invalid element.
+    pub index: u64,
+    /// Status code.
+    pub status: i32,
+    /// Argument name, NUL terminated.
+    pub name: [c_char; 20],
+    /// Explanation, NUL terminated.
+    pub reason: [c_char; 80],
+}
+const ZERO: RmInterpError = RmInterpError { expected: 0, found: 0, index: 0, status: 0, name: [0; 20], reason: [0; 80] };
+std::thread_local! { static LAST: Cell<RmInterpError> = const { Cell::new(ZERO) }; }
+/// Borrowed knots, values and slopes; linear calls do not read `d`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct RmInterpCurve<T> {
+    /// Pointer to n knots.
+    pub x: *const T,
+    /// Pointer to n values.
+    pub y: *const T,
+    /// Pointer to n slopes (may be null for linear calls).
+    pub d: *const T,
+    /// Knot count.
+    pub n: usize,
+    /// Outside rule: 0 for error, 1 for end piece.
+    pub extrapolate: i32,
+}
+fn text<const N: usize>(out: &mut [c_char; N], s: &str) {
+    for (dst, byte) in out.iter_mut().take(N - 1).zip(s.bytes()) { *dst = byte as c_char; }
+}
+/// Map a core error to its stable C status.
+pub fn error_status(e: &Error) -> i32 {
+    match e {
+        Error::TooFewPoints { .. } => 1, Error::NotIncreasing { .. } => 2,
+        Error::NotFinite { .. } => 3, Error::LengthMismatch { .. } => 4,
+        Error::BufferTooShort { .. } => 5, Error::InvalidInput { .. } => 6,
+        Error::OutsideGrid => 7, Error::OutOfRange { .. } => 8, _ => 11,
+    }
+}
+/// Convert a core error using the documented record fill rule.
+pub fn error_record(e: &Error) -> RmInterpError {
+    let mut r = RmInterpError { status: error_status(e), ..ZERO };
+    let name = match *e {
+        Error::TooFewPoints { name, needed, count } => { r.expected = needed as u64; r.found = count as u64; name }
+        Error::NotIncreasing { name, index } | Error::NotFinite { name, index } => { r.index = index as u64; name }
+        Error::LengthMismatch { name, expected, got } => { r.expected = expected as u64; r.found = got as u64; name }
+        Error::BufferTooShort { name, needed, got } => { r.expected = needed as u64; r.found = got as u64; name }
+        Error::InvalidInput { name, reason } => { text(&mut r.reason, reason); name }
+        Error::OutOfRange { name } => name, _ => "",
+    };
+    text(&mut r.name, name); r
+}
+/// Decode the C outside rule.
+pub fn extrapolate_from_code(code: i32) -> Option<Extrapolate> {
+    match code { 0 => Some(Extrapolate::Error), 1 => Some(Extrapolate::EndPiece), _ => None }
+}
+fn finish(r: RmInterpError) -> i32 { LAST.set(r); r.status }
+fn null(name: &str) -> i32 {
+    let mut r = RmInterpError { status: 9, ..ZERO }; text(&mut r.name, name); finish(r)
+}
+// Callers uphold the exported functions
