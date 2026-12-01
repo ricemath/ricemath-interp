@@ -15,8 +15,8 @@ use std::path::Path;
 use ricemath_interp::akima::{akima_slopes, makima_slopes};
 use ricemath_interp::bicubic::{bicubic, bicubic_slopes};
 use ricemath_interp::bilinear::bilinear;
-use ricemath_interp::periodic::periodic_spline_slopes;
 use ricemath_interp::pchip::pchip_slopes;
+use ricemath_interp::periodic::periodic_spline_slopes;
 use ricemath_interp::spline::{EndCondition, cubic_spline_slopes};
 use ricemath_interp::{Error, Float, Linear, PiecewiseCubic};
 
@@ -62,18 +62,52 @@ fn report_text() -> String {
         push_spline(&mut lines, item);
     }
     push_periodic(&mut lines);
-    push_slope_item(&mut lines, "pchip", pchip_slopes::<f64>, pchip_slopes::<f32>);
-    push_slope_item(&mut lines, "akima", akima_slopes::<f64>, akima_slopes::<f32>);
+    push_slope_item(
+        &mut lines,
+        "pchip",
+        pchip_slopes::<f64>,
+        pchip_slopes::<f32>,
+    );
+    push_slope_item(
+        &mut lines,
+        "akima",
+        akima_slopes::<f64>,
+        akima_slopes::<f32>,
+    );
     push_slope_item(
         &mut lines,
         "makima",
         makima_slopes::<f64>,
         makima_slopes::<f32>,
     );
-    push(&mut lines, "bilinear", "grid2d", "f64", bilinear_rows::<f64>());
-    push(&mut lines, "bilinear", "grid2d", "f32", bilinear_rows::<f32>());
-    push(&mut lines, "bicubic", "grid2d", "f64", bicubic_rows::<f64>());
-    push(&mut lines, "bicubic", "grid2d", "f32", bicubic_rows::<f32>());
+    push(
+        &mut lines,
+        "bilinear",
+        "grid2d",
+        "f64",
+        bilinear_rows::<f64>(),
+    );
+    push(
+        &mut lines,
+        "bilinear",
+        "grid2d",
+        "f32",
+        bilinear_rows::<f32>(),
+    );
+    push(
+        &mut lines,
+        "bicubic",
+        "grid2d",
+        "f64",
+        bicubic_rows::<f64>(),
+    );
+    push(
+        &mut lines,
+        "bicubic",
+        "grid2d",
+        "f32",
+        bicubic_rows::<f32>(),
+    );
     let mut text = String::from("[\n");
     text.push_str(&lines.join(",\n"));
     text.push_str("\n]\n");
@@ -141,34 +175,10 @@ where
     F64: Fn(&[f64], &[f64], &mut [f64]) -> Result<(), Error>,
     F32: Fn(&[f32], &[f32], &mut [f32]) -> Result<(), Error>,
 {
-    push(
-        lines,
-        item,
-        "slopes",
-        "f64",
-        slope_rows(item, &f64_slopes),
-    );
-    push(
-        lines,
-        item,
-        "slopes",
-        "f32",
-        slope_rows(item, &f32_slopes),
-    );
-    push(
-        lines,
-        item,
-        "points",
-        "f64",
-        point_rows(item, &f64_slopes),
-    );
-    push(
-        lines,
-        item,
-        "points",
-        "f32",
-        point_rows(item, &f32_slopes),
-    );
+    push(lines, item, "slopes", "f64", slope_rows(item, &f64_slopes));
+    push(lines, item, "slopes", "f32", slope_rows(item, &f32_slopes));
+    push(lines, item, "points", "f64", point_rows(item, &f64_slopes));
+    push(lines, item, "points", "f32", point_rows(item, &f32_slopes));
     push(
         lines,
         item,
