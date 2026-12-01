@@ -1,0 +1,21 @@
+description = "Rust interpolation for f32 and f64 without allocation: linear, cubic Hermite and cubic splines with end conditions, monotone PCHIP, Akima and makima, derivatives and integrals, sorted batch evaluation, and bilinear or bicubic <<cut 54 chars by kit>>
+topics = ["interpolation", "numerical-methods", "scientific-computing", "linear-interpolation", "cubic-hermite", "cubic-spline", "periodic-spline", "pchip", "monotone-interpolation", "akima", "makima", "bilinear-interpolation", "bicubic-int <<cut 99 chars by kit>>
+search_phrases = [
+    "Rust linear interpolation",
+    "Rust cubic Hermite interpolation derivatives integrals",
+    "Rust cubic spline not-a-knot",
+    "natural clamped cubic spline Rust",
+    "periodic cubic spline Rust",
+    "PCHIP monotone interpolation Rust",
+    "Fritsch Carlson Fritsch Butland interpolation",
+    "Akima 1970 interpolation Rust",
+    "modified Akima makima Moler Rust",
+    "bilinear interpolation partial derivatives Rust",
+    "bicubic tensor product spline rectilinear grid",
+    "Rust interpolate sorted points batch",
+    "no_std interpolation without allocation",
+    "f32 f64 interpolation Rust",
+    "piecewise cubic definite integral Rust",
+]
+
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 105 bytes)

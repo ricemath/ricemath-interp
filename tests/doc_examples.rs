@@ -25,7 +25,10 @@ fn readme_rust_blocks_match_executed_examples() {
     for block in blocks {
         let body = block.split("```").next().unwrap();
         let indented: String = body.lines().map(|line| format!("    {line}\n")).collect();
-        assert!(tests.contains(&indented), "README example differs from its test");
+        assert!(
+            tests.contains(&indented),
+            "README example differs from its test"
+        );
     }
 }
 
@@ -44,7 +47,10 @@ fn readme_sections_and_root_function_index() {
     ];
     let mut rest = readme;
     for heading in headings {
-        rest = rest.split_once(heading).expect("missing or unordered section").1;
+        rest = rest
+            .split_once(heading)
+            .expect("missing or unordered section")
+            .1;
     }
     for line in include_str!("../src/lib.rs").lines() {
         if let Some(export) = line.strip_prefix("pub use ") {
