@@ -18,31 +18,58 @@ fn code(e: &Error) -> String {
     }
 }
 fn bits(v: &[f64]) -> String {
-    if v.is_empty() { return "-".into(); }
-    v.iter().map(|x| format!("{:016x}", x.to_bits())).collect::<Vec<_>>().join(",")
+    if v.is_empty() {
+        return "-".into();
+    }
+    v.iter()
+        .map(|x| format!("{:016x}", x.to_bits()))
+        .collect::<Vec<_>>()
+        .join(",")
 }
-struct Trace<'a> { file: &'a str, case: &'a str, count: &'a mut usize }
+struct Trace<'a> {
+    file: &'a str,
+    case: &'a str,
+    count: &'a mut usize,
+}
 impl Trace<'_> {
     fn run<T: Float>(&mut self, f: u32, rule: i32, args: Vec<f64>) -> Result<Vec<f64>, Fault> {
         let mut out = Vec::new();
         let result = call::<T>(f, rule, &args, &mut out);
         let (status, name) = match &result {
             Ok(()) => (0, String::new()),
-            Err(Fault::Core(e)) => (error_status(e), error_record(e).name.iter()
-                .take_while(|&&c| c != 0).map(|&c| c as u8 as char).collect()),
+            Err(Fault::Core(e)) => (
+                error_status(e),
+                error_record(e)
+                    .name
+                    .iter()
+                    .take_while(|&&c| c != 0)
+                    .map(|&c| c as u8 as char)
+                    .collect(),
+            ),
             Err(Fault::BadCall(_)) => (100, String::new()),
         };
-        let precision = if T::MANTISSA_DIGITS == 24 { "f32" } else { "f64" };
-        println!("C\t{precision}\t{}\t{}\t{}\t{rule}\t{}\t{status}\t{}\t{}",
-            self.file, self.case, FUNCTION_NAMES[f as usize].to_str().unwrap(), bits(&args),
+        let precision = if T::MANTISSA_DIGITS == 24 {
+            "f32"
+        } else {
+            "f64"
+        };
+        println!(
+            "C\t{precision}\t{}\t{}\t{}\t{rule}\t{}\t{status}\t{}\t{}",
+            self.file,
+            self.case,
+            FUNCTION_NAMES[f as usize].to_str().unwrap(),
+            bits(&args),
             if status == 0 { bits(&out) } else { "-".into() },
-            if name.is_empty() { "-" } else { &name });
+            if name.is_empty() { "-" } else { &name }
+        );
         *self.count += 1;
         result.map(|()| out)
     }
 }
 fn replay<T: Float>(file: &str, text: &str, count: &mut usize) -> usize {
-    let mut lines = text.lines().filter(|l| !l.starts_with('#') && !l.is_empty());
+    let mut lines = text
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.is_empty());
     let head: Vec<_> = lines.next().unwrap().split('\t').collect();
     let mut failed = 0;
     for line in lines {
@@ -50,8 +77,15 @@ fn replay<T: Float>(file: &str, text: &str, count: &mut usize) -> usize {
         assert_eq!(cells.len(), head.len());
         let row: HashMap<_, _> = head.iter().copied().zip(cells).collect();
         let get = |c| row.get(c).copied().unwrap_or("-");
-        let list = |c| if get(c) == "-" { Vec::new() } else {
-            get(c).split(',').map(|s| s.parse::<f64>().unwrap()).collect::<Vec<_>>()
+        let list = |c| {
+            if get(c) == "-" {
+                Vec::new()
+            } else {
+                get(c)
+                    .split(',')
+                    .map(|s| s.parse::<f64>().unwrap())
+                    .collect::<Vec<_>>()
+            }
         };
         let num = |c| get(c).parse::<f64>().unwrap();
         let (x, y, extra) = (list("x"), list("y"), list("extra"));
@@ -59,7 +93,11 @@ fn replay<T: Float>(file: &str, text: &str, count: &mut usize) -> usize {
         let xy: Vec<_> = x.iter().chain(&y).copied().collect();
         let ext = i32::from(get("ext") != "error");
         let item = get("item");
-        let mut trace = Trace { file, case: get("case"), count };
+        let mut trace = Trace {
+            file,
+            case: get("case"),
+            count,
+        };
         let result = (|| {
             if matches!(item, "bilinear" | "bicubic") {
                 let grid: Vec<_> = xy.iter().copied().chain(list("z")).collect();
@@ -88,26 +126,46 @@ fn replay<T: Float>(file: &str, text: &str, count: &mut usize) -> usize {
                         _ => panic!("unknown fixture item {item}"),
                     };
                     let mut args = if f == 7 {
-                        vec![extra.first().copied().unwrap_or(0.0), extra.get(1).copied().unwrap_or(0.0), n]
-                    } else { vec![n] };
+                        vec![
+                            extra.first().copied().unwrap_or(0.0),
+                            extra.get(1).copied().unwrap_or(0.0),
+                            n,
+                        ]
+                    } else {
+                        vec![n]
+                    };
                     args.extend(&xy);
                     trace.run::<T>(f, end, args)?
                 }
             };
-            if file.starts_with("slopes") { return Ok(()); }
+            if file.starts_with("slopes") {
+                return Ok(());
+            }
             let linear = item == "linear";
             let mut curve = xy.clone();
-            if !linear { curve.extend(&d); }
+            if !linear {
+                curve.extend(&d);
+            }
             if file.starts_with("integrals") {
-                trace.run::<T>(if linear { 4 } else { 6 }, ext,
-                    [vec![num("a"), num("b"), n], curve].concat())?;
+                trace.run::<T>(
+                    if linear { 4 } else { 6 },
+                    ext,
+                    [vec![num("a"), num("b"), n], curve].concat(),
+                )?;
             } else {
                 let t = num("t");
-                trace.run::<T>(if linear { 3 } else { 5 }, ext, [vec![t, n], curve.clone()].concat())?;
+                trace.run::<T>(
+                    if linear { 3 } else { 5 },
+                    ext,
+                    [vec![t, n], curve.clone()].concat(),
+                )?;
                 trace.run::<T>(2, 0, [vec![t], x.clone()].concat())?;
                 if matches!(item, "linear" | "hermite") {
-                    trace.run::<T>(if linear { 12 } else { 13 }, ext,
-                        [vec![n], curve, vec![t]].concat())?;
+                    trace.run::<T>(
+                        if linear { 12 } else { 13 },
+                        ext,
+                        [vec![n], curve, vec![t]].concat(),
+                    )?;
                 }
             }
             Ok::<_, Fault>(())
@@ -118,7 +176,11 @@ fn replay<T: Float>(file: &str, text: &str, count: &mut usize) -> usize {
             Err(Fault::BadCall(_)) => false,
         };
         if !valid {
-            eprintln!("{file} {item} {}: expected {}, got {result:?}", get("case"), get("error"));
+            eprintln!(
+                "{file} {item} {}: expected {}, got {result:?}",
+                get("case"),
+                get("error")
+            );
             failed += 1;
         }
     }
@@ -131,7 +193,15 @@ fn main() {
             include_str!(concat!("../../tests/fixtures/", $file, ".tsv")), &mut count);)* };
     }
     files!(f64, "slopes", "points", "integrals", "grid2d");
-    files!(f32, "slopes_f32", "points_f32", "integrals_f32", "grid2d_f32");
+    files!(
+        f32,
+        "slopes_f32",
+        "points_f32",
+        "integrals_f32",
+        "grid2d_f32"
+    );
     println!("END {count}");
-    if failed != 0 { std::process::exit(1); }
+    if failed != 0 {
+        std::process::exit(1);
+    }
 }
