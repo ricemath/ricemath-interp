@@ -68,21 +68,25 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     }
 
     /// The knots `x`.
+    #[must_use]
     pub fn knots(&self) -> &'a [T] {
         self.x
     }
 
     /// The values `y` at the knots.
+    #[must_use]
     pub fn values(&self) -> &'a [T] {
         self.y
     }
 
     /// The slopes `d` at the knots.
+    #[must_use]
     pub fn slopes(&self) -> &'a [T] {
         self.d
     }
 
     /// The rule for points outside the grid.
+    #[must_use]
     pub fn extrapolate(&self) -> Extrapolate {
         self.extrapolate
     }

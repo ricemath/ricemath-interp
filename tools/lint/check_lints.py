@@ -1,0 +1,223 @@
+"""Check the canonical lint policy and its explicit, shrink-only exception inventory."""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+import tokenize
+import tomllib
+from collections import Counter
+from pathlib import Path
+
+CONFIGS = {'.cargo/config.toml': '[env]\nCLIPPY_CONF_DIR = { value = "tools/lint", relative = true }\n', 'tools/lint/clippy.toml': 'cognitive-complexity-threshold = 20\ntoo-many-lines-threshold = 80\ntoo-many-arguments-threshold = 8\nallow-unwrap-in-tests = true\nallow-expect-in-tests = true\nallow-panic-in-tests = true\nallow-indexing-slicing-in-tests = true\nallow-print-in-tests = true\n', 'tools/lint/ruff.toml': 'line-length = 100\n\n[lint]\nselect = ["ALL"]\nignore = ["D203", "D213", "COM812", "ISC001", "N802", "N803", "N806", "PLR2004", "CPY001", "INP001", "S101", "T201"]\n', 'tools/lint/clang-tidy.yaml': "Checks: '-*,bugprone-*,cert-*,clang-analyzer-*,performance-*,portability-*,readability-*,-bugprone-easily-swappable-parameters,-readability-identifier-length,-readability-magic-numbers,-readability-math-missing-parentheses,-readability-uppercase-literal-suffix,-cert-err33-c,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'\nWarningsAsErrors: '*'\nHeaderFilterRegex: 'capi/'\nCheckOptions:\n  readability-function-cognitive-complexity.Threshold: 20\n  readability-function-size.LineThreshold: 80\n", 'tools/lint/tsconfig.lint.json': '{\n  "compilerOptions": {\n    "strict": true,\n    "allowJs": true,\n    "checkJs": true,\n    "noEmit": true,\n    "noUnusedLocals": true,\n    "noUnusedParameters": true,\n    "noImplicitReturns": true,\n    "noFallthroughCasesInSwitch": true,\n    "exactOptionalPropertyTypes": true,\n    "noImplicitOverride": true,\n    "target": "es2022",\n    "lib": [\n      "es2022",\n      "dom"\n    ],\n    "module": "nodenext",\n    "moduleResolution": "nodenext",\n    "types": []\n  },\n  "include": [\n    "../../wasm/js/*.js",\n    "../../wasm/js/*.d.ts"\n  ]\n}\n'}
+RUST_LINTS = ['rust_2018_idioms', 'missing_docs', 'missing_debug_implementations', 'unreachable_pub', 'trivial_casts', 'trivial_numeric_casts', 'unused_qualifications', 'unsafe_op_in_unsafe_fn']
+CLIPPY_LINTS = ['all', 'pedantic', 'many_single_char_names', 'allow_attributes', 'allow_attributes_without_reason', 'cognitive_complexity', 'dbg_macro', 'expect_used', 'float_cmp_const', 'indexing_slicing', 'lossy_float_literal', 'multiple_unsafe_ops_per_block', 'panic', 'print_stderr', 'print_stdout', 'std_instead_of_core', 'todo', 'undocumented_unsafe_blocks', 'unimplemented', 'unreachable', 'unwrap_used']
+OPTIONS = {'strict': True, 'allowJs': True, 'checkJs': True, 'noEmit': True, 'noUnusedLocals': True, 'noUnusedParameters': True, 'noImplicitReturns': True, 'noFallthroughCasesInSwitch': True, 'exactOptionalPropertyTypes': True, 'noImplicitOverride': True, 'target': 'es2022', 'lib': ['es2022', 'dom'], 'module': 'nodenext', 'moduleResolution': 'nodenext', 'types': []}
+
+SKIP = {"target", ".git", "node_modules", ".codegraph", "__pycache__"}
+
+
+def files(root):
+    """Yield project files without traversing build or dependency directories."""
+    for child in sorted(root.iterdir()):
+        if child.name in SKIP or child.is_symlink():
+            continue
+        if child.is_dir():
+            yield from files(child)
+        elif child.is_file():
+            yield child
+
+
+def significant(text):
+    """Ignore blank and comment-only configuration lines."""
+    return [line.strip() for line in text.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")]
+
+
+def rust_attributes(text):
+    """Locate attributes, masking comments and string contents before searching."""
+    # Mask literals and comments so example text cannot introduce a lint attribute.
+    token = re.compile(r'r(#+)?".*?"\1|"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', re.S)
+    masked = token.sub(lambda match: " " * len(match[0]), text)
+    for match in re.finditer(r"#\s*!?\s*\[", masked):
+        start = match.end()
+        depth = 1
+        for end in range(start, len(masked)):
+            depth += (masked[end] == "[") - (masked[end] == "]")
+            if depth == 0:
+                yield text[start:end], masked[start:end]
+                break
+
+
+def check(root, *, use_ruff=True):
+    """Return all policy faults, together with the number of listed exceptions."""
+    faults = []
+
+    def fault(path, message):
+        faults.append(f"check_lints: {path}: {message}")
+
+    def read(name):
+        try:
+            return (root / name).read_text()
+        except OSError as error:
+            fault(name, str(error))
+            return ""
+
+    def toml(name):
+        try:
+            return tomllib.loads(read(name))
+        except tomllib.TOMLDecodeError as error:
+            fault(name, str(error))
+            return {}
+
+    cargo = toml("Cargo.toml")
+    expected = {}
+    for group, names in (("rust", RUST_LINTS), ("clippy", CLIPPY_LINTS)):
+        expected[group] = {
+            name: {"level": "deny", "priority": -1}
+            if name in {"rust_2018_idioms", "all", "pedantic"}
+            else "allow" if name == "many_single_char_names" else "deny"
+            for name in names
+        }
+    if cargo.get("workspace", {}).get("lints") != expected:
+        fault("Cargo.toml", "workspace lint tables differ from standard v1")
+    # Check every repository manifest, including future C and wasm workspace crates.
+    paths = list(files(root))
+    for path in paths:
+        if path.name == "Cargo.toml":
+            name = path.relative_to(root).as_posix()
+            data = toml(name)
+            if "package" in data and data.get("lints") != {"workspace": True}:
+                fault(name, "package must inherit workspace lints without local tables")
+    if "#![forbid(unsafe_code)]" not in read("src/lib.rs"):
+        fault("src/lib.rs", "missing forbid(unsafe_code)")
+    for name, content in CONFIGS.items():
+        actual = read(name)
+        if name.endswith(".json"):
+            try:
+                equal = json.loads(actual) == json.loads(content)
+            except json.JSONDecodeError:
+                equal = False
+        else:
+            equal = significant(actual) == significant(content)
+        if not equal:
+            fault(name, "configuration differs from standard v1")
+    counts = Counter()
+    for path in paths:
+        name = path.relative_to(root).as_posix()
+        if path.suffix not in {".rs", ".py", ".c", ".h", ".cpp", ".hpp", ".js", ".mjs", ".ts", ".go"}:
+            continue
+        text = path.read_text()
+        if path.suffix == ".rs":
+            for original, masked in rust_attributes(text):
+                if re.search(r"\ballow\s*\(", masked):
+                    fault(name, "allow attribute is forbidden")
+                for match in re.finditer(r"\bexpect\s*\(", masked):
+                    tail = original[match.end():]
+                    # Lint names precede the mandatory reason argument.
+                    before, separator, after = tail.partition("reason")
+                    if not separator or not re.match(r'\s*=\s*"', after):
+                        fault(name, "expect attribute requires a reason string")
+                    lints = re.findall(r"(?:[A-Za-z_]\w*::)*[A-Za-z_]\w*", before.split(")")[0])
+                    counts[name] += len(lints)
+        if path.suffix == ".py":
+            try:
+                comments = tokenize.generate_tokens(io.StringIO(text).readline)
+                if any(tok.type == tokenize.COMMENT and re.match(r"#\s*noqa\b", tok.string, re.I)
+                       for tok in comments):
+                    fault(name, "noqa comment is forbidden")
+            except (tokenize.TokenError, IndentationError) as error:
+                fault(name, str(error))
+        else:
+            counts[name] += len(re.findall(r"\bNOLINT(?:NEXTLINE)?\b|\bcppcheck-suppress\b|//\s*nolint:", text))
+    counts = +counts
+    baseline = {}
+    for line in read("tools/lint/baseline.txt").splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        try:
+            name, number = line.split()
+            count = int(number)
+            if name in baseline or count <= 0:
+                raise ValueError("duplicate or nonpositive count")
+            baseline[name] = count
+        except ValueError:
+            fault("tools/lint/baseline.txt", f"invalid entry: {line}")
+    for name in sorted(counts.keys() | baseline.keys()):
+        if counts.get(name, 0) != baseline.get(name, 0):
+            fault(name, f"exception count {counts.get(name, 0)} differs from baseline {baseline.get(name, 0)}")
+    ruff = toml("tools/lint/ruff-baseline.toml")
+    ignores = ruff.get("lint", {}).get("extend-per-file-ignores", {})
+    if set(ruff) != {"extend", "lint"} or ruff.get("extend") != "ruff.toml" or ruff.get("lint") != {"extend-per-file-ignores": ignores}:
+        fault("tools/lint/ruff-baseline.toml", "only extend and per-file ignores are permitted")
+    pairs = set()
+    for name, codes in ignores.items():
+        if not isinstance(codes, list) or not codes or len(codes) != len(set(codes)):
+            fault("tools/lint/ruff-baseline.toml", f"invalid codes for {name}")
+            continue
+        pairs.update((name, code) for code in codes)
+    if use_ruff and shutil.which("ruff"):
+        python_files = [str(path.relative_to(root)) for path in paths
+                        if path.suffix == ".py" and path.relative_to(root).parts[0] in {"tools", "tests"}]
+        result = subprocess.run(["ruff", "check", "--config", "tools/lint/ruff.toml",
+                                 "--output-format", "json", *python_files],
+                                cwd=root, capture_output=True, text=True, check=False)
+        try:
+            if result.returncode not in {0, 1}:
+                raise ValueError(result.stderr)
+            actual = {(Path(item["filename"]).relative_to(root).as_posix(), item["code"])
+                      for item in json.loads(result.stdout)}
+            if actual != pairs:
+                fault("tools/lint/ruff-baseline.toml", f"ruff pairs differ: missing {sorted(actual-pairs)}, stale {sorted(pairs-actual)}")
+        except (ValueError, KeyError, TypeError) as error:
+            fault("tools/lint/ruff-baseline.toml", f"ruff check failed: {error}")
+    return faults, sum(baseline.values())
+
+
+def self_test(root):
+    """Prove a clean copy passes and each independent policy mutation fails."""
+    with tempfile.TemporaryDirectory(prefix="interp-lint-") as temporary:
+        copy = Path(temporary) / "repo"
+        shutil.copytree(root, copy, ignore=shutil.ignore_patterns(*SKIP), symlinks=True)
+        faults, _ = check(copy)
+        if faults:
+            return faults
+        mutations = [
+            ("src/lib.rs", lambda text: text + "\n#[allow(dead_code)]\nfn lint_probe() {}\n"),
+            ("Cargo.toml", lambda text: text.replace('pedantic = { level = "deny", priority = -1 }', 'pedantic = "warn"')),
+            ("src/lib.rs", lambda text: text + '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn lint_probe() {}\n'),
+        ]
+        for name, mutate in mutations:
+            path = copy / name
+            original = path.read_text()
+            path.write_text(mutate(original))
+            faults, _ = check(copy, use_ruff=False)
+            path.write_text(original)
+            if not faults:
+                return [f"check_lints: {name}: self-test mutation was accepted"]
+    return []
+
+
+def main():
+    """Run policy validation, optionally followed by isolated mutation tests."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[2]
+    faults, count = check(root)
+    if not faults and args.self_test:
+        faults = self_test(root)
+    if faults:
+        print("\n".join(faults))
+        return 1
+    print(f"lint standard v1: ok, {count} baseline exceptions")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

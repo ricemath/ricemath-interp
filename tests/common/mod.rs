@@ -41,7 +41,7 @@ use ricemath_interp::{Error, Extrapolate, Float};
 /// The inputs of one fixture row, converted to `T`. The fields that the file does not have
 /// are empty (or 0).
 #[derive(Clone, Debug)]
-pub struct Input<T> {
+pub(crate) struct Input<T> {
     /// The knots (2-D: the grid along x).
     pub x: Vec<T>,
     /// The values (2-D: the grid along y).
@@ -65,7 +65,7 @@ pub struct Input<T> {
 
 /// The result of a replay.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Report {
+pub(crate) struct Report {
     /// The rows of the item that were replayed.
     pub rows: usize,
     /// The rows that expect an error.
@@ -76,24 +76,24 @@ pub struct Report {
 
 /// One data row: the cells by column name.
 #[derive(Clone, Debug)]
-pub struct Row {
+pub(crate) struct Row {
     pub cells: HashMap<String, String>,
 }
 
 impl Row {
-    pub fn get(&self, col: &str) -> &str {
+    pub(crate) fn get(&self, col: &str) -> &str {
         self.cells
             .get(col)
             .unwrap_or_else(|| panic!("no column {col}"))
     }
 
-    pub fn num(&self, col: &str) -> f64 {
+    pub(crate) fn num(&self, col: &str) -> f64 {
         let s = self.get(col);
         s.parse()
             .unwrap_or_else(|e| panic!("bad number {s:?} in column {col}: {e}"))
     }
 
-    pub fn list(&self, col: &str) -> Vec<f64> {
+    pub(crate) fn list(&self, col: &str) -> Vec<f64> {
         let s = self.get(col);
         if s == "-" {
             return Vec::new();
@@ -106,7 +106,7 @@ impl Row {
             .collect()
     }
 
-    pub fn error(&self) -> Option<&str> {
+    pub(crate) fn error(&self) -> Option<&str> {
         match self.get("error") {
             "-" => None,
             e => Some(e),
@@ -122,7 +122,7 @@ fn fixture_text(name: &str) -> String {
 }
 
 /// The fixture file `base` (`slopes`, `points`, `integrals`, `grid2d`) of the type `T`.
-pub fn file_of<T: Float>(base: &str) -> String {
+pub(crate) fn file_of<T: Float>(base: &str) -> String {
     if T::MANTISSA_DIGITS == 53 {
         format!("{base}.tsv")
     } else {
@@ -131,7 +131,7 @@ pub fn file_of<T: Float>(base: &str) -> String {
 }
 
 /// Every data row of a fixture file (lines starting with `#` are the header).
-pub fn read_rows(name: &str) -> Vec<Row> {
+pub(crate) fn read_rows(name: &str) -> Vec<Row> {
     let text = fixture_text(name);
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     let head: Vec<String> = lines
@@ -158,7 +158,7 @@ pub fn read_rows(name: &str) -> Vec<Row> {
 }
 
 /// The rows of `item` in the fixture file `base` of the type `T`.
-pub fn rows_of<T: Float>(base: &str, item: &str) -> Vec<Row> {
+pub(crate) fn rows_of<T: Float>(base: &str, item: &str) -> Vec<Row> {
     let rows: Vec<Row> = read_rows(&file_of::<T>(base))
         .into_iter()
         .filter(|r| r.get("item") == item)
@@ -168,7 +168,7 @@ pub fn rows_of<T: Float>(base: &str, item: &str) -> Vec<Row> {
 }
 
 /// The fixture text of an error: `Kind`, `Kind:name` or `Kind:name:index`.
-pub fn code(e: &Error) -> String {
+pub(crate) fn code(e: &Error) -> String {
     match e {
         Error::TooFewPoints { name, .. } => format!("TooFewPoints:{name}"),
         Error::NotIncreasing { name, index } => format!("NotIncreasing:{name}:{index}"),
@@ -188,7 +188,7 @@ fn conv<T: Float>(v: &[f64], f: f64) -> Vec<T> {
 
 /// The inputs of a row, with every value input times `vs` and every position input times
 /// `ps` (the slopes in `extra` times `vs / ps`, the second derivatives `vs / ps^2`).
-pub fn input<T: Float>(row: &Row, vs: f64, ps: f64) -> Input<T> {
+pub(crate) fn input<T: Float>(row: &Row, vs: f64, ps: f64) -> Input<T> {
     let item = row.get("item");
     let has = |c: &str| row.cells.contains_key(c);
     let extra_f = match item {
@@ -325,7 +325,7 @@ where
 }
 
 /// Replays the rows of `item` in `slopes*.tsv`. The closure returns the slopes.
-pub fn replay_slopes<T: Float, F>(item: &str, f: F) -> Report
+pub(crate) fn replay_slopes<T: Float, F>(item: &str, f: F) -> Report
 where
     F: Fn(&Input<T>) -> Result<Vec<T>, Error>,
 {
@@ -379,7 +379,7 @@ where
 
 /// Replays the rows of `item` in `points*.tsv`. The closure returns `[value, d1, d2]` (for
 /// `linear` any `d2`: the column is `-`).
-pub fn replay_points<T: Float, F>(item: &str, f: F) -> Report
+pub(crate) fn replay_points<T: Float, F>(item: &str, f: F) -> Report
 where
     F: Fn(&Input<T>) -> Result<[T; 3], Error>,
 {
@@ -404,7 +404,7 @@ where
 }
 
 /// Replays the rows of `item` in `integrals*.tsv`. The closure returns the integral.
-pub fn replay_integrals<T: Float, F>(item: &str, f: F) -> Report
+pub(crate) fn replay_integrals<T: Float, F>(item: &str, f: F) -> Report
 where
     F: Fn(&Input<T>) -> Result<T, Error>,
 {
@@ -417,7 +417,7 @@ where
 }
 
 /// Replays the rows of `item` in `grid2d*.tsv`. The closure returns `[value, dz/dx, dz/dy]`.
-pub fn replay_grid2d<T: Float, F>(item: &str, f: F) -> Report
+pub(crate) fn replay_grid2d<T: Float, F>(item: &str, f: F) -> Report
 where
     F: Fn(&Input<T>) -> Result<[T; 3], Error>,
 {
