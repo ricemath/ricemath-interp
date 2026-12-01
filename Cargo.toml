@@ -29,5 +29,5 @@ missing_docs = "warn"
 [lints.clippy]
 all = { level = "warn", priority = -1 }
 [workspace]
-members = ["capi"]
+members = ["capi", "wasm"]
 resolver = "3"
