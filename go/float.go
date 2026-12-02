@@ -1,7 +1,6 @@
-// Package interp uses Go math wrappers. Abs is exact, including float32.
-// Sqrt is correctly rounded in float64. FMA uses math.FMA rather than libm.
-// Float32 sqrt and FMA compute in float64 then round again: bits can differ
-// from libm's float32 results; the shared fixture tolerances still apply.
+// Package interp wraps Go math: abs is exact; sqrt is correctly rounded in float64.
+// FMA uses math.FMA rather than libm. Float32 sqrt/FMA compute in float64,
+// then round again; bits can differ from libm within fixture tolerances.
 package interp
 
 import "math"
