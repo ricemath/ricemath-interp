@@ -15,6 +15,7 @@ func ExampleCheckGrid() {
 	err = interp.CheckGrid("x", []float64{0, 1, 1}, 2)
 	fmt.Printf("bad grid: %v\n", err)
 	// docs:end
+
 	// Output:
 	// good grid: <nil>
 	// bad grid: grid x is not strictly increasing at index 2
@@ -67,6 +68,7 @@ func Example_errors() {
 		fmt.Printf("%d points, needs %d\n", few.Count, few.Needed)
 	}
 	// docs:end
+
 	// Output:
 	// name x, index 2
 	// 1 points, needs 2
