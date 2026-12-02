@@ -10,3 +10,4 @@ The full workspace Rust tests and doctests passed, and the validation report mat
 The gate passed no_std tests, warning-free Rust documentation, the microcontroller build, and C smoke checks. It is continuing through interface examples and the Go checks.
 The gate reached Go lint after passing Rust, C and WebAssembly checks, then staticcheck failed because its default cache is read-only. I will rerun the unchanged gate with writable temporary cache environment variables.
 The unchanged full gate is running again with writable linter caches; waiting for its remaining checks.
+The unchanged full gate is running again with writable linter caches; waiting for its remaining checks.
