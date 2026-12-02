@@ -10,7 +10,11 @@ func periodicSolve64[T Float](x, y []T) ([]T, error) {
 	return d, PeriodicSplineSlopes(x, y, make([]T, 2*len(x)), d)
 }
 
-func periodicReplays[T Float](t *testing.T) { n := map[bool]int{false: 42, true: 37}[is32[T]()] curveReplays(t, "spline_periodic", func(in replayInput[T]) ([]T, error) { return periodicSolve64(in.x, in.y) }, []int{14, 7, 120, 15, n, 7}) }
+func periodicReplays[T Float](t *testing.T) {
+	n := map[bool]int{false: 42, true: 37}[is32[T]()]
+	curveReplays(t, "spline_periodic", func(in replayInput[T]) ([]T, error) { return periodicSolve64(in.x, in.y) },
+		[]int{14, 7, 120, 15, n, 7})
+}
 
 func TestPeriodicSplineSlopesReplays(t *testing.T) {
 	t.Run("f64", periodicReplays[float64])
