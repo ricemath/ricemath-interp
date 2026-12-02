@@ -13,3 +13,4 @@ Progress: project gate is running through Rust and C checks. Reviewing final Go 
 Mutation evidence: changed successful CheckGrid to OutsideGridError; TestReplayGrid failed with failed rows. Restored the original implementation. The launcher owns commits; include this evidence in its commit message.
 Progress: strict Go lint now passes. Mutation of CheckGrid caused the expected failed-rows report and was restored. Reducing duplication to satisfy the row size limit.
 Progress: gate reached Go checks after Rust, C, and WebAssembly passed. Staticcheck cannot write its default cache; rerunning with caches under /tmp.
+Progress: second gate passed Go lint and race tests and is completing cross builds. Final focused tests remain green; checking the 400-line bound.

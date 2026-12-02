@@ -84,7 +84,6 @@ func must[V any](v V, err error) V {
 }
 func (r row) num(c string) float64    { return must(strconv.ParseFloat(r[c], 64)) }
 func (r row) list(c string) []float64 { return must(fixture.Floats(r[c], ",")) }
-
 func input[T Float](r row, vs, ps float64) replayInput[T] {
 	list := func(c string, f float64) []T {
 		var out []T
