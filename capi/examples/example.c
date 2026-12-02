@@ -4,6 +4,17 @@
 
 #define OK(call) do { if ((call) != RM_INTERP_OK) return 1; } while (0)
 
+static int report_outside(const rm_interp_curve *curve)
+{
+    double out[3];
+    rm_interp_error error;
+    int32_t status = rm_interp_cubic_eval(curve, 5, out);
+    OK(rm_interp_last_error(&error));
+    printf("outside: %d %s name='%s' reason='%s'\n", (int)status,
+           rm_interp_status_name(status), error.name, error.reason);
+    return 0;
+}
+
 int main(void)
 {
     const double x[] = {0, 1, 2, 4};
@@ -22,8 +33,6 @@ int main(void)
     rm_interp_end end = {RM_INTERP_END_NOT_A_KNOT, 0, 0};
     rm_interp_curve curve = {x, y, d, 4, RM_INTERP_EXT_ERROR};
     rm_interp_grid2 grid = {gx, 2, gy, 2, z};
-    rm_interp_error error;
-    int32_t status;
 
     OK(rm_interp_cubic_spline_slopes(x, y, 4, end, work, d));
     printf("spline slopes: %.15g %.15g %.15g %.15g\n", d[0], d[1], d[2], d[3]);
@@ -37,9 +46,5 @@ int main(void)
     printf("linear values: %.15g %.15g %.15g\n", out[0], out[1], out[2]);
     OK(rm_interp_bilinear(&grid, 0.5, 1, RM_INTERP_EXT_ERROR, out));
     printf("bilinear value, dx, dy: %.15g %.15g %.15g\n", out[0], out[1], out[2]);
-    status = rm_interp_cubic_eval(&curve, 5, out);
-    OK(rm_interp_last_error(&error));
-    printf("outside: %d %s name='%s' reason='%s'\n", (int)status,
-           rm_interp_status_name(status), error.name, error.reason);
-    return 0;
+    return report_outside(&curve);
 }
