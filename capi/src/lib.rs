@@ -932,7 +932,7 @@ macro_rules! grid_batch_exports {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(curve: *const RmInterpCurve<$t>, t: *const $t, m: usize, out: *mut $t) -> i32 {
             // SAFETY: caller supplies the documented descriptor and disjoint arrays.
-            unsafe { batch_run(curve,t,m,out,$cubic) }
+            unsafe { batch_run(&["curve","t","m","out"],curve,t,m,out,$cubic) }
         }
     };
 }
