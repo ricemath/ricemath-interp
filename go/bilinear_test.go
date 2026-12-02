@@ -15,7 +15,6 @@ func TestBilinearReplay(t *testing.T) {
 }
 
 func TestBilinearProperties(t *testing.T) {
-	// Read uneven axes from the fixture; construct property values independently.
 	var in replayInput[float64]
 	for _, r := range rowsOf[float64]("grid2d", "bilinear") {
 		if r["case"] == "03-uneven" {
