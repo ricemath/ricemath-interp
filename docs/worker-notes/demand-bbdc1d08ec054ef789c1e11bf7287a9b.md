@@ -5,3 +5,4 @@ Run the focused Go tests and the declared project gate; the launcher handles com
 
 Progress: read grid semantics and fixture headers; the available index has no Rust symbols. Writing tests first, then shared replay helpers.
 Progress: grid unit tests written before implementation; checking their expected missing-symbol failure. Replay will preserve Rust error encoding and scaling checks.
+Progress: initial tests failed on undefined CheckGrid and CheckValues as required. Float wrappers, grid checks, binary search, and locate now implemented.
