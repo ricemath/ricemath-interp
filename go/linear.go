@@ -10,8 +10,7 @@ type Linear[T Float] struct {
 
 // NewLinear borrows x and y for the Linear formula; checks x (at least two,
 // finite, increasing coordinate values), then y (len(x), finite value units).
-// Errors: TooFewPointsError, NotFiniteError or NotIncreasingError for x;
-// LengthMismatchError or NotFiniteError for y.
+// Errors: TooFewPointsError, NotFiniteError, NotIncreasingError (x); LengthMismatchError, NotFiniteError (y).
 func NewLinear[T Float](x, y []T, extrapolate Extrapolate) (Linear[T], error) {
 	if err := CheckGrid("x", x, 2); err != nil {
 		return Linear[T]{}, err

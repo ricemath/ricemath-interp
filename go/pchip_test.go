@@ -48,20 +48,13 @@ func TestPchipSlopesReplays(t *testing.T) {
 	t.Run("f32", pchipReplays[float32])
 }
 
-func pchipCase[T Float](t *testing.T, name string) replayInput[T] {
-	t.Helper()
-	for _, r := range rowsOf[T]("slopes", "pchip") {
-		if r["case"] == name {
-			return input[T](r, 1, 1)
-		}
-	}
-	t.Fatal("missing case", name)
-	return replayInput[T]{}
-}
-
 func pchipProperties[T Float](t *testing.T) {
 	t.Helper()
-	in := pchipCase[T](t, "06-monotone-steep")
+	cases := make(map[string]replayInput[T])
+	for _, r := range rowsOf[T]("slopes", "pchip") {
+		cases[r["case"]] = input[T](r, 1, 1)
+	}
+	in := cases["06-monotone-steep"]
 	c := must(pchipCurve(in))
 	previous := in.y[0]
 	for i := 0; i < len(in.x)-1; i++ {
@@ -72,7 +65,7 @@ func pchipProperties[T Float](t *testing.T) {
 			previous = v
 		}
 	}
-	in = pchipCase[T](t, "05-flat-and-sign-changes")
+	in = cases["05-flat-and-sign-changes"]
 	c = must(pchipCurve(in))
 	d := c.Slopes()
 	for j := 0; j < 16; j++ {
