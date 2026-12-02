@@ -1,0 +1,193 @@
+package interp
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/ricemath/ricemath-interp-rust/go/internal/fixture"
+)
+
+type (
+	replayTB interface{ Errorf(string, ...any) }
+	report   struct {
+		rows, errorRows int
+		maxRatio        float64
+	}
+	row                  map[string]string
+	replayInput[T Float] struct {
+		x, y, z, extra []T
+		ext            Extrapolate
+		t, a, b        T
+		p              [2]T
+	}
+	column struct {
+		value, scale string
+		power        int
+	}
+)
+
+func fileOf[T Float](base string) string {
+	return base + map[bool]string{true: "_f32"}[is32[T]()] + ".tsv"
+}
+
+func readRows(name string) []row {
+	t := must(fixture.Read("../tests/fixtures/" + name))
+	if len(t.Columns) < 3 || t.Columns[0] != "item" || t.Columns[1] != "case" || t.Columns[len(t.Columns)-1] != "k" {
+		panic("bad fixture header")
+	}
+	rows := make([]row, len(t.Rows))
+	for i, fields := range t.Rows {
+		rows[i] = make(row, len(fields))
+		for j, v := range fields {
+			rows[i][t.Columns[j]] = v
+		}
+	}
+	return rows
+}
+
+func rowsOf[T Float](base, item string) []row {
+	return slices.DeleteFunc(readRows(fileOf[T](base)), func(r row) bool { return r["item"] != item })
+}
+
+func code(err error) string {
+	if err == nil {
+		return "-"
+	}
+	for errors.Unwrap(err) != nil {
+		err = errors.Unwrap(err)
+	}
+	v := reflect.ValueOf(err)
+	if v.Kind() != reflect.Pointer || v.IsNil() || !strings.HasSuffix(v.Elem().Type().Name(), "Error") {
+		return fmt.Sprint(err)
+	}
+	v = v.Elem()
+	result := strings.TrimSuffix(v.Type().Name(), "Error")
+	for _, name := range []string{"Name", "Index"} {
+		if field := v.FieldByName(name); field.IsValid() {
+			result += fmt.Sprint(":", field.Interface())
+		}
+	}
+	return result
+}
+
+func must[V any](v V, err error) V {
+	if err != nil {
+		panic(err)
+	}
+	return v
+}
+func (r row) num(c string) float64    { return must(strconv.ParseFloat(r[c], 64)) }
+func (r row) list(c string) []float64 { return must(fixture.Floats(r[c], ",")) }
+func input[T Float](r row, vs, ps float64) replayInput[T] {
+	list := func(c string, f float64) []T {
+		var out []T
+		if r[c] != "" {
+			for _, v := range r.list(c) {
+				out = append(out, fromF64[T](v*f))
+			}
+		}
+		return out
+	}
+	one := func(c string) T { return append(list(c, ps), 0)[0] }
+	ef, yf := vs, vs
+	if r["item"] == "spline_second" {
+		ef = vs / (ps * ps)
+	}
+	if r["item"] == "hermite" || r["item"] == "spline_clamped" {
+		ef = vs / ps
+	}
+	if _, ok := r["z"]; ok {
+		yf = ps
+	}
+	ext := ExtrapolateEndPiece
+	if r["ext"] == "error" {
+		ext = ExtrapolateError
+	}
+	return replayInput[T]{list("x", ps), list("y", yf), list("z", vs), list("extra", ef), ext, one("t"), one("a"), one("b"), [2]T{one("px"), one("py")}}
+}
+
+func near[T Float](v T, o, k, scale float64, worst *float64) bool {
+	bound, e := k*float64(epsilon[T]())*scale, math.Abs(float64(v)-o)
+	ratio := math.Inf(1)
+	if bound > 0 {
+		ratio = e / bound
+	} else if e == 0 {
+		ratio = 0
+	}
+	if ratio > *worst {
+		*worst = ratio
+	}
+	return isFinite(v) && e <= bound
+}
+
+func scaledOK[T Float](scaled, base T, factor, scale float64) bool {
+	return math.Abs(float64(scaled)-float64(base)*factor) <= 4*float64(epsilon[T]())*scale*math.Max(factor, 1)
+}
+
+func replay[T Float](t replayTB, base, item string, cols []column, f func(replayInput[T]) ([]T, error)) report {
+	rp := report{}
+	failed := make([]string, 0)
+	for _, r := range rowsOf[T](base, item) {
+		rp.rows++
+		got, err := f(input[T](r, 1, 1))
+		if r["error"] != "-" {
+			rp.errorRows++
+			if code(err) != r["error"] {
+				failed = append(failed, fmt.Sprintf("%s: want %s, got %v", r["case"], r["error"], err))
+			}
+			continue
+		}
+		active := cols
+		if base == "slopes" {
+			active = slices.Repeat([]column{{"slopes", "scale", -1}}, len(r.list("slopes")))
+		}
+		if err != nil || len(got) != len(active) {
+			failed = append(failed, fmt.Sprintf("%s: wrong result %v, %v", r["case"], got, err))
+			continue
+		}
+		byY, ey := f(input[T](r, 2, 1))
+		byX, ex := f(input[T](r, 1, 2))
+		for j, c := range active {
+			if r[c.value] == "-" {
+				continue
+			}
+			oracle := r.list(c.value)
+			o := oracle[min(j, len(oracle)-1)]
+			scale := r.num(c.scale)
+			if !near(got[j], o, r.num("k"), scale, &rp.maxRatio) {
+				failed = append(failed, fmt.Sprintf("%s: %s[%d]=%v, fixture %v", r["case"], c.value, j, got[j], o))
+			}
+			if ey != nil || ex != nil || len(byY) != len(got) || len(byX) != len(got) || !scaledOK(byY[j], got[j], 2, scale) || !scaledOK(byX[j], got[j], math.Ldexp(1, c.power), scale) {
+				failed = append(failed, r["case"]+": route P scale rule of "+c.value)
+			}
+		}
+	}
+	if rp.rows == 0 {
+		failed = append(failed, "no rows of "+item+" in "+base)
+	}
+	if len(failed) > 0 {
+		t.Errorf("failed rows: %s (%s):\n%s", item, base, strings.Join(failed, "\n"))
+	}
+	return rp
+}
+
+func replaySlopes[T Float](t replayTB, item string, f func(replayInput[T]) ([]T, error)) report {
+	return replay(t, "slopes", item, nil, f)
+}
+
+func replayPoints[T Float](t replayTB, item string, f func(replayInput[T]) ([3]T, error)) report {
+	return replay(t, "points", item, []column{{"value", "s0", 0}, {"d1", "s1", -1}, {"d2", "s2", -2}}, func(in replayInput[T]) ([]T, error) { v, e := f(in); return v[:], e })
+}
+
+func replayIntegrals[T Float](t replayTB, item string, f func(replayInput[T]) (T, error)) report {
+	return replay(t, "integrals", item, []column{{"integral", "scale", 1}}, func(in replayInput[T]) ([]T, error) { v, e := f(in); return []T{v}, e })
+}
+
+func replayGrid2d[T Float](t replayTB, item string, f func(replayInput[T]) ([3]T, error)) report {
+	return replay(t, "grid2d", item, []column{{"value", "s0", 0}, {"dx", "sx", -1}, {"dy", "sy", -1}}, func(in replayInput[T]) ([]T, error) { v, e := f(in); return v[:], e })
+}
