@@ -13,11 +13,8 @@ import (
 )
 
 type (
-	replayTB interface {
-		Helper()
-		Errorf(string, ...any)
-	}
-	report struct {
+	replayTB interface{ Errorf(string, ...any) }
+	report   struct {
 		rows, errorRows int
 		maxRatio        float64
 	}
@@ -35,17 +32,11 @@ type (
 )
 
 func fileOf[T Float](base string) string {
-	if is32[T]() {
-		return base + "_f32.tsv"
-	}
-	return base + ".tsv"
+	return base + map[bool]string{true: "_f32"}[is32[T]()] + ".tsv"
 }
 
 func readRows(name string) []row {
-	t, err := fixture.Read("../tests/fixtures/" + name)
-	if err != nil {
-		panic(err)
-	}
+	t := must(fixture.Read("../tests/fixtures/" + name))
 	if len(t.Columns) < 3 || t.Columns[0] != "item" || t.Columns[1] != "case" || t.Columns[len(t.Columns)-1] != "k" {
 		panic("bad fixture header")
 	}
@@ -60,13 +51,7 @@ func readRows(name string) []row {
 }
 
 func rowsOf[T Float](base, item string) []row {
-	var rows []row
-	for _, r := range readRows(fileOf[T](base)) {
-		if r["item"] == item {
-			rows = append(rows, r)
-		}
-	}
-	return rows
+	return slices.DeleteFunc(readRows(fileOf[T](base)), func(r row) bool { return r["item"] != item })
 }
 
 // code reads the shared typed errors' kind, name, and optional index.
@@ -151,7 +136,6 @@ func scaledOK[T Float](scaled, base T, factor, scale float64) bool {
 // replay collects every failure and reports once, including an absent item.
 // Slopes require matching lengths; '-' point columns are not compared.
 func replay[T Float](t replayTB, base, item string, cols []column, f func(replayInput[T]) ([]T, error)) report {
-	t.Helper()
 	rp := report{}
 	failed := make([]string, 0)
 	for _, r := range rowsOf[T](base, item) {
