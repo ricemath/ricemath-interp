@@ -1,15 +1,14 @@
 package interp
 
-// PchipSlopes writes monotone Hermite slopes d in y/x units without allocation.
-// All slices need len(x)>=2. For widths h and secants m, an interior slope
-// is zero if either secant is zero or their signs differ; otherwise it is
+// PchipSlopes writes len(x) Hermite slopes d in y/x units without allocation.
+// Interior slopes are zero for zero or opposite-sign secants, otherwise
 // (w1+w2)/(w1/mLeft+w2/mRight), w1=2*hRight+hLeft, w2=hRight+2*hLeft.
-// End slopes use ((2*h0+h1)*m0-h0*m1)/(h0+h1), limited to zero when its
-// sign differs from m0, or to 3*m0 when secant signs differ and its magnitude
-// exceeds 3*abs(m0). The right end reverses intervals; two points give the secant.
-// Errors in order: TooFewPointsError, NotFiniteError or NotIncreasingError for x;
-// LengthMismatchError or NotFiniteError for y; LengthMismatchError for d;
-// OutOfRangeError named d if any computed slope is nonfinite.
+// Ends use ((2*h0+h1)*m0-h0*m1)/(h0+h1), limited to zero for a sign
+// different from m0, or 3*m0 for opposite-sign secants and magnitude >3*abs(m0).
+// The right end reverses intervals; two points give the secant at both ends.
+// Checks x (at least two, finite, increasing), y (len(x), finite), then d (len(x)).
+// Errors: TooFewPointsError, NotFiniteError, NotIncreasingError, LengthMismatchError;
+// OutOfRangeError named d for nonfinite computed slopes.
 func PchipSlopes[T Float](x, y, d []T) error {
 	if err := CheckGrid("x", x, 2); err != nil {
 		return err
