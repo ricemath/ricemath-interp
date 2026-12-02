@@ -151,7 +151,8 @@ func TestBicubicSlopesErrors(t *testing.T) {
 		{unit, unit, []float64{nan, 0, 0, 0}, &NotFiniteError{"z", 0}},
 		{[]float64{0, 0x1p-1022}, unit, []float64{0, 0, 8, 8}, &OutOfRangeError{"slopes"}},
 		{unit, []float64{0, 0x1p-1022}, []float64{0, 8, 0, 8}, &OutOfRangeError{"slopes"}},
-		{unit, unit, []float64{0, 0, math.MaxFloat64, math.MaxFloat64}, &OutOfRangeError{"slopes"}},
+		{unit, unit, []float64{0, 0, math.MaxFloat64, -math.MaxFloat64}, &OutOfRangeError{"slopes"}},
+		{[]float64{0, 1e-100}, []float64{0, 1e-100}, []float64{0, 1e200, 1e200, 0}, &OutOfRangeError{"slopes"}},
 	} {
 		bicubicErrorAs(t, BicubicSlopes(c.x, c.y, c.z, make([]float64, 6), make([]float64, 12)), c.want)
 	}
