@@ -1,5 +1,14 @@
 //! Bit-exact replay of the 1-D and 2-D fixture files and sorted batches through the C boundary.
-
+#![allow(
+    clippy::borrow_as_ptr,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::undocumented_unsafe_blocks,
+    clippy::std_instead_of_core,
+    trivial_casts,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: test file, refactory clears it"
+)]
 #![expect(
     clippy::expect_used,
     clippy::indexing_slicing,
