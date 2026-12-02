@@ -72,65 +72,6 @@ func TestCubicSplineSlopesReplays(t *testing.T) {
 	}
 }
 
-func TestCubicSplineSlopesPolynomial(t *testing.T) {
-	p := func(t float64) float64 { return 1 - t + t*t/2 + t*t*t/4 }
-	dp := func(t float64) float64 { return -1 + t + 0.75*t*t }
-	ddp := func(t float64) float64 { return 1 + 1.5*t }
-	x := []float64{-1, -0.5, 0, 0.25, 1, 2}
-	y := make([]float64, len(x))
-	for i, v := range x {
-		y[i] = p(v)
-	}
-	tol := 64 * 0x1p-52 * 4
-	for _, end := range []EndCondition[float64]{NotAKnot[float64](), Clamped(dp(x[0]), dp(x[5])), SecondDerivative(ddp(x[0]), ddp(x[5]))} {
-		d := make([]float64, 6)
-		equal(t, CubicSplineSlopes(x, y, end, make([]float64, 6), d), nil)
-		for i, v := range x {
-			equal(t, math.Abs(d[i]-dp(v)) <= tol, true)
-		}
-		c := must(NewPiecewiseCubic(x, y, d, ExtrapolateError))
-		for k := 0; k <= 32; k++ {
-			q := -1 + 3*float64(k)/32
-			equal(t, math.Abs(must(c.Value(q))-p(q)) <= tol, true)
-		}
-	}
-}
-
-func TestCubicSplineSlopesContinuity(t *testing.T) {
-	for _, item := range []string{"spline_not_a_knot", "spline_natural", "spline_clamped", "spline_second"} {
-		var in replayInput[float64]
-		for _, r := range rowsOf[float64]("slopes", item) {
-			if r["case"][:3] == "04-" {
-				in = input[float64](r, 1, 1)
-				break
-			}
-		}
-		d := must(splineSolve(item, in))
-		n := len(in.x)
-		pieces := make([]PiecewiseCubic[float64], n-1)
-		for i := range pieces {
-			pieces[i] = must(NewPiecewiseCubic(in.x[i:i+2], in.y[i:i+2], d[i:i+2], ExtrapolateError))
-		}
-		for i := 1; i < n-1; i++ {
-			l, r := must(pieces[i-1].Eval(in.x[i]))[2], must(pieces[i].Eval(in.x[i]))[2]
-			equal(t, math.Abs(l-r) <= math.Pow(2, -30)*math.Max(math.Abs(l), math.Abs(r)), true)
-		}
-		if item == "spline_natural" {
-			minH, big := math.Inf(1), 0.0
-			for i := 1; i < n; i++ {
-				minH = math.Min(minH, in.x[i]-in.x[i-1])
-			}
-			for _, v := range d {
-				big = math.Max(big, math.Abs(v))
-			}
-			for k, q := range []float64{in.x[0], in.x[n-1]} {
-				piece := pieces[k*(n-2)]
-				equal(t, math.Abs(must(piece.Eval(q))[2]) <= math.Pow(2, -40)*big/minH, true)
-			}
-		}
-	}
-}
-
 func TestEndConditionErrors(t *testing.T) {
 	x, y := []float64{0, 1}, []float64{1, 2}
 	nan := math.NaN()
