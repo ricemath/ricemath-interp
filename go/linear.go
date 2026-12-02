@@ -2,8 +2,7 @@ package interp
 
 // Linear borrows knots x and values y without allocation. On piece i,
 // p(t)=y[i]+((t-x[i])/(x[i+1]-x[i]))*(y[i+1]-y[i]), in y units.
-// Construct with NewLinear and keep the borrowed slices unchanged while in use.
-// Evaluation errors are InvalidInputError, OutsideGridError and OutOfRangeError.
+// Use NewLinear; keep borrowed slices unchanged. Errors are documented on the methods.
 type Linear[T Float] struct {
 	x, y        []T
 	extrapolate Extrapolate
@@ -44,25 +43,20 @@ func (c Linear[T]) Eval(t T) ([2]T, error) {
 	h, dy := c.x[i+1]-c.x[i], c.y[i+1]-c.y[i]
 	s := (t - c.x[i]) / h
 	v := [2]T{c.y[i] + T(s*dy), dy / h}
-	for _, q := range v {
-		if !isFinite(q) {
-			return [2]T{}, &OutOfRangeError{"value"}
-		}
+	if !isFinite(v[0]) || !isFinite(v[1]) {
+		return [2]T{}, &OutOfRangeError{"value"}
 	}
 	return v, nil
 }
 
-// Value returns p(t) in y units through Eval, including both result checks.
-// Errors: InvalidInputError, OutsideGridError and OutOfRangeError; see Eval.
+// Value returns p(t) in y units through Eval, with its checks and errors.
 func (c Linear[T]) Value(t T) (T, error) { v, err := c.Eval(t); return v[0], err }
 
-// Derivative returns p′(t) in y/x units through Eval, including both result checks.
-// Errors: InvalidInputError, OutsideGridError and OutOfRangeError; see Eval.
+// Derivative returns p′(t) in y/x units through Eval, with its checks and errors.
 func (c Linear[T]) Derivative(t T) (T, error) { v, err := c.Eval(t); return v[1], err }
 
 // Integral returns the integral from a to b in y*x units; reversed limits negate it.
-// Whole pieces add h*(y[i]+y[i+1])/2; partial pieces use
-// u*(y[i]+(u/h)*(y[i+1]-y[i])/2), where u=t-x[i].
+// Pieces add h*(y[i]+y[i+1])/2; parts add u*(y[i]+(u/h)*(y[i+1]-y[i])/2), u=t-x[i].
 // Errors: InvalidInputError or OutsideGridError for a, then b as in Eval;
 // OutOfRangeError named value if the result is nonfinite.
 func (c Linear[T]) Integral(a, b T) (T, error) {
