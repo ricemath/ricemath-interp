@@ -1,7 +1,18 @@
 //! C ABI for checked interpolation with caller-owned buffers.
 #[rustfmt::skip]
 #[cfg(test)]
-mod tests { use super::*; use std::ffi::CStr;
+#[expect(
+    clippy::too_many_lines,
+    clippy::items_after_statements,
+    clippy::cast_sign_loss,
+    reason = "lint standard v1 baseline: macro-generated slope tests, refactory clears it"
+)]
+#[expect(
+    trivial_casts,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: casts select the macro type, refactory clears it"
+)]
+mod tests { use super::*; use core::ffi::CStr;
     macro_rules! grid_batch_cases {
         ($test:ident, $t:ty, $linear:ident, $cubic:ident, $bilinear:ident, $slopes:ident, $bicubic:ident) => {
             #[test]
@@ -247,18 +258,23 @@ mod tests { use super::*; use std::ffi::CStr;
             [0, 8, 16, 24, 28, 48] ); for (i, name) in [ "ok", "too_few_points", "not_increasing", "not_finite",
             "length_mismatch", "buffer_too_short", "invalid_input", "outside_grid", "out_of_range",
             "null_pointer", "panic", "unknown_error", "unknown", ] .iter() .enumerate() {
-            // SAFETY: these functions return static NUL-terminated strings.
-            unsafe { assert_eq!( CStr::from_ptr(rm_interp_status_name(if i == 12 { 99 } else { i as i32 }))
-                        .to_str() .unwrap(), *name ); } }
+            let status = if i == 12 { 99 } else { i32::try_from(i).unwrap() };
+            // SAFETY: status names have no caller preconditions.
+            let ptr = unsafe { rm_interp_status_name(status) };
+            // SAFETY: status names are static NUL-terminated strings.
+            let text = unsafe { CStr::from_ptr(ptr) };
+            assert_eq!(text.to_str().unwrap(), *name); }
+        // SAFETY: version has no caller preconditions.
+        let ptr = unsafe { rm_interp_version() };
         // SAFETY: version returns a static NUL-terminated string.
-        unsafe { assert_eq!( CStr::from_ptr(rm_interp_version()).to_str().unwrap(), ricemath_interp::VERSION );
-        } }
+        let text = unsafe { CStr::from_ptr(ptr) };
+        assert_eq!(text.to_str().unwrap(), ricemath_interp::VERSION); }
     macro_rules! cases {
         ($test:ident, $t:ty, $grid:ident, $values:ident, $find:ident, $le:ident, $li:ident, $ce:ident, $ci:ident) => {
             #[test]
-            fn $test() { let (x, y, d) = ( [0.0 as $t, 1.0, 3.0], [1.0 as $t, 3.0, 2.0],
-                    [2.0 as $t, 0.5, -1.0], ); let mut c = RmInterpCurve { x: x.as_ptr(), y: y.as_ptr(),
-                    d: d.as_ptr(), n: 3, extrapolate: 0, }; let mut out = [99.0 as $t; 3];
+            fn $test() { let (x, y, d): ([$t; 3], [$t; 3], [$t; 3]) = ( [0.0, 1.0, 3.0], [1.0, 3.0, 2.0],
+                    [2.0, 0.5, -1.0], ); let mut c = RmInterpCurve { x: x.as_ptr(), y: y.as_ptr(),
+                    d: d.as_ptr(), n: 3, extrapolate: 0, }; let mut out = [99.0; 3];
                 let mut record = ZERO;
                 // SAFETY: all non-null pointers refer to live arrays with sufficient capacity; invalid inputs are rejected before dereference.
                 unsafe { for rule in 0..=1 { c.extrapolate = rule;
@@ -266,7 +282,7 @@ mod tests { use super::*; use std::ffi::CStr;
                         let l = Linear::new(&x, &y, ext).unwrap();
                         let p = PiecewiseCubic::new(&x, &y, &d, ext).unwrap();
                         assert_eq!($grid(x.as_ptr(), 3, 2), 0); assert_eq!($values(y.as_ptr(), 3), 0);
-                        for t in [0.5 as $t, 1.0, 2.5] { let mut i = 99;
+                        for t in [0.5, 1.0, 2.5] { let mut i = 99;
                             assert_eq!($find(x.as_ptr(), 3, t, &mut i), 0);
                             assert_eq!(i, ricemath_interp::find_interval(&x, t));
                             assert_eq!($le(&c, t, out.as_mut_ptr()), 0); let [v, d1] = l.eval(t).unwrap();
@@ -280,10 +296,10 @@ mod tests { use super::*; use std::ffi::CStr;
                     c.extrapolate = 0; out = [99.0; 3]; assert_eq!($ce(&c, 4.0, out.as_mut_ptr()), 7);
                     assert_eq!(out, [99.0; 3]); assert_eq!(rm_interp_last_error(&mut record), 0);
                     assert_eq!(record, RmInterpError { status: 7, ..ZERO });
-                    let bad = [1.0 as $t, <$t>::NAN, 2.0]; c.y = bad.as_ptr();
+                    let bad = [1.0, <$t>::NAN, 2.0]; c.y = bad.as_ptr();
                     assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 3); rm_interp_last_error(&mut record);
-                    assert_eq!((record.name[0], record.index), (b'y' as c_char, 1)); c.y = y.as_ptr();
-                    let bad_x = [0.0 as $t, 1.0, 1.0]; c.x = bad_x.as_ptr();
+                    assert_eq!((record.name[0], record.index), (c_char::try_from(b'y').unwrap(), 1)); c.y = y.as_ptr();
+                    let bad_x = [0.0, 1.0, 1.0]; c.x = bad_x.as_ptr();
                     assert_eq!($ce(&c, 0.5, out.as_mut_ptr()), 2); rm_interp_last_error(&mut record);
                     assert_eq!(record.index, 2); c.x = x.as_ptr(); c.n = 1;
                     assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 1); rm_interp_last_error(&mut record);
@@ -291,7 +307,7 @@ mod tests { use super::*; use std::ffi::CStr;
                     assert_eq!($ce(&c, 0.5, out.as_mut_ptr()), 6); rm_interp_last_error(&mut record);
                     assert_eq!( CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"extrapolate" );
                     c.y = core::ptr::null(); assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 9);
-                    rm_interp_last_error(&mut record); assert_eq!(record.name[0], b'y' as c_char);
+                    rm_interp_last_error(&mut record); assert_eq!(record.name[0], c_char::try_from(b'y').unwrap());
                     assert_eq!(rm_interp_last_error(core::ptr::null_mut()), 9); let mut again = ZERO;
                     rm_interp_last_error(&mut again); assert_eq!(again, record);
                     assert_eq!($grid(x.as_ptr(), 3, 2), 0); rm_interp_last_error(&mut record);
@@ -312,9 +328,10 @@ mod tests { use super::*; use std::ffi::CStr;
         rm_interp_cubic_eval, rm_interp_cubic_integral ); cases!( single, f32, rm_interp_check_grid_f32,
         rm_interp_check_values_f32, rm_interp_find_interval_f32, rm_interp_linear_eval_f32,
         rm_interp_linear_integral_f32, rm_interp_cubic_eval_f32, rm_interp_cubic_integral_f32 ); }
+use core::panic::AssertUnwindSafe;
 use core::{cell::Cell, ffi::c_char, mem::size_of};
 use ricemath_interp::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::panic::catch_unwind;
 macro_rules! codes {
     ($($name:ident = $value:expr;)*) => {$(
         #[doc = concat!("C status or extrapolation code: `", stringify!($name), "`.")]
@@ -331,10 +348,10 @@ codes! {
     RM_INTERP_END_CLAMPED = 2; RM_INTERP_END_SECOND_DERIVATIVE = 3;
 }
 /// Calling-thread error record. Start with all fields zero, then set status.
-/// TooFewPoints sets name, expected=needed, found=count; NotIncreasing/NotFinite set
-/// name and index; LengthMismatch sets name, expected, found=got; BufferTooShort
-/// sets name, expected=needed, found=got; InvalidInput sets name and reason;
-/// OutOfRange sets name; OutsideGrid sets only status. Text is truncated to 19/79
+/// `TooFewPoints` sets name, expected=needed, found=count; `NotIncreasing`/`NotFinite` set
+/// name and index; `LengthMismatch` sets name, expected, found=got; `BufferTooShort`
+/// sets name, expected=needed, found=got; `InvalidInput` sets name and reason;
+/// `OutOfRange` sets name; `OutsideGrid` sets only status. Text is truncated to 19/79
 /// bytes and NUL terminated. Layout: size 128, offsets 0, 8, 16, 24, 28, 48.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -424,6 +441,10 @@ unsafe fn slice_mut<'a, T>(p: *mut T, n: usize) -> &'a mut [T] {
     unsafe { core::slice::from_raw_parts_mut(p, n) }
 }
 // work pairs its pointer with the number of workspace elements per knot.
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one unsafe region wraps the checked run helper and its slice closure"
+)]
 unsafe fn slope_run<T: Float>(
     n: usize,
     args: [(*const T, &str); 2],
@@ -469,8 +490,8 @@ unsafe fn slope_run<T: Float>(
 macro_rules! slope_exports {
     ($t:ty, $cs:ident, $ps:ident, $pc:ident, $ak:ident, $mk:ident) => {
         /// Compute cubic spline slopes. n gives every length: x, y, d and work have n values.
-        /// Null pointers return 9 even for n=0; n=0/1 otherwise gives TooFewPoints.
-        /// LengthMismatch and BufferTooShort cannot occur. On error, d/work are unspecified.
+        /// Null pointers return 9 even for n=0; `n=0/1` otherwise gives `TooFewPoints`.
+        /// `LengthMismatch` and `BufferTooShort` cannot occur. On error, `d`/`work` are unspecified.
         /// # Safety
         /// x/y point to n readable aligned values; d/work point to n writable aligned values.
         /// d and work overlap no other array. Pointers remain live throughout the call.
@@ -486,7 +507,7 @@ macro_rules! slope_exports {
         }
         /// Compute periodic slopes. n gives every length: x/y/d have n values; work has 2*n.
         /// Overflow of 2*n or a byte length returns 6 for n. Null pointers return 9 even for n=0.
-        /// n=0/1 otherwise gives TooFewPoints. LengthMismatch and BufferTooShort cannot occur.
+        /// `n=0/1` otherwise gives `TooFewPoints`. `LengthMismatch` and `BufferTooShort` cannot occur.
         /// On error, d/work are unspecified.
         /// # Safety
         /// x/y point to n readable aligned values; d to n writable values; work to 2*n writable values.
@@ -505,8 +526,8 @@ macro_rules! slope_exports {
     (@simple $t:ty, $name:ident, $module:ident, $core:ident, $doc:literal) => {
         #[doc = $doc]
         /// n gives every length: x, y and d have n values.
-        /// Null pointers return 9 even for n=0; n=0/1 otherwise gives TooFewPoints.
-        /// LengthMismatch and BufferTooShort cannot occur. On error, d is unspecified.
+        /// Null pointers return 9 even for n=0; `n=0/1` otherwise gives `TooFewPoints`.
+        /// `LengthMismatch` and `BufferTooShort` cannot occur. On error, `d` is unspecified.
         /// # Safety
         /// x/y point to n readable aligned values; d points to n writable aligned values.
         /// d overlaps no other array. Pointers remain live throughout the call.
@@ -537,10 +558,11 @@ slope_exports!(
 );
 fn text<const N: usize>(out: &mut [c_char; N], s: &str) {
     for (dst, byte) in out.iter_mut().take(N - 1).zip(s.bytes()) {
-        *dst = byte as c_char;
+        *dst = c_char::from_ne_bytes([byte]);
     }
 }
 /// Map a core error to its stable C status.
+#[must_use]
 pub fn error_status(e: &Error) -> i32 {
     match e {
         Error::TooFewPoints { .. } => 1,
@@ -556,6 +578,7 @@ pub fn error_status(e: &Error) -> i32 {
 }
 /// Convert a core error using the documented record fill rule.
 #[rustfmt::skip]
+#[must_use]
 pub fn error_record(e: &Error) -> RmInterpError { let mut r = RmInterpError { status: error_status(e), ..ZERO };
     let name = match *e { Error::TooFewPoints { name, needed, count, } => { r.expected = needed as u64;
             r.found = count as u64; name }
@@ -566,6 +589,7 @@ pub fn error_record(e: &Error) -> RmInterpError { let mut r = RmInterpError { st
             text(&mut r.reason, reason); name } Error::OutOfRange { name } => name, _ => "", };
     text(&mut r.name, name); r }
 /// Decode the C outside rule.
+#[must_use]
 pub fn extrapolate_from_code(code: i32) -> Option<Extrapolate> {
     match code {
         0 => Some(Extrapolate::Error),
@@ -650,7 +674,7 @@ unsafe fn curve<T: Float, U>(
 #[rustfmt::skip]
 macro_rules! exports {
     ($t:ty, $grid:ident, $values:ident, $find:ident, $le:ident, $li:ident, $ce:ident, $ci:ident) => {
-        /// Check n knots, requiring min_points.
+        /// Check n knots, requiring `min_points`.
         /// # Safety
         /// x must reference n readable aligned elements, even for n=0; null is rejected.
         #[unsafe(no_mangle)]
@@ -740,10 +764,16 @@ pub unsafe extern "C" fn rm_interp_status_name(status: i32) -> *const c_char { m
         9 => c"null_pointer", 10 => c"panic", 11 => c"unknown_error", _ => c"unknown", } .as_ptr() }
 static VERSION: [u8; ricemath_interp::VERSION.len() + 1] = {
     let mut bytes = [0; ricemath_interp::VERSION.len() + 1];
-    let mut i = 0;
-    while i < ricemath_interp::VERSION.len() {
-        bytes[i] = ricemath_interp::VERSION.as_bytes()[i];
-        i += 1;
+    let mut input = ricemath_interp::VERSION.as_bytes();
+    let mut output: &mut [u8] = &mut bytes;
+    while let Some((byte, rest)) = input.split_first() {
+        if let Some((dst, tail)) = output.split_first_mut() {
+            *dst = *byte;
+            output = tail;
+        } else {
+            break;
+        }
+        input = rest;
     }
     bytes
 };
@@ -785,25 +815,25 @@ unsafe fn grid_run<T: Float, U, const N: usize>(
             return null(name);
         }
     }
-    // SAFETY: run uses no input slices here; caller supplies the documented output storage.
-    unsafe {
-        run::<T, U, 0>(0, [], out, code, |[], ext| {
-            let nx = array_len::<T>(Some(g.nx), "nx")?;
-            let ny = array_len::<T>(Some(g.ny), "ny")?;
-            let n = array_len::<T>(nx.checked_mul(ny), "nx")?;
-            let triple =
-                |n: usize| array_len::<T>(n.checked_mul(2).and_then(|v| v.checked_add(n)), "nx");
-            let lengths = if cubic {
-                [triple(n)?, triple(nx.max(ny))?]
-            } else {
-                [0, 0]
-            };
+    let body = |_: [&[T]; 0], ext: Extrapolate| -> Result<U, Error> {
+        let nx = array_len::<T>(Some(g.nx), "nx")?;
+        let ny = array_len::<T>(Some(g.ny), "ny")?;
+        let n = array_len::<T>(nx.checked_mul(ny), "nx")?;
+        let triple =
+            |n: usize| array_len::<T>(n.checked_mul(2).and_then(|v| v.checked_add(n)), "nx");
+        let lengths = if cubic {
+            [triple(n)?, triple(nx.max(ny))?]
+        } else {
+            [0, 0]
+        };
+        let inputs = [(g.x, nx), (g.y, ny), (g.z, n)].map(|(p, n)| {
             // SAFETY: all pointers are non-null and lengths fit isize; caller supplies live aligned storage.
-            let inputs =
-                [(g.x, nx), (g.y, ny), (g.z, n)].map(|(p, n)| core::slice::from_raw_parts(p, n));
-            f(inputs, lengths, ext)
-        })
-    }
+            unsafe { core::slice::from_raw_parts(p, n) }
+        });
+        f(inputs, lengths, ext)
+    };
+    // SAFETY: run uses no input slices here; caller supplies the documented output storage.
+    unsafe { run::<T, U, 0>(0, [], out, code, body) }
 }
 unsafe fn batch_run<T: Float>(
     c: *const RmInterpCurve<T>,
@@ -818,24 +848,20 @@ unsafe fn batch_run<T: Float>(
     if out.is_null() {
         return null("out");
     }
+    let body = |[x, y, d]: [&[T]; 3], ext: Extrapolate| -> Result<(), Error> {
+        let m = array_len::<T>(Some(m), "m")?;
+        // SAFETY: t is non-null, m fits isize, and caller supplies a live readable array.
+        let t = unsafe { core::slice::from_raw_parts(t, m) };
+        // SAFETY: out is non-null, m fits isize, and caller supplies live disjoint writable storage.
+        let out = unsafe { slice_mut(out, m) };
+        if cubic {
+            ricemath_interp::batch::cubic_values_sorted(&PiecewiseCubic::new(x, y, d, ext)?, t, out)
+        } else {
+            ricemath_interp::batch::linear_values_sorted(&Linear::new(x, y, ext)?, t, out)
+        }
+    };
     // SAFETY: curve validates descriptor and inputs; caller supplies disjoint output storage.
-    unsafe {
-        curve(c, &mut (), cubic, |[x, y, d], ext| {
-            let m = array_len::<T>(Some(m), "m")?;
-            // SAFETY: t and out are non-null, m fits isize, and caller supplies live disjoint arrays.
-            let t = core::slice::from_raw_parts(t, m);
-            let out = slice_mut(out, m);
-            if cubic {
-                ricemath_interp::batch::cubic_values_sorted(
-                    &PiecewiseCubic::new(x, y, d, ext)?,
-                    t,
-                    out,
-                )
-            } else {
-                ricemath_interp::batch::linear_values_sorted(&Linear::new(x, y, ext)?, t, out)
-            }
-        })
-    }
+    unsafe { curve(c, &mut (), cubic, body) }
 }
 #[rustfmt::skip]
 macro_rules! grid_batch_exports {
@@ -845,7 +871,7 @@ macro_rules! grid_batch_exports {
         /// Evaluate [value, dz/dx, dz/dy], writing three outputs only on success.
         /// x/y have nx/ny values; z has nx*ny values. Null pointers return 9 even for zero counts.
         /// Overflow or excessive byte lengths return 6 for nx/ny with reason "is too large".
-        /// Zero counts reach the core. LengthMismatch and BufferTooShort cannot occur.
+        /// Zero counts reach the core. `LengthMismatch` and `BufferTooShort` cannot occur.
         /// extrapolate must be 0 or 1; other codes return 6 named extrapolate.
         /// # Safety
         /// grid and its stated arrays must be readable, aligned and live; out holds three
@@ -862,7 +888,7 @@ macro_rules! grid_batch_exports {
         /// x/y have nx/ny values; z has nx*ny; slopes has 3*nx*ny; work has 3*max(nx,ny).
         /// Null pointers return 9 even for zero counts; zero counts otherwise reach the core.
         /// Overflow or excessive byte lengths return 6 for nx/ny with reason "is too large".
-        /// LengthMismatch and BufferTooShort cannot occur. On error, slopes/work are unspecified.
+        /// `LengthMismatch` and `BufferTooShort` cannot occur. On error, slopes/work are unspecified.
         /// # Safety
         /// grid and its stated arrays must be readable, aligned and live. work/slopes hold the
         /// stated writable aligned counts. Each writable array overlaps no other array.
@@ -878,7 +904,7 @@ macro_rules! grid_batch_exports {
         /// x/y have nx/ny values; z has nx*ny; slopes has 3*nx*ny in zx, zy, zxy blocks.
         /// Null pointers return 9 even for zero counts; zero counts otherwise reach the core.
         /// Overflow or excessive byte lengths return 6 for nx/ny with reason "is too large".
-        /// LengthMismatch and BufferTooShort cannot occur. extrapolate must be 0 or 1 (else 6).
+        /// `LengthMismatch` and `BufferTooShort` cannot occur. extrapolate must be 0 or 1 (else 6).
         /// # Safety
         /// grid, its stated arrays and slopes must be readable, aligned and live; out holds
         /// three writable aligned values and overlaps no other array.
@@ -895,8 +921,8 @@ macro_rules! grid_batch_exports {
     (@batch $t:ty, $name:ident, $cubic:literal, $doc:literal) => {
         #[doc = $doc]
         /// curve.x/y have n values; t/out have m values. Null pointers return 9 even for zero counts.
-        /// n/m above isize::MAX/size_of(T) return 6 for n/m with reason "is too large".
-        /// Zero counts reach the core. LengthMismatch and BufferTooShort cannot occur.
+        /// n/m above `isize::MAX/size_of(T)` return 6 for n/m with reason "is too large".
+        /// Zero counts reach the core. `LengthMismatch` and `BufferTooShort` cannot occur.
         /// Invalid extrapolate codes return 6. On error, values before the bad point are written.
         /// # Safety
         /// curve and its stated arrays and t must be readable, aligned and live; out holds m

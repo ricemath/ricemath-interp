@@ -1,4 +1,18 @@
 //! Bit-exact replay of the 1-D and 2-D fixture files and sorted batches through the C boundary.
+#![expect(
+    clippy::undocumented_unsafe_blocks,
+    clippy::std_instead_of_core,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: test file, refactory clears it"
+)]
+#![expect(
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::print_stdout,
+    clippy::too_many_lines,
+    reason = "lint standard v1 baseline: fixture replay test, refactory clears it"
+)]
 
 use ricemath_interp::{
     Error, Extrapolate, Float, Linear, PiecewiseCubic, akima, batch, bicubic, bilinear, pchip,
@@ -184,10 +198,10 @@ macro_rules! precision {
                 {
                     return (false, vec!["skip".to_owned()]);
                 }
-                let mut d = vec![0.0 as $t; n];
-                let mut cd = vec![0.0 as $t; n];
-                let mut work = vec![0.0 as $t; 2 * n];
-                let mut cwork = vec![0.0 as $t; 2 * n];
+                let mut d = vec![<$t>::default(); n];
+                let mut cd = vec![<$t>::default(); n];
+                let mut work = vec![<$t>::default(); 2 * n];
+                let mut cwork = vec![<$t>::default(); 2 * n];
                 let mut differences = Vec::new();
                 if item == "hermite" {
                     d.copy_from_slice(&extra);
@@ -275,7 +289,7 @@ macro_rules! precision {
                     row.number::<$t>("a"),
                     row.number::<$t>("b"),
                 );
-                let mut out = [0.0 as $t; 3];
+                let mut out = [<$t>::default(); 3];
                 let (core, status, len);
                 // SAFETY: descriptor and n-element inputs remain live; cd is the C-computed slope
                 // buffer. out has three aligned writable elements and overlaps no input.

@@ -2,6 +2,7 @@
 //! f32: route O, the error rows and the scale rule of route P) and the properties of
 //! `spec/linear.yaml`.
 
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_interp::{Error, Extrapolate, Float, Linear};

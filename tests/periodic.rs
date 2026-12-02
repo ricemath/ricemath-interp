@@ -1,4 +1,5 @@
 //! Fixture replay and continuity properties of the periodic cubic spline.
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_interp::periodic::periodic_spline_slopes;

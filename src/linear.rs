@@ -3,6 +3,10 @@
 //! The same calculation in Python: `linear_local`, `linear_antiderivative` and
 //! `linear_integral` in `tools/oracle/methods.py`.
 
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use crate::error::{Error, finite};
 use crate::float::Float;
 use crate::grid::{Extrapolate, check_grid, check_values, find_interval, locate};
@@ -93,6 +97,7 @@ impl<'a, T: Float> Linear<'a, T> {
     ///
     /// - [`values`](Self::values): the values at these knots.
     /// - [`find_interval`]: the piece of a point on these knots.
+    #[must_use]
     pub fn knots(&self) -> &'a [T] {
         self.x
     }
@@ -118,6 +123,7 @@ impl<'a, T: Float> Linear<'a, T> {
     ///
     /// - [`knots`](Self::knots): the positions of these values.
     /// - [`value`](Self::value): the interpolated value at any point.
+    #[must_use]
     pub fn values(&self) -> &'a [T] {
         self.y
     }
@@ -143,6 +149,7 @@ impl<'a, T: Float> Linear<'a, T> {
     ///
     /// - [`new`](Self::new): where the rule is chosen.
     /// - [`eval`](Self::eval): applies the rule to a point.
+    #[must_use]
     pub fn extrapolate(&self) -> Extrapolate {
         self.extrapolate
     }

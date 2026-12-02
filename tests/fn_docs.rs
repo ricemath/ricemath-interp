@@ -1,4 +1,5 @@
 //! Regression tests for the public-function rustdoc gate.
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use std::io::Write;

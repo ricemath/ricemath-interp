@@ -1,6 +1,7 @@
 //! Replay of the fixture items `akima` and `makima` (f64 and f32) and the properties of
 //! `spec/akima_slopes.yaml` and `spec/makima_slopes.yaml`.
 
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_interp::akima::{akima_slopes, makima_slopes};
@@ -126,7 +127,7 @@ fn line_slopes(f: SlopeFn) {
     assert_eq!(d, [3.0; 8]);
     let c = PiecewiseCubic::new(&CASE_03_X, &y, &d, Extrapolate::Error).unwrap();
     for i in 0..CASE_03_X.len() - 1 {
-        let t = (CASE_03_X[i] + CASE_03_X[i + 1]) / 2.0;
+        let t = f64::midpoint(CASE_03_X[i], CASE_03_X[i + 1]);
         let got = c.value(t).unwrap();
         let want = 3.0 * t - 1.0;
         assert!(
@@ -177,7 +178,8 @@ fn two_points_give_the_line() {
     let x = [0.0_f64, 2.0];
     let y = [-1.0, 5.0];
     let s = (y[1] - y[0]) / (x[1] - x[0]);
-    for f in [akima_slopes::<f64>, makima_slopes::<f64>] as [SlopeFn; 2] {
+    let functions: [SlopeFn; 2] = [akima_slopes::<f64>, makima_slopes::<f64>];
+    for f in functions {
         let mut d = [0.0; 2];
         f(&x, &y, &mut d).unwrap();
         assert_eq!(d, [s, s]);

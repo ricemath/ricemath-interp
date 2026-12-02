@@ -1,4 +1,5 @@
 //! Bicubic fixture replays, tensor polynomial, node, slope, and buffer properties.
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_interp::bicubic::{bicubic, bicubic_slopes};
@@ -63,8 +64,8 @@ fn cubic_tensor_is_reproduced_at_twenty_points() {
     let d = slopes(&x, &y, &z);
     for i in 0..5 {
         for j in 0..4 {
-            let t = x[0] + (x[x.len() - 1] - x[0]) * (i as f64 + 0.5) / 5.0;
-            let s = y[0] + (y[y.len() - 1] - y[0]) * (j as f64 + 0.5) / 4.0;
+            let t = x[0] + (x[x.len() - 1] - x[0]) * (f64::from(i) + 0.5) / 5.0;
+            let s = y[0] + (y[y.len() - 1] - y[0]) * (f64::from(j) + 0.5) / 4.0;
             let got = bicubic(&x, &y, &z, &d, [t, s], Extrapolate::Error).unwrap();
             let expected = [p(t) * q(s), dp(t) * q(s), p(t) * dq(s)];
             for (a, b) in got.into_iter().zip(expected) {
