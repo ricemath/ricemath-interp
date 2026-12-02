@@ -1,0 +1,100 @@
+name: release-ci
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+
+concurrency:
+  group: release-ci-${{ github.ref }}
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+          targets: thumbv7em-none-eabihf, wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cargo fetch --locked
+      - name: Run the repository gate
+        shell: bash
+        run: |
+          tools/gate.sh | tee gate.log
+          tail -n 1 gate.log | grep -qx 'GATE GREEN'
+
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-latest, windows-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo fetch --locked
+      - run: cargo test --release --locked --workspace
+      - name: Build the C library
+        if: hashFiles('capi/tests/smoke.c') != ''
+        run: cargo build --release --locked -p ricemath-interp-capi
+      - name: Run the C smoke test on Linux and macOS
+        if: hashFiles('capi/tests/smoke.c') != '' && runner.os != 'Windows'
+        run: |
+          mkdir -p target
+          libraries=()
+          if [ "$RUNNER_OS" = Linux ]; then
+            libraries=(-ldl -lpthread)
+          fi
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_interp_capi.a "${libraries[@]}" -lm -o target/capi-smoke
+          target/capi-smoke
+      - name: Set up the MSVC command environment
+        if: hashFiles('capi/tests/smoke.c') != '' && runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Run the C smoke test on Windows
+        if: hashFiles('capi/tests/smoke.c') != '' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force target | Out-Null
+          $output = @(& cargo rustc --release --locked -p ricemath-interp-capi --lib --crate-type staticlib -- --print native-static-libs 2>&1 | ForEach-Object { "$_" })
+          if ($LASTEXITCODE -ne 0) { throw "cargo rustc failed: $output" }
+          $output | ForEach-Object { Write-Host $_ }
+          $libraries = @($output | ForEach-Object {
+            if ($_ -match 'native-static-libs:\s*(.+)$') {
+              $Matches[1].Trim() -split '\s+'
+            }
+          })
+          if ($libraries.Count -eq 0) { throw 'No native-static-libs line from cargo rustc' }
+          & cl /nologo /W3 /I capi\include capi\tests\smoke.c target\release\ricemath_interp_capi.lib @libraries /Fe:target\capi-smoke.exe
+          if ($LASTEXITCODE -ne 0) { throw 'C smoke compilation failed' }
+          & .\target\capi-smoke.exe
+          if ($LASTEXITCODE -ne 0) { throw 'C smoke test failed' }
+
+  emulated:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [s390x-unknown-linux-gnu, riscv64gc-unknown-linux-gnu]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cross
+      - run: cargo fetch --locked
+      - run: cross test --release --locked --target ${{ matrix.target }}
