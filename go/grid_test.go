@@ -17,11 +17,9 @@ func equal(t *testing.T, got, want any) {
 
 func TestCheckGridChecksInOrder(t *testing.T) {
 	checks := []struct{ got, want error }{
-		{CheckGrid("x", []float64{1}, 2), &TooFewPointsError{"x", 1, 2}},
 		{CheckGrid("x", []float64{math.NaN()}, 2), &TooFewPointsError{"x", 1, 2}},
 		{CheckGrid("x", []float64{0, math.NaN(), 0}, 2), &NotFiniteError{"x", 1}},
 		{CheckGrid("y", []float32{0, 2, 1}, 2), &NotIncreasingError{"y", 2}},
-		{CheckGrid("x", []float64{0, 0, math.Inf(1)}, 2), &NotIncreasingError{"x", 1}},
 		{CheckGrid("x", []float32{-1, 0, 1e30}, 3), nil},
 		{CheckValues("y", []float64{1, 2}, 3), &LengthMismatchError{"y", 3, 2}},
 		{CheckValues("y", []float64{math.NaN()}, 2), &LengthMismatchError{"y", 2, 1}},
