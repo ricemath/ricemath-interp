@@ -18,7 +18,7 @@ func fenced(lines []string, lang string) [][]string {
 	for _, l := range lines {
 		switch {
 		case !in && strings.TrimSpace(l) == "```"+lang:
-			in, cur = true, nil
+			in, cur = true, make([]string, 0, len(lines))
 		case in && strings.TrimSpace(l) == "```":
 			in = false
 			blocks = append(blocks, cur)
@@ -37,7 +37,7 @@ func markedCode(src []string) [][]string {
 		s := strings.TrimSpace(l)
 		switch {
 		case s == "// docs:start":
-			inCode, cur = true, nil
+			inCode, cur = true, make([]string, 0, len(src))
 		case s == "// docs:end":
 			inCode = false
 			marked = append(marked, cur)
@@ -106,12 +106,13 @@ func checkDocumentOutput(t *testing.T, doc, output []string) {
 
 // markedOutput returns the Output lines of the examples that hold a docs:start line.
 func markedOutput(src []string) []string {
-	var out, body []string
+	var out []string
+	body := make([]string, 0, len(src))
 	all := make([][]string, 0, len(src)/2)
 	for _, l := range src {
 		if strings.HasPrefix(l, "func ") {
 			all = append(all, body)
-			body = nil
+			body = make([]string, 0, len(src))
 		}
 		body = append(body, l)
 	}
