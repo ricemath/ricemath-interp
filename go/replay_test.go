@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -68,37 +69,22 @@ func rowsOf[T Float](base, item string) []row {
 	return rows
 }
 
-func asError[E error](err error) E {
-	var e E
-	_ = errors.As(err, &e)
-	return e
-}
-
+// code reads the shared typed errors' kind, name, and optional index.
 func code(err error) string {
-	switch {
-	case err == nil:
+	if err == nil {
 		return "-"
-	case errors.Is(err, ErrTooFewPoints):
-		return "TooFewPoints:" + asError[*TooFewPointsError](err).Name
-	case errors.Is(err, ErrNotIncreasing):
-		e := asError[*NotIncreasingError](err)
-		return fmt.Sprintf("NotIncreasing:%s:%d", e.Name, e.Index)
-	case errors.Is(err, ErrNotFinite):
-		e := asError[*NotFiniteError](err)
-		return fmt.Sprintf("NotFinite:%s:%d", e.Name, e.Index)
-	case errors.Is(err, ErrLengthMismatch):
-		return "LengthMismatch:" + asError[*LengthMismatchError](err).Name
-	case errors.Is(err, ErrBufferTooShort):
-		return "BufferTooShort:" + asError[*BufferTooShortError](err).Name
-	case errors.Is(err, ErrInvalidInput):
-		return "InvalidInput:" + asError[*InvalidInputError](err).Name
-	case errors.Is(err, ErrOutsideGrid):
-		return "OutsideGrid"
-	case errors.Is(err, ErrOutOfRange):
-		return "OutOfRange:" + asError[*OutOfRangeError](err).Name
-	default:
-		return fmt.Sprint(err)
 	}
+	for errors.Unwrap(err) != nil {
+		err = errors.Unwrap(err)
+	}
+	v := reflect.ValueOf(err).Elem()
+	result := strings.TrimSuffix(v.Type().Name(), "Error")
+	for _, name := range []string{"Name", "Index"} {
+		if field := v.FieldByName(name); field.IsValid() {
+			result += fmt.Sprint(":", field.Interface())
+		}
+	}
+	return result
 }
 
 func must[V any](v V, err error) V {
