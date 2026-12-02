@@ -31,7 +31,6 @@ func TestCheckGridChecksInOrder(t *testing.T) {
 	}
 }
 
-// replayLine exercises the grid helpers using the Rust linear evaluation formula.
 func replayLine[T Float](in replayInput[T]) ([3]T, error) {
 	if e := CheckGrid("x", in.x, 2); e != nil {
 		return [3]T{}, e
@@ -68,9 +67,7 @@ func TestReplayGrid(t *testing.T) {
 	failures = nil
 	replayPoints(&failures, "absent", replayLine[float64])
 	equal(t, len(failures), 1)
-}
 
-func TestReplayFloatHelpers(t *testing.T) {
 	type small float32
 	equal(t, []bool{is32[small](), is32[float64]()}, []bool{true, false})
 	equal(t, []float64{float64(epsilon[small]()), epsilon[float64](), float64(sqrt(float32(9))), sqrt(4.0), float64(mulAdd(float32(2), 3, 1)), float64(abs(float32(-2.5))), toF64(fromU32[float64](7))}, []float64{0x1p-23, 0x1p-52, 3, 2, 7, 2.5, 7})
@@ -89,11 +86,9 @@ func TestFindIntervalRule(t *testing.T) {
 	for i := 0; i < 8; i++ {
 		equal(t, []int{FindInterval(g, g[i]), FindInterval(g, (g[i]+g[i+1])/2)}, []int{i, i})
 	}
-}
 
-func TestExtrapolateOutsideRule(t *testing.T) {
-	x := []float64{0, 1, 2}
-	locateResult := func(v float64, ext Extrapolate) []any { i, e := locate("t", x, v, ext); return []any{i, e} }
+	grid := []float64{0, 1, 2}
+	locateResult := func(v float64, ext Extrapolate) []any { i, e := locate("t", grid, v, ext); return []any{i, e} }
 	equal(t, locateResult(2, ExtrapolateError), []any{1, nil})
 	equal(t, locateResult(2.5, ExtrapolateError), []any{0, &OutsideGridError{}})
 	equal(t, locateResult(-0.5, ExtrapolateEndPiece), []any{0, nil})
