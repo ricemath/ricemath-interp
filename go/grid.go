@@ -16,9 +16,9 @@ func (e Extrapolate) String() string {
 	return map[Extrapolate]string{ExtrapolateError: "Error", ExtrapolateEndPiece: "EndPiece"}[e]
 }
 
-// CheckGrid requires len(x)>=minPoints and finite x_i>x_(i-1), in one
-// coordinate unit. It returns TooFewPointsError first, then NotFiniteError
-// or NotIncreasingError at the first failing index, with the supplied name.
+// CheckGrid requires len(x)>=minPoints and finite x_i>x_(i-1), in one unit.
+// Errors: TooFewPointsError first; then NotFiniteError or NotIncreasingError
+// at the first failing index, with the supplied name.
 func CheckGrid[T Float](name string, x []T, minPoints int) error {
 	if len(x) < minPoints {
 		return &TooFewPointsError{name, len(x), minPoints}
@@ -35,8 +35,7 @@ func CheckGrid[T Float](name string, x []T, minPoints int) error {
 }
 
 // CheckValues requires len(v)==length and finite values in any one unit.
-// It returns LengthMismatchError first, then NotFiniteError at the first
-// nonfinite index, with the supplied name.
+// Errors: LengthMismatchError first; then NotFiniteError with name and index.
 func CheckValues[T Float](name string, v []T, length int) error {
 	if len(v) != length {
 		return &LengthMismatchError{name, length, len(v)}
@@ -49,9 +48,9 @@ func CheckValues[T Float](name string, v []T, length int) error {
 	return nil
 }
 
-// FindInterval returns i for x_i<=t<x_(i+1), with interior knots on their
-// right piece and endpoints clamped to [0,n-2]. x and t share a unit.
-// It returns no error; short grids and NaN t give 0. Validate x first.
+// FindInterval returns i for x_i<=t<x_(i+1), with knots on their right piece
+// and endpoints clamped to [0,n-2]. x and t share a unit. No errors;
+// short grids and NaN t give 0. Validate x first.
 func FindInterval[T Float](x []T, t T) int {
 	n := len(x)
 	if n < 2 || t < x[0] {
