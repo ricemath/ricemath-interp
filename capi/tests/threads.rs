@@ -167,11 +167,9 @@ fn code_moves_between_threads() {
     std::thread::spawn(move || {
         // SAFETY: the input value is live and readable.
         let other = unsafe { rm_interp_check_values([f64::NAN].as_ptr(), 1) };
-        assert_eq!(other, 259);
-        assert_eq!(rm_interp_error_kind(code), 2);
+        assert_eq!(other, 259); assert_eq!(rm_interp_error_kind(code), 2);
         // SAFETY: the name is a static NUL-terminated string.
         let name = unsafe { core::ffi::CStr::from_ptr(rm_interp_error_kind_name(code)) };
-        assert_eq!(name, c"not_increasing");
-        assert_eq!((code >> 8) - 1, 0);
+        assert_eq!(name, c"not_increasing"); assert_eq!((code >> 8) - 1, 0);
     }).join().expect("thread completes");
 }
