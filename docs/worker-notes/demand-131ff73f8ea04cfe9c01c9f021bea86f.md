@@ -6,3 +6,4 @@ Focused tests passed, but only three examples ran: docs:end shared the Output co
 All five examples and both document tests now pass under the race detector. A changed documented output failed with output line 1 as required, then the original document was restored. Focused lint reports zero issues; the full gate is running.
 The gate has passed provenance, formatting and lint stages and is compiling the full test suite. No further implementation changes are needed after the focused checks.
 - 2026-12-02T21:57:48Z launcher: no commit for 60 s; 277 s elapsed. Files changed so far: docs/worker-notes/demand-131ff73f8ea04cfe9c01c9f021bea86f.md, go/docs_test.go, go/example_test.go.
+The full workspace Rust tests and doctests passed, and the validation report matches. The gate is now checking no_std mode before the remaining interface and Go checks.
