@@ -180,7 +180,7 @@ func TestBicubicErrors(t *testing.T) {
 		_, err := Bicubic(c.x, c.y, c.z, c.d, c.p, ExtrapolateError)
 		bicubicErrorAs(t, err, c.want)
 	}
-	_, err := Bicubic(unit, unit, zero, d, [2]float64{math.MaxFloat64, 0}, ExtrapolateEndPiece)
+	_, err := Bicubic(unit, unit, []float64{0, 0, 2, 2}, d, [2]float64{math.MaxFloat64, 0}, ExtrapolateEndPiece)
 	bicubicErrorAs(t, err, &OutOfRangeError{"value"})
 }
 
