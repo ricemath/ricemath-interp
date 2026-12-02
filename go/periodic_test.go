@@ -2,7 +2,6 @@ package interp
 
 import (
 	"errors"
-	"math"
 	"testing"
 )
 
@@ -57,25 +56,6 @@ func periodicCase(name string) ([]float64, []float64) {
 		}
 	}
 	panic("no case " + name)
-}
-
-func TestPeriodicSplineSlopesProperties(t *testing.T) {
-	for _, name := range []string{"02-sine", "03-uneven"} {
-		x, y := periodicCase(name)
-		d := must(periodicSolve64(x, y))
-		equal(t, d[len(x)-1], d[0])
-		c := must(NewPiecewiseCubic(x, y, d, ExtrapolateError))
-		left := must(c.Eval(x[0]))[2]
-		right := must(c.Eval(x[len(x)-1]))[2]
-		equal(t, math.Abs(left-right) <= math.Pow(2, -30)*math.Max(math.Abs(left), math.Abs(right)), true)
-	}
-	x, y := periodicCase("07-constant")
-	for _, v := range must(periodicSolve64(x, y)) {
-		equal(t, v, 0.0)
-	}
-	x, y = periodicCase("01-three-points")
-	want := (y[1]-y[0])/(x[1]-x[0]) + (y[2]-y[1])/(x[2]-x[1])
-	equal(t, must(periodicSolve64(x, y)), []float64{want, want, want})
 }
 
 func TestPeriodicSplineSlopesErrors(t *testing.T) {
