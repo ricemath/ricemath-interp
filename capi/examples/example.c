@@ -6,11 +6,18 @@
 
 int main(void)
 {
-    const double x[] = {0, 1, 2, 4}, y[] = {1, 3, 2, 5};
+    const double x[] = {0, 1, 2, 4};
+    const double y[] = {1, 3, 2, 5};
     const double t[] = {0.5, 1.5, 3};
-    const double gx[] = {0, 1}, gy[] = {0, 2}, z[] = {2, 8, 1, 7};
-    const float xf[] = {0, 1, 2, 4}, yf[] = {1, 3, 2, 5};
-    double work[4], d[4], out[3], integral;
+    const double gx[] = {0, 1};
+    const double gy[] = {0, 2};
+    const double z[] = {2, 8, 1, 7};
+    const float xf[] = {0, 1, 2, 4};
+    const float yf[] = {1, 3, 2, 5};
+    double work[4];
+    double d[4];
+    double out[3];
+    double integral;
     float df[4];
     rm_interp_end end = {RM_INTERP_END_NOT_A_KNOT, 0, 0};
     rm_interp_curve curve = {x, y, d, 4, RM_INTERP_EXT_ERROR};

@@ -15,16 +15,28 @@ static void check(const char *name, int condition)
         failed = 1;
     }
 }
-#define CHECK(name, condition) check(name, (condition) ? 1 : 0)
+#define CHECK(name, condition) check(name, !!(condition))
 #define CALL(name, expression) CHECK(name, (expression) == RM_INTERP_OK)
-#define FINITE(name, array, count) do { \
+#define DEFINE_FINITE(T, S) static int finite##S(const T *array, size_t count) \
+{ \
     size_t fi; \
-    for (fi = 0; fi < (count); ++fi) { CHECK(name, isfinite((array)[fi])); } \
-} while (0)
+    for (fi = 0; fi < count; ++fi) { \
+        if (!isfinite(array[fi])) { return 0; } \
+    } \
+    return 1; \
+}
+#define FINITE(S, name, array, count) CHECK(name, finite##S(array, count))
+static int all_true(const int *flags, size_t count)
+{
+    size_t k;
+    for (k = 0; k < count; ++k) {
+        if (!flags[k]) { return 0; }
+    }
+    return 1;
+}
+#define ALL(...) all_true((const int[]){__VA_ARGS__}, sizeof((const int[]){__VA_ARGS__}) / sizeof(int))
 #define DEFINE_RUN(T, S) static void run##S(void) { \
-    const T x[] = {0, 1, 3}; \
-    const T y[] = {1, 3, 2}; \
-    const T d[] = {2, 0.5, -1}; \
+    const T x[] = {0, 1, 3}; const T y[] = {1, 3, 2}; const T d[] = {2, 0.5, -1}; \
     const T sx[] = {0, 0.5, 2, 3, 4.5}; \
     const T sy[] = {1, -1, 2, 2, 0}; \
     const T periodic_y[] = {1, -1, 2, 2, 1}; \
@@ -36,11 +48,7 @@ static void check(const char *name, int condition)
     const T gz[] = {2, 8, 1, 7}; \
     const T bx[] = {0, 1, 2, 3}; \
     const T by[] = {0, 0.5, 2}; \
-    T bz[12]; \
-    T work[12]; \
-    T slopes[36]; \
-    T sd[5]; \
-    T out[7]; \
+    T bz[12]; T work[12]; T slopes[36]; T sd[5]; T out[7]; \
     rm_interp_curve##S curve = {x, y, d, 3, RM_INTERP_EXT_ERROR}; \
     rm_interp_end##S end = {RM_INTERP_END_NOT_A_KNOT, 0.5, -1}; \
     rm_interp_grid2##S grid = {gx, 2, gy, 2, gz}; \
@@ -53,60 +61,62 @@ static void check(const char *name, int condition)
     CALL("find_interval" #S, rm_interp_find_interval##S(x, 3, 1, &interval)); \
     CHECK("right interval" #S, interval == 1); \
     CALL("linear_eval" #S, rm_interp_linear_eval##S(&curve, 0.5, out)); \
-    CHECK("linear exact" #S, out[0] == 2 && out[1] == 2); \
+    CHECK("linear exact" #S, ALL(out[0] == 2, out[1] == 2)); \
     CALL("linear_integral" #S, rm_interp_linear_integral##S(&curve, 0, 1, out)); \
     CHECK("integral exact" #S, out[0] == 2); \
     CALL("cubic_eval" #S, rm_interp_cubic_eval##S(&curve, 0.5, out)); \
-    FINITE("cubic outputs" #S, out, 3); \
+    FINITE(S, "cubic outputs" #S, out, 3); \
     CALL("cubic_integral" #S, rm_interp_cubic_integral##S(&curve, 0, 3, out)); \
-    FINITE("cubic integral output" #S, out, 1); \
+    FINITE(S, "cubic integral output" #S, out, 1); \
     for (end.kind = 0; end.kind <= 3; ++end.kind) { \
         CALL("spline slopes" #S, rm_interp_cubic_spline_slopes##S(sx, sy, 5, end, work, sd)); \
-        FINITE("spline output" #S, sd, 5); \
+        FINITE(S, "spline output" #S, sd, 5); \
     } \
     CALL("periodic slopes" #S, rm_interp_periodic_spline_slopes##S(sx, periodic_y, 5, work, sd)); \
-    FINITE("periodic output" #S, sd, 5); \
+    FINITE(S, "periodic output" #S, sd, 5); \
     CALL("pchip slopes" #S, rm_interp_pchip_slopes##S(mono, mono, 3, sd)); \
-    CHECK("pchip exact" #S, sd[0] == 1 && sd[1] == 1 && sd[2] == 1); \
+    CHECK("pchip exact" #S, ALL(sd[0] == 1, sd[1] == 1, sd[2] == 1)); \
     CALL("akima slopes" #S, rm_interp_akima_slopes##S(sx, sy, 5, sd)); \
-    FINITE("akima output" #S, sd, 5); \
+    FINITE(S, "akima output" #S, sd, 5); \
     CALL("makima slopes" #S, rm_interp_makima_slopes##S(sx, sy, 5, sd)); \
-    FINITE("makima output" #S, sd, 5); \
+    FINITE(S, "makima output" #S, sd, 5); \
     curve.extrapolate = RM_INTERP_EXT_END_PIECE; \
     CALL("linear batch" #S, rm_interp_linear_values_sorted##S(&curve, t, 7, out)); \
-    FINITE("linear batch output" #S, out, 7); \
+    FINITE(S, "linear batch output" #S, out, 7); \
     CALL("cubic batch" #S, rm_interp_cubic_values_sorted##S(&curve, t, 7, out)); \
-    FINITE("cubic batch output" #S, out, 7); \
+    FINITE(S, "cubic batch output" #S, out, 7); \
     CALL("bilinear" #S, rm_interp_bilinear##S(&grid, 0.5, 1, RM_INTERP_EXT_ERROR, out)); \
-    CHECK("bilinear exact" #S, out[0] == (T)4.5 && out[1] == -1 && out[2] == 3); \
+    CHECK("bilinear exact" #S, ALL(out[0] == (T)4.5, out[1] == -1, out[2] == 3)); \
     for (i = 0; i < 12; ++i) { bz[i] = bx[i / 3] * bx[i / 3] * by[i % 3] + by[i % 3]; } \
     CALL("bicubic slopes" #S, rm_interp_bicubic_slopes##S(&bic, work, slopes)); \
-    FINITE("bicubic slopes output" #S, slopes, 36); \
+    FINITE(S, "bicubic slopes output" #S, slopes, 36); \
     CALL("bicubic" #S, rm_interp_bicubic##S(&bic, slopes, 1.5, 1, RM_INTERP_EXT_ERROR, out)); \
-    FINITE("bicubic output" #S, out, 3); \
+    FINITE(S, "bicubic output" #S, out, 3); \
     curve.extrapolate = RM_INTERP_EXT_ERROR; \
     out[0] = out[1] = out[2] = 99; \
     CHECK("outside status" #S, rm_interp_linear_eval##S(&curve, 4, out) == RM_INTERP_OUTSIDE_GRID); \
-    CHECK("outside unchanged" #S, out[0] == 99 && out[1] == 99 && out[2] == 99); \
+    CHECK("outside unchanged" #S, ALL(out[0] == 99, out[1] == 99, out[2] == 99)); \
     CHECK("cubic outside" #S, rm_interp_cubic_eval##S(&curve, 4, out) == RM_INTERP_OUTSIDE_GRID); \
-    CHECK("cubic unchanged" #S, out[0] == 99 && out[1] == 99 && out[2] == 99); \
+    CHECK("cubic unchanged" #S, ALL(out[0] == 99, out[1] == 99, out[2] == 99)); \
     CHECK("integral outside" #S, rm_interp_linear_integral##S(&curve, 0, 4, out) == RM_INTERP_OUTSIDE_GRID); \
     CHECK("scalar unchanged" #S, out[0] == 99); \
     curve.y = bad_y; \
     CHECK("nan status" #S, rm_interp_linear_eval##S(&curve, 0.5, out) == RM_INTERP_NOT_FINITE); \
     CALL("nan record" #S, rm_interp_last_error(&e)); \
-    CHECK("nan details" #S, e.status == RM_INTERP_NOT_FINITE && e.index == 1 && strcmp(e.name, "y") == 0); \
+    CHECK("nan details" #S, ALL(e.status == RM_INTERP_NOT_FINITE, e.index == 1, strcmp(e.name, "y") == 0)); \
     curve.y = y; \
     end.kind = 4; \
     CHECK("invalid end" #S, rm_interp_cubic_spline_slopes##S(sx, sy, 5, end, work, sd) == RM_INTERP_INVALID_INPUT); \
     CALL("end record" #S, rm_interp_last_error(&e)); \
-    CHECK("end name" #S, e.status == RM_INTERP_INVALID_INPUT && strcmp(e.name, "end") == 0); \
+    CHECK("end name" #S, ALL(e.status == RM_INTERP_INVALID_INPUT, strcmp(e.name, "end") == 0)); \
     CHECK("null out" #S, rm_interp_linear_eval##S(&curve, 0.5, NULL) == RM_INTERP_NULL_POINTER); \
     CALL("success clears" #S, rm_interp_check_values##S(y, 3)); \
     CALL("success record" #S, rm_interp_last_error(&e)); \
     CHECK("record cleared" #S, e.status == RM_INTERP_OK); \
 }
 
+DEFINE_FINITE(double, )
+DEFINE_FINITE(float, _f32)
 DEFINE_RUN(double, )
 DEFINE_RUN(float, _f32)
 
