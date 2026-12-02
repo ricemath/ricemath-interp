@@ -13,6 +13,74 @@
     reason = "lint standard v1 baseline: casts select the macro type, refactory clears it"
 )]
 mod tests { use super::*; use core::ffi::CStr;
+    #[test]
+    fn detail_layout() {
+        use core::mem::offset_of;
+        assert_eq!(size_of::<RmInterpErrorDetail>(), 208);
+        assert_eq!([
+            offset_of!(RmInterpErrorDetail, code), offset_of!(RmInterpErrorDetail, set),
+            offset_of!(RmInterpErrorDetail, expected), offset_of!(RmInterpErrorDetail, found),
+            offset_of!(RmInterpErrorDetail, index), offset_of!(RmInterpErrorDetail, expected_value),
+            offset_of!(RmInterpErrorDetail, found_value), offset_of!(RmInterpErrorDetail, field),
+            offset_of!(RmInterpErrorDetail, reason),
+        ], [0, 4, 8, 16, 24, 32, 40, 48, 80]);
+    }
+    fn assert_detail_text<const N: usize>(text: [c_char; N], expected: &str) {
+        let bytes = text.map(|b| u8::from_ne_bytes(b.to_ne_bytes()));
+        let c = CStr::from_bytes_until_nul(&bytes).unwrap();
+        assert_eq!(c.to_str().unwrap(), expected);
+        assert!(bytes.iter().skip(expected.len()).all(|&b| b == 0));
+    }
+    #[test]
+    fn detail_core_errors() {
+        let cases = [
+            (Error::NotIncreasing { name: "x", index: 1 }, 258, "x", "", 0, 0, 1, 4),
+            (Error::NotFinite { name: "y", index: 0 }, 259, "y", "", 0, 0, 0, 4),
+            (Error::TooFewPoints { name: "x", count: 1, needed: 2 }, 257, "x", "", 2, 1, 0, 3),
+            (Error::LengthMismatch { name: "d", expected: 4, got: 3 }, 4, "d", "", 4, 3, 0, 3),
+            (Error::BufferTooShort { name: "out", needed: 5, got: 2 }, 5, "out", "", 5, 2, 0, 3),
+            (Error::InvalidInput { name: "end", reason: "kind must be 0 to 3" }, 1030, "end", "kind must be 0 to 3", 0, 0, 0, 0),
+            (Error::OutOfRange { name: "d" }, 8, "d", "", 0, 0, 0, 0),
+            (Error::OutsideGrid, 7, "", "", 0, 0, 0, 0),
+            (Error::InvalidInput { name: "p", reason: "must be finite" }, 774, "p", "must be finite", 0, 0, 0, 0),
+        ];
+        for (error, code, field, reason, expected, found, index, set) in cases {
+            let fault = fault_of(&error, code);
+            assert_eq!(fault, fault_of(&error, code));
+            let detail = fault.detail();
+            assert_eq!(detail.code, code);
+            assert_eq!((detail.expected, detail.found, detail.index, detail.set), (expected, found, index, set));
+            assert_eq!(detail.expected_value.to_bits(), 0);
+            assert_eq!(detail.found_value.to_bits(), 0);
+            assert_detail_text(detail.field, field);
+            assert_detail_text(detail.reason, reason);
+        }
+        assert_eq!([RM_INTERP_DETAIL_EXPECTED, RM_INTERP_DETAIL_FOUND, RM_INTERP_DETAIL_INDEX,
+            RM_INTERP_DETAIL_EXPECTED_VALUE, RM_INTERP_DETAIL_FOUND_VALUE], [1, 2, 4, 8, 16]);
+    }
+    #[test]
+    fn detail_text_boundaries() {
+        const ASCII_31: &str = "1234567890123456789012345678901";
+        const ASCII_32: &str = "12345678901234567890123456789012";
+        const ASCII_40: &str = "1234567890123456789012345678901234567890";
+        const UTF8: &str = "123456789012345678901234567890é";
+        const LONG_REASON: &str = concat!(
+            "12345678901234567890123456789012345678901234567890",
+            "12345678901234567890123456789012345678901234567890",
+            "123456789012345678901234567890");
+        const CUT_REASON: &str = concat!(
+            "12345678901234567890123456789012345678901234567890",
+            "12345678901234567890123456789012345678901234567890",
+            "123456789012345678901234567");
+        for (field, expected) in [(ASCII_31, ASCII_31), (ASCII_32, ASCII_31),
+            (ASCII_40, ASCII_31), (UTF8, "123456789012345678901234567890")] {
+            let detail = fault_of(&Error::InvalidInput { name: field, reason: LONG_REASON }, 6).detail();
+            assert_eq!(detail.code, 6);
+            assert_eq!(detail.set, 0);
+            assert_detail_text(detail.field, expected);
+            assert_detail_text(detail.reason, CUT_REASON);
+        }
+    }
     macro_rules! code_cases {
         ($test:ident, $t:ty, $grid:ident, $values:ident, $cs:ident, $eval:ident, $bl:ident) => {
             #[test] fn $test() {
