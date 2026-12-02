@@ -380,10 +380,8 @@ macro_rules! precision {
                     let core = bilinear::bilinear(&x, &y, &z, [px, py], ext).map(|v| v.to_vec());
                     // SAFETY: grid arrays are live with the stated lengths; out has three elements.
                     let status = unsafe { $bl(&grid, px, py, code, out.as_mut_ptr()) };
-                    return compare(core, status, &out,
-                        &["grid", "px", "py", "extrapolate", "out"],
-                        px.is_finite(),
-                    );
+                    let args = &["grid", "px", "py", "extrapolate", "out"];
+                    return compare(core, status, &out, args, px.is_finite());
                 }
                 assert_eq!(item, "bicubic", "unknown item");
                 let mut slopes = vec![0.0 as $t; 3 * nx * ny];
@@ -393,10 +391,9 @@ macro_rules! precision {
                 let core = bicubic::bicubic_slopes(&x, &y, &z, &mut work, &mut slopes);
                 // SAFETY: grid arrays are live; cwork/cslopes are disjoint with the documented lengths.
                 let status = unsafe { $bs(&grid, cwork.as_mut_ptr(), cslopes.as_mut_ptr()) };
-                let (error, mut differences) = compare(core.map(|()| slopes.clone()), status, &cslopes,
-                    &["grid", "work", "slopes"],
-                    true,
-                );
+                let args = &["grid", "work", "slopes"];
+                let (error, mut differences) =
+                    compare(core.map(|()| slopes.clone()), status, &cslopes, args, true);
                 if error || status != 0 {
                     return (error, differences);
                 }
@@ -404,10 +401,8 @@ macro_rules! precision {
                 // SAFETY: grid and C-computed slopes are live; out has three writable elements.
                 let status =
                     unsafe { $bc(&grid, cslopes.as_ptr(), px, py, code, out.as_mut_ptr()) };
-                let (error, diff) = compare(core, status, &out,
-                    &["grid", "slopes", "px", "py", "extrapolate", "out"],
-                    px.is_finite(),
-                );
+                let args = &["grid", "slopes", "px", "py", "extrapolate", "out"];
+                let (error, diff) = compare(core, status, &out, args, px.is_finite());
                 differences.extend(diff);
                 (error, differences)
             }
@@ -492,10 +487,9 @@ macro_rules! precision {
                     let mut cout = vec![99.0 as $t; t.len()];
                     // SAFETY: curve arrays and t are live; cout has t.len() disjoint writable elements.
                     let status = unsafe { call(&curve, t.as_ptr(), t.len(), cout.as_mut_ptr()) };
-                    let (error, mut differences) = compare(core.map(|()| out.clone()), status, &cout,
-                        &["curve", "t", "m", "out"],
-                        true,
-                    );
+                    let args = &["curve", "t", "m", "out"];
+                    let (error, mut differences) =
+                        compare(core.map(|()| out.clone()), status, &cout, args, true);
                     // After an error, the values before the bad point (and the rest) also agree.
                     if out
                         .iter()
