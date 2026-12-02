@@ -29,6 +29,14 @@ use crate::grid::{check_grid, check_values};
 /// `x` has at least 2 knots. `y` and `d` have that length. The function writes `d` and
 /// allocates nothing.
 ///
+/// # Usage
+///
+/// Use it for data with local kinks where a global spline overshoots. Use
+/// [`makima_slopes`] when the data has flat runs, or [`pchip_slopes`](crate::pchip_slopes)
+/// when the curve must be monotone. `x` is strictly increasing (any unit); `y` and `d`
+/// have the length of `x`. Use `f64` unless the data is already `f32`. A common mistake
+/// is a `d` of the wrong length, or an unsorted `x`.
+///
 /// # Errors
 ///
 /// [`Error::TooFewPoints`], [`Error::NotFinite`] and [`Error::NotIncreasing`] for `x`,
@@ -39,7 +47,7 @@ use crate::grid::{check_grid, check_values};
 /// # Examples
 ///
 /// ```
-/// use ricemath_interp::akima::akima_slopes;
+/// use ricemath_interp::akima_slopes;
 /// // The line y = 3 x - 1. Every slope is 3.
 /// let x = [0.0_f64, 1.0, 2.0];
 /// let y = [-1.0, 2.0, 5.0];
@@ -48,6 +56,12 @@ use crate::grid::{check_grid, check_values};
 /// assert_eq!(d, [3.0, 3.0, 3.0]);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # See also
+///
+/// - [`makima_slopes`]: modified weights, better on flat runs.
+/// - [`pchip_slopes`](crate::pchip_slopes): monotone slopes.
+/// - [`PiecewiseCubic`](crate::PiecewiseCubic): evaluates the slopes as a curve.
 pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error> {
     slopes(x, y, d, false)
 }
@@ -65,6 +79,13 @@ pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error
 /// `x` has at least 2 knots. `y` and `d` have that length. The function writes `d` and
 /// allocates nothing.
 ///
+/// # Usage
+///
+/// Use it instead of [`akima_slopes`] when the data has flat runs or repeated values:
+/// the extra weight term keeps a flat run flat. Inputs, units and lengths are those of
+/// [`akima_slopes`]: `x` strictly increasing, `y` and `d` of the same length. Use `f64`
+/// unless the data is `f32`. A common mistake is a `d` of the wrong length.
+///
 /// # Errors
 ///
 /// The same errors as [`akima_slopes`], checked in the same order.
@@ -72,7 +93,7 @@ pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error
 /// # Examples
 ///
 /// ```
-/// use ricemath_interp::akima::makima_slopes;
+/// use ricemath_interp::makima_slopes;
 /// // The line y = 3 x - 1. Every slope is 3.
 /// let x = [0.0_f64, 1.0, 2.0];
 /// let y = [-1.0, 2.0, 5.0];
@@ -81,6 +102,12 @@ pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error
 /// assert_eq!(d, [3.0, 3.0, 3.0]);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # See also
+///
+/// - [`akima_slopes`]: the original weights.
+/// - [`pchip_slopes`](crate::pchip_slopes): monotone slopes.
+/// - [`PiecewiseCubic`](crate::PiecewiseCubic): evaluates the slopes as a curve.
 pub fn makima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error> {
     slopes(x, y, d, true)
 }
