@@ -6,19 +6,13 @@ import (
 	"testing"
 )
 
-func readLines(t *testing.T, path string) []string {
-	t.Helper()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+func splitLines(data []byte) []string {
 	return strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
 }
 
-// fenced returns the lines of each fenced block of the given language, and the lines of the
-// text block that follows the line marker (if marker is not empty).
+// fenced returns the lines of each fenced block of the given language.
 func fenced(lines []string, lang string) [][]string {
-	var blocks [][]string
+	blocks := make([][]string, 0, len(lines)/2)
 	var cur []string
 	in := false
 	for _, l := range lines {
@@ -35,10 +29,8 @@ func fenced(lines []string, lang string) [][]string {
 	return blocks
 }
 
-func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := readLines(t, "../docs/go.md")
-	src := readLines(t, "example_test.go")
-	var marked [][]string
+func markedCode(src []string) [][]string {
+	marked := make([][]string, 0, 2)
 	var cur []string
 	inCode := false
 	for _, l := range src {
@@ -53,10 +45,23 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 			cur = append(cur, s)
 		}
 	}
+	return marked
+}
+
+func TestDocsGoHoldsTheExample(t *testing.T) {
+	data, err := os.ReadFile("../docs/go.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := os.ReadFile("example_test.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, src := splitLines(data), splitLines(source)
+	marked := markedCode(src)
 	if len(marked) != 2 {
 		t.Fatalf("want 2 marked code parts, got %d", len(marked))
 	}
-	output := markedOutput(src)
 	goBlocks := fenced(doc, "go")
 	for _, m := range marked {
 		want := strings.Join(m, "\n")
@@ -68,6 +73,11 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 			t.Errorf("docs/go.md has no go block with the marked code starting %q", m[0])
 		}
 	}
+	checkDocumentOutput(t, doc, markedOutput(src))
+}
+
+func checkDocumentOutput(t *testing.T, doc, output []string) {
+	t.Helper()
 	idx := -1
 	for i, l := range doc {
 		if strings.TrimSpace(l) == "<!-- expected output of go/example_test.go -->" {
@@ -97,7 +107,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 // markedOutput returns the Output lines of the examples that hold a docs:start line.
 func markedOutput(src []string) []string {
 	var out, body []string
-	var all [][]string
+	all := make([][]string, 0, len(src)/2)
 	for _, l := range src {
 		if strings.HasPrefix(l, "func ") {
 			all = append(all, body)
