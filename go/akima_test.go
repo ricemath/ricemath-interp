@@ -143,6 +143,10 @@ func TestAkimaSlopesProperties(t *testing.T) {
 			equal(t, v[0], -1+3*q)
 		}
 	}
+	akimaLocalityAndFlat(t, x)
+}
+
+func akimaLocalityAndFlat(t *testing.T, x []float64) {
 	y, before, after := make([]float64, 8), make([]float64, 8), make([]float64, 8)
 	for i, q := range x {
 		y[i] = 1 / (1 + q*q)
