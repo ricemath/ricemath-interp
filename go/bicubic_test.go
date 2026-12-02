@@ -197,7 +197,8 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var rust, goNames []string
+	var rust []string
+	goNames := make([]string, 0, len(ports))
 	for _, m := range regexp.MustCompile(`(?m)^pub use ([a-z_]+)::([^;]+);`).FindAllStringSubmatch(string(source), -1) {
 		if m[1] == "batch" {
 			continue
