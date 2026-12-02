@@ -22,45 +22,47 @@ func splineSolve[T Float](item string, in replayInput[T]) ([]T, error) {
 	return d, CubicSplineSlopes(in.x, in.y, endOf(item, in), make([]T, len(in.x)), d)
 }
 
-func splineCurve[T Float](item string, in replayInput[T]) (PiecewiseCubic[T], error) {
-	d, err := splineSolve(item, in)
-	if err != nil {
-		return PiecewiseCubic[T]{}, err
+// curveReplays replays slopes, points and integrals of one fixture item and checks the row counts.
+func curveReplays[T Float](t *testing.T, item string, solve func(replayInput[T]) ([]T, error), want []int) {
+	t.Helper()
+	curve := func(in replayInput[T]) (PiecewiseCubic[T], error) {
+		d, err := solve(in)
+		if err != nil {
+			return PiecewiseCubic[T]{}, err
+		}
+		return NewPiecewiseCubic(in.x, in.y, d, in.ext)
 	}
-	return NewPiecewiseCubic(in.x, in.y, d, in.ext)
+	s := replaySlopes(t, item, solve)
+	p := replayPoints(t, item, func(in replayInput[T]) ([3]T, error) {
+		c, err := curve(in)
+		if err != nil {
+			return [3]T{}, err
+		}
+		return c.Eval(in.t)
+	})
+	r := replayIntegrals(t, item, func(in replayInput[T]) (T, error) {
+		c, err := curve(in)
+		if err != nil {
+			return 0, err
+		}
+		return c.Integral(in.a, in.b)
+	})
+	equal(t, []int{s.rows, s.errorRows, p.rows, p.errorRows, r.rows, r.errorRows}, want)
+	t.Logf("slopes: %+v; points: %+v; integrals: %+v", s, p, r)
 }
 
 func splineReplays[T Float](item string, srows, serr, irows, ierr int) func(*testing.T) {
 	return func(t *testing.T) {
-		s := replaySlopes(t, item, func(in replayInput[T]) ([]T, error) { return splineSolve(item, in) })
-		p := replayPoints(t, item, func(in replayInput[T]) ([3]T, error) {
-			c, err := splineCurve(item, in)
-			if err != nil {
-				return [3]T{}, err
-			}
-			return c.Eval(in.t)
-		})
-		r := replayIntegrals(t, item, func(in replayInput[T]) (T, error) {
-			c, err := splineCurve(item, in)
-			if err != nil {
-				return 0, err
-			}
-			return c.Integral(in.a, in.b)
-		})
-		pe := 23
-		if is32[T]() {
-			pe = 36
-		}
-		equal(t, []int{s.rows, s.errorRows, p.rows, p.errorRows, r.rows, r.errorRows}, []int{srows, serr, 204, pe, irows, ierr})
-		t.Logf("slopes: %+v; points: %+v; integrals: %+v", s, p, r)
+		pe := map[bool]int{false: 23, true: 36}[is32[T]()]
+		curveReplays(t, item, func(in replayInput[T]) ([]T, error) { return splineSolve(item, in) },
+			[]int{srows, serr, 204, pe, irows, ierr})
 	}
 }
 
 func TestCubicSplineSlopesReplays(t *testing.T) {
 	for _, tc := range []struct {
-		item                 string
-		rows, e64, e32       int
-		i32rows, i32errs     int
+		item                             string
+		rows, e64, e32, i32rows, i32errs int
 	}{
 		{"spline_not_a_knot", 17, 6, 7, 57, 12},
 		{"spline_natural", 17, 6, 7, 56, 11},
@@ -76,9 +78,9 @@ func TestEndConditionErrors(t *testing.T) {
 	x, y := []float64{0, 1}, []float64{1, 2}
 	nan := math.NaN()
 	for _, tc := range []struct {
-		end        EndCondition[float64]
-		work, d    int
-		want       error
+		end     EndCondition[float64]
+		work, d int
+		want    error
 	}{
 		{Natural[float64](), 0, 1, &LengthMismatchError{"d", 2, 1}},
 		{Natural[float64](), 1, 2, &BufferTooShortError{"work", 2, 1}},
