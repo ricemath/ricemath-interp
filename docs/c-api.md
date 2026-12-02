@@ -27,8 +27,7 @@ LD_LIBRARY_PATH=target/release ./prog
 ```
 
 A `no_std` build of the C library is not made yet. The Rust core supports
-`no_std`; the C boundary uses the standard library for panic handling and
-thread-local errors. Unsafe code is confined to the C boundary; the core
+`no_std`; the C boundary uses the standard library for panic handling. Unsafe code is confined to the C boundary; the core
 forbids unsafe code.
 
 ## Functions and descriptors
@@ -81,7 +80,7 @@ form with the same fields and `float` in place of `double`.
 | `RM_INTERP_END_CLAMPED` | 2 | `EndCondition::Clamped`; endpoint slopes |
 | `RM_INTERP_END_SECOND_DERIVATIVE` | 3 | `EndCondition::SecondDerivative`; endpoint second derivatives |
 
-Other outside or end codes return `RM_INTERP_INVALID_INPUT`.
+Other outside or end codes return kind `RM_INTERP_INVALID_INPUT`.
 
 ## Storage and lengths
 
@@ -89,7 +88,7 @@ Counts give all array lengths. Callers must supply live, correctly aligned,
 readable input storage and writable output/work storage for at least the
 following element counts. The library cannot detect an undersized allocation.
 An output or work array must not overlap another array, including a descriptor.
-Required null pointers return `RM_INTERP_NULL_POINTER`, even for zero counts.
+Required null pointers return kind `RM_INTERP_NULL_POINTER`, even for zero counts.
 The ignored `d` of a linear call is the exception.
 
 | Calls / arrays | Element count |
@@ -109,7 +108,6 @@ The ignored `d` of a linear call is the exception.
 | Bicubic `slopes` (written by `bicubic_slopes`, read by `bicubic`) | `3 * nx * ny` |
 | Bicubic slope `work` | `3 * max(nx, ny)` |
 | Bilinear or bicubic `out` | 3: value, derivative in x, derivative in y |
-| `rm_interp_last_error` output | 1 `rm_interp_error` record |
 
 The bicubic slope array contains three consecutive blocks of `nx * ny` elements:
 `zx`, `zy`, `zxy`, each in the same row-major order as `z`.
@@ -118,7 +116,7 @@ exact equality of the first and last values. Each 2-D axis requires at least
 two knots. Grids must be finite and strictly increasing; values and given
 slopes must be finite. Sorted batch points must be nondecreasing; `m = 0` is
 allowed with non-null pointers. Excessive counts, multiplication overflow, or
-array byte lengths exceeding `isize::MAX` return `RM_INTERP_INVALID_INPUT`.
+array byte lengths exceeding `isize::MAX` return kind `RM_INTERP_INVALID_INPUT`.
 `check_grid` uses the caller's `min_points`; interval lookup checks at least
 two knots before calling the Rust lookup.
 
@@ -152,24 +150,46 @@ are unspecified after an error. A batch writes the prefix before the bad point;
 outputs from the bad point onward remain unwritten. Check the status before
 using outputs.
 
-`rm_interp_error` contains `uint64_t expected, found, index`, `int32_t status`,
-`char name[20]`, and `char reason[80]`. Counts use `expected` and `found`;
-`index` identifies the first bad element. `name` identifies the argument, and
-`reason` explains invalid input. Unused fields are zero. Texts are truncated
-to 19 and 79 bytes respectively and NUL-terminated. For example, an outside-grid
-error has status 7 and empty name and reason.
+Each computing call returns 0 on success, otherwise `kind + 256 * (position + 1)`. The kind numbers above stay fixed. Position is the
+zero-based argument position among **all** C arguments, including outputs.
+Without an applicable argument the code is the kind alone. Decode with
+`rm_interp_error_kind(code)` (`code & 255`),
+`rm_interp_error_kind_name(code)` (static kind text), and `(code >> 8) - 1`
+(position, or -1 when absent). Unknown kinds have the name `unknown`.
+`rm_interp_status_name` takes a kind, rather than a complete code.
 
-Each computational call replaces the calling thread's error record; success
-zeros every field. `int32_t rm_interp_last_error(rm_interp_error *out)` copies
-that record without changing it and returns 0. A null `out` returns 9 without
-changing the record. Status-name and version queries also preserve the record.
+| Calls (also `_f32`) | Arguments in position order, starting at 0 |
+|---|---|
+| `cubic_spline_slopes` | x, y, n, end, work, d |
+| `periodic_spline_slopes` | x, y, n, work, d |
+| `pchip_slopes`, `akima_slopes`, `makima_slopes` | x, y, n, d |
+| `check_grid` | x, n, min_points |
+| `check_values` | v, n |
+| `find_interval` | x, n, t, out |
+| `linear_eval`, `cubic_eval` | curve, t, out |
+| `linear_integral`, `cubic_integral` | curve, a, b, out |
+| `linear_values_sorted`, `cubic_values_sorted` | curve, t, m, out |
+| `bilinear` | grid, px, py, extrapolate, out |
+| `bicubic_slopes` | grid, work, slopes |
+| `bicubic` | grid, slopes, px, py, extrapolate, out |
+
+The core names x, y, d, n and extrapolate alias curve in curve calls, including
+null fields. The names x, y, z, nx and ny alias grid in grid calls, including
+null fields. In check_values, y aliases v. The core name p aliases px when px
+is nonfinite, otherwise py; px is checked first. Unmatched names have no position.
+Out-of-range always carries kind 8 alone, even for d or slopes: it names a result.
+Outside-grid, panic and unknown core errors likewise carry only their kinds.
+Null pointers carry kind 9 and their argument position; the null-check order is unchanged.
+
+The code alone can be passed to and decoded on any thread. No error is stored. It does not carry which field of *curve or *grid is wrong, the index of the first
+bad element, expected/found counts, the result name of out_of_range, or reason text.
 
 Rust unwinding panics are caught at the boundary and return `RM_INTERP_PANIC`;
 no unwind crosses into C. An aborting panic terminates the process. Invalid
 non-null pointers or overlapping arrays violate the caller contract and are
 not made safe by panic handling.
 
-Threads share no mutable library state. Each has its own error record;
+Threads share no mutable library state;
 callers must synchronize shared arrays, and each call's writable arrays must
 be exclusive for the call.
 
@@ -177,7 +197,7 @@ be exclusive for the call.
 
 The C99 program [capi/examples/example.c](../capi/examples/example.c) prints
 spline slopes, a cubic evaluation and integral, f32 PCHIP slopes, sorted linear
-values, a bilinear evaluation, and an outside-grid error record. Build it using
+values, a bilinear evaluation, and an outside-grid error code. Build it using
 the commands above with `capi/examples/example.c` in place of `prog.c`.
 The gate builds both static and shared versions and compares their output with
 this block, copied from an actual run:
@@ -190,5 +210,5 @@ cubic integral: 9.33333333333333
 pchip f32 slopes: 3.5 0 0 3.16667
 linear values: 2 2.5 3.5
 bilinear value, dx, dy: 4.5 -1 3
-outside: 7 outside_grid name='' reason=''
+outside: code=7 kind=7 outside_grid position=-1
 ```

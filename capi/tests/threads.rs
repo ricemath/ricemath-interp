@@ -1,4 +1,4 @@
-//! The error record belongs to the calling thread: concurrent calls match a one-thread run.
+//! Error codes travel across threads; concurrent calls match a sequential run.
 #![expect(
     clippy::borrow_as_ptr,
     clippy::expect_used,
@@ -19,29 +19,16 @@ struct Case {
     extrapolate: i32,
 }
 
-/// Statuses, output bits and records of the calls of one row.
+/// Codes and output bits of the calls of one row.
 #[derive(Debug, Default, PartialEq)]
 struct Seen {
     statuses: Vec<i32>,
     bits: Vec<u64>,
-    records: Vec<RmInterpError>,
 }
 
 impl Seen {
     fn note(&mut self, status: i32) {
-        // Initialize every field; last_error must overwrite the whole record.
-        let mut record = RmInterpError {
-            expected: u64::MAX,
-            found: u64::MAX,
-            index: u64::MAX,
-            status: -1,
-            name: [1; 20],
-            reason: [1; 80],
-        };
-        // SAFETY: record is live, aligned, exclusive writable storage.
-        assert_eq!(unsafe { rm_interp_last_error(&mut record) }, 0);
         self.statuses.push(status);
-        self.records.push(record);
     }
 }
 
@@ -168,4 +155,21 @@ fn four_threads_match_one_thread() {
             });
         }
     });
+}
+
+#[rustfmt::skip]
+#[test]
+fn code_moves_between_threads() {
+    let code = std::thread::spawn(|| {
+        // SAFETY: the two input values are live and readable.
+        unsafe { rm_interp_check_grid([0., 0.].as_ptr(), 2, 2) }
+    }).join().expect("thread completes");
+    std::thread::spawn(move || {
+        // SAFETY: the input value is live and readable.
+        let other = unsafe { rm_interp_check_values([f64::NAN].as_ptr(), 1) };
+        assert_eq!(other, 259); assert_eq!(rm_interp_error_kind(code), 2);
+        // SAFETY: the name is a static NUL-terminated string.
+        let name = unsafe { core::ffi::CStr::from_ptr(rm_interp_error_kind_name(code)) };
+        assert_eq!(name, c"not_increasing"); assert_eq!((code >> 8) - 1, 0);
+    }).join().expect("thread completes");
 }

@@ -140,6 +140,21 @@ fn batch_groups(text: &str) -> BTreeMap<(&str, &str, &str), Vec<Vec<&str>>> {
     groups
 }
 
+#[rustfmt::skip]
+fn expected_code(e: &Error, args: &[&str], px_finite: bool) -> i32 {
+    let (kind, name) = match *e {
+        Error::TooFewPoints { name, .. } => (1, name), Error::NotIncreasing { name, .. } => (2, name),
+        Error::NotFinite { name, .. } => (3, name), Error::LengthMismatch { name, .. } => (4, name),
+        Error::BufferTooShort { name, .. } => (5, name), Error::InvalidInput { name, .. } => (6, name),
+        Error::OutsideGrid => (7, ""), Error::OutOfRange { .. } => (8, ""), _ => (11, ""),
+    };
+    let name = if args.contains(&"curve") && matches!(name, "x" | "y" | "d" | "n" | "extrapolate") { "curve" }
+        else if args.contains(&"grid") && matches!(name, "x" | "y" | "z" | "nx" | "ny") { "grid" }
+        else if name == "p" { if px_finite { "py" } else { "px" } } else { name };
+    kind + args.iter().position(|&a| a == name)
+        .map_or(0, |p| 256 * (i32::try_from(p).expect("position") + 1))
+}
+
 macro_rules! precision {
     ($module:ident, $t:ty, $cs:ident, $ps:ident, $pc:ident, $ak:ident, $mk:ident,
      $le:ident, $li:ident, $ce:ident, $ci:ident, $slopes:literal, $points:literal, $integrals:literal,
@@ -151,26 +166,17 @@ macro_rules! precision {
                 expected: Result<Vec<$t>, Error>,
                 status: i32,
                 out: &[$t],
+                args: &[&str],
+                px_finite: bool,
             ) -> (bool, Vec<String>) {
                 let mut differences = Vec::new();
                 let error = expected.is_err();
                 match expected {
                     Err(e) => {
-                        // Initialize every field; last_error must overwrite the whole record.
-                        let mut record = RmInterpError {
-                            expected: u64::MAX,
-                            found: u64::MAX,
-                            index: u64::MAX,
-                            status: -1,
-                            name: [1; 20],
-                            reason: [1; 80],
-                        };
-                        // SAFETY: record is live, aligned, exclusive writable storage.
-                        let copied = unsafe { rm_interp_last_error(&mut record) };
-                        if status != error_status(&e) || copied != 0 || record != error_record(&e) {
-                            differences.push(format!(
-                                "expected {e:?}; status={status}, record={record:?}, copy={copied}"
-                            ));
+                        let wanted = expected_code(&e, args, px_finite);
+                        if status != wanted {
+                            differences
+                                .push(format!("expected {e:?}: code={wanted}, got={status}"));
                         }
                     }
                     Ok(values) => {
@@ -263,7 +269,17 @@ macro_rules! precision {
                             _ => panic!("unknown item {item}"),
                         }
                     }
-                    let (error, diff) = compare(core.map(|()| d.clone()), status, &cd);
+                    let (error, diff) = compare(
+                        core.map(|()| d.clone()),
+                        status,
+                        &cd,
+                        match item {
+                            "spline_periodic" => &["x", "y", "n", "work", "d"],
+                            "pchip" | "akima" | "makima" => &["x", "y", "n", "d"],
+                            _ => &["x", "y", "n", "end", "work", "d"],
+                        },
+                        true,
+                    );
                     differences.extend(diff.into_iter().map(|d| format!("slopes: {d}")));
                     if error || status != 0 || slope_file {
                         return (error, differences);
@@ -318,7 +334,17 @@ macro_rules! precision {
                         }
                     }
                 }
-                let (error, diff) = compare(core, status, &out[..len]);
+                let (error, diff) = compare(
+                    core,
+                    status,
+                    &out[..len],
+                    if integral {
+                        &["curve", "a", "b", "out"]
+                    } else {
+                        &["curve", "t", "out"]
+                    },
+                    true,
+                );
                 differences.extend(diff);
                 (error, differences)
             }
@@ -354,7 +380,8 @@ macro_rules! precision {
                     let core = bilinear::bilinear(&x, &y, &z, [px, py], ext).map(|v| v.to_vec());
                     // SAFETY: grid arrays are live with the stated lengths; out has three elements.
                     let status = unsafe { $bl(&grid, px, py, code, out.as_mut_ptr()) };
-                    return compare(core, status, &out);
+                    let args = &["grid", "px", "py", "extrapolate", "out"];
+                    return compare(core, status, &out, args, px.is_finite());
                 }
                 assert_eq!(item, "bicubic", "unknown item");
                 let mut slopes = vec![0.0 as $t; 3 * nx * ny];
@@ -364,8 +391,9 @@ macro_rules! precision {
                 let core = bicubic::bicubic_slopes(&x, &y, &z, &mut work, &mut slopes);
                 // SAFETY: grid arrays are live; cwork/cslopes are disjoint with the documented lengths.
                 let status = unsafe { $bs(&grid, cwork.as_mut_ptr(), cslopes.as_mut_ptr()) };
+                let args = &["grid", "work", "slopes"];
                 let (error, mut differences) =
-                    compare(core.map(|()| slopes.clone()), status, &cslopes);
+                    compare(core.map(|()| slopes.clone()), status, &cslopes, args, true);
                 if error || status != 0 {
                     return (error, differences);
                 }
@@ -373,7 +401,8 @@ macro_rules! precision {
                 // SAFETY: grid and C-computed slopes are live; out has three writable elements.
                 let status =
                     unsafe { $bc(&grid, cslopes.as_ptr(), px, py, code, out.as_mut_ptr()) };
-                let (error, diff) = compare(core, status, &out);
+                let args = &["grid", "slopes", "px", "py", "extrapolate", "out"];
+                let (error, diff) = compare(core, status, &out, args, px.is_finite());
                 differences.extend(diff);
                 (error, differences)
             }
@@ -458,8 +487,9 @@ macro_rules! precision {
                     let mut cout = vec![99.0 as $t; t.len()];
                     // SAFETY: curve arrays and t are live; cout has t.len() disjoint writable elements.
                     let status = unsafe { call(&curve, t.as_ptr(), t.len(), cout.as_mut_ptr()) };
+                    let args = &["curve", "t", "m", "out"];
                     let (error, mut differences) =
-                        compare(core.map(|()| out.clone()), status, &cout);
+                        compare(core.map(|()| out.clone()), status, &cout, args, true);
                     // After an error, the values before the bad point (and the rest) also agree.
                     if out
                         .iter()
