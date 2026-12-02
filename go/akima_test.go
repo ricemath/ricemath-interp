@@ -3,6 +3,7 @@ package interp
 import (
 	"errors"
 	"math"
+	"reflect"
 	"testing"
 )
 
@@ -111,7 +112,16 @@ func TestAkimaSlopesReplayF64(t *testing.T) { akimaReplays[float64](t) }
 func TestAkimaSlopesReplayF32(t *testing.T) { akimaReplays[float32](t) }
 
 func TestAkimaSlopesProperties(t *testing.T) {
-	x := []float64{0, 0.25, 0.5, 1, 1.5, 2, 3, 4}
+	var x []float64
+	for _, r := range rowsOf[float64]("slopes", "akima") {
+		if r["case"] == "03-smooth" {
+			x = input[float64](r, 1, 1).x
+			break
+		}
+	}
+	if len(x) != 8 {
+		t.Fatal("missing smooth fixture")
+	}
 	for _, f := range []func([]float64, []float64, []float64) error{AkimaSlopes[float64], MakimaSlopes[float64]} {
 		y, d := make([]float64, len(x)), make([]float64, len(x))
 		for i, q := range x {
@@ -178,12 +188,9 @@ func TestAkimaSlopesErrors(t *testing.T) {
 		} {
 			err := f(c.x, c.y, c.d)
 			equal(t, err, c.want)
-			var few *TooFewPointsError
-			var finite *NotFiniteError
-			var increasing *NotIncreasingError
-			var length *LengthMismatchError
-			var out *OutOfRangeError
-			equal(t, errors.As(err, &few) || errors.As(err, &finite) || errors.As(err, &increasing) || errors.As(err, &length) || errors.As(err, &out), true)
+			target := reflect.New(reflect.TypeOf(c.want)).Interface()
+			equal(t, errors.As(err, target), true)
+			equal(t, reflect.ValueOf(target).Elem().Interface(), c.want)
 		}
 	}
 }
