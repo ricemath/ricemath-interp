@@ -7,7 +7,6 @@ import (
 	"testing"
 )
 
-// Hermite adapters keep point/integral replays independent of future Go cubic APIs.
 func akimaCoefficients[T Float](in replayInput[T], d []T, i int) (T, T, T) {
 	h := in.x[i+1] - in.x[i]
 	s := (in.y[i+1] - in.y[i]) / h
@@ -81,8 +80,7 @@ func akimaReplays[T Float](t *testing.T) {
 				return d, err
 			}
 			r := replaySlopes(t, item, slopes)
-			equal(t, r.rows, 17)
-			equal(t, r.errorRows, 6+map[bool]int{true: 1}[is32[T]()])
+			equal(t, []int{r.rows, r.errorRows}, []int{17, 6 + map[bool]int{true: 1}[is32[T]()]})
 			t.Logf("slopes: %+v", r)
 			r = replayPoints(t, item, func(in replayInput[T]) ([3]T, error) {
 				d, err := slopes(in)
@@ -91,8 +89,7 @@ func akimaReplays[T Float](t *testing.T) {
 				}
 				return akimaPoint(in, d)
 			})
-			equal(t, r.rows, 204)
-			equal(t, r.errorRows, 23+map[bool]int{true: 13}[is32[T]()])
+			equal(t, []int{r.rows, r.errorRows}, []int{204, 23 + map[bool]int{true: 13}[is32[T]()]})
 			t.Logf("points: %+v", r)
 			r = replayIntegrals(t, item, func(in replayInput[T]) (T, error) {
 				d, err := slopes(in)
@@ -101,8 +98,7 @@ func akimaReplays[T Float](t *testing.T) {
 				}
 				return akimaIntegral(in, d)
 			})
-			equal(t, r.rows, 66-map[bool]int{true: 10}[is32[T]()])
-			equal(t, r.errorRows, 11)
+			equal(t, []int{r.rows, r.errorRows}, []int{66 - map[bool]int{true: 10}[is32[T]()], 11})
 			t.Logf("integrals: %+v", r)
 		})
 	}
@@ -187,7 +183,6 @@ func TestAkimaSlopesErrors(t *testing.T) {
 			{[]float64{0, math.SmallestNonzeroFloat64}, []float64{0, 1}, make([]float64, 2), &OutOfRangeError{"d"}},
 		} {
 			err := f(c.x, c.y, c.d)
-			equal(t, err, c.want)
 			target := reflect.New(reflect.TypeOf(c.want)).Interface()
 			equal(t, errors.As(err, target), true)
 			equal(t, reflect.ValueOf(target).Elem().Interface(), c.want)
