@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/ricemath/ricemath-interp-rust/go/internal/fixture"
@@ -99,21 +101,14 @@ func code(err error) string {
 	}
 }
 
-func (r row) num(c string) float64 {
-	v, ok, err := fixture.Float(r[c])
-	if err != nil || !ok {
-		panic("bad fixture number: " + r[c])
-	}
-	return v
-}
-
-func (r row) list(c string) []float64 {
-	v, err := fixture.Floats(r[c], ",")
+func must[V any](v V, err error) V {
 	if err != nil {
 		panic(err)
 	}
 	return v
 }
+func (r row) num(c string) float64    { return must(strconv.ParseFloat(r[c], 64)) }
+func (r row) list(c string) []float64 { return must(fixture.Floats(r[c], ",")) }
 
 func input[T Float](r row, vs, ps float64) replayInput[T] {
 	list := func(c string, f float64) []T {
@@ -188,10 +183,7 @@ func replay[T Float](t replayTB, base, item string, cols []column, f func(replay
 		}
 		active := cols
 		if base == "slopes" {
-			active = make([]column, len(r.list("slopes")))
-			for j := range active {
-				active[j] = column{"slopes", "scale", -1}
-			}
+			active = slices.Repeat([]column{{"slopes", "scale", -1}}, len(r.list("slopes")))
 		}
 		if err != nil || len(got) != len(active) {
 			failed = append(failed, fmt.Sprintf("%s: wrong result %v, %v", r["case"], got, err))
@@ -203,12 +195,8 @@ func replay[T Float](t replayTB, base, item string, cols []column, f func(replay
 			if r[c.value] == "-" {
 				continue
 			}
-			o := 0.0
-			if base == "slopes" {
-				o = r.list("slopes")[j]
-			} else {
-				o = r.num(c.value)
-			}
+			oracle := r.list(c.value)
+			o := oracle[min(j, len(oracle)-1)]
 			scale := r.num(c.scale)
 			if !near(got[j], o, r.num("k"), scale, &rp.maxRatio) {
 				failed = append(failed, fmt.Sprintf("%s: %s[%d]=%v, fixture %v", r["case"], c.value, j, got[j], o))

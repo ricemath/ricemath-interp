@@ -8,6 +8,13 @@ import (
 	"testing"
 )
 
+func equal(t *testing.T, got, want any) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %#v, want %#v", got, want)
+	}
+}
+
 func TestCheckGridChecksInOrder(t *testing.T) {
 	checks := []struct{ got, want error }{
 		{CheckGrid("x", []float64{1}, 2), &TooFewPointsError{"x", 1, 2}},
@@ -22,9 +29,7 @@ func TestCheckGridChecksInOrder(t *testing.T) {
 		{CheckValues("y", []float32{-2, 1}, 2), nil},
 	}
 	for _, c := range checks {
-		if !reflect.DeepEqual(c.got, c.want) {
-			t.Errorf("got %#v, want %#v", c.got, c.want)
-		}
+		equal(t, c.got, c.want)
 	}
 }
 
@@ -63,51 +68,33 @@ func TestReplayGrid(t *testing.T) {
 		v[0] *= 1 + 1e-6
 		return v, e
 	})
-	if len(failures) != 1 || !strings.HasPrefix(failures[0], "failed rows") {
-		t.Errorf("changed value not rejected: %v", failures)
-	}
+	equal(t, len(failures) == 1 && strings.HasPrefix(failures[0], "failed rows"), true)
 	failures = nil
 	replayPoints(&failures, "absent", replayLine[float64])
-	if len(failures) != 1 {
-		t.Error("absent item accepted")
-	}
+	equal(t, len(failures), 1)
 }
 
 func TestReplayFloatHelpers(t *testing.T) {
 	type small float32
-	if !is32[small]() || is32[float64]() || epsilon[small]() != 0x1p-23 || epsilon[float64]() != 0x1p-52 {
-		t.Error("float type or epsilon")
-	}
-	if sqrt(float32(9)) != 3 || sqrt(4.0) != 2 || mulAdd(float32(2), 3, 1) != 7 || abs(float32(-2.5)) != 2.5 || math.Signbit(abs(math.Copysign(0, -1))) {
-		t.Error("math wrappers")
-	}
-	if fromF64[float32](0.1) != float32(0.1) || toF64(fromU32[float64](7)) != 7 || !isNaN(math.NaN()) {
-		t.Error("conversions")
-	}
-	_ = replaySlopes[float64]
-	_ = replayIntegrals[float32]
-	_ = replayGrid2d[float64]
+	equal(t, is32[small]() && !is32[float64]() && epsilon[small]() == 0x1p-23 && epsilon[float64]() == 0x1p-52, true)
+	equal(t, sqrt(float32(9)) == 3 && sqrt(4.0) == 2 && mulAdd(float32(2), 3, 1) == 7 && abs(float32(-2.5)) == 2.5 && !math.Signbit(abs(math.Copysign(0, -1))), true)
+	equal(t, fromF64[float32](0.1) == float32(0.1) && toF64(fromU32[float64](7)) == 7 && isNaN(math.NaN()), true)
+	_, _, _ = replaySlopes[float64], replayIntegrals[float32], replayGrid2d[float64]
 }
 
 func TestFindIntervalRule(t *testing.T) {
 	x := []float32{0, 0.5, 1, 3, 3.5}
 	for i, v := range []float32{-1, 0, 0.25, 0.5, 0.75, 1, 2.9, 3, 3.5, 8, float32(math.NaN())} {
 		want := []int{0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 0}[i]
-		if got := FindInterval(x, v); got != want {
-			t.Errorf("t=%v: %d != %d", v, got, want)
-		}
+		equal(t, FindInterval(x, v), want)
 	}
-	if FindInterval([]float64{1}, 2) != 0 || FindInterval[float64](nil, 0) != 0 {
-		t.Error("short grid")
-	}
+	equal(t, FindInterval([]float64{1}, 2)+FindInterval[float64](nil, 0), 0)
 	g := make([]float64, 9)
 	for i := range g {
 		g[i] = float64(i * i)
 	}
 	for i := 0; i < 8; i++ {
-		if FindInterval(g, g[i]) != i || FindInterval(g, (g[i]+g[i+1])/2) != i {
-			t.Errorf("piece %d", i)
-		}
+		equal(t, []int{FindInterval(g, g[i]), FindInterval(g, (g[i]+g[i+1])/2)}, []int{i, i})
 	}
 }
 
@@ -125,12 +112,9 @@ func TestExtrapolateOutsideRule(t *testing.T) {
 		{math.Inf(1), ExtrapolateEndPiece, 0, &InvalidInputError{"t", "must be finite"}},
 	} {
 		i, err := locate("t", x, c.v, c.ext)
-		if i != c.index || !reflect.DeepEqual(err, c.err) {
-			t.Errorf("%v: %d, %v", c, i, err)
-		}
+		equal(t, i, c.index)
+		equal(t, err, c.err)
 	}
-	var ext Extrapolate
-	if ext != ExtrapolateError || ext.String() != "Error" || ExtrapolateEndPiece.String() != "EndPiece" {
-		t.Error("extrapolation names/default")
-	}
+	equal(t, Extrapolate(0), ExtrapolateError)
+	equal(t, ExtrapolateError.String()+ExtrapolateEndPiece.String(), "ErrorEndPiece")
 }

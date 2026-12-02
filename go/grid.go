@@ -13,14 +13,7 @@ const (
 
 // String returns the rule's name; it has no units and returns no error.
 func (e Extrapolate) String() string {
-	switch e {
-	case ExtrapolateError:
-		return "Error"
-	case ExtrapolateEndPiece:
-		return "EndPiece"
-	default:
-		return "Extrapolate(unknown)"
-	}
+	return map[Extrapolate]string{ExtrapolateError: "Error", ExtrapolateEndPiece: "EndPiece"}[e]
 }
 
 // CheckGrid requires len(x)>=minPoints and finite x_i>x_(i-1), in one
