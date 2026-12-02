@@ -169,3 +169,19 @@ fn four_threads_match_one_thread() {
         }
     });
 }
+
+#[test]
+fn code_moves_between_threads() {
+    let code = std::thread::spawn(|| {
+        // SAFETY: the two input values are live and readable.
+        unsafe { rm_interp_check_grid([0., 0.].as_ptr(), 2, 2) }
+    }).join().unwrap();
+    std::thread::spawn(move || {
+        // SAFETY: the input value is live and readable.
+        assert_eq!(unsafe { rm_interp_check_values([f64::NAN].as_ptr(), 1) }, 259);
+        assert_eq!(rm_interp_error_kind(code), 2);
+        // SAFETY: the name is a static NUL-terminated string.
+        assert_eq!(unsafe { core::ffi::CStr::from_ptr(rm_interp_error_kind_name(code)) }, c"not_increasing");
+        assert_eq!((code >> 8) - 1, 0);
+    }).join().unwrap();
+}
