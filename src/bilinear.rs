@@ -20,6 +20,14 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 /// `value = a + sy*(b-a)`. With `gx0 = (z10-z00)/hx` and
 /// `gx1 = (z11-z01)/hx`, the partials are `gx0 + sy*(gx1-gx0)` and `(b-a)/hy`.
 ///
+/// # Usage
+///
+/// Use it for a fast, never-overshooting lookup in a table on a rectilinear grid. Use
+/// [`bicubic`](crate::bicubic()) when you need a smooth surface and continuous
+/// derivatives. `p = [x, y]` has the units of the axes; with `Extrapolate::Error` it
+/// must lie inside both axes. Use `f64` unless the data is `f32`. Common mistakes: `z`
+/// stored with y first, and `p` in the order `[y, x]`. The derivatives jump at cell edges.
+///
 /// # Errors
 ///
 /// Checks `x`, then `y` for [`Error::TooFewPoints`], [`Error::NotFinite`], or
@@ -28,15 +36,21 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 /// named `"p"`. Outside points give [`Error::OutsideGrid`] when extrapolation
 /// is `Error`. Any nonfinite result gives [`Error::OutOfRange`] named `"value"`.
 ///
+/// # Examples
+///
 /// ```
-/// use ricemath_interp::bilinear::bilinear;
-/// use ricemath_interp::Extrapolate;
+/// use ricemath_interp::{Extrapolate, bilinear};
 /// let x = [0.0_f64, 1.0];
 /// let y = [0.0, 2.0];
 /// let z = [2.0, 8.0, 1.0, 7.0]; // z = 2 - x + 3*y
 /// assert_eq!(bilinear(&x, &y, &z, [0.5, 1.0], Extrapolate::Error),
 ///            Ok([4.5, -1.0, 3.0]));
 /// ```
+///
+/// # See also
+///
+/// - [`bicubic`](crate::bicubic()): smooth surface on the same grid.
+/// - [`Linear`](crate::Linear): the 1-D form.
 pub fn bilinear<T: Float>(
     x: &[T],
     y: &[T],

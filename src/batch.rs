@@ -16,7 +16,13 @@ use crate::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 /// `c3 = (d[i] + d[i+1] - 2 delta)/(h h)`. The value is
 /// `y[i] + u (d[i] + u (c2 + u c3))`, with the bits of scalar evaluation.
 /// The piece index advances at each interior knot. Cost is `O(n + t.len())`
-/// for `n` knots, with constant additional storage.
+/// for `n` knots, with constant additional storage.///
+/// # Usage
+///
+/// Use it to evaluate many points that are already sorted: one walk costs `O(n + m)`
+/// instead of a search per point. For one point use [`PiecewiseCubic::value`]. `t` has the units of the knots
+/// and is nondecreasing; `out` has the length of `t`. Use `f64` unless the data is `f32`.
+/// A common mistake is an unsorted `t` (an error) or an `out` of the wrong length.
 ///
 /// # Errors
 ///
@@ -26,8 +32,10 @@ use crate::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 /// a finite result ([`Error::OutOfRange`], name `"value"`). Only outputs before
 /// the first failing point are written.
 ///
+/// # Examples
+///
 /// ```
-/// use ricemath_interp::{Extrapolate, PiecewiseCubic, batch::cubic_values_sorted};
+/// use ricemath_interp::{Extrapolate, PiecewiseCubic, cubic_values_sorted};
 /// let c = PiecewiseCubic::new(&[0.0_f64, 1.0], &[0.0, 1.0], &[1.0, 1.0],
 ///                             Extrapolate::Error)?;
 /// let mut out = [0.0; 3];
@@ -35,6 +43,11 @@ use crate::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 /// assert_eq!(out, [0.0, 0.5, 1.0]);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # See also
+///
+/// - [`PiecewiseCubic::value`]: one point.
+/// - [`linear_values_sorted`]: the broken-line form.
 pub fn cubic_values_sorted<T: Float>(
     c: &PiecewiseCubic<'_, T>,
     t: &[T],
@@ -52,7 +65,13 @@ pub fn cubic_values_sorted<T: Float>(
 /// On piece `i`, computes `s = (t - x[i])/(x[i+1] - x[i])`, then
 /// `y[i] + s * (y[i+1] - y[i])`, with the bits of scalar evaluation.
 /// A single forward walk takes `O(n + t.len())` time for `n` knots and
-/// constant additional storage.
+/// constant additional storage.///
+/// # Usage
+///
+/// Use it to evaluate many points that are already sorted: one walk costs `O(n + m)`
+/// instead of a search per point. For one point use [`Linear::value`]. `t` has the units of the knots
+/// and is nondecreasing; `out` has the length of `t`. Use `f64` unless the data is `f32`.
+/// A common mistake is an unsorted `t` (an error) or an `out` of the wrong length.
 ///
 /// # Errors
 ///
@@ -62,14 +81,21 @@ pub fn cubic_values_sorted<T: Float>(
 /// a finite result ([`Error::OutOfRange`], name `"value"`). Only outputs before
 /// the first failing point are written.
 ///
+/// # Examples
+///
 /// ```
-/// use ricemath_interp::{Extrapolate, Linear, batch::linear_values_sorted};
+/// use ricemath_interp::{Extrapolate, Linear, linear_values_sorted};
 /// let line = Linear::new(&[0.0_f32, 1.0], &[1.0, 3.0], Extrapolate::EndPiece)?;
 /// let mut out = [0.0; 3];
 /// linear_values_sorted(&line, &[-1.0, 0.5, 2.0], &mut out)?;
 /// assert_eq!(out, [-1.0, 2.0, 5.0]);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # See also
+///
+/// - [`Linear::value`]: one point.
+/// - [`cubic_values_sorted`]: the piecewise cubic form.
 pub fn linear_values_sorted<T: Float>(
     line: &Linear<'_, T>,
     t: &[T],
