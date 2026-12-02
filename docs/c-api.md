@@ -27,8 +27,7 @@ LD_LIBRARY_PATH=target/release ./prog
 ```
 
 A `no_std` build of the C library is not made yet. The Rust core supports
-`no_std`; the C boundary uses the standard library for panic handling and
-thread-local errors. Unsafe code is confined to the C boundary; the core
+`no_std`; the C boundary uses the standard library for panic handling. Unsafe code is confined to the C boundary; the core
 forbids unsafe code.
 
 ## Functions and descriptors
