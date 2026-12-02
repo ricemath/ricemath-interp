@@ -1,5 +1,5 @@
 //! Executable README and guide examples, navigation, and root API index checks.
-#![allow(
+#![expect(
     clippy::format_collect,
     reason = "lint standard v1 baseline: test file, refactory clears it"
 )]
