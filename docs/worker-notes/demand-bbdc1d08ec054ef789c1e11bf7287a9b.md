@@ -4,3 +4,4 @@ Preserve fixture tolerances and verify that deliberately incorrect results fail 
 Run the focused Go tests and the declared project gate; the launcher handles commits.
 
 Progress: read grid semantics and fixture headers; the available index has no Rust symbols. Writing tests first, then shared replay helpers.
+Progress: grid unit tests written before implementation; checking their expected missing-symbol failure. Replay will preserve Rust error encoding and scaling checks.
