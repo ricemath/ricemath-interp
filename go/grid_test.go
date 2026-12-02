@@ -56,7 +56,6 @@ func replayLine[T Float](in replayInput[T]) ([3]T, error) {
 
 type replayErrors []string
 
-func (*replayErrors) Helper()                     {}
 func (e *replayErrors) Errorf(f string, a ...any) { *e = append(*e, fmt.Sprintf(f, a...)) }
 
 func TestReplayGrid(t *testing.T) {
