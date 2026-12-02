@@ -1,6 +1,7 @@
 package interp
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"strings"
@@ -65,26 +66,34 @@ func rowsOf[T Float](base, item string) []row {
 	return rows
 }
 
+func asError[E error](err error) E {
+	var e E
+	_ = errors.As(err, &e)
+	return e
+}
+
 func code(err error) string {
-	switch e := err.(type) {
-	case nil:
+	switch {
+	case err == nil:
 		return "-"
-	case *TooFewPointsError:
-		return "TooFewPoints:" + e.Name
-	case *NotIncreasingError:
+	case errors.Is(err, ErrTooFewPoints):
+		return "TooFewPoints:" + asError[*TooFewPointsError](err).Name
+	case errors.Is(err, ErrNotIncreasing):
+		e := asError[*NotIncreasingError](err)
 		return fmt.Sprintf("NotIncreasing:%s:%d", e.Name, e.Index)
-	case *NotFiniteError:
+	case errors.Is(err, ErrNotFinite):
+		e := asError[*NotFiniteError](err)
 		return fmt.Sprintf("NotFinite:%s:%d", e.Name, e.Index)
-	case *LengthMismatchError:
-		return "LengthMismatch:" + e.Name
-	case *BufferTooShortError:
-		return "BufferTooShort:" + e.Name
-	case *InvalidInputError:
-		return "InvalidInput:" + e.Name
-	case *OutsideGridError:
+	case errors.Is(err, ErrLengthMismatch):
+		return "LengthMismatch:" + asError[*LengthMismatchError](err).Name
+	case errors.Is(err, ErrBufferTooShort):
+		return "BufferTooShort:" + asError[*BufferTooShortError](err).Name
+	case errors.Is(err, ErrInvalidInput):
+		return "InvalidInput:" + asError[*InvalidInputError](err).Name
+	case errors.Is(err, ErrOutsideGrid):
 		return "OutsideGrid"
-	case *OutOfRangeError:
-		return "OutOfRange:" + e.Name
+	case errors.Is(err, ErrOutOfRange):
+		return "OutOfRange:" + asError[*OutOfRangeError](err).Name
 	default:
 		return fmt.Sprint(err)
 	}

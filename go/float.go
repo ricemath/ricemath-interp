@@ -1,4 +1,4 @@
-// The abs wrapper is exact, including float32. Sqrt is correctly rounded in
+// Package interp uses Go math wrappers: abs is exact, including float32. Sqrt is correctly rounded in
 // float64; float32 is rounded again after the float64 calculation. FMA uses
 // math.FMA rather than Rust's libm algorithm, also via float64 for float32.
 // Double rounding can differ from libm's float32 bits; fixture tolerances apply.
