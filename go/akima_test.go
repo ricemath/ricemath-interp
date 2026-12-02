@@ -156,7 +156,6 @@ func akimaLocalityAndFlat(t *testing.T, x []float64) {
 	equal(t, AkimaSlopes(x, y, after), nil)
 	equal(t, before[:4], after[:4])
 	equal(t, before[5] != after[5], true)
-	// Load the flat-run fixture rather than copying fixture values.
 	for _, r := range rowsOf[float64]("slopes", "makima") {
 		if r["case"] != "05-flat-and-sign-changes" {
 			continue
