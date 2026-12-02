@@ -18,16 +18,12 @@ func TestModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), `version = "`+Version+`"`) {
-		t.Fatal("version differs from Rust")
-	}
+	check(t, !(!strings.Contains(string(data), `version = "`+Version+`"`)), "version differs from Rust")
 	data, err = os.ReadFile("go.mod")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(data) != "module github.com/ricemath/ricemath-interp-rust/go\n\ngo 1.24\n" {
-		t.Fatal("module configuration")
-	}
+	check(t, !(string(data) != "module github.com/ricemath/ricemath-interp-rust/go\n\ngo 1.24\n"), "module configuration")
 	if _, err := os.Stat("go.sum"); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("unexpected go.sum", err)
 	}
@@ -92,9 +88,7 @@ func TestFixtureTables(t *testing.T) {
 					t.Fatal(col)
 				}
 			}
-			if table.Col("absent") != -1 {
-				t.Fatal("absent column")
-			}
+			check(t, !(table.Col("absent") != -1), "absent column")
 		}
 	}
 }
@@ -105,13 +99,9 @@ func TestFixtureFailuresAndNumbers(t *testing.T) {
 		if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := fixture.Read(path); err == nil {
-			t.Fatal("accepted invalid table")
-		}
+		check(t, !(_, err := fixture.Read(path); err == nil), "accepted invalid table")
 	}
-	if _, err := fixture.Read(path + ".absent"); err == nil {
-		t.Fatal("missing file")
-	}
+	check(t, !(_, err := fixture.Read(path + ".absent"); err == nil), "missing file")
 	for _, field := range []string{"nan", "inf", "-inf", "1.25", "-"} {
 		v, ok, err := fixture.Float(field)
 		if err != nil || ok != (field != "-") {
@@ -121,9 +111,7 @@ func TestFixtureFailuresAndNumbers(t *testing.T) {
 			t.Fatal(field, v)
 		}
 	}
-	if _, _, err := fixture.Float("bad"); err == nil {
-		t.Fatal("invalid float")
-	}
+	check(t, !(_, _, err := fixture.Float("bad"); err == nil), "invalid float")
 	if v, err := fixture.Floats("1;2", ";"); err != nil || !reflect.DeepEqual(v, []float64{1, 2}) {
 		t.Fatal(v, err)
 	}
@@ -135,4 +123,9 @@ func TestFixtureFailuresAndNumbers(t *testing.T) {
 			t.Fatal("invalid list", field)
 		}
 	}
+}
+
+func check(t *testing.T, ok bool, message string) {
+ t.Helper()
+ if !ok { t.Fatal(message) }
 }
