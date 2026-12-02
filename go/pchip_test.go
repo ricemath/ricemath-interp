@@ -1,0 +1,124 @@
+package interp
+
+import (
+	"errors"
+	"math"
+	"reflect"
+	"testing"
+)
+
+func pchipCurve[T Float](in replayInput[T]) (PiecewiseCubic[T], error) {
+	d := make([]T, len(in.x))
+	if err := PchipSlopes(in.x, in.y, d); err != nil {
+		return PiecewiseCubic[T]{}, err
+	}
+	return NewPiecewiseCubic(in.x, in.y, d, in.ext)
+}
+
+func pchipReplays[T Float](t *testing.T) {
+	t.Helper()
+	s := replaySlopes(t, "pchip", func(in replayInput[T]) ([]T, error) {
+		c, err := pchipCurve(in)
+		return c.Slopes(), err
+	})
+	p := replayPoints(t, "pchip", func(in replayInput[T]) ([3]T, error) {
+		c, err := pchipCurve(in)
+		if err != nil {
+			return [3]T{}, err
+		}
+		return c.Eval(in.t)
+	})
+	r := replayIntegrals(t, "pchip", func(in replayInput[T]) (T, error) {
+		c, err := pchipCurve(in)
+		if err != nil {
+			return 0, err
+		}
+		return c.Integral(in.a, in.b)
+	})
+	se, pe, n := 6, 23, 66
+	if is32[T]() {
+		se, pe, n = 7, 36, 56
+	}
+	equal(t, []int{s.rows, s.errorRows, p.rows, p.errorRows, r.rows, r.errorRows}, []int{17, se, 204, pe, n, 11})
+	t.Logf("slopes: %+v; points: %+v; integrals: %+v", s, p, r)
+}
+
+func TestPchipSlopesReplays(t *testing.T) {
+	t.Run("f64", pchipReplays[float64])
+	t.Run("f32", pchipReplays[float32])
+}
+
+func pchipProperties[T Float](t *testing.T) {
+	t.Helper()
+	cases := make(map[string]replayInput[T])
+	for _, r := range rowsOf[T]("slopes", "pchip") {
+		cases[r["case"]] = input[T](r, 1, 1)
+	}
+	in := cases["06-monotone-steep"]
+	c := must(pchipCurve(in))
+	previous := in.y[0]
+	for i := 0; i < len(in.x)-1; i++ {
+		for j := 1; j <= 64; j++ {
+			q := in.x[i] + T((in.x[i+1]-in.x[i])*T(j))/64
+			v := must(c.Value(q))
+			equal(t, v >= previous, true)
+			previous = v
+		}
+	}
+	in = cases["05-flat-and-sign-changes"]
+	c = must(pchipCurve(in))
+	d := c.Slopes()
+	for j := 0; j < 16; j++ {
+		equal(t, must(c.Value(1+T(2*T(j))/15)), T(1))
+	}
+	for i := 1; i < len(in.x)-1; i++ {
+		left := (in.y[i] - in.y[i-1]) / (in.x[i] - in.x[i-1])
+		right := (in.y[i+1] - in.y[i]) / (in.x[i+1] - in.x[i])
+		if left == 0 || right == 0 || (left > 0) != (right > 0) {
+			equal(t, d[i], T(0))
+		}
+	}
+	x, y := []T{0, 2}, []T{1, 5}
+	d = make([]T, 2)
+	equal(t, PchipSlopes(x, y, d), nil)
+	equal(t, d, []T{2, 2})
+	c = must(NewPiecewiseCubic(x, y, d, ExtrapolateEndPiece))
+	line := must(NewLinear(x, y, ExtrapolateEndPiece))
+	for j := 0; j <= 32; j++ {
+		q := T(j)/8 - 1
+		equal(t, must(c.Eval(q)), [3]T{must(line.Value(q)), 2, 0})
+	}
+	for _, n := range []int{0, 1, 3} {
+		equal(t, PchipSlopes(x, y, make([]T, n)), &LengthMismatchError{"d", 2, n})
+	}
+}
+
+func TestPchipSlopesProperties(t *testing.T) {
+	t.Run("f64", pchipProperties[float64])
+	t.Run("f32", pchipProperties[float32])
+}
+
+func TestPchipSlopesErrors(t *testing.T) {
+	unit, nan := []float64{0, 1}, math.NaN()
+	for _, tc := range []struct {
+		x, y, d []float64
+		want    error
+	}{
+		{nil, nil, nil, &TooFewPointsError{"x", 0, 2}},
+		{[]float64{0, nan}, nil, nil, &NotFiniteError{"x", 1}},
+		{[]float64{1, 1}, nil, nil, &NotIncreasingError{"x", 1}},
+		{unit, nil, nil, &LengthMismatchError{"y", 2, 0}},
+		{unit, []float64{nan, 0}, nil, &NotFiniteError{"y", 0}},
+		{unit, unit, nil, &LengthMismatchError{"d", 2, 0}},
+		{[]float64{0, math.SmallestNonzeroFloat64}, unit, make([]float64, 2), &OutOfRangeError{"d"}},
+	} {
+		err := PchipSlopes(tc.x, tc.y, tc.d)
+		target := reflect.New(reflect.TypeOf(tc.want))
+		equal(t, errors.As(err, target.Interface()), true)
+		equal(t, target.Elem().Interface(), tc.want)
+	}
+	// Output entries are overwritten, not validated as input slopes.
+	d := []float64{nan, nan}
+	equal(t, PchipSlopes(unit, unit, d), nil)
+	equal(t, d, []float64{1, 1})
+}
