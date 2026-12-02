@@ -1,0 +1,131 @@
+# Go library
+
+The `go/` module is a pure Go port of every public function of the Rust crate.
+It uses the Go standard library only.
+
+## Status
+
+| Part | Content | Status |
+|---|---|---|
+| 1 | module, `Float`, errors, grid checks | done |
+| 2 | linear and bilinear | done |
+| 3 | Akima, Makima and PCHIP slopes | done |
+| 4 | cubic and periodic spline slopes | done |
+| 5 | piecewise cubic | done |
+| 6 | fixture replays | done |
+| 7 | bicubic | done |
+| 8 | this document, the example, the README line | done |
+| 9 | cgo package | planned |
+
+## Use
+
+- Module path: `github.com/ricemath/ricemath-interp-rust/go`. Package name: `interp`.
+- Go 1.24 or newer. Standard library only: no `require`, no `go.sum`.
+- The module is not published. Use it from a clone with a `replace` line in your `go.mod`:
+
+```text
+require github.com/ricemath/ricemath-interp-rust/go v0.0.0
+replace github.com/ricemath/ricemath-interp-rust/go => ../ricemath-interp-rust/go
+```
+
+## API
+
+Each function takes `float32` or `float64` through the type set `Float`.
+Slices and results are in the units of the caller: x in one unit, y in another, slopes in y per x unit.
+
+| Rust | Go |
+|---|---|
+| `check_grid` | `CheckGrid` |
+| `check_values` | `CheckValues` |
+| `find_interval` | `FindInterval` |
+| `akima_slopes` | `AkimaSlopes` |
+| `makima_slopes` | `MakimaSlopes` |
+| `pchip_slopes` | `PchipSlopes` |
+| `cubic_spline_slopes` | `CubicSplineSlopes` |
+| `periodic_spline_slopes` | `PeriodicSplineSlopes` |
+| `bilinear` | `Bilinear` |
+| `bicubic_slopes` | `BicubicSlopes` |
+| `bicubic` | `Bicubic` |
+| `Linear` | `Linear` and `NewLinear` |
+| `PiecewiseCubic` | `PiecewiseCubic` and `NewPiecewiseCubic` |
+| `EndCondition` | `EndCondition` with `NotAKnot`, `Natural`, `Clamped`, `SecondDerivative` |
+| `Extrapolate` | `Extrapolate` with `ExtrapolateError`, `ExtrapolateEndPiece` |
+| `Error` | the 8 error types in the next section |
+
+The batch and SIMD forms of `src/batch.rs` are not ported. Loop over the scalar functions.
+
+## Errors
+
+Each Rust error variant is a Go sentinel and a pointer type. `errors.Is` matches the sentinel. `errors.As` gives the fields.
+
+| Rust variant | Sentinel | Type | Text |
+|---|---|---|---|
+| `TooFewPoints` | `ErrTooFewPoints` | `TooFewPointsError` | `grid x has 1 points, needs at least 2` |
+| `NotIncreasing` | `ErrNotIncreasing` | `NotIncreasingError` | `grid x is not strictly increasing at index 2` |
+| `NotFinite` | `ErrNotFinite` | `NotFiniteError` | `y[1] is not finite` |
+| `LengthMismatch` | `ErrLengthMismatch` | `LengthMismatchError` | `y has length 2, expected 3` |
+| `BufferTooShort` | `ErrBufferTooShort` | `BufferTooShortError` | `work has length 3, needs at least 6` |
+| `InvalidInput` | `ErrInvalidInput` | `InvalidInputError` | `invalid input y: endpoint values must be equal` |
+| `OutsideGrid` | `ErrOutsideGrid` | `OutsideGridError` | `the point is outside the grid` |
+| `OutOfRange` | `ErrOutOfRange` | `OutOfRangeError` | `d is out of the range of the float type` |
+
+## Results and bits
+
+The Go functions take the steps of the Rust code.
+The transcendental functions of Go's `math` are not the libm algorithms, and Go computes the `float32` ones in `float64`.
+So a Go result can differ from the Rust result in the last bits. Go results are within the fixture tolerances and are not bit-identical to the Rust results.
+The Go tests hold every result within the tolerance of each fixture row, the same bounds as the Rust tests.
+A product that feeds a sum is written `T(x*y) + z`. This is the FMA rule: no architecture fuses the product into a fused multiply-add.
+
+## Tests
+
+The Go tests replay the fixture files of `tests/fixtures/` and port the Rust tests.
+The Go steps of `tools/gate.sh` run these commands in `go/`:
+
+```text
+gofumpt -l .
+goimports -l .
+go vet ./...
+staticcheck ./...
+golangci-lint run ./...   (with go/.golangci.yml)
+go test -race ./...
+GOOS=linux GOARCH=arm64 go build ./...
+GOOS=darwin GOARCH=arm64 go build ./...
+GOOS=windows GOARCH=amd64 go build ./...
+GOOS=js GOARCH=wasm go build ./...
+GOOS=linux GOARCH=s390x go build ./...   (big-endian)
+```
+
+## Example
+
+The code parts below come from `go/example_test.go`. `go test` checks the code output, and `TestDocsGoHoldsTheExample` keeps this document equal to the file.
+
+```go
+x := []float64{0, 1, 3}
+err := interp.CheckGrid("x", x, 2)
+fmt.Printf("good grid: %v\n", err)
+err = interp.CheckGrid("x", []float64{0, 1, 1}, 2)
+fmt.Printf("bad grid: %v\n", err)
+```
+
+```go
+err := interp.CheckGrid("x", []float64{0, 1, 1}, 2)
+var bad *interp.NotIncreasingError
+if errors.Is(err, interp.ErrNotIncreasing) && errors.As(err, &bad) {
+	fmt.Printf("name %s, index %d\n", bad.Name, bad.Index)
+}
+err = interp.CheckGrid("x", []float64{0}, 2)
+var few *interp.TooFewPointsError
+if errors.As(err, &few) {
+	fmt.Printf("%d points, needs %d\n", few.Count, few.Needed)
+}
+```
+
+<!-- expected output of go/example_test.go -->
+
+```text
+good grid: <nil>
+bad grid: grid x is not strictly increasing at index 2
+name x, index 2
+1 points, needs 2
+```
