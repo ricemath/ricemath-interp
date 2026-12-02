@@ -13,6 +13,74 @@
     reason = "lint standard v1 baseline: casts select the macro type, refactory clears it"
 )]
 mod tests { use super::*; use core::ffi::CStr;
+    #[test]
+    fn detail_layout() {
+        use core::mem::offset_of;
+        assert_eq!(size_of::<RmInterpErrorDetail>(), 208);
+        assert_eq!([
+            offset_of!(RmInterpErrorDetail, code), offset_of!(RmInterpErrorDetail, set),
+            offset_of!(RmInterpErrorDetail, expected), offset_of!(RmInterpErrorDetail, found),
+            offset_of!(RmInterpErrorDetail, index), offset_of!(RmInterpErrorDetail, expected_value),
+            offset_of!(RmInterpErrorDetail, found_value), offset_of!(RmInterpErrorDetail, field),
+            offset_of!(RmInterpErrorDetail, reason),
+        ], [0, 4, 8, 16, 24, 32, 40, 48, 80]);
+    }
+    fn assert_detail_text<const N: usize>(text: [c_char; N], expected: &str) {
+        let bytes = text.map(|b| u8::from_ne_bytes(b.to_ne_bytes()));
+        let c = CStr::from_bytes_until_nul(&bytes).unwrap();
+        assert_eq!(c.to_str().unwrap(), expected);
+        assert!(bytes.iter().skip(expected.len()).all(|&b| b == 0));
+    }
+    #[test]
+    fn detail_core_errors() {
+        let cases = [
+            (Error::NotIncreasing { name: "x", index: 1 }, 258, "x", "", 0, 0, 1, 4),
+            (Error::NotFinite { name: "y", index: 0 }, 259, "y", "", 0, 0, 0, 4),
+            (Error::TooFewPoints { name: "x", count: 1, needed: 2 }, 257, "x", "", 2, 1, 0, 3),
+            (Error::LengthMismatch { name: "d", expected: 4, got: 3 }, 4, "d", "", 4, 3, 0, 3),
+            (Error::BufferTooShort { name: "out", needed: 5, got: 2 }, 5, "out", "", 5, 2, 0, 3),
+            (Error::InvalidInput { name: "end", reason: "kind must be 0 to 3" }, 1030, "end", "kind must be 0 to 3", 0, 0, 0, 0),
+            (Error::OutOfRange { name: "d" }, 8, "d", "", 0, 0, 0, 0),
+            (Error::OutsideGrid, 7, "", "", 0, 0, 0, 0),
+            (Error::InvalidInput { name: "p", reason: "must be finite" }, 774, "p", "must be finite", 0, 0, 0, 0),
+        ];
+        for (error, code, field, reason, expected, found, index, set) in cases {
+            let fault = fault_of(&error, code);
+            assert_eq!(fault, fault_of(&error, code));
+            let detail = fault.detail();
+            assert_eq!(detail.code, code);
+            assert_eq!((detail.expected, detail.found, detail.index, detail.set), (expected, found, index, set));
+            assert_eq!(detail.expected_value.to_bits(), 0);
+            assert_eq!(detail.found_value.to_bits(), 0);
+            assert_detail_text(detail.field, field);
+            assert_detail_text(detail.reason, reason);
+        }
+        assert_eq!([RM_INTERP_DETAIL_EXPECTED, RM_INTERP_DETAIL_FOUND, RM_INTERP_DETAIL_INDEX,
+            RM_INTERP_DETAIL_EXPECTED_VALUE, RM_INTERP_DETAIL_FOUND_VALUE], [1, 2, 4, 8, 16]);
+    }
+    #[test]
+    fn detail_text_boundaries() {
+        const ASCII_31: &str = "1234567890123456789012345678901";
+        const ASCII_32: &str = "12345678901234567890123456789012";
+        const ASCII_40: &str = "1234567890123456789012345678901234567890";
+        const UTF8: &str = "123456789012345678901234567890é";
+        const LONG_REASON: &str = concat!(
+            "12345678901234567890123456789012345678901234567890",
+            "12345678901234567890123456789012345678901234567890",
+            "123456789012345678901234567890");
+        const CUT_REASON: &str = concat!(
+            "12345678901234567890123456789012345678901234567890",
+            "12345678901234567890123456789012345678901234567890",
+            "123456789012345678901234567");
+        for (field, expected) in [(ASCII_31, ASCII_31), (ASCII_32, ASCII_31),
+            (ASCII_40, ASCII_31), (UTF8, "123456789012345678901234567890")] {
+            let detail = fault_of(&Error::InvalidInput { name: field, reason: LONG_REASON }, 6).detail();
+            assert_eq!(detail.code, 6);
+            assert_eq!(detail.set, 0);
+            assert_detail_text(detail.field, expected);
+            assert_detail_text(detail.reason, CUT_REASON);
+        }
+    }
     macro_rules! code_cases {
         ($test:ident, $t:ty, $grid:ident, $values:ident, $cs:ident, $eval:ident, $bl:ident) => {
             #[test] fn $test() {
@@ -341,6 +409,158 @@ codes! {
     RM_INTERP_END_NOT_A_KNOT = 0; RM_INTERP_END_NATURAL = 1;
     RM_INTERP_END_CLAMPED = 2; RM_INTERP_END_SECOND_DERIVATIVE = 3;
 }
+/// Validity bit for the expected count.
+pub const RM_INTERP_DETAIL_EXPECTED: u32 = 1;
+/// Validity bit for the found count.
+pub const RM_INTERP_DETAIL_FOUND: u32 = 2;
+/// Validity bit for the first bad element's index.
+pub const RM_INTERP_DETAIL_INDEX: u32 = 4;
+/// Validity bit for the expected floating-point value.
+pub const RM_INTERP_DETAIL_EXPECTED_VALUE: u32 = 8;
+/// Validity bit for the found floating-point value.
+pub const RM_INTERP_DETAIL_FOUND_VALUE: u32 = 16;
+
+/// Caller-owned error details shared by the f64 and f32 interfaces.
+/// Numeric fields are zero unless their validity bit is set.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmInterpErrorDetail {
+    /// Complete error code, including the argument position.
+    pub code: i32,
+    /// Validity bits for the numeric fields.
+    pub set: u32,
+    /// Expected or minimum required count.
+    pub expected: u64,
+    /// Count supplied by the caller.
+    pub found: u64,
+    /// Index of the first bad element; zero is valid when its bit is set.
+    pub index: u64,
+    /// Expected value; unused by interpolation errors.
+    pub expected_value: f64,
+    /// Found value; unused by interpolation errors.
+    pub found_value: f64,
+    /// Core field or result name as NUL-terminated UTF-8, at most 31 bytes.
+    pub field: [c_char; 32],
+    /// Core reason as NUL-terminated UTF-8, at most 127 bytes.
+    pub reason: [c_char; 128],
+}
+
+/// Compact, stateless error description before conversion to caller-owned details.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fault {
+    code: i32,
+    field: &'static str,
+    reason: &'static str,
+    expected: Option<u64>,
+    found: Option<u64>,
+    index: Option<u64>,
+}
+
+/// Preserve a core error's details with the caller's complete error code.
+/// Field names are kept before C argument aliasing; unrepresentable counts are omitted.
+#[must_use]
+pub fn fault_of(e: &Error, code: i32) -> Fault {
+    let mut fault = Fault {
+        code,
+        field: "",
+        reason: "",
+        expected: None,
+        found: None,
+        index: None,
+    };
+    match *e {
+        Error::TooFewPoints {
+            name,
+            count,
+            needed,
+        }
+        | Error::BufferTooShort {
+            name,
+            needed,
+            got: count,
+        } => {
+            fault.field = name;
+            fault.expected = u64::try_from(needed).ok();
+            fault.found = u64::try_from(count).ok();
+        }
+        Error::NotIncreasing { name, index } | Error::NotFinite { name, index } => {
+            fault.field = name;
+            fault.index = u64::try_from(index).ok();
+        }
+        Error::LengthMismatch {
+            name,
+            expected,
+            got,
+        } => {
+            fault.field = name;
+            fault.expected = u64::try_from(expected).ok();
+            fault.found = u64::try_from(got).ok();
+        }
+        Error::InvalidInput { name, reason } => {
+            fault.field = name;
+            fault.reason = reason;
+        }
+        Error::OutOfRange { name } => fault.field = name,
+        _ => {}
+    }
+    fault
+}
+
+impl Fault {
+    /// Build zero-padded C details, truncating text only at UTF-8 character boundaries.
+    #[must_use]
+    pub fn detail(&self) -> RmInterpErrorDetail {
+        let mut detail = RmInterpErrorDetail {
+            code: 0,
+            set: 0,
+            expected: 0,
+            found: 0,
+            index: 0,
+            expected_value: 0.0,
+            found_value: 0.0,
+            field: [0; 32],
+            reason: [0; 128],
+        };
+        detail.code = self.code;
+        for (value, output, bit) in [
+            (
+                self.expected,
+                &mut detail.expected,
+                RM_INTERP_DETAIL_EXPECTED,
+            ),
+            (self.found, &mut detail.found, RM_INTERP_DETAIL_FOUND),
+            (self.index, &mut detail.index, RM_INTERP_DETAIL_INDEX),
+        ] {
+            if let Some(value) = value {
+                *output = value;
+                detail.set |= bit;
+            }
+        }
+        copy_detail_text(self.field, &mut detail.field);
+        copy_detail_text(self.reason, &mut detail.reason);
+        detail
+    }
+}
+
+// Copy complete UTF-8 characters into an initially zeroed buffer, reserving its final NUL.
+fn copy_detail_text(text: &str, output: &mut [c_char]) {
+    let capacity = output.len().saturating_sub(1);
+    let mut length = 0;
+    let mut destination = output.iter_mut();
+    for character in text.chars() {
+        if character.len_utf8() > capacity - length {
+            break;
+        }
+        let mut bytes = [0; 4];
+        for byte in character.encode_utf8(&mut bytes).bytes() {
+            if let Some(slot) = destination.next() {
+                *slot = c_char::from_ne_bytes([byte]);
+            }
+        }
+        length += character.len_utf8();
+    }
+}
+
 /// Borrowed knots, values and slopes; linear calls do not read `d`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
