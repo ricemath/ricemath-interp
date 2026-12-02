@@ -409,6 +409,158 @@ codes! {
     RM_INTERP_END_NOT_A_KNOT = 0; RM_INTERP_END_NATURAL = 1;
     RM_INTERP_END_CLAMPED = 2; RM_INTERP_END_SECOND_DERIVATIVE = 3;
 }
+/// Validity bit for the expected count.
+pub const RM_INTERP_DETAIL_EXPECTED: u32 = 1;
+/// Validity bit for the found count.
+pub const RM_INTERP_DETAIL_FOUND: u32 = 2;
+/// Validity bit for the first bad element's index.
+pub const RM_INTERP_DETAIL_INDEX: u32 = 4;
+/// Validity bit for the expected floating-point value.
+pub const RM_INTERP_DETAIL_EXPECTED_VALUE: u32 = 8;
+/// Validity bit for the found floating-point value.
+pub const RM_INTERP_DETAIL_FOUND_VALUE: u32 = 16;
+
+/// Caller-owned error details shared by the f64 and f32 interfaces.
+/// Numeric fields are zero unless their validity bit is set.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmInterpErrorDetail {
+    /// Complete error code, including the argument position.
+    pub code: i32,
+    /// Validity bits for the numeric fields.
+    pub set: u32,
+    /// Expected or minimum required count.
+    pub expected: u64,
+    /// Count supplied by the caller.
+    pub found: u64,
+    /// Index of the first bad element; zero is valid when its bit is set.
+    pub index: u64,
+    /// Expected value; unused by interpolation errors.
+    pub expected_value: f64,
+    /// Found value; unused by interpolation errors.
+    pub found_value: f64,
+    /// Core field or result name as NUL-terminated UTF-8, at most 31 bytes.
+    pub field: [c_char; 32],
+    /// Core reason as NUL-terminated UTF-8, at most 127 bytes.
+    pub reason: [c_char; 128],
+}
+
+/// Compact, stateless error description before conversion to caller-owned details.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fault {
+    code: i32,
+    field: &'static str,
+    reason: &'static str,
+    expected: Option<u64>,
+    found: Option<u64>,
+    index: Option<u64>,
+}
+
+/// Preserve a core error's details with the caller's complete error code.
+/// Field names are kept before C argument aliasing; unrepresentable counts are omitted.
+#[must_use]
+pub fn fault_of(e: &Error, code: i32) -> Fault {
+    let mut fault = Fault {
+        code,
+        field: "",
+        reason: "",
+        expected: None,
+        found: None,
+        index: None,
+    };
+    match *e {
+        Error::TooFewPoints {
+            name,
+            count,
+            needed,
+        }
+        | Error::BufferTooShort {
+            name,
+            needed,
+            got: count,
+        } => {
+            fault.field = name;
+            fault.expected = u64::try_from(needed).ok();
+            fault.found = u64::try_from(count).ok();
+        }
+        Error::NotIncreasing { name, index } | Error::NotFinite { name, index } => {
+            fault.field = name;
+            fault.index = u64::try_from(index).ok();
+        }
+        Error::LengthMismatch {
+            name,
+            expected,
+            got,
+        } => {
+            fault.field = name;
+            fault.expected = u64::try_from(expected).ok();
+            fault.found = u64::try_from(got).ok();
+        }
+        Error::InvalidInput { name, reason } => {
+            fault.field = name;
+            fault.reason = reason;
+        }
+        Error::OutOfRange { name } => fault.field = name,
+        _ => {}
+    }
+    fault
+}
+
+impl Fault {
+    /// Build zero-padded C details, truncating text only at UTF-8 character boundaries.
+    #[must_use]
+    pub fn detail(&self) -> RmInterpErrorDetail {
+        let mut detail = RmInterpErrorDetail {
+            code: 0,
+            set: 0,
+            expected: 0,
+            found: 0,
+            index: 0,
+            expected_value: 0.0,
+            found_value: 0.0,
+            field: [0; 32],
+            reason: [0; 128],
+        };
+        detail.code = self.code;
+        for (value, output, bit) in [
+            (
+                self.expected,
+                &mut detail.expected,
+                RM_INTERP_DETAIL_EXPECTED,
+            ),
+            (self.found, &mut detail.found, RM_INTERP_DETAIL_FOUND),
+            (self.index, &mut detail.index, RM_INTERP_DETAIL_INDEX),
+        ] {
+            if let Some(value) = value {
+                *output = value;
+                detail.set |= bit;
+            }
+        }
+        copy_detail_text(self.field, &mut detail.field);
+        copy_detail_text(self.reason, &mut detail.reason);
+        detail
+    }
+}
+
+// Copy complete UTF-8 characters into an initially zeroed buffer, reserving its final NUL.
+fn copy_detail_text(text: &str, output: &mut [c_char]) {
+    let capacity = output.len().saturating_sub(1);
+    let mut length = 0;
+    let mut destination = output.iter_mut();
+    for character in text.chars() {
+        if character.len_utf8() > capacity - length {
+            break;
+        }
+        let mut bytes = [0; 4];
+        for byte in character.encode_utf8(&mut bytes).bytes() {
+            if let Some(slot) = destination.next() {
+                *slot = c_char::from_ne_bytes([byte]);
+            }
+        }
+        length += character.len_utf8();
+    }
+}
+
 /// Borrowed knots, values and slopes; linear calls do not read `d`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
