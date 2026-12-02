@@ -140,30 +140,18 @@ fn batch_groups(text: &str) -> BTreeMap<(&str, &str, &str), Vec<Vec<&str>>> {
     groups
 }
 
+#[rustfmt::skip]
 fn expected_code(e: &Error, args: &[&str], px_finite: bool) -> i32 {
     let (kind, name) = match *e {
-        Error::TooFewPoints { name, .. } => (1, name),
-        Error::NotIncreasing { name, .. } => (2, name),
-        Error::NotFinite { name, .. } => (3, name),
-        Error::LengthMismatch { name, .. } => (4, name),
-        Error::BufferTooShort { name, .. } => (5, name),
-        Error::InvalidInput { name, .. } => (6, name),
-        Error::OutsideGrid => (7, ""),
-        Error::OutOfRange { .. } => (8, ""),
-        _ => (11, ""),
+        Error::TooFewPoints { name, .. } => (1, name), Error::NotIncreasing { name, .. } => (2, name),
+        Error::NotFinite { name, .. } => (3, name), Error::LengthMismatch { name, .. } => (4, name),
+        Error::BufferTooShort { name, .. } => (5, name), Error::InvalidInput { name, .. } => (6, name),
+        Error::OutsideGrid => (7, ""), Error::OutOfRange { .. } => (8, ""), _ => (11, ""),
     };
-    let name = if args.contains(&"curve") && matches!(name, "x" | "y" | "d" | "n" | "extrapolate") {
-        "curve"
-    } else if args.contains(&"grid") && matches!(name, "x" | "y" | "z" | "nx" | "ny") {
-        "grid"
-    } else if name == "p" {
-        if px_finite { "py" } else { "px" }
-    } else {
-        name
-    };
-    kind + args
-        .iter()
-        .position(|&a| a == name)
+    let name = if args.contains(&"curve") && matches!(name, "x" | "y" | "d" | "n" | "extrapolate") { "curve" }
+        else if args.contains(&"grid") && matches!(name, "x" | "y" | "z" | "nx" | "ny") { "grid" }
+        else if name == "p" { if px_finite { "py" } else { "px" } } else { name };
+    kind + args.iter().position(|&a| a == name)
         .map_or(0, |p| 256 * (i32::try_from(p).expect("position") + 1))
 }
 

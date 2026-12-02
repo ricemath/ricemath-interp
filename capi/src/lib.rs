@@ -457,7 +457,7 @@ unsafe fn slope_run<T: Float>(
 macro_rules! slope_exports {
     ($t:ty, $cs:ident, $ps:ident, $pc:ident, $ak:ident, $mk:ident) => {
         /// Compute cubic spline slopes. n gives every length: x, y, d and work have n values.
-        /// Null pointers return 9 even for n=0; `n=0/1` otherwise gives `TooFewPoints`.
+        /// Null pointers return kind 9 even for n=0; `n=0/1` otherwise gives `TooFewPoints`.
         /// `LengthMismatch` and `BufferTooShort` cannot occur. On error, `d`/`work` are unspecified.
         /// # Safety
         /// x/y point to n readable aligned values; d/work point to n writable aligned values.
@@ -473,7 +473,7 @@ macro_rules! slope_exports {
             }) }
         }
         /// Compute periodic slopes. n gives every length: x/y/d have n values; work has 2*n.
-        /// Overflow of 2*n or a byte length returns 6 for n. Null pointers return 9 even for n=0.
+        /// Overflow of 2*n or a byte length returns kind 6 for n. Null pointers return kind 9 even for n=0.
         /// `n=0/1` otherwise gives `TooFewPoints`. `LengthMismatch` and `BufferTooShort` cannot occur.
         /// On error, d/work are unspecified.
         /// # Safety
@@ -493,7 +493,7 @@ macro_rules! slope_exports {
     (@simple $t:ty, $name:ident, $module:ident, $core:ident, $doc:literal) => {
         #[doc = $doc]
         /// n gives every length: x, y and d have n values.
-        /// Null pointers return 9 even for n=0; `n=0/1` otherwise gives `TooFewPoints`.
+        /// Null pointers return kind 9 even for n=0; `n=0/1` otherwise gives `TooFewPoints`.
         /// `LengthMismatch` and `BufferTooShort` cannot occur. On error, `d` is unspecified.
         /// # Safety
         /// x/y point to n readable aligned values; d points to n writable aligned values.
@@ -568,16 +568,13 @@ fn error_code(kind: i32, name: &str, names: &[&str]) -> i32 {
             .and_then(|p| i32::try_from(p).ok())
             .map_or(0, |p| p + 1)
 }
+#[rustfmt::skip]
 fn core_code(e: &Error, names: &[&str]) -> i32 {
     let name = match *e {
-        Error::TooFewPoints { name, .. }
-        | Error::NotIncreasing { name, .. }
-        | Error::NotFinite { name, .. }
-        | Error::LengthMismatch { name, .. }
-        | Error::BufferTooShort { name, .. }
-        | Error::InvalidInput { name, .. }
-        | Error::OutOfRange { name } => name,
-        _ => "",
+        Error::TooFewPoints { name, .. } | Error::NotIncreasing { name, .. }
+        | Error::NotFinite { name, .. } | Error::LengthMismatch { name, .. }
+        | Error::BufferTooShort { name, .. } | Error::InvalidInput { name, .. }
+        | Error::OutOfRange { name } => name, _ => "",
     };
     error_code(error_status(e), name, names)
 }
@@ -850,10 +847,10 @@ macro_rules! grid_batch_exports {
         grid_batch_exports!(@batch $t, $linear, false, "Evaluate linear values at sorted points; curve.d is ignored.");
         grid_batch_exports!(@batch $t, $cubic, true, "Evaluate cubic values at sorted points; curve.d has n slopes.");
         /// Evaluate [value, dz/dx, dz/dy], writing three outputs only on success.
-        /// x/y have nx/ny values; z has nx*ny values. Null pointers return 9 even for zero counts.
-        /// Overflow or excessive byte lengths return 6 for nx/ny with reason "is too large".
+        /// x/y have nx/ny values; z has nx*ny values. Null pointers return kind 9 even for zero counts.
+        /// Overflow or excessive byte lengths return kind 6 for nx/ny with reason "is too large".
         /// Zero counts reach the core. `LengthMismatch` and `BufferTooShort` cannot occur.
-        /// extrapolate must be 0 or 1; other codes return 6 named extrapolate.
+        /// extrapolate must be 0 or 1; other codes return kind 6 named extrapolate.
         /// # Safety
         /// grid and its stated arrays must be readable, aligned and live; out holds three
         /// writable aligned values and overlaps no other array.
@@ -867,8 +864,8 @@ macro_rules! grid_batch_exports {
         }
         /// Compute slopes in zx, zy, zxy blocks, each in z order.
         /// x/y have nx/ny values; z has nx*ny; slopes has 3*nx*ny; work has 3*max(nx,ny).
-        /// Null pointers return 9 even for zero counts; zero counts otherwise reach the core.
-        /// Overflow or excessive byte lengths return 6 for nx/ny with reason "is too large".
+        /// Null pointers return kind 9 even for zero counts; zero counts otherwise reach the core.
+        /// Overflow or excessive byte lengths return kind 6 for nx/ny with reason "is too large".
         /// `LengthMismatch` and `BufferTooShort` cannot occur. On error, slopes/work are unspecified.
         /// # Safety
         /// grid and its stated arrays must be readable, aligned and live. work/slopes hold the
@@ -883,9 +880,9 @@ macro_rules! grid_batch_exports {
         }
         /// Evaluate [value, dz/dx, dz/dy], writing three outputs only on success.
         /// x/y have nx/ny values; z has nx*ny; slopes has 3*nx*ny in zx, zy, zxy blocks.
-        /// Null pointers return 9 even for zero counts; zero counts otherwise reach the core.
-        /// Overflow or excessive byte lengths return 6 for nx/ny with reason "is too large".
-        /// `LengthMismatch` and `BufferTooShort` cannot occur. extrapolate must be 0 or 1 (else 6).
+        /// Null pointers return kind 9 even for zero counts; zero counts otherwise reach the core.
+        /// Overflow or excessive byte lengths return kind 6 for nx/ny with reason "is too large".
+        /// `LengthMismatch` and `BufferTooShort` cannot occur. extrapolate must be 0 or 1 (else kind 6).
         /// # Safety
         /// grid, its stated arrays and slopes must be readable, aligned and live; out holds
         /// three writable aligned values and overlaps no other array.
@@ -901,7 +898,7 @@ macro_rules! grid_batch_exports {
     };
     (@batch $t:ty, $name:ident, $cubic:literal, $doc:literal) => {
         #[doc = $doc]
-        /// curve.x/y have n values; t/out have m values. Null pointers return 9 even for zero counts.
+        /// curve.x/y have n values; t/out have m values. Null pointers return kind 9 even for zero counts.
         /// n/m above `isize::MAX/size_of(T)` return 6 for n/m with reason "is too large".
         /// Zero counts reach the core. `LengthMismatch` and `BufferTooShort` cannot occur.
         /// Invalid extrapolate codes return 6. On error, values before the bad point are written.
