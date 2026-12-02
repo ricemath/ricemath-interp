@@ -13,6 +13,48 @@
     reason = "lint standard v1 baseline: casts select the macro type, refactory clears it"
 )]
 mod tests { use super::*; use core::ffi::CStr;
+    macro_rules! code_cases {
+        ($test:ident, $t:ty, $grid:ident, $values:ident, $cs:ident, $eval:ident, $bl:ident) => {
+            #[test] fn $test() {
+                let x: [$t; 4] = [0., 1., 2., 3.]; let y = x;
+                let mut work = [0.; 4]; let mut d = [99.; 4]; let mut out = [99.; 3];
+                let mut c = RmInterpCurve { x: x.as_ptr(), y: y.as_ptr(), d: y.as_ptr(), n: 4, extrapolate: 0 };
+                let g = RmInterpGrid2 { x: x.as_ptr(), nx: 2, y: y.as_ptr(), ny: 2, z: y.as_ptr() };
+                let end = RmInterpEnd { kind: 9, left: 0., right: 0. };
+                // SAFETY: live arrays have the documented lengths and disjoint writable storage.
+                unsafe {
+                    assert_eq!($grid([0., 0.].as_ptr(), 2, 2), 258);
+                    assert_eq!($values([<$t>::NAN].as_ptr(), 1), 259);
+                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 4, end, work.as_mut_ptr(), d.as_mut_ptr()), 1030);
+                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 4, end, core::ptr::null_mut(), d.as_mut_ptr()), 1289);
+                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 4, end, work.as_mut_ptr(), core::ptr::null_mut()), 1545);
+                    assert_eq!(d, [99.; 4]);
+                    assert_eq!($eval(core::ptr::null(), 0., out.as_mut_ptr()), 265); assert_eq!(out, [99.; 3]);
+                    assert_eq!($eval(&c, <$t>::NAN, out.as_mut_ptr()), 518); assert_eq!(out, [99.; 3]);
+                    c.extrapolate = 5;
+                    assert_eq!($eval(&c, 0., out.as_mut_ptr()), 262); assert_eq!(out, [99.; 3]);
+                    c.extrapolate = 0;
+                    assert_eq!($eval(&c, -1., out.as_mut_ptr()), 7); assert_eq!(out, [99.; 3]);
+                    for (px, py, ext, code) in [(<$t>::NAN, 0., 0, 518), (0., <$t>::NAN, 0, 774), (0., 0., 5, 1030)] {
+                        assert_eq!($bl(&g, px, py, ext, out.as_mut_ptr()), code); assert_eq!(out, [99.; 3]);
+                    }
+                }
+            }
+        };
+    }
+    code_cases!(codes_double, f64, rm_interp_check_grid, rm_interp_check_values, rm_interp_cubic_spline_slopes, rm_interp_cubic_eval, rm_interp_bilinear);
+    code_cases!(codes_single, f32, rm_interp_check_grid_f32, rm_interp_check_values_f32, rm_interp_cubic_spline_slopes_f32, rm_interp_cubic_eval_f32, rm_interp_bilinear_f32);
+    #[test] fn code_names() {
+        assert_eq!(rm_interp_error_kind(513), 1);
+        for (kind, name) in (0..).zip([c"ok", c"too_few_points", c"not_increasing", c"not_finite", c"length_mismatch", c"buffer_too_short", c"invalid_input", c"outside_grid", c"out_of_range", c"null_pointer", c"panic", c"unknown_error"]) {
+            for code in [kind, kind + 256] {
+                // SAFETY: the decoder returns a static NUL-terminated string.
+                assert_eq!(unsafe { CStr::from_ptr(rm_interp_error_kind_name(code)) }, name);
+            }
+        }
+        // SAFETY: the decoder returns a static NUL-terminated string.
+        assert_eq!(unsafe { CStr::from_ptr(rm_interp_error_kind_name(99)) }, c"unknown");
+    }
     macro_rules! grid_batch_cases {
         ($test:ident, $t:ty, $linear:ident, $cubic:ident, $bilinear:ident, $slopes:ident, $bicubic:ident) => {
             #[test]
