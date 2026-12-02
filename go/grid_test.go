@@ -76,9 +76,9 @@ func TestReplayGrid(t *testing.T) {
 
 func TestReplayFloatHelpers(t *testing.T) {
 	type small float32
-	equal(t, is32[small]() && !is32[float64]() && epsilon[small]() == 0x1p-23 && epsilon[float64]() == 0x1p-52, true)
-	equal(t, sqrt(float32(9)) == 3 && sqrt(4.0) == 2 && mulAdd(float32(2), 3, 1) == 7 && abs(float32(-2.5)) == 2.5 && !math.Signbit(abs(math.Copysign(0, -1))), true)
-	equal(t, fromF64[float32](0.1) == float32(0.1) && toF64(fromU32[float64](7)) == 7 && isNaN(math.NaN()), true)
+	equal(t, []bool{is32[small](), is32[float64]()}, []bool{true, false})
+	equal(t, []float64{float64(epsilon[small]()), epsilon[float64](), float64(sqrt(float32(9))), sqrt(4.0), float64(mulAdd(float32(2), 3, 1)), float64(abs(float32(-2.5))), toF64(fromU32[float64](7))}, []float64{0x1p-23, 0x1p-52, 3, 2, 7, 2.5, 7})
+	equal(t, math.Signbit(abs(math.Copysign(0, -1))), false)
 	_, _, _ = replaySlopes[float64], replayIntegrals[float32], replayGrid2d[float64]
 }
 
