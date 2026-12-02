@@ -51,7 +51,7 @@ func ExamplePeriodicSplineSlopes() {
 	}
 	fmt.Printf("%.10g %.10g %.10g\n", d[0], d[1], d[2])
 	// Output:
-	// PLACEHOLDER
+	// -1 -1 -1
 }
 
 func Example_errors() {
