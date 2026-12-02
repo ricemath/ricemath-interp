@@ -54,7 +54,6 @@ func rowsOf[T Float](base, item string) []row {
 	return slices.DeleteFunc(readRows(fileOf[T](base)), func(r row) bool { return r["item"] != item })
 }
 
-// code reads the shared typed errors' kind, name, and optional index.
 func code(err error) string {
 	if err == nil {
 		return "-"
@@ -112,7 +111,6 @@ func input[T Float](r row, vs, ps float64) replayInput[T] {
 	return replayInput[T]{list("x", ps), list("y", yf), list("z", vs), list("extra", ef), ext, one("t"), one("a"), one("b"), [2]T{one("px"), one("py")}}
 }
 
-// near uses the Rust bound k*epsilon*scale and records |got-oracle|/bound.
 func near[T Float](v T, o, k, scale float64, worst *float64) bool {
 	bound, e := k*float64(epsilon[T]())*scale, math.Abs(float64(v)-o)
 	ratio := math.Inf(1)
@@ -127,13 +125,10 @@ func near[T Float](v T, o, k, scale float64, worst *float64) bool {
 	return isFinite(v) && e <= bound
 }
 
-// scaledOK is route P: 4*epsilon*scale*max(factor,1), without widening.
 func scaledOK[T Float](scaled, base T, factor, scale float64) bool {
 	return math.Abs(float64(scaled)-float64(base)*factor) <= 4*float64(epsilon[T]())*scale*math.Max(factor, 1)
 }
 
-// replay collects every failure and reports once, including an absent item.
-// Slopes require matching lengths; '-' point columns are not compared.
 func replay[T Float](t replayTB, base, item string, cols []column, f func(replayInput[T]) ([]T, error)) report {
 	rp := report{}
 	failed := make([]string, 0)
