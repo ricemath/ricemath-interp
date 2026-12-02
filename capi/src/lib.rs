@@ -547,26 +547,16 @@ pub fn extrapolate_from_code(code: i32) -> Option<Extrapolate> {
         _ => None,
     }
 }
+#[rustfmt::skip]
 fn error_code(kind: i32, name: &str, names: &[&str]) -> i32 {
-    let name = if names.contains(&"curve") && matches!(name, "x" | "y" | "d" | "n" | "extrapolate")
-    {
+    let name = if names.contains(&"curve") && matches!(name, "x" | "y" | "d" | "n" | "extrapolate") {
         "curve"
     } else if names.contains(&"grid") && matches!(name, "x" | "y" | "z" | "nx" | "ny") {
         "grid"
-    } else if name == "y" && names.contains(&"v") {
-        "v"
-    } else {
-        name
-    };
-    let position = if matches!(kind, 0 | 7 | 8 | 10 | 11) {
-        None
-    } else {
-        names.iter().position(|&n| n == name)
-    };
-    kind + 256
-        * position
-            .and_then(|p| i32::try_from(p).ok())
-            .map_or(0, |p| p + 1)
+    } else if name == "y" && names.contains(&"v") { "v" } else { name };
+    let position = if matches!(kind, 0 | 7 | 8 | 10 | 11) { None }
+        else { names.iter().position(|&n| n == name) };
+    kind + 256 * position.and_then(|p| i32::try_from(p).ok()).map_or(0, |p| p + 1)
 }
 #[rustfmt::skip]
 fn core_code(e: &Error, names: &[&str]) -> i32 {
