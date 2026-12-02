@@ -18,9 +18,8 @@ func pchipCurve[T Float](in replayInput[T]) (PiecewiseCubic[T], error) {
 func pchipReplays[T Float](t *testing.T) {
 	t.Helper()
 	s := replaySlopes(t, "pchip", func(in replayInput[T]) ([]T, error) {
-		d := make([]T, len(in.x))
-		err := PchipSlopes(in.x, in.y, d)
-		return d, err
+		c, err := pchipCurve(in)
+		return c.Slopes(), err
 	})
 	p := replayPoints(t, "pchip", func(in replayInput[T]) ([3]T, error) {
 		c, err := pchipCurve(in)
@@ -69,16 +68,13 @@ func pchipProperties[T Float](t *testing.T) {
 		for j := 1; j <= 64; j++ {
 			q := in.x[i] + T((in.x[i+1]-in.x[i])*T(j))/64
 			v := must(c.Value(q))
-			if v < previous {
-				t.Fatalf("piece %d sample %d: %v < %v", i, j, v, previous)
-			}
+			equal(t, v >= previous, true)
 			previous = v
 		}
 	}
 	in = pchipCase[T](t, "05-flat-and-sign-changes")
-	d := make([]T, len(in.x))
-	equal(t, PchipSlopes(in.x, in.y, d), nil)
-	c = must(NewPiecewiseCubic(in.x, in.y, d, ExtrapolateError))
+	c = must(pchipCurve(in))
+	d := c.Slopes()
 	for j := 0; j < 16; j++ {
 		equal(t, must(c.Value(1+T(2*T(j))/15)), T(1))
 	}
@@ -97,7 +93,6 @@ func pchipProperties[T Float](t *testing.T) {
 	line := must(NewLinear(x, y, ExtrapolateEndPiece))
 	for j := 0; j <= 32; j++ {
 		q := T(j)/8 - 1
-		equal(t, must(c.Value(q)), must(line.Value(q)))
 		equal(t, must(c.Eval(q)), [3]T{must(line.Value(q)), 2, 0})
 	}
 	for _, n := range []int{0, 1, 3} {
@@ -126,9 +121,7 @@ func TestPchipSlopesErrors(t *testing.T) {
 	} {
 		err := PchipSlopes(tc.x, tc.y, tc.d)
 		target := reflect.New(reflect.TypeOf(tc.want))
-		if !errors.As(err, target.Interface()) {
-			t.Fatalf("errors.As(%v, %T) failed", err, tc.want)
-		}
+		equal(t, errors.As(err, target.Interface()), true)
 		equal(t, target.Elem().Interface(), tc.want)
 	}
 	// Output entries are overwritten, not validated as input slopes.
