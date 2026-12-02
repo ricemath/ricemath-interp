@@ -57,6 +57,21 @@ func splineReplays[T Float](item string, srows, serr, irows, ierr int) func(*tes
 }
 
 func TestCubicSplineSlopesReplays(t *testing.T) {
+	for _, tc := range []struct {
+		item                 string
+		rows, e64, e32       int
+		i32rows, i32errs     int
+	}{
+		{"spline_not_a_knot", 17, 6, 7, 57, 12},
+		{"spline_natural", 17, 6, 7, 56, 11},
+		{"spline_clamped", 18, 7, 8, 56, 11},
+		{"spline_second", 18, 7, 8, 56, 11},
+	} {
+		t.Run(tc.item+"/f64", splineReplays[float64](tc.item, tc.rows, tc.e64, 66, 11))
+		t.Run(tc.item+"/f32", splineReplays[float32](tc.item, tc.rows, tc.e32, tc.i32rows, tc.i32errs))
+	}
+}
+
 func TestCubicSplineSlopesPolynomial(t *testing.T) {
 	p := func(t float64) float64 { return 1 - t + t*t/2 + t*t*t/4 }
 	dp := func(t float64) float64 { return -1 + t + 0.75*t*t }
