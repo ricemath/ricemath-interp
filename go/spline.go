@@ -140,6 +140,7 @@ func splineRow[T Float](x, y []T, end EndCondition[T], i int) (a, b, c, r T) {
 			return 0, 2, 1, r
 		}
 		return 1, 2, 0, r
+	case EndConditionNotAKnot: // handled below
 	}
 	k := n - 3
 	if leftEnd {
