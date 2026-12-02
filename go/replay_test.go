@@ -77,7 +77,11 @@ func code(err error) string {
 	for errors.Unwrap(err) != nil {
 		err = errors.Unwrap(err)
 	}
-	v := reflect.ValueOf(err).Elem()
+	v := reflect.ValueOf(err)
+	if v.Kind() != reflect.Pointer || v.IsNil() || !strings.HasSuffix(v.Elem().Type().Name(), "Error") {
+		return fmt.Sprint(err)
+	}
+	v = v.Elem()
 	result := strings.TrimSuffix(v.Type().Name(), "Error")
 	for _, name := range []string{"Name", "Index"} {
 		if field := v.FieldByName(name); field.IsValid() {
@@ -98,22 +102,15 @@ func (r row) list(c string) []float64 { return must(fixture.Floats(r[c], ",")) }
 
 func input[T Float](r row, vs, ps float64) replayInput[T] {
 	list := func(c string, f float64) []T {
-		if _, ok := r[c]; !ok {
-			return nil
-		}
-		v := r.list(c)
-		out := make([]T, len(v))
-		for i, x := range v {
-			out[i] = fromF64[T](x * f)
+		var out []T
+		if r[c] != "" {
+			for _, v := range r.list(c) {
+				out = append(out, fromF64[T](v*f))
+			}
 		}
 		return out
 	}
-	one := func(c string) T {
-		if _, ok := r[c]; ok {
-			return fromF64[T](r.num(c) * ps)
-		}
-		return 0
-	}
+	one := func(c string) T { return append(list(c, ps), 0)[0] }
 	ef, yf := vs, vs
 	if r["item"] == "spline_second" {
 		ef = vs / (ps * ps)
