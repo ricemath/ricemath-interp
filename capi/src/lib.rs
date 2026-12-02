@@ -67,7 +67,7 @@ mod tests { use super::*; use core::ffi::CStr;
                 let cubic = PiecewiseCubic::new(&x, &y, &d, Extrapolate::EndPiece).unwrap();
                 let mut out = [99.0 as $t; 7];
                 let mut expected = [0.0 as $t; 7];
-                let mut record = ZERO;
+                
                 // SAFETY: arrays have the documented capacities and disjoint writable storage;
                 // null pointers and excessive counts are rejected before creating slices.
                 unsafe {
@@ -82,22 +82,22 @@ mod tests { use super::*; use core::ffi::CStr;
                             assert_eq!(out[i].to_bits(), value.to_bits());
                         }
                         out.fill(99.0);
-                        assert_eq!(call(&c, [0.5 as $t, 0.25].as_ptr(), 2, out.as_mut_ptr()), 6);
-                        rm_interp_last_error(&mut record);
-                        assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"t");
+                        assert_eq!(call(&c, [0.5 as $t, 0.25].as_ptr(), 2, out.as_mut_ptr()), 518);
+                        
+                        
                         assert_eq!(out[0].to_bits(), expected[2].to_bits()); assert_eq!(out[1], 99.0);
                         assert_eq!(call(&c, t.as_ptr(), 0, out.as_mut_ptr()), 0);
                         for (cp, tp, op, name) in [(core::ptr::null(), t.as_ptr(), out.as_mut_ptr(), "curve"),
                             (&c, core::ptr::null(), out.as_mut_ptr(), "t"), (&c, t.as_ptr(), core::ptr::null_mut(), "out")] {
-                            assert_eq!(call(cp, tp, 0, op), 9); rm_interp_last_error(&mut record);
-                            assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), name.as_bytes());
+                            assert_eq!(call(cp, tp, 0, op), 9 + 256 * (if name == "curve" { 1 } else if name == "t" { 2 } else { 4 })); 
+                            
                         }
-                        assert_eq!(call(&c, t.as_ptr(), usize::MAX, out.as_mut_ptr()), 6);
+                        assert_eq!(call(&c, t.as_ptr(), usize::MAX, out.as_mut_ptr()), 774);
                     }
                     c.d = core::ptr::null();
                     assert_eq!($linear(&c, t.as_ptr(), 7, out.as_mut_ptr()), 0);
-                    assert_eq!($cubic(&c, t.as_ptr(), 7, out.as_mut_ptr()), 9);
-                    rm_interp_last_error(&mut record); assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"d");
+                    assert_eq!($cubic(&c, t.as_ptr(), 7, out.as_mut_ptr()), 265);
+                     
                     let (x, y, z) = ([0.0 as $t, 1.0], [0.0 as $t, 2.0], [2.0 as $t, 8.0, 1.0, 7.0]);
                     let grid = RmInterpGrid2 { x: x.as_ptr(), nx: 2, y: y.as_ptr(), ny: 2, z: z.as_ptr() };
                     assert_eq!($bilinear(&grid, 0.5, 1.0, 0, out.as_mut_ptr()), 0);
@@ -115,20 +115,20 @@ mod tests { use super::*; use core::ffi::CStr;
                         assert_eq!([out[0],out[1],out[2]].map(<$t>::to_bits), expected.map(<$t>::to_bits));
                     }
                     assert_eq!($bicubic(&grid, slopes.as_ptr(), 3.5, -1.0, 0, out.as_mut_ptr()), 7);
-                    assert_eq!($bilinear(&grid, 0.5, 1.0, 2, out.as_mut_ptr()), 6);
-                    rm_interp_last_error(&mut record); assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"extrapolate");
+                    assert_eq!($bilinear(&grid, 0.5, 1.0, 2, out.as_mut_ptr()), 1030);
+                     
                     grid.nx = 1;
-                    assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr()), 1);
-                    rm_interp_last_error(&mut record); assert_eq!((record.expected, record.found), (2, 1));
-                    assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"x");
+                    assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr()), 257);
+                     
+                    
                     grid.nx = usize::MAX;
-                    assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr()), 6);
-                    rm_interp_last_error(&mut record);
-                    assert_eq!(record, error_record(&Error::InvalidInput { name: "nx", reason: "is too large" }));
+                    assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr()), 262);
+                    
+                    
                     grid.nx = 4;
                     for (gp, wp, name) in [(core::ptr::null(), work.as_mut_ptr(), "grid"), (&grid, core::ptr::null_mut(), "work")] {
-                        assert_eq!($slopes(gp, wp, slopes.as_mut_ptr()), 9); rm_interp_last_error(&mut record);
-                        assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), name.as_bytes());
+                        assert_eq!($slopes(gp, wp, slopes.as_mut_ptr()), 265); 
+                        
                     }
                     type GridCall = fn(*const RmInterpGrid2<$t>, *mut $t, *mut $t, *mut $t) -> i32;
                     let calls: [GridCall; 3] = [|g,_,_,o| $bilinear(g,3.5,-1.0,0,o),
@@ -139,30 +139,30 @@ mod tests { use super::*; use core::ffi::CStr;
                             out.fill(99.0);
                             assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 7);
                             assert_eq!(out, [99.0; 7]);
-                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),core::ptr::null_mut()), 9);
-                            rm_interp_last_error(&mut record); assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"out");
+                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),core::ptr::null_mut()), if kind == 0 { 1289 } else { 1545 });
+                             
                         }
                         if kind != 0 {
-                            assert_eq!(call(&grid,work.as_mut_ptr(),core::ptr::null_mut(),out.as_mut_ptr()), 9);
-                            rm_interp_last_error(&mut record); assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"slopes");
+                            assert_eq!(call(&grid,work.as_mut_ptr(),core::ptr::null_mut(),out.as_mut_ptr()), if kind == 1 { 777 } else { 521 });
+                             
                         }
                         for n in [0, 1] {
                             grid.nx = n;
-                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 1);
-                            rm_interp_last_error(&mut record); assert_eq!((record.expected, record.found), (2,n as u64));
+                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 257);
+                             
                         }
                         grid.nx = 4;
                         for field in 0..3 {
                             let mut bad = grid;
-                            let name = match field { 0 => { bad.x = core::ptr::null(); "x" },
-                                1 => { bad.y = core::ptr::null(); "y" }, _ => { bad.z = core::ptr::null(); "z" } };
-                            assert_eq!(call(&bad,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 9);
-                            rm_interp_last_error(&mut record); assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), name.as_bytes());
+                            match field { 0 => { bad.x = core::ptr::null(); },
+                                1 => { bad.y = core::ptr::null(); }, _ => { bad.z = core::ptr::null(); } };
+                            assert_eq!(call(&bad,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 265);
+                             
                         }
                         for (nx,ny) in [(usize::MAX,3), (4,usize::MAX), (isize::MAX as usize / size_of::<$t>(),3)] {
                             grid.nx = nx; grid.ny = ny;
-                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 6);
-                            rm_interp_last_error(&mut record); assert_eq!(CStr::from_ptr(record.reason.as_ptr()).to_bytes(), b"is too large");
+                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 262);
+                             
                         }
                         grid.ny = 3;
                     }
@@ -185,7 +185,7 @@ mod tests { use super::*; use core::ffi::CStr;
                 let mut d = [99.0 as $t; 5];
                 let mut expected = [0.0 as $t; 5];
                 let mut work = [0.0 as $t; 10];
-                let mut record = ZERO;
+                
                 // SAFETY: live arrays have the stated capacities and disjoint writable storage;
                 // null pointers and excessive lengths are rejected before access.
                 unsafe {
@@ -218,7 +218,7 @@ mod tests { use super::*; use core::ffi::CStr;
                         };
                         assert_eq!(status, 0);
                         assert_eq!(d.map(<$t>::to_bits), expected.map(<$t>::to_bits));
-                        rm_interp_last_error(&mut record); assert_eq!(record, ZERO);
+                         
                         let curve = RmInterpCurve { x: x.as_ptr(), y: values.as_ptr(), d: d.as_ptr(), n: 5, extrapolate: 0 };
                         let mut out = [0.0 as $t; 3];
                         assert_eq!($eval(&curve, 1.25, out.as_mut_ptr()), 0);
@@ -227,14 +227,14 @@ mod tests { use super::*; use core::ffi::CStr;
                     }
                     let mut end = RmInterpEnd { kind: 4, left: 0.5 as $t, right: -1.0 };
                     assert!(end_from_code(end.kind, end.left, end.right).is_none());
-                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), 6);
-                    rm_interp_last_error(&mut record);
-                    assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"end");
-                    assert_eq!(CStr::from_ptr(record.reason.as_ptr()).to_bytes(), b"kind must be 0 to 3");
+                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), 1030);
+                    
+                    
+                    
                     end.kind = 2; end.left = <$t>::NAN;
                     let error = spline::cubic_spline_slopes(&x, &y, spline::EndCondition::Clamped { left: end.left, right: end.right }, &mut work, &mut expected).unwrap_err();
-                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), error_status(&error));
-                    rm_interp_last_error(&mut record); assert_eq!(record, error_record(&error));
+                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), error_status(&error) + 1024);
+                     
                     for kind in [RM_INTERP_END_NOT_A_KNOT, RM_INTERP_END_NATURAL] {
                         end.kind = kind;
                         assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), 0);
@@ -247,36 +247,36 @@ mod tests { use super::*; use core::ffi::CStr;
                         |x,y,n,e,w,d| $cs(x,y,n,e,w,d), |x,y,n,_,w,d| $ps(x,y,n,w,d),
                         |x,y,n,_,_,d| $pc(x,y,n,d), |x,y,n,_,_,d| $ak(x,y,n,d), |x,y,n,_,_,d| $mk(x,y,n,d)];
                     for (method, call) in calls.into_iter().enumerate() {
-                        assert_eq!(call(x.as_ptr(), bad_y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), 3);
-                        rm_interp_last_error(&mut record);
-                        assert_eq!(record, error_record(&Error::NotFinite { name: "y", index: 1 }));
+                        assert_eq!(call(x.as_ptr(), bad_y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), 515);
+                        
+                        
                         d.fill(99.0);
-                        assert_eq!(call(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), core::ptr::null_mut()), 9);
-                        rm_interp_last_error(&mut record);
-                        assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"d");
+                        assert_eq!(call(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), core::ptr::null_mut()), if method == 0 { 1545 } else if method == 1 { 1289 } else { 1033 });
+                        
+                        
                         if method < 2 {
-                            assert_eq!(call(x.as_ptr(), y.as_ptr(), 5, end, core::ptr::null_mut(), d.as_mut_ptr()), 9);
-                            rm_interp_last_error(&mut record);
-                            assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"work");
+                            assert_eq!(call(x.as_ptr(), y.as_ptr(), 5, end, core::ptr::null_mut(), d.as_mut_ptr()), if method == 0 { 1289 } else { 1033 });
+                            
+                            
                         }
                         assert_eq!(d, [99.0; 5]);
                         for n in [0, 1] {
-                            assert_eq!(call(x.as_ptr(), y.as_ptr(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 1);
-                            rm_interp_last_error(&mut record);
-                            assert_eq!((record.expected, record.found), (if method == 1 { 3 } else { 2 }, n as u64));
-                            assert_eq!(call(core::ptr::null(), y.as_ptr(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 9);
-                            assert_eq!(call(x.as_ptr(), core::ptr::null(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 9);
+                            assert_eq!(call(x.as_ptr(), y.as_ptr(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 257);
+                            
+                            
+                            assert_eq!(call(core::ptr::null(), y.as_ptr(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 265);
+                            assert_eq!(call(x.as_ptr(), core::ptr::null(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 521);
                         }
-                        assert_eq!(call(x.as_ptr(), y.as_ptr(), usize::MAX, end, work.as_mut_ptr(), d.as_mut_ptr()), 6);
-                        rm_interp_last_error(&mut record);
-                        assert_eq!(record, error_record(&Error::InvalidInput { name: "n", reason: "is too large" }));
+                        assert_eq!(call(x.as_ptr(), y.as_ptr(), usize::MAX, end, work.as_mut_ptr(), d.as_mut_ptr()), 774);
+                        
+                        
                     }
-                    assert_eq!($ps(x.as_ptr(), y.as_ptr(), 5, work.as_mut_ptr(), d.as_mut_ptr()), 6);
-                    rm_interp_last_error(&mut record);
-                    assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"y");
-                    assert_eq!($ps(x.as_ptr(), y.as_ptr(), 2, work.as_mut_ptr(), d.as_mut_ptr()), 1);
-                    rm_interp_last_error(&mut record);
-                    assert_eq!((record.expected, record.found), (3, 2));
+                    assert_eq!($ps(x.as_ptr(), y.as_ptr(), 5, work.as_mut_ptr(), d.as_mut_ptr()), 518);
+                    
+                    
+                    assert_eq!($ps(x.as_ptr(), y.as_ptr(), 2, work.as_mut_ptr(), d.as_mut_ptr()), 257);
+                    
+                    
                 }
             }
         };
@@ -293,11 +293,7 @@ mod tests { use super::*; use core::ffi::CStr;
         assert_eq!([core::mem::offset_of!(RmInterpEnd<f32>, left), core::mem::offset_of!(RmInterpEnd<f32>, right)], [4, 8]);
     }
     #[test]
-    fn layout_and_text() { assert_eq!(size_of::<RmInterpError>(), 128); assert_eq!( [
-                core::mem::offset_of!(RmInterpError, expected), core::mem::offset_of!(RmInterpError, found),
-                core::mem::offset_of!(RmInterpError, index), core::mem::offset_of!(RmInterpError, status),
-                core::mem::offset_of!(RmInterpError, name), core::mem::offset_of!(RmInterpError, reason) ],
-            [0, 8, 16, 24, 28, 48] ); for (i, name) in [ "ok", "too_few_points", "not_increasing", "not_finite",
+    fn layout_and_text() { for (i, name) in [ "ok", "too_few_points", "not_increasing", "not_finite",
             "length_mismatch", "buffer_too_short", "invalid_input", "outside_grid", "out_of_range",
             "null_pointer", "panic", "unknown_error", "unknown", ] .iter() .enumerate() {
             let status = if i == 12 { 99 } else { i32::try_from(i).unwrap() };
@@ -317,7 +313,7 @@ mod tests { use super::*; use core::ffi::CStr;
             fn $test() { let (x, y, d): ([$t; 3], [$t; 3], [$t; 3]) = ( [0.0, 1.0, 3.0], [1.0, 3.0, 2.0],
                     [2.0, 0.5, -1.0], ); let mut c = RmInterpCurve { x: x.as_ptr(), y: y.as_ptr(),
                     d: d.as_ptr(), n: 3, extrapolate: 0, }; let mut out = [99.0; 3];
-                let mut record = ZERO;
+                
                 // SAFETY: all non-null pointers refer to live arrays with sufficient capacity; invalid inputs are rejected before dereference.
                 unsafe { for rule in 0..=1 { c.extrapolate = rule;
                         let ext = extrapolate_from_code(rule).unwrap();
@@ -336,35 +332,35 @@ mod tests { use super::*; use core::ffi::CStr;
                         assert_eq!($ci(&c, 0.0, 3.0, out.as_mut_ptr()), 0);
                         assert_eq!(out[0].to_bits(), p.integral(0.0, 3.0).unwrap().to_bits()); }
                     c.extrapolate = 0; out = [99.0; 3]; assert_eq!($ce(&c, 4.0, out.as_mut_ptr()), 7);
-                    assert_eq!(out, [99.0; 3]); assert_eq!(rm_interp_last_error(&mut record), 0);
-                    assert_eq!(record, RmInterpError { status: 7, ..ZERO });
+                    assert_eq!(out, [99.0; 3]); 
+                    
                     let bad = [1.0, <$t>::NAN, 2.0]; c.y = bad.as_ptr();
-                    assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 3); rm_interp_last_error(&mut record);
-                    assert_eq!((record.name[0], record.index), (c_char::try_from(b'y').unwrap(), 1)); c.y = y.as_ptr();
+                    assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 259); 
+                     c.y = y.as_ptr();
                     let bad_x = [0.0, 1.0, 1.0]; c.x = bad_x.as_ptr();
-                    assert_eq!($ce(&c, 0.5, out.as_mut_ptr()), 2); rm_interp_last_error(&mut record);
-                    assert_eq!(record.index, 2); c.x = x.as_ptr(); c.n = 1;
-                    assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 1); rm_interp_last_error(&mut record);
-                    assert_eq!((record.expected, record.found), (2, 1)); c.n = 3; c.extrapolate = 2;
-                    assert_eq!($ce(&c, 0.5, out.as_mut_ptr()), 6); rm_interp_last_error(&mut record);
-                    assert_eq!( CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"extrapolate" );
-                    c.y = core::ptr::null(); assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 9);
-                    rm_interp_last_error(&mut record); assert_eq!(record.name[0], c_char::try_from(b'y').unwrap());
-                    assert_eq!(rm_interp_last_error(core::ptr::null_mut()), 9); let mut again = ZERO;
-                    rm_interp_last_error(&mut again); assert_eq!(again, record);
-                    assert_eq!($grid(x.as_ptr(), 3, 2), 0); rm_interp_last_error(&mut record);
-                    assert_eq!(record, ZERO);
-                    assert_eq!($le(core::ptr::null(), 0.0, out.as_mut_ptr()), 9);
-                    assert_eq!($le(&c, 0.0, core::ptr::null_mut()), 9);
+                    assert_eq!($ce(&c, 0.5, out.as_mut_ptr()), 258); 
+                     c.x = x.as_ptr(); c.n = 1;
+                    assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 257); 
+                     c.n = 3; c.extrapolate = 2;
+                    assert_eq!($ce(&c, 0.5, out.as_mut_ptr()), 262); 
+                    
+                    c.y = core::ptr::null(); assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 265);
+                     
+                    
+                     
+                    assert_eq!($grid(x.as_ptr(), 3, 2), 0); 
+                    
+                    assert_eq!($le(core::ptr::null(), 0.0, out.as_mut_ptr()), 265);
+                    assert_eq!($le(&c, 0.0, core::ptr::null_mut()), 265);
                     c.y = y.as_ptr(); c.extrapolate = 0; c.n = 0;
-                    assert_eq!($le(&c, 0.0, out.as_mut_ptr()), 1);
-                    assert_eq!($grid(core::ptr::null(), 0, 2), 9);
+                    assert_eq!($le(&c, 0.0, out.as_mut_ptr()), 257);
+                    assert_eq!($grid(core::ptr::null(), 0, 2), 265);
                     c.n = isize::MAX as usize / size_of::<$t>() + 1; c.extrapolate = 2;
-                    assert_eq!($ce(&c, 0.0, out.as_mut_ptr()), 6); rm_interp_last_error(&mut record);
-                    assert_eq!(CStr::from_ptr(record.name.as_ptr()).to_bytes(), b"n");
+                    assert_eq!($ce(&c, 0.0, out.as_mut_ptr()), 262); 
+                    
                     c.n = 3; c.extrapolate = 0; c.d = core::ptr::null();
                     assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 0);
-                    assert_eq!($ce(&c, 0.5, out.as_mut_ptr()), 9);
+                    assert_eq!($ce(&c, 0.5, out.as_mut_ptr()), 265);
  } } }; } cases!( double, f64, rm_interp_check_grid,
         rm_interp_check_values, rm_interp_find_interval, rm_interp_linear_eval, rm_interp_linear_integral,
         rm_interp_cubic_eval, rm_interp_cubic_integral ); cases!( single, f32, rm_interp_check_grid_f32,

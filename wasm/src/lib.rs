@@ -11,6 +11,10 @@ mod tests {
         let status = run::<T>(function, code);
         STATE.with_borrow(|s| (status, s.1.clone(), s.2))
     }
+    #[test] fn record_layout() {
+        assert_eq!(core::mem::size_of::<RmInterpError>(), 128);
+        assert_eq!([core::mem::offset_of!(RmInterpError, expected), core::mem::offset_of!(RmInterpError, found), core::mem::offset_of!(RmInterpError, index), core::mem::offset_of!(RmInterpError, status), core::mem::offset_of!(RmInterpError, name), core::mem::offset_of!(RmInterpError, reason)], [0,8,16,24,28,48]);
+    }
     fn first_name_byte(record: &RmInterpError) -> u8 { u8::try_from(record.name[0]).unwrap() }
     fn bits(actual: &[f64], expected: &[f64]) {
         assert_eq!(actual.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
