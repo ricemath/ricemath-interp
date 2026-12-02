@@ -9,17 +9,23 @@ func cubicReplays[T Float](t *testing.T) {
 	t.Helper()
 	points := replayPoints(t, "hermite", func(in replayInput[T]) ([3]T, error) {
 		c, err := NewPiecewiseCubic(in.x, in.y, in.extra, in.ext)
-		if err != nil { return [3]T{}, err }
+		if err != nil {
+			return [3]T{}, err
+		}
 		return c.Eval(in.t)
 	})
 	integrals := replayIntegrals(t, "hermite", func(in replayInput[T]) (T, error) {
 		c, err := NewPiecewiseCubic(in.x, in.y, in.extra, in.ext)
-		if err != nil { return 0, err }
+		if err != nil {
+			return 0, err
+		}
 		return c.Integral(in.a, in.b)
 	})
 	equal(t, []int{points.rows, points.errorRows}, []int{196, 28})
 	want := 60
-	if is32[T]() { want = 55 }
+	if is32[T]() {
+		want = 55
+	}
 	equal(t, []int{integrals.rows, integrals.errorRows}, []int{want, 10})
 	t.Logf("points: %+v; integrals: %+v", points, integrals)
 }
@@ -66,7 +72,9 @@ func TestPiecewiseCubicIntegralIsAdditiveAndChangesSign(t *testing.T) {
 			equal(t, must(c.Integral(b, a)), -ab)
 			for _, e := range cuts {
 				be, ae := must(c.Integral(b, e)), must(c.Integral(a, e))
-				if math.Abs(ab+be-ae) > 64*epsilon[float64]()*4000 { t.Errorf("additivity: %v %v %v", a, b, e) }
+				if math.Abs(ab+be-ae) > 64*epsilon[float64]()*4000 {
+					t.Errorf("additivity: %v %v %v", a, b, e)
+				}
 			}
 		}
 	}
@@ -74,17 +82,21 @@ func TestPiecewiseCubicIntegralIsAdditiveAndChangesSign(t *testing.T) {
 
 func cubicReproduced[T Float](t *testing.T) {
 	t.Helper()
-	p := func(q T) T { return 2-q+T(T(0.5*q)*q)-T(T(T(0.125*q)*q)*q) }
-	dp := func(q T) T { return -1+q-T(T(0.375*q)*q) }
+	p := func(q T) T { return 2 - q + T(T(0.5*q)*q) - T(T(T(0.125*q)*q)*q) }
+	dp := func(q T) T { return -1 + q - T(T(0.375*q)*q) }
 	x := []T{-2, -0.5, 0, 1, 3}
 	y, d := make([]T, len(x)), make([]T, len(x))
-	for i, q := range x { y[i], d[i] = p(q), dp(q) }
+	for i, q := range x {
+		y[i], d[i] = p(q), dp(q)
+	}
 	c := must(NewPiecewiseCubic(x, y, d, ExtrapolateEndPiece))
 	for k := 0; k <= 40; k++ {
-		q := T(-3)+T(T(0.15625)*T(k))
-		v, want := must(c.Eval(q)), [3]T{p(q), dp(q), 1-T(0.75*q)}
+		q := T(-3) + T(T(0.15625)*T(k))
+		v, want := must(c.Eval(q)), [3]T{p(q), dp(q), 1 - T(0.75*q)}
 		for i := range v {
-			if abs(v[i]-want[i]) > 16*epsilon[T]()*40 { t.Errorf("cubic at %v: %v, want %v", q, v, want) }
+			if abs(v[i]-want[i]) > 16*epsilon[T]()*40 {
+				t.Errorf("cubic at %v: %v, want %v", q, v, want)
+			}
 		}
 	}
 }
@@ -101,7 +113,10 @@ func TestPiecewiseCubicLocalForm(t *testing.T) {
 
 func TestPiecewiseCubicConstructorChecksInOrder(t *testing.T) {
 	unit, nan := []float64{0, 1}, math.NaN()
-	for _, tc := range []struct { x, y, d []float64; want error }{
+	for _, tc := range []struct {
+		x, y, d []float64
+		want    error
+	}{
 		{nil, nil, nil, &TooFewPointsError{"x", 0, 2}},
 		{[]float64{0, nan}, nil, nil, &NotFiniteError{"x", 1}},
 		{[]float64{1, 1}, nil, nil, &NotIncreasingError{"x", 1}},
@@ -117,7 +132,10 @@ func TestPiecewiseCubicConstructorChecksInOrder(t *testing.T) {
 
 func TestPiecewiseCubicChecksAndRules(t *testing.T) {
 	c := must(NewPiecewiseCubic([]float64{0, 1, 2}, []float64{0, 1, 0}, []float64{0, 0, 0}, ExtrapolateError))
-	for _, tc := range []struct { a, b float64; want error }{
+	for _, tc := range []struct {
+		a, b float64
+		want error
+	}{
 		{-1, 1, &OutsideGridError{}},
 		{0, 3, &OutsideGridError{}},
 		{math.NaN(), 1, &InvalidInputError{"a", "must be finite"}},
@@ -131,7 +149,9 @@ func TestPiecewiseCubicChecksAndRules(t *testing.T) {
 	equal(t, must(c.Integral(0.5, 0.5)), 0.0)
 	for _, q := range []float64{math.NaN(), math.Inf(1), -1} {
 		want := error(&InvalidInputError{"t", "must be finite"})
-		if q == -1 { want = &OutsideGridError{} }
+		if q == -1 {
+			want = &OutsideGridError{}
+		}
 		_, err := c.Eval(q)
 		equal(t, err, want)
 	}
