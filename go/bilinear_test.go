@@ -9,8 +9,7 @@ func TestBilinearReplay(t *testing.T) {
 	r64 := replayGrid2d(t, "bilinear", func(in replayInput[float64]) ([3]float64, error) { return Bilinear(in.x, in.y, in.z, in.p, in.ext) })
 	r32 := replayGrid2d(t, "bilinear", func(in replayInput[float32]) ([3]float32, error) { return Bilinear(in.x, in.y, in.z, in.p, in.ext) })
 	for _, r := range []report{r64, r32} {
-		equal(t, r.rows, 140)
-		equal(t, r.errorRows, 17)
+		equal(t, []int{r.rows, r.errorRows}, []int{140, 17})
 		t.Logf("bilinear: %+v", r)
 	}
 }
