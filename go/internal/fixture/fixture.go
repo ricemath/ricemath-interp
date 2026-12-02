@@ -2,9 +2,9 @@
 package fixture
 
 import (
-	"bufio"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -22,10 +22,8 @@ func Read(path string) (*Table, error) {
 		return nil, fmt.Errorf("read fixture: %w", err)
 	}
 	table := &Table{}
-	scanner := bufio.NewScanner(strings.NewReader(string(data)))
-	scanner.Buffer(make([]byte, 4096), len(data)+1)
-	for scanner.Scan() {
-		line := scanner.Text()
+	for _, line := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+		line = strings.TrimSuffix(line, "\r")
 		if strings.HasPrefix(line, "#") {
 			continue
 		}
@@ -39,10 +37,7 @@ func Read(path string) (*Table, error) {
 		}
 		table.Rows = append(table.Rows, fields)
 	}
-	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("scan fixture: %w", err)
-	}
-	if table.Columns == nil {
+	if table.Columns == nil || len(data) == 0 {
 		return nil, fmt.Errorf("fixture has no header")
 	}
 	return table, nil
@@ -50,12 +45,7 @@ func Read(path string) (*Table, error) {
 
 // Col returns the index of a named column, or -1 when absent.
 func (t *Table) Col(name string) int {
-	for i, column := range t.Columns {
-		if column == name {
-			return i
-		}
-	}
-	return -1
+	return slices.Index(t.Columns, name)
 }
 
 // Float parses a number; a dash indicates an absent value.

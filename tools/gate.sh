@@ -141,14 +141,12 @@ fi
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
 have_go() { command -v go >/dev/null 2>&1 || { echo "SKIPPED: go is not installed; $1"; return 1; }; }
-
 step "Go: build, vet, standard library only (go/)"
 if have_go "build, vet, standard library only (go/)"; then
   test ! -e go/go.sum
   ! grep -q '^require' go/go.mod
   (cd go && go build ./... && go vet ./...)
 fi
-
 step "Go: gofumpt -l and goimports -l print nothing"
 if have_go "gofumpt and goimports"; then
   for tool in gofumpt goimports; do
@@ -158,13 +156,11 @@ if have_go "gofumpt and goimports"; then
     fi
   done
 fi
-
 step "Go: staticcheck and golangci-lint"
 if have_go "staticcheck and golangci-lint"; then
   if have staticcheck; then (cd go && staticcheck ./...); fi
   if have golangci-lint; then (cd go && golangci-lint run ./...); fi
 fi
-
 step "Go: tests with the race detector, benchmarks once"
 if have_go "tests with the race detector, benchmarks once"; then
   if command -v cc >/dev/null 2>&1; then
@@ -174,7 +170,6 @@ if have_go "tests with the race detector, benchmarks once"; then
     (cd go && CGO_ENABLED=0 go test -count=1 ./... && CGO_ENABLED=0 go test -run '^$' -bench . -benchtime 1x ./...)
   fi
 fi
-
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
 if have_go "cross builds"; then
   for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
@@ -182,5 +177,4 @@ if have_go "cross builds"; then
   done
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
-
 printf '\nGATE GREEN\n'
