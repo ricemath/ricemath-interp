@@ -157,14 +157,13 @@ fn four_threads_match_one_thread() {
     });
 }
 
+#[rustfmt::skip]
 #[test]
 fn code_moves_between_threads() {
     let code = std::thread::spawn(|| {
         // SAFETY: the two input values are live and readable.
         unsafe { rm_interp_check_grid([0., 0.].as_ptr(), 2, 2) }
-    })
-    .join()
-    .expect("thread completes");
+    }).join().expect("thread completes");
     std::thread::spawn(move || {
         // SAFETY: the input value is live and readable.
         let other = unsafe { rm_interp_check_values([f64::NAN].as_ptr(), 1) };
@@ -174,7 +173,5 @@ fn code_moves_between_threads() {
         let name = unsafe { core::ffi::CStr::from_ptr(rm_interp_error_kind_name(code)) };
         assert_eq!(name, c"not_increasing");
         assert_eq!((code >> 8) - 1, 0);
-    })
-    .join()
-    .expect("thread completes");
+    }).join().expect("thread completes");
 }
