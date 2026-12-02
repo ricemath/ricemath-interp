@@ -65,7 +65,7 @@ func TestLinearIntegralIsAdditiveAndChangesSign(t *testing.T) {
 			equal(t, must(c.Integral(b, a)), -ab)
 			for _, e := range cuts {
 				be, ae := must(c.Integral(b, e)), must(c.Integral(a, e))
-				equal(t, math.Abs(ab+be-ae) <= 64*epsilon[float64]()*4000, true)
+				equal(t, math.Abs(ab+be-ae) <= 64*epsilon[float64]()*200, true)
 			}
 		}
 	}
