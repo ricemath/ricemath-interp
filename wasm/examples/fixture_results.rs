@@ -12,8 +12,8 @@
     reason = "lint standard v1 baseline: fixture trace example, refactory clears it"
 )]
 use ricemath_interp::{Error, Float};
-use ricemath_interp_capi::{error_record, error_status};
-use ricemath_interp_wasm::{FUNCTION_NAMES, Fault, call};
+use ricemath_interp_capi::error_status;
+use ricemath_interp_wasm::{FUNCTION_NAMES, Fault, call, error_record};
 use std::collections::HashMap;
 
 fn code(e: &Error) -> String {
