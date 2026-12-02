@@ -7,30 +7,47 @@
 
 static unsigned checks;
 static int failed;
-#define CHECK(name, condition) do { \
-    ++checks; \
-    if (!(condition)) { printf("FAIL: %s\n", name); failed = 1; } \
-} while (0)
+static void check(const char *name, int condition)
+{
+    ++checks;
+    if (!condition) {
+        printf("FAIL: %s\n", name);
+        failed = 1;
+    }
+}
+#define CHECK(name, condition) check(name, (condition) ? 1 : 0)
 #define CALL(name, expression) CHECK(name, (expression) == RM_INTERP_OK)
 #define FINITE(name, array, count) do { \
     size_t fi; \
-    for (fi = 0; fi < (count); ++fi) CHECK(name, isfinite((array)[fi])); \
+    for (fi = 0; fi < (count); ++fi) { CHECK(name, isfinite((array)[fi])); } \
 } while (0)
-#define RUN(T, S) do { \
-    const T x[] = {0, 1, 3}, y[] = {1, 3, 2}, d[] = {2, 0.5, -1}; \
-    const T sx[] = {0, 0.5, 2, 3, 4.5}, sy[] = {1, -1, 2, 2, 0}; \
+#define DEFINE_RUN(T, S) static void run##S(void) { \
+    const T x[] = {0, 1, 3}; \
+    const T y[] = {1, 3, 2}; \
+    const T d[] = {2, 0.5, -1}; \
+    const T sx[] = {0, 0.5, 2, 3, 4.5}; \
+    const T sy[] = {1, -1, 2, 2, 0}; \
     const T periodic_y[] = {1, -1, 2, 2, 1}; \
-    const T mono[] = {0, 1, 2}, bad_y[] = {1, NAN, 2}; \
+    const T mono[] = {0, 1, 2}; \
+    const T bad_y[] = {1, NAN, 2}; \
     const T t[] = {-0.5, 0, 0.5, 1, 2.5, 3, 3.5}; \
-    const T gx[] = {0, 1}, gy[] = {0, 2}, gz[] = {2, 8, 1, 7}; \
-    const T bx[] = {0, 1, 2, 3}, by[] = {0, 0.5, 2}; \
-    T bz[12], work[12], slopes[36], sd[5], out[7]; \
+    const T gx[] = {0, 1}; \
+    const T gy[] = {0, 2}; \
+    const T gz[] = {2, 8, 1, 7}; \
+    const T bx[] = {0, 1, 2, 3}; \
+    const T by[] = {0, 0.5, 2}; \
+    T bz[12]; \
+    T work[12]; \
+    T slopes[36]; \
+    T sd[5]; \
+    T out[7]; \
     rm_interp_curve##S curve = {x, y, d, 3, RM_INTERP_EXT_ERROR}; \
     rm_interp_end##S end = {RM_INTERP_END_NOT_A_KNOT, 0.5, -1}; \
     rm_interp_grid2##S grid = {gx, 2, gy, 2, gz}; \
     rm_interp_grid2##S bic = {bx, 4, by, 3, bz}; \
     rm_interp_error e; \
-    size_t i, interval = 99; \
+    size_t i; \
+    size_t interval = 99; \
     CALL("check_grid" #S, rm_interp_check_grid##S(x, 3, 2)); \
     CALL("check_values" #S, rm_interp_check_values##S(y, 3)); \
     CALL("find_interval" #S, rm_interp_find_interval##S(x, 3, 1, &interval)); \
@@ -62,7 +79,7 @@ static int failed;
     FINITE("cubic batch output" #S, out, 7); \
     CALL("bilinear" #S, rm_interp_bilinear##S(&grid, 0.5, 1, RM_INTERP_EXT_ERROR, out)); \
     CHECK("bilinear exact" #S, out[0] == (T)4.5 && out[1] == -1 && out[2] == 3); \
-    for (i = 0; i < 12; ++i) bz[i] = bx[i / 3] * bx[i / 3] * by[i % 3] + by[i % 3]; \
+    for (i = 0; i < 12; ++i) { bz[i] = bx[i / 3] * bx[i / 3] * by[i % 3] + by[i % 3]; } \
     CALL("bicubic slopes" #S, rm_interp_bicubic_slopes##S(&bic, work, slopes)); \
     FINITE("bicubic slopes output" #S, slopes, 36); \
     CALL("bicubic" #S, rm_interp_bicubic##S(&bic, slopes, 1.5, 1, RM_INTERP_EXT_ERROR, out)); \
@@ -88,7 +105,10 @@ static int failed;
     CALL("success clears" #S, rm_interp_check_values##S(y, 3)); \
     CALL("success record" #S, rm_interp_last_error(&e)); \
     CHECK("record cleared" #S, e.status == RM_INTERP_OK); \
-} while (0)
+}
+
+DEFINE_RUN(double, )
+DEFINE_RUN(float, _f32)
 
 int main(void)
 {
@@ -107,10 +127,11 @@ int main(void)
     CHECK("end left offset", offsetof(rm_interp_end, left) == 8);
     CHECK("end f32 size", sizeof(rm_interp_end_f32) == 12);
     CHECK("end f32 left offset", offsetof(rm_interp_end_f32, left) == 4);
-    RUN(double, );
-    RUN(float, _f32);
-    for (status = 0; status < 12; ++status)
+    run();
+    run_f32();
+    for (status = 0; status < 12; ++status) {
         CHECK("status name", strcmp(rm_interp_status_name((int32_t)status), names[status]) == 0);
+    }
     CHECK("unknown status", strcmp(rm_interp_status_name(99), "unknown") == 0);
     CHECK("version", rm_interp_version()[0] != '\0');
     printf("%u checks\n", checks);
