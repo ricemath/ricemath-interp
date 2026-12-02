@@ -115,7 +115,6 @@ static int all_true(const int *flags, size_t count)
     rm_interp_end##S end = {9, 0, 0}; \
     CHECK("grid code" #S, rm_interp_check_grid##S((const T[]){0, 0}, 2, 2) == 258); \
     CHECK("values code" #S, rm_interp_check_values##S((const T[]){NAN}, 1) == 259); \
-    end.kind = 9; \
     CHECK("end code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, work, sd) == 1030); \
     CHECK("work code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, NULL, sd) == 1289); \
     CHECK("d code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, work, NULL) == 1545); \
