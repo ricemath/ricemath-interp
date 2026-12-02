@@ -151,8 +151,7 @@ are unspecified after an error. A batch writes the prefix before the bad point;
 outputs from the bad point onward remain unwritten. Check the status before
 using outputs.
 
-Each computing call returns 0 on success, otherwise
-`kind + 256 * (position + 1)`. The kind numbers above stay fixed. Position is the
+Each computing call returns 0 on success, otherwise `kind + 256 * (position + 1)`. The kind numbers above stay fixed. Position is the
 zero-based argument position among **all** C arguments, including outputs.
 Without an applicable argument the code is the kind alone. Decode with
 `rm_interp_error_kind(code)` (`code & 255`),
@@ -183,8 +182,7 @@ Out-of-range always carries kind 8 alone, even for d or slopes: it names a resul
 Outside-grid, panic and unknown core errors likewise carry only their kinds.
 Null pointers carry kind 9 and their argument position; the null-check order is unchanged.
 
-The code alone can be passed to and decoded on any thread. No error is stored.
-It does not carry which field of *curve or *grid is wrong, the index of the first
+The code alone can be passed to and decoded on any thread. No error is stored. It does not carry which field of *curve or *grid is wrong, the index of the first
 bad element, expected/found counts, the result name of out_of_range, or reason text.
 
 Rust unwinding panics are caught at the boundary and return `RM_INTERP_PANIC`;
