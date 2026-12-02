@@ -1,5 +1,9 @@
 //! Bilinear interpolation and first partial derivatives on a rectilinear grid.
 
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use crate::error::{check_point, finite};
 use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 

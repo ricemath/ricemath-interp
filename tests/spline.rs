@@ -1,4 +1,9 @@
 //! Spline fixture replays and polynomial, C2, boundary and buffer properties.
+#![expect(
+    clippy::unreachable,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_interp::spline::{EndCondition, cubic_spline_slopes};

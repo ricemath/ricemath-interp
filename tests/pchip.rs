@@ -1,4 +1,5 @@
 //! PCHIP fixture replays and monotonicity properties for both float types.
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_interp::pchip::pchip_slopes;

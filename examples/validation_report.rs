@@ -3,6 +3,14 @@
 //! One line per fixture item, file and type (f64 then f32). `max_ratio` uses `{:.3e}`.
 //! The closures match the replay tests of each item.
 
+#![expect(
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::too_many_lines,
+    clippy::unreachable,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #[path = "../tests/common/mod.rs"]
 mod common;
 

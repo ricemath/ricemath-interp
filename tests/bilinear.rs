@@ -1,4 +1,9 @@
 //! Bilinear fixture replay and rectilinear grid properties.
+#![expect(
+    clippy::cast_precision_loss,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_interp::bilinear::bilinear;

@@ -6,6 +6,11 @@
 //! exact IEEE 754 operations. The two functions that are not (`sqrt`, `mul_add`) go through the
 //! crate `libm`, so a function gives the same bits on every platform.
 
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use core::fmt::{Debug, Display};
 use core::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
 
@@ -58,10 +63,13 @@ pub trait Float:
     /// The value as `f64` (exact).
     fn to_f64(self) -> f64;
     /// The absolute value.
+    #[must_use]
     fn abs(self) -> Self;
     /// The square root (libm).
+    #[must_use]
     fn sqrt(self) -> Self;
     /// `self * a + b` with one rounding (libm).
+    #[must_use]
     fn mul_add(self, a: Self, b: Self) -> Self;
     /// True for NaN.
     fn is_nan(self) -> bool;
@@ -70,7 +78,7 @@ pub trait Float:
 }
 
 macro_rules! impl_float {
-    ($t:ty, $bits:ty, $sqrt:path, $fma:path) => {
+    ($t:ty, $bits:ty, $sqrt:path, $fma:path, $from_f64:expr) => {
         impl Float for $t {
             const ZERO: Self = 0.0;
             const ONE: Self = 1.0;
@@ -84,7 +92,7 @@ macro_rules! impl_float {
 
             #[inline]
             fn from_f64(v: f64) -> Self {
-                v as $t
+                ($from_f64)(v)
             }
             #[inline]
             fn from_u32(v: u32) -> Self {
@@ -92,7 +100,7 @@ macro_rules! impl_float {
             }
             #[inline]
             fn to_f64(self) -> f64 {
-                self as f64
+                f64::from(self)
             }
             #[inline]
             fn abs(self) -> Self {
@@ -118,8 +126,8 @@ macro_rules! impl_float {
     };
 }
 
-impl_float!(f32, u32, libm::sqrtf, libm::fmaf);
-impl_float!(f64, u64, libm::sqrt, libm::fma);
+impl_float!(f32, u32, libm::sqrtf, libm::fmaf, |v: f64| v as f32);
+impl_float!(f64, u64, libm::sqrt, libm::fma, core::convert::identity);
 
 #[cfg(test)]
 mod tests {
@@ -135,6 +143,10 @@ mod tests {
         assert_eq!(Float::abs(-2.5_f32), 2.5);
     }
 
+    #[expect(
+        clippy::float_cmp_const,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )]
     #[test]
     fn constants_conversions_and_flags() {
         assert_eq!(<f32 as Float>::from_f64(0.1), 0.1_f32);

@@ -3,6 +3,10 @@
 //! Design points I4 and I5 (`PLAN.md`). Every method calls [`check_grid`] and
 //! [`check_values`] in the order of its parameters, so the first bad input names the error.
 
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use crate::error::{Error, check_point};
 use crate::float::Float;
 
@@ -251,10 +255,10 @@ mod tests {
         assert_eq!(find_interval(&x, f32::NAN), 0);
         assert_eq!(find_interval(&[1.0_f64], 2.0), 0);
         // every piece of a long grid
-        let g: [f64; 9] = core::array::from_fn(|i| (i * i) as f64);
+        let g: [f64; 9] = core::array::from_fn(|i| f64::from(u32::try_from(i * i).unwrap()));
         for i in 0..8 {
             assert_eq!(find_interval(&g, g[i]), i);
-            assert_eq!(find_interval(&g, 0.5 * (g[i] + g[i + 1])), i);
+            assert_eq!(find_interval(&g, f64::midpoint(g[i], g[i + 1])), i);
         }
     }
 

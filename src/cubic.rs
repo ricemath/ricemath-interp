@@ -6,6 +6,10 @@
 //! curve. The same calculation in Python: `hermite_local`, `hermite_antiderivative`,
 //! `hermite_full` and `hermite_integral` in `tools/oracle/methods.py`.
 
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use crate::error::{Error, finite};
 use crate::float::Float;
 use crate::grid::{Extrapolate, check_grid, check_values, locate};
@@ -110,6 +114,7 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// - [`values`](Self::values): the values `y`.
     /// - [`slopes`](Self::slopes): the slopes `d`.
+    #[must_use]
     pub fn knots(&self) -> &'a [T] {
         self.x
     }
@@ -135,6 +140,7 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// - [`knots`](Self::knots): the knots.
     /// - [`value`](Self::value): the curve at any `t`.
+    #[must_use]
     pub fn values(&self) -> &'a [T] {
         self.y
     }
@@ -160,6 +166,7 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// - [`derivative`](Self::derivative): the slope at any `t`.
     /// - [`values`](Self::values): the values.
+    #[must_use]
     pub fn slopes(&self) -> &'a [T] {
         self.d
     }
@@ -185,6 +192,7 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// - [`new`](Self::new): sets the rule.
     /// - [`eval`](Self::eval): applies the rule.
+    #[must_use]
     pub fn extrapolate(&self) -> Extrapolate {
         self.extrapolate
     }

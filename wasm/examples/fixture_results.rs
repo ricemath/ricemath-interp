@@ -1,4 +1,16 @@
 //! Native call traces for WebAssembly fixture replay, including expected core failures.
+#![expect(
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    clippy::indexing_slicing,
+    clippy::needless_pass_by_value,
+    clippy::panic,
+    clippy::print_stderr,
+    clippy::print_stdout,
+    clippy::too_many_lines,
+    clippy::unwrap_used,
+    reason = "lint standard v1 baseline: fixture trace example, refactory clears it"
+)]
 use ricemath_interp::{Error, Float};
 use ricemath_interp_capi::{error_record, error_status};
 use ricemath_interp_wasm::{FUNCTION_NAMES, Fault, call};
