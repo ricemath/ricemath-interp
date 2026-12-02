@@ -7,11 +7,10 @@
 static int report_outside(const rm_interp_curve *curve)
 {
     double out[3];
-    rm_interp_error error;
     int32_t status = rm_interp_cubic_eval(curve, 5, out);
-    OK(rm_interp_last_error(&error));
-    printf("outside: %d %s name='%s' reason='%s'\n", (int)status,
-           rm_interp_status_name(status), error.name, error.reason);
+    printf("outside: code=%d kind=%d %s position=%d\n", (int)status,
+           (int)rm_interp_error_kind(status), rm_interp_error_kind_name(status),
+           (int)((status >> 8) - 1));
     return 0;
 }
 

@@ -9,16 +9,20 @@
  * (two values for linear_eval; three for cubic_eval, bilinear and bicubic).
  * Slopes and work arrays are unspecified after an error. A batch writes values
  * before the bad point; later outputs are unwritten.
- * Required null pointers return 9, even for zero counts. Linear calls ignore d,
+ * Required null pointers return kind 9, even for zero counts. Linear calls ignore d,
  * which may be null. Counts n, m, nx, ny determine every array length below;
  * callers supply live, aligned storage of those lengths. Writable arrays must
- * overlap no other array. Excessive counts or byte-length overflow return 6.
- * Each thread has its own error record; computational calls replace it, with
- * all fields zero on success. last_error copies it without changing it (a null
- * out returns 9 without changing it). Names/reasons are NUL terminated.
- * expected/found describe counts, index the first bad element; name identifies
- * the argument and reason explains invalid input. Unused fields are zero.
- * Calls share no mutable state between threads. Callers must synchronize any
+ * overlap no other array. Excessive counts or byte-length overflow return kind 6.
+ * A failure code is kind + 256 * (position + 1), where position is the zero-based
+ * C argument position, including output pointers; without an argument it is kind.
+ * Decode kind with rm_interp_error_kind(code), position with (code >> 8) - 1
+ * (-1 means absent), and name with rm_interp_error_kind_name(code).
+ * Names x/y/d/n/extrapolate alias curve in curve calls; x/y/z/nx/ny alias grid
+ * in grid calls. In check_values, y aliases v. The core name p aliases px when
+ * px is nonfinite, otherwise py. Unmatched names have no position.
+ * out_of_range always has no position, as do outside_grid, panic and unknown_error.
+ * There is no stored error or mutable library state: decode a code on any thread.
+ * Callers must synchronize any
  * arrays they share. Returned strings are static and must not be freed.
  */
 #ifndef RICEMATH_INTERP_H
@@ -48,14 +52,6 @@ extern "C" {
 #define RM_INTERP_END_CLAMPED 2
 #define RM_INTERP_END_SECOND_DERIVATIVE 3
 
-typedef struct rm_interp_error {
-    uint64_t expected;
-    uint64_t found;
-    uint64_t index;
-    int32_t status;
-    char name[20];
-    char reason[80];
-} rm_interp_error;
 typedef struct rm_interp_curve {
     const double *x;
     const double *y;
@@ -151,8 +147,9 @@ int32_t rm_interp_cubic_eval_f32(const rm_interp_curve_f32 *curve, float t, floa
 /* curve.x/y/d: n each; out: 1. */
 int32_t rm_interp_cubic_integral_f32(const rm_interp_curve_f32 *curve, float a, float b, float *out);
 
-/* Error record and names: out holds one record; strings are static. */
-int32_t rm_interp_last_error(rm_interp_error *out);
+/* Error decoding and names; strings are static. */
+int32_t rm_interp_error_kind(int32_t code);
+const char *rm_interp_error_kind_name(int32_t code);
 const char *rm_interp_status_name(int32_t status);
 const char *rm_interp_version(void);
 
