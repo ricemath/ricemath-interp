@@ -1,9 +1,8 @@
 // Package interp ports this repository's Rust crate ricemath-interp:
 // linear and cubic interpolation, spline, PCHIP, Akima and makima slopes,
 // sorted batch evaluation, and bilinear and bicubic interpolation on 2-D grids.
-// Values, first and second derivatives, and definite integrals use the units
-// of the input values, values per coordinate, values per coordinate squared,
-// and values times coordinate, respectively (as in src/lib.rs).
+// As in src/lib.rs, derivatives have units of value per coordinate (squared
+// for second derivatives); integrals have units of value times coordinate.
 package interp
 
 // Version is the version of the Rust crate being ported.
