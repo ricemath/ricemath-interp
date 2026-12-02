@@ -53,7 +53,6 @@ static int all_true(const int *flags, size_t count)
     rm_interp_end##S end = {RM_INTERP_END_NOT_A_KNOT, 0.5, -1}; \
     rm_interp_grid2##S grid = {gx, 2, gy, 2, gz}; \
     rm_interp_grid2##S bic = {bx, 4, by, 3, bz}; \
-    rm_interp_error e; \
     size_t i; \
     size_t interval = 99; \
     CALL("check_grid" #S, rm_interp_check_grid##S(x, 3, 2)); \
@@ -101,19 +100,36 @@ static int all_true(const int *flags, size_t count)
     CHECK("integral outside" #S, rm_interp_linear_integral##S(&curve, 0, 4, out) == RM_INTERP_OUTSIDE_GRID); \
     CHECK("scalar unchanged" #S, out[0] == 99); \
     curve.y = bad_y; \
-    CHECK("nan status" #S, rm_interp_linear_eval##S(&curve, 0.5, out) == RM_INTERP_NOT_FINITE); \
-    CALL("nan record" #S, rm_interp_last_error(&e)); \
-    CHECK("nan details" #S, ALL(e.status == RM_INTERP_NOT_FINITE, e.index == 1, strcmp(e.name, "y") == 0)); \
+    CHECK("nan status" #S, rm_interp_linear_eval##S(&curve, 0.5, out) == 259); \
     curve.y = y; \
     end.kind = 4; \
-    CHECK("invalid end" #S, rm_interp_cubic_spline_slopes##S(sx, sy, 5, end, work, sd) == RM_INTERP_INVALID_INPUT); \
-    CALL("end record" #S, rm_interp_last_error(&e)); \
-    CHECK("end name" #S, ALL(e.status == RM_INTERP_INVALID_INPUT, strcmp(e.name, "end") == 0)); \
-    CHECK("null out" #S, rm_interp_linear_eval##S(&curve, 0.5, NULL) == RM_INTERP_NULL_POINTER); \
-    CALL("success clears" #S, rm_interp_check_values##S(y, 3)); \
-    CALL("success record" #S, rm_interp_last_error(&e)); \
-    CHECK("record cleared" #S, e.status == RM_INTERP_OK); \
+    CHECK("invalid end" #S, rm_interp_cubic_spline_slopes##S(sx, sy, 5, end, work, sd) == 1030); \
+    CHECK("null out" #S, rm_interp_linear_eval##S(&curve, 0.5, NULL) == 777); \
+    CALL("success" #S, rm_interp_check_values##S(y, 3)); \
 }
+
+#define DEFINE_CODES(T, S) static void codes##S(void) { \
+    const T x[] = {0, 1, 2, 3}; T work[4]; T sd[4]; T out[] = {99, 99, 99}; \
+    rm_interp_curve##S curve = {x, x, x, 4, RM_INTERP_EXT_ERROR}; \
+    rm_interp_grid2##S grid = {x, 2, x, 2, x}; \
+    rm_interp_end##S end = {9, 0, 0}; \
+    CHECK("grid code" #S, rm_interp_check_grid##S((const T[]){0, 0}, 2, 2) == 258); \
+    CHECK("values code" #S, rm_interp_check_values##S((const T[]){NAN}, 1) == 259); \
+    CHECK("end code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, work, sd) == 1030); \
+    CHECK("work code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, NULL, sd) == 1289); \
+    CHECK("d code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, work, NULL) == 1545); \
+    CHECK("curve code" #S, rm_interp_cubic_eval##S(NULL, 0, out) == 265); \
+    CHECK("t code" #S, rm_interp_cubic_eval##S(&curve, NAN, out) == 518); \
+    curve.extrapolate = 5; \
+    CHECK("curve extrapolate code" #S, rm_interp_cubic_eval##S(&curve, 0, out) == 262); \
+    CHECK("px code" #S, rm_interp_bilinear##S(&grid, NAN, 0, 0, out) == 518); \
+    CHECK("py code" #S, rm_interp_bilinear##S(&grid, 0, NAN, 0, out) == 774); \
+    CHECK("grid extrapolate code" #S, rm_interp_bilinear##S(&grid, 0, 0, 5, out) == 1030); \
+    CHECK("errors unchanged" #S, ALL(out[0] == 99, out[1] == 99, out[2] == 99)); \
+}
+
+DEFINE_CODES(double, )
+DEFINE_CODES(float, _f32)
 
 DEFINE_FINITE(double, )
 DEFINE_FINITE(float, _f32)
@@ -126,22 +142,22 @@ int main(void)
         "length_mismatch", "buffer_too_short", "invalid_input", "outside_grid",
         "out_of_range", "null_pointer", "panic", "unknown_error"};
     size_t status;
-    CHECK("error size", sizeof(rm_interp_error) == 128);
-    CHECK("expected offset", offsetof(rm_interp_error, expected) == 0);
-    CHECK("found offset", offsetof(rm_interp_error, found) == 8);
-    CHECK("index offset", offsetof(rm_interp_error, index) == 16);
-    CHECK("status offset", offsetof(rm_interp_error, status) == 24);
-    CHECK("name offset", offsetof(rm_interp_error, name) == 28);
-    CHECK("reason offset", offsetof(rm_interp_error, reason) == 48);
     CHECK("end size", sizeof(rm_interp_end) == 24);
     CHECK("end left offset", offsetof(rm_interp_end, left) == 8);
     CHECK("end f32 size", sizeof(rm_interp_end_f32) == 12);
     CHECK("end f32 left offset", offsetof(rm_interp_end_f32, left) == 4);
     run();
     run_f32();
+    codes();
+    codes_f32();
     for (status = 0; status < 12; ++status) {
+        CHECK("kind", rm_interp_error_kind((int32_t)status + 256) == (int32_t)status);
+        CHECK("kind name", strcmp(rm_interp_error_kind_name((int32_t)status), names[status]) == 0);
+        CHECK("encoded name", strcmp(rm_interp_error_kind_name((int32_t)status + 256), names[status]) == 0);
         CHECK("status name", strcmp(rm_interp_status_name((int32_t)status), names[status]) == 0);
     }
+    CHECK("513 kind", rm_interp_error_kind(513) == 1);
+    CHECK("unknown kind", strcmp(rm_interp_error_kind_name(99), "unknown") == 0);
     CHECK("unknown status", strcmp(rm_interp_status_name(99), "unknown") == 0);
     CHECK("version", rm_interp_version()[0] != '\0');
     printf("%u checks\n", checks);

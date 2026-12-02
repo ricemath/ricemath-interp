@@ -65,7 +65,7 @@ its lists. Success clears the error record; every error empties the result list.
 | name | 28 | 20 NUL-terminated bytes |
 | reason | 48 | 80 NUL-terminated bytes |
 
-The record is 128 bytes, with the fill rules of `capi/`: required/supplied counts, first invalid index,
+The record is 128 bytes, with these fill rules: required/supplied counts, first invalid index,
 argument name and reason as appropriate. Bad calls set status and reason only; unused fields are zero.
 Statuses match `capi/`: 0 `ok`, 1 `too_few_points`, 2 `not_increasing`, 3 `not_finite`,
 4 `length_mismatch`, 5 `buffer_too_short`, 6 `invalid_input`, 7 `outside_grid`, 8 `out_of_range`,

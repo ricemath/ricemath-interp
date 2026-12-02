@@ -11,6 +11,10 @@ mod tests {
         let status = run::<T>(function, code);
         STATE.with_borrow(|s| (status, s.1.clone(), s.2))
     }
+    #[test] fn record_layout() {
+        assert_eq!(size_of::<RmInterpError>(), 128);
+        assert_eq!([core::mem::offset_of!(RmInterpError, expected), core::mem::offset_of!(RmInterpError, found), core::mem::offset_of!(RmInterpError, index), core::mem::offset_of!(RmInterpError, status), core::mem::offset_of!(RmInterpError, name), core::mem::offset_of!(RmInterpError, reason)], [0,8,16,24,28,48]);
+    }
     fn first_name_byte(record: &RmInterpError) -> u8 { u8::try_from(record.name[0]).unwrap() }
     fn bits(actual: &[f64], expected: &[f64]) {
         assert_eq!(actual.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
@@ -176,7 +180,47 @@ use core::{
     ffi::{CStr, c_char},
 };
 use ricemath_interp::{Error, Float, cubic::PiecewiseCubic, grid, linear::Linear};
-use ricemath_interp_capi::{RmInterpError, error_record, error_status, extrapolate_from_code};
+use ricemath_interp_capi::{error_status, extrapolate_from_code};
+
+/// WebAssembly error record. Start with all fields zero, then set status.
+/// `TooFewPoints` sets name, expected=needed, found=count; `NotIncreasing`/`NotFinite` set
+/// name and index; `LengthMismatch` sets name, expected, found=got; `BufferTooShort`
+/// sets name, expected=needed, found=got; `InvalidInput` sets name and reason;
+/// `OutOfRange` sets name; `OutsideGrid` sets only status. Text is truncated to 19/79
+/// bytes and NUL terminated. Layout: size 128, offsets 0, 8, 16, 24, 28, 48.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmInterpError {
+    /// Required count.
+    pub expected: u64,
+    /// Supplied count.
+    pub found: u64,
+    /// First invalid element.
+    pub index: u64,
+    /// Status code.
+    pub status: i32,
+    /// Argument name, NUL terminated.
+    pub name: [c_char; 20],
+    /// Explanation, NUL terminated.
+    pub reason: [c_char; 80],
+}
+fn text<const N: usize>(out: &mut [c_char; N], s: &str) {
+    for (dst, byte) in out.iter_mut().take(N - 1).zip(s.bytes()) {
+        *dst = c_char::from_ne_bytes([byte]);
+    }
+}
+/// Convert a core error using the documented record fill rule.
+#[rustfmt::skip]
+#[must_use]
+pub fn error_record(e: &Error) -> RmInterpError { let mut r = RmInterpError { status: error_status(e), ..ZERO };
+    let name = match *e { Error::TooFewPoints { name, needed, count, } => { r.expected = needed as u64;
+            r.found = count as u64; name }
+        Error::NotIncreasing { name, index } | Error::NotFinite { name, index } => { r.index = index as u64;
+            name } Error::LengthMismatch { name, expected, got, } => { r.expected = expected as u64;
+            r.found = got as u64; name } Error::BufferTooShort { name, needed, got } => {
+            r.expected = needed as u64; r.found = got as u64; name } Error::InvalidInput { name, reason } => {
+            text(&mut r.reason, reason); name } Error::OutOfRange { name } => name, _ => "", };
+    text(&mut r.name, name); r }
 
 /// Function numbers for the interpolation core.
 pub const FUNCTION_NAMES: [&CStr; 17] = [
