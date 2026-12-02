@@ -105,12 +105,20 @@ static int all_true(const int *flags, size_t count)
     end.kind = 4; \
     CHECK("invalid end" #S, rm_interp_cubic_spline_slopes##S(sx, sy, 5, end, work, sd) == 1030); \
     CHECK("null out" #S, rm_interp_linear_eval##S(&curve, 0.5, NULL) == 777); \
+    CALL("success" #S, rm_interp_check_values##S(y, 3)); \
+}
+
+#define DEFINE_CODES(T, S) static void codes##S(void) { \
+    const T x[] = {0, 1, 2, 3}; T work[4]; T sd[4]; T out[] = {99, 99, 99}; \
+    rm_interp_curve##S curve = {x, x, x, 4, RM_INTERP_EXT_ERROR}; \
+    rm_interp_grid2##S grid = {x, 2, x, 2, x}; \
+    rm_interp_end##S end = {9, 0, 0}; \
     CHECK("grid code" #S, rm_interp_check_grid##S((const T[]){0, 0}, 2, 2) == 258); \
     CHECK("values code" #S, rm_interp_check_values##S((const T[]){NAN}, 1) == 259); \
     end.kind = 9; \
-    CHECK("end code" #S, rm_interp_cubic_spline_slopes##S(bx, bx, 4, end, work, sd) == 1030); \
-    CHECK("work code" #S, rm_interp_cubic_spline_slopes##S(bx, bx, 4, end, NULL, sd) == 1289); \
-    CHECK("d code" #S, rm_interp_cubic_spline_slopes##S(bx, bx, 4, end, work, NULL) == 1545); \
+    CHECK("end code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, work, sd) == 1030); \
+    CHECK("work code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, NULL, sd) == 1289); \
+    CHECK("d code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, work, NULL) == 1545); \
     CHECK("curve code" #S, rm_interp_cubic_eval##S(NULL, 0, out) == 265); \
     CHECK("t code" #S, rm_interp_cubic_eval##S(&curve, NAN, out) == 518); \
     curve.extrapolate = 5; \
@@ -119,8 +127,10 @@ static int all_true(const int *flags, size_t count)
     CHECK("py code" #S, rm_interp_bilinear##S(&grid, 0, NAN, 0, out) == 774); \
     CHECK("grid extrapolate code" #S, rm_interp_bilinear##S(&grid, 0, 0, 5, out) == 1030); \
     CHECK("errors unchanged" #S, ALL(out[0] == 99, out[1] == 99, out[2] == 99)); \
-    CALL("success" #S, rm_interp_check_values##S(y, 3)); \
 }
+
+DEFINE_CODES(double, )
+DEFINE_CODES(float, _f32)
 
 DEFINE_FINITE(double, )
 DEFINE_FINITE(float, _f32)
@@ -139,6 +149,8 @@ int main(void)
     CHECK("end f32 left offset", offsetof(rm_interp_end_f32, left) == 4);
     run();
     run_f32();
+    codes();
+    codes_f32();
     for (status = 0; status < 12; ++status) {
         CHECK("kind", rm_interp_error_kind((int32_t)status + 256) == (int32_t)status);
         CHECK("kind name", strcmp(rm_interp_error_kind_name((int32_t)status), names[status]) == 0);
