@@ -70,13 +70,9 @@ func TestFixtureTables(t *testing.T) {
 			if c.name == "integrals" && suffix != "" {
 				rows = 540
 			}
-			if len(table.Rows) != rows || !reflect.DeepEqual(table.Columns, strings.Fields(c.columns)) {
-				t.Fatalf("%s%s: %d rows, %v", c.name, suffix, len(table.Rows), table.Columns)
-			}
+			check(t, len(table.Rows) == rows && reflect.DeepEqual(table.Columns, strings.Fields(c.columns)), c.name+suffix)
 			for i, col := range table.Columns {
-				if table.Col(col) != i {
-					t.Fatal(col)
-				}
+				check(t, table.Col(col) == i, col)
 			}
 			check(t, table.Col("absent") == -1, "absent column")
 		}
@@ -96,9 +92,7 @@ func TestFixtureFailuresAndNumbers(t *testing.T) {
 	check(t, err != nil, "missing file")
 	for _, field := range []string{"nan", "inf", "-inf", "1.25", "-"} {
 		v, ok, err := fixture.Float(field)
-		if err != nil || ok != (field != "-") {
-			t.Fatal(field, err)
-		}
+		check(t, err == nil && ok == (field != "-"), field)
 		if field == "nan" && !math.IsNaN(v) || field == "inf" && !math.IsInf(v, 1) || field == "-inf" && !math.IsInf(v, -1) || field == "1.25" && v != 1.25 {
 			t.Fatal(field, v)
 		}

@@ -6,6 +6,5 @@ linters:
     gocyclo: {min-complexity: 20}
     funlen: {lines: 80}
     nolintlint: {require-explanation: true, require-specific: true}
-formatters:
-  enable: [gofumpt, goimports]
+formatters: {enable: [gofumpt, goimports]}
 issues: {max-issues-per-linter: 0, max-same-issues: 0}
