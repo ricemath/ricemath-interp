@@ -7,3 +7,4 @@ Progress: read grid semantics and fixture headers; the available index has no Ru
 Progress: grid unit tests written before implementation; checking their expected missing-symbol failure. Replay will preserve Rust error encoding and scaling checks.
 Progress: initial tests failed on undefined CheckGrid and CheckValues as required. Float wrappers, grid checks, binary search, and locate now implemented.
 Progress: all four files written, with real linear fixture replay through grid helpers and a 1e-6 corruption check. Formatting revealed 490 lines; reducing duplication to meet the 400-line cap.
+Progress: focused race tests and strict Go lint are running. Reviewing replay edge cases and reducing helper duplication without changing formulas.
