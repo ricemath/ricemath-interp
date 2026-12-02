@@ -1,17 +1,15 @@
 package interp
 
 // AkimaSlopes writes d_i=m_(i-1)+(w2/(w1+w2))*(m_i-m_(i-1)), in y/x units.
-// Secants m are extended twice at each end; w1=abs(m_(i+1)-m_i),
-// w2=abs(m_(i-1)-m_(i-2)). Zero total weight gives their mean; two knots give a line.
-// No allocation. y and d must have len(x). Errors, checked in order: x has
-// TooFewPointsError, NotFiniteError or NotIncreasingError; y has
-// LengthMismatchError or NotFiniteError; d has LengthMismatchError, then
+// Secants extend twice at each end; w1=abs(m_(i+1)-m_i), w2=abs(m_(i-1)-m_(i-2)).
+// Zero total weight gives their mean; two knots give a line. No allocation; len(y)=len(d)=len(x).
+// Errors in order: x has TooFewPointsError, NotFiniteError or NotIncreasingError;
+// y has LengthMismatchError or NotFiniteError; d has LengthMismatchError, then
 // OutOfRangeError if any computed slope is nonfinite.
 func AkimaSlopes[T Float](x, y, d []T) error { return akimaSlopes(x, y, d, false) }
 
 // MakimaSlopes writes modified Akima slopes in y/x units, with the formula,
-// lengths and errors of AkimaSlopes. Each weight additionally includes half
-// the absolute sum of its two secants, preserving flat runs. No allocation.
+// lengths and errors of AkimaSlopes; weights add half the absolute sum of their secants. No allocation.
 func MakimaSlopes[T Float](x, y, d []T) error { return akimaSlopes(x, y, d, true) }
 
 func akimaSlopes[T Float](x, y, d []T, modified bool) error {
