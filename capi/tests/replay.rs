@@ -380,10 +380,7 @@ macro_rules! precision {
                     let core = bilinear::bilinear(&x, &y, &z, [px, py], ext).map(|v| v.to_vec());
                     // SAFETY: grid arrays are live with the stated lengths; out has three elements.
                     let status = unsafe { $bl(&grid, px, py, code, out.as_mut_ptr()) };
-                    return compare(
-                        core,
-                        status,
-                        &out,
+                    return compare(core, status, &out,
                         &["grid", "px", "py", "extrapolate", "out"],
                         px.is_finite(),
                     );
@@ -396,10 +393,7 @@ macro_rules! precision {
                 let core = bicubic::bicubic_slopes(&x, &y, &z, &mut work, &mut slopes);
                 // SAFETY: grid arrays are live; cwork/cslopes are disjoint with the documented lengths.
                 let status = unsafe { $bs(&grid, cwork.as_mut_ptr(), cslopes.as_mut_ptr()) };
-                let (error, mut differences) = compare(
-                    core.map(|()| slopes.clone()),
-                    status,
-                    &cslopes,
+                let (error, mut differences) = compare(core.map(|()| slopes.clone()), status, &cslopes,
                     &["grid", "work", "slopes"],
                     true,
                 );
@@ -410,10 +404,7 @@ macro_rules! precision {
                 // SAFETY: grid and C-computed slopes are live; out has three writable elements.
                 let status =
                     unsafe { $bc(&grid, cslopes.as_ptr(), px, py, code, out.as_mut_ptr()) };
-                let (error, diff) = compare(
-                    core,
-                    status,
-                    &out,
+                let (error, diff) = compare(core, status, &out,
                     &["grid", "slopes", "px", "py", "extrapolate", "out"],
                     px.is_finite(),
                 );
@@ -501,10 +492,7 @@ macro_rules! precision {
                     let mut cout = vec![99.0 as $t; t.len()];
                     // SAFETY: curve arrays and t are live; cout has t.len() disjoint writable elements.
                     let status = unsafe { call(&curve, t.as_ptr(), t.len(), cout.as_mut_ptr()) };
-                    let (error, mut differences) = compare(
-                        core.map(|()| out.clone()),
-                        status,
-                        &cout,
+                    let (error, mut differences) = compare(core.map(|()| out.clone()), status, &cout,
                         &["curve", "t", "m", "out"],
                         true,
                     );
