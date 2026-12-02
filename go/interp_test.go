@@ -15,15 +15,11 @@ import (
 
 func TestModule(t *testing.T) {
 	data, err := os.ReadFile("../Cargo.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	check(t, !(!strings.Contains(string(data), `version = "`+Version+`"`)), "version differs from Rust")
+	check(t, err == nil, "read failed")
+	check(t, strings.Contains(string(data), `version = "`+Version+`"`), "version differs from Rust")
 	data, err = os.ReadFile("go.mod")
-	if err != nil {
-		t.Fatal(err)
-	}
-	check(t, !(string(data) != "module github.com/ricemath/ricemath-interp-rust/go\n\ngo 1.24\n"), "module configuration")
+	check(t, err == nil, "read failed")
+	check(t, (string(data) == "module github.com/ricemath/ricemath-interp-rust/go\n\ngo 1.24\n"), "module configuration")
 	if _, err := os.Stat("go.sum"); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("unexpected go.sum", err)
 	}
@@ -43,20 +39,14 @@ func TestErrors(t *testing.T) {
 		{&OutsideGridError{}, ErrOutsideGrid, "the point is outside the grid"},
 		{&OutOfRangeError{"d"}, ErrOutOfRange, "d is out of the range of the float type"},
 	}
-	for _, c := range cases {
-		if c.err.Error() != c.text {
-			t.Errorf("%T: %s", c.err, c.err)
-		}
+	for i, c := range cases {
+		check(t, c.err.Error() == c.text, c.err.Error())
 		wrapped := fmt.Errorf("context: %w", c.err)
-		for _, other := range cases {
-			if errors.Is(wrapped, other.sentinel) != (c.sentinel == other.sentinel) {
-				t.Errorf("%T sentinel %v", c.err, other.sentinel)
-			}
+		for j, other := range cases {
+			check(t, errors.Is(wrapped, other.sentinel) == (i == j), "sentinel mismatch")
 		}
 		target := reflect.New(reflect.TypeOf(c.err))
-		if !errors.As(wrapped, target.Interface()) || !reflect.DeepEqual(target.Elem().Interface(), c.err) {
-			t.Errorf("%T fields lost", c.err)
-		}
+		check(t, errors.As(wrapped, target.Interface()) && reflect.DeepEqual(target.Elem().Interface(), c.err), "error fields lost")
 	}
 }
 
@@ -88,7 +78,7 @@ func TestFixtureTables(t *testing.T) {
 					t.Fatal(col)
 				}
 			}
-			check(t, !(table.Col("absent") != -1), "absent column")
+			check(t, table.Col("absent") == -1, "absent column")
 		}
 	}
 }
@@ -99,9 +89,11 @@ func TestFixtureFailuresAndNumbers(t *testing.T) {
 		if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		check(t, !(_, err := fixture.Read(path); err == nil), "accepted invalid table")
+		_, err := fixture.Read(path)
+		check(t, err != nil, "accepted invalid table")
 	}
-	check(t, !(_, err := fixture.Read(path + ".absent"); err == nil), "missing file")
+	_, err := fixture.Read(path + ".absent")
+	check(t, err != nil, "missing file")
 	for _, field := range []string{"nan", "inf", "-inf", "1.25", "-"} {
 		v, ok, err := fixture.Float(field)
 		if err != nil || ok != (field != "-") {
@@ -111,13 +103,13 @@ func TestFixtureFailuresAndNumbers(t *testing.T) {
 			t.Fatal(field, v)
 		}
 	}
-	check(t, !(_, _, err := fixture.Float("bad"); err == nil), "invalid float")
+	_, _, err = fixture.Float("bad")
+	check(t, err != nil, "invalid float")
 	if v, err := fixture.Floats("1;2", ";"); err != nil || !reflect.DeepEqual(v, []float64{1, 2}) {
 		t.Fatal(v, err)
 	}
-	if v, err := fixture.Floats("-", ","); err != nil || len(v) != 0 {
-		t.Fatal(v, err)
-	}
+	v, err := fixture.Floats("-", ",")
+	check(t, err == nil && len(v) == 0, "absent list")
 	for _, field := range []string{"1,bad", "1,-"} {
 		if _, err := fixture.Floats(field, ","); err == nil {
 			t.Fatal("invalid list", field)
@@ -126,6 +118,8 @@ func TestFixtureFailuresAndNumbers(t *testing.T) {
 }
 
 func check(t *testing.T, ok bool, message string) {
- t.Helper()
- if !ok { t.Fatal(message) }
+	t.Helper()
+	if !ok {
+		t.Fatal(message)
+	}
 }

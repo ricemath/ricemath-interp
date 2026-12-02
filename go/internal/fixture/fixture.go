@@ -17,7 +17,7 @@ type Table struct {
 
 // Read skips comments, reads a header, and checks every row's field count.
 func Read(path string) (*Table, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // Callers choose fixture paths, including paths outside the Go module.
 	if err != nil {
 		return nil, fmt.Errorf("read fixture: %w", err)
 	}
