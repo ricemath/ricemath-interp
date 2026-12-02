@@ -89,10 +89,7 @@ func TestFindIntervalRule(t *testing.T) {
 		equal(t, FindInterval(x, v), want)
 	}
 	equal(t, FindInterval([]float64{1}, 2)+FindInterval[float64](nil, 0), 0)
-	g := make([]float64, 9)
-	for i := range g {
-		g[i] = float64(i * i)
-	}
+	g := []float64{0, 1, 4, 9, 16, 25, 36, 49, 64}
 	for i := 0; i < 8; i++ {
 		equal(t, []int{FindInterval(g, g[i]), FindInterval(g, (g[i]+g[i+1])/2)}, []int{i, i})
 	}
@@ -100,21 +97,11 @@ func TestFindIntervalRule(t *testing.T) {
 
 func TestExtrapolateOutsideRule(t *testing.T) {
 	x := []float64{0, 1, 2}
-	for _, c := range []struct {
-		v     float64
-		ext   Extrapolate
-		index int
-		err   error
-	}{
-		{2, ExtrapolateError, 1, nil},
-		{2.5, ExtrapolateError, 0, &OutsideGridError{}},
-		{-0.5, ExtrapolateEndPiece, 0, nil},
-		{math.Inf(1), ExtrapolateEndPiece, 0, &InvalidInputError{"t", "must be finite"}},
-	} {
-		i, err := locate("t", x, c.v, c.ext)
-		equal(t, i, c.index)
-		equal(t, err, c.err)
-	}
+	locateResult := func(v float64, ext Extrapolate) []any { i, e := locate("t", x, v, ext); return []any{i, e} }
+	equal(t, locateResult(2, ExtrapolateError), []any{1, nil})
+	equal(t, locateResult(2.5, ExtrapolateError), []any{0, &OutsideGridError{}})
+	equal(t, locateResult(-0.5, ExtrapolateEndPiece), []any{0, nil})
+	equal(t, locateResult(math.Inf(1), ExtrapolateEndPiece), []any{0, &InvalidInputError{"t", "must be finite"}})
 	equal(t, Extrapolate(0), ExtrapolateError)
 	equal(t, ExtrapolateError.String()+ExtrapolateEndPiece.String(), "ErrorEndPiece")
 }
