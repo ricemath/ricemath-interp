@@ -11,3 +11,4 @@ The gate passed no_std tests, warning-free Rust documentation, the microcontroll
 The gate reached Go lint after passing Rust, C and WebAssembly checks, then staticcheck failed because its default cache is read-only. I will rerun the unchanged gate with writable temporary cache environment variables.
 The unchanged full gate is running again with writable linter caches; waiting for its remaining checks.
 The unchanged full gate is running again with writable linter caches; waiting for its remaining checks.
+Completed: all five examples and both document tests pass, the output mutation check reports the changed line, and tools/gate.sh exits 0 with last line GATE GREEN, including all five Go cross builds. Only the assigned Go test files and this required notes file were changed during this continuation.
