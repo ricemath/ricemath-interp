@@ -60,7 +60,7 @@ func pchipCase[T Float](t *testing.T, name string) replayInput[T] {
 	return replayInput[T]{}
 }
 
-func pchipMonotone[T Float](t *testing.T) {
+func pchipProperties[T Float](t *testing.T) {
 	t.Helper()
 	in := pchipCase[T](t, "06-monotone-steep")
 	c := must(pchipCurve(in))
@@ -75,14 +75,10 @@ func pchipMonotone[T Float](t *testing.T) {
 			previous = v
 		}
 	}
-}
-
-func pchipFlatAndSignChanges[T Float](t *testing.T) {
-	t.Helper()
-	in := pchipCase[T](t, "05-flat-and-sign-changes")
+	in = pchipCase[T](t, "05-flat-and-sign-changes")
 	d := make([]T, len(in.x))
 	equal(t, PchipSlopes(in.x, in.y, d), nil)
-	c := must(NewPiecewiseCubic(in.x, in.y, d, ExtrapolateError))
+	c = must(NewPiecewiseCubic(in.x, in.y, d, ExtrapolateError))
 	for j := 0; j < 16; j++ {
 		equal(t, must(c.Value(1+T(2*T(j))/15)), T(1))
 	}
@@ -93,14 +89,11 @@ func pchipFlatAndSignChanges[T Float](t *testing.T) {
 			equal(t, d[i], T(0))
 		}
 	}
-}
-
-func pchipTwoPointsAndLength[T Float](t *testing.T) {
-	t.Helper()
-	x, y, d := []T{0, 2}, []T{1, 5}, make([]T, 2)
+	x, y := []T{0, 2}, []T{1, 5}
+	d = make([]T, 2)
 	equal(t, PchipSlopes(x, y, d), nil)
 	equal(t, d, []T{2, 2})
-	c := must(NewPiecewiseCubic(x, y, d, ExtrapolateEndPiece))
+	c = must(NewPiecewiseCubic(x, y, d, ExtrapolateEndPiece))
 	line := must(NewLinear(x, y, ExtrapolateEndPiece))
 	for j := 0; j <= 32; j++ {
 		q := T(j)/8 - 1
@@ -113,12 +106,8 @@ func pchipTwoPointsAndLength[T Float](t *testing.T) {
 }
 
 func TestPchipSlopesProperties(t *testing.T) {
-	t.Run("monotone_f64", pchipMonotone[float64])
-	t.Run("monotone_f32", pchipMonotone[float32])
-	t.Run("flat_and_sign_changes_f64", pchipFlatAndSignChanges[float64])
-	t.Run("flat_and_sign_changes_f32", pchipFlatAndSignChanges[float32])
-	t.Run("two_points_and_length_f64", pchipTwoPointsAndLength[float64])
-	t.Run("two_points_and_length_f32", pchipTwoPointsAndLength[float32])
+	t.Run("f64", pchipProperties[float64])
+	t.Run("f32", pchipProperties[float32])
 }
 
 func TestPchipSlopesErrors(t *testing.T) {

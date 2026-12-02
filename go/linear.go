@@ -9,9 +9,8 @@ type Linear[T Float] struct {
 	extrapolate Extrapolate
 }
 
-// NewLinear checks x, then y and borrows the slices for the formula on Linear.
-// x needs at least two finite, strictly increasing knots in coordinate units;
-// y needs len(x) finite values in value units.
+// NewLinear borrows x and y for the Linear formula; checks x (at least two,
+// finite, increasing coordinate values), then y (len(x), finite value units).
 // Errors: TooFewPointsError, NotFiniteError or NotIncreasingError for x;
 // LengthMismatchError or NotFiniteError for y.
 func NewLinear[T Float](x, y []T, extrapolate Extrapolate) (Linear[T], error) {
@@ -33,8 +32,8 @@ func (c Linear[T]) Values() []T { return c.y }
 // Extrapolate returns the dimensionless outside-grid rule; no calculation or errors.
 func (c Linear[T]) Extrapolate() Extrapolate { return c.extrapolate }
 
-// Eval returns [p(t),p′(t)] in y and y/x units, using the formula on Linear
-// and p′=(y[i+1]-y[i])/(x[i+1]-x[i]). Interior knots use the right piece.
+// Eval returns [p(t),p′(t)] in y and y/x units with p as on Linear and
+// p′=(y[i+1]-y[i])/(x[i+1]-x[i]); interior knots use the right piece.
 // Errors: InvalidInputError named t for nonfinite t; OutsideGridError under
 // ExtrapolateError; OutOfRangeError named value if either result is nonfinite.
 func (c Linear[T]) Eval(t T) ([2]T, error) {
