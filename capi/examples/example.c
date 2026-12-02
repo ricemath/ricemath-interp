@@ -25,7 +25,7 @@ int main(void)
     OK(rm_interp_cubic_integral(&curve, 0, 4, &integral));
     printf("cubic integral: %.15g\n", integral);
     OK(rm_interp_pchip_slopes_f32(xf, yf, 4, df));
-    printf("pchip f32 slopes: %.6g %.6g %.6g %.6g\n", df[0], df[1], df[2], df[3]);
+    printf("pchip f32 slopes: %.6g %.6g %.6g %.6g\n", (double)df[0], (double)df[1], (double)df[2], (double)df[3]);
     OK(rm_interp_linear_values_sorted(&curve, t, 3, out));
     printf("linear values: %.15g %.15g %.15g\n", out[0], out[1], out[2]);
     OK(rm_interp_bilinear(&grid, 0.5, 1, RM_INTERP_EXT_ERROR, out));
