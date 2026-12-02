@@ -10,39 +10,7 @@ func periodicSolve64[T Float](x, y []T) ([]T, error) {
 	return d, PeriodicSplineSlopes(x, y, make([]T, 2*len(x)), d)
 }
 
-func periodicCurve[T Float](in replayInput[T]) (PiecewiseCubic[T], error) {
-	d, err := periodicSolve64(in.x, in.y)
-	if err != nil {
-		return PiecewiseCubic[T]{}, err
-	}
-	return NewPiecewiseCubic(in.x, in.y, d, in.ext)
-}
-
-func periodicReplays[T Float](t *testing.T) {
-	t.Helper()
-	const item = "spline_periodic"
-	s := replaySlopes(t, item, func(in replayInput[T]) ([]T, error) { return periodicSolve64(in.x, in.y) })
-	p := replayPoints(t, item, func(in replayInput[T]) ([3]T, error) {
-		c, err := periodicCurve(in)
-		if err != nil {
-			return [3]T{}, err
-		}
-		return c.Eval(in.t)
-	})
-	r := replayIntegrals(t, item, func(in replayInput[T]) (T, error) {
-		c, err := periodicCurve(in)
-		if err != nil {
-			return 0, err
-		}
-		return c.Integral(in.a, in.b)
-	})
-	n := 42
-	if is32[T]() {
-		n = 37
-	}
-	equal(t, []int{s.rows, s.errorRows, p.rows, p.errorRows, r.rows, r.errorRows}, []int{14, 7, 120, 15, n, 7})
-	t.Logf("slopes: %+v; points: %+v; integrals: %+v", s, p, r)
-}
+func periodicReplays[T Float](t *testing.T) { n := map[bool]int{false: 42, true: 37}[is32[T]()] curveReplays(t, "spline_periodic", func(in replayInput[T]) ([]T, error) { return periodicSolve64(in.x, in.y) }, []int{14, 7, 120, 15, n, 7}) }
 
 func TestPeriodicSplineSlopesReplays(t *testing.T) {
 	t.Run("f64", periodicReplays[float64])
