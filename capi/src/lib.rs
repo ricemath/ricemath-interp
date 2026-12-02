@@ -371,7 +371,7 @@ mod tests { use super::*; use core::ffi::CStr;
         rm_interp_check_values_f32, rm_interp_find_interval_f32, rm_interp_linear_eval_f32,
         rm_interp_linear_integral_f32, rm_interp_cubic_eval_f32, rm_interp_cubic_integral_f32 ); }
 use core::panic::AssertUnwindSafe;
-use core::{cell::Cell, ffi::c_char, mem::size_of};
+use core::{ffi::c_char, mem::size_of};
 use ricemath_interp::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 use std::panic::catch_unwind;
 macro_rules! codes {
@@ -389,37 +389,6 @@ codes! {
     RM_INTERP_END_NOT_A_KNOT = 0; RM_INTERP_END_NATURAL = 1;
     RM_INTERP_END_CLAMPED = 2; RM_INTERP_END_SECOND_DERIVATIVE = 3;
 }
-/// Calling-thread error record. Start with all fields zero, then set status.
-/// `TooFewPoints` sets name, expected=needed, found=count; `NotIncreasing`/`NotFinite` set
-/// name and index; `LengthMismatch` sets name, expected, found=got; `BufferTooShort`
-/// sets name, expected=needed, found=got; `InvalidInput` sets name and reason;
-/// `OutOfRange` sets name; `OutsideGrid` sets only status. Text is truncated to 19/79
-/// bytes and NUL terminated. Layout: size 128, offsets 0, 8, 16, 24, 28, 48.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RmInterpError {
-    /// Required count.
-    pub expected: u64,
-    /// Supplied count.
-    pub found: u64,
-    /// First invalid element.
-    pub index: u64,
-    /// Status code.
-    pub status: i32,
-    /// Argument name, NUL terminated.
-    pub name: [c_char; 20],
-    /// Explanation, NUL terminated.
-    pub reason: [c_char; 80],
-}
-const ZERO: RmInterpError = RmInterpError {
-    expected: 0,
-    found: 0,
-    index: 0,
-    status: 0,
-    name: [0; 20],
-    reason: [0; 80],
-};
-std::thread_local! { static LAST: Cell<RmInterpError> = const { Cell::new(ZERO) }; }
 /// Borrowed knots, values and slopes; linear calls do not read `d`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
@@ -488,6 +457,7 @@ unsafe fn slice_mut<'a, T>(p: *mut T, n: usize) -> &'a mut [T] {
     reason = "one unsafe region wraps the checked run helper and its slice closure"
 )]
 unsafe fn slope_run<T: Float>(
+    names: &[&str],
     n: usize,
     args: [(*const T, &str); 2],
     work: Option<(*mut T, usize)>,
@@ -495,20 +465,20 @@ unsafe fn slope_run<T: Float>(
     f: impl FnOnce([&[T]; 2], &mut [T], &mut [T]) -> Result<(), Error>,
 ) -> i32 {
     if d.is_null() {
-        return null("d");
+        return null("d", names);
     }
     let work_len = if let Some((p, factor)) = work {
         if p.is_null() {
-            return null("work");
+            return null("work", names);
         }
         let Some(len) = n
             .checked_mul(factor)
             .filter(|&len| len <= isize::MAX as usize / size_of::<T>())
         else {
-            return finish(error_record(&Error::InvalidInput {
+            return core_code(&Error::InvalidInput {
                 name: "n",
                 reason: "is too large",
-            }));
+            }, names);
         };
         len
     } else {
@@ -516,7 +486,7 @@ unsafe fn slope_run<T: Float>(
     };
     // SAFETY: caller supplies input arrays; run checks their nullness and n before creating slices.
     unsafe {
-        run(n, args, &mut (), 0, |inputs, _| {
+        run(names, n, args, &mut (), 0, |inputs, _| {
             // SAFETY: run checked n; caller supplies exclusive writable d storage disjoint from inputs/work.
             let d = slice_mut(d, n);
             // SAFETY: work was checked for null and byte length; caller supplies exclusive writable storage.
@@ -541,7 +511,7 @@ macro_rules! slope_exports {
         pub unsafe extern "C" fn $cs(x: *const $t, y: *const $t, n: usize,
             end: RmInterpEnd<$t>, work: *mut $t, d: *mut $t) -> i32 {
             // SAFETY: caller upholds the documented array sizes and disjoint writable storage.
-            unsafe { slope_run(n, [(x, "x"), (y, "y")], Some((work, 1)), d, |[x,y], work, d| {
+            unsafe { slope_run(&["x","y","n","end","work","d"], n, [(x, "x"), (y, "y")], Some((work, 1)), d, |[x,y], work, d| {
                 let end = end_from_code(end.kind, end.left, end.right).ok_or(Error::InvalidInput {
                     name: "end", reason: "kind must be 0 to 3" })?;
                 ricemath_interp::spline::cubic_spline_slopes(x, y, end, work, d)
@@ -557,7 +527,7 @@ macro_rules! slope_exports {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $ps(x: *const $t, y: *const $t, n: usize, work: *mut $t, d: *mut $t) -> i32 {
             // SAFETY: caller upholds the documented array sizes and disjoint writable storage.
-            unsafe { slope_run(n, [(x, "x"), (y, "y")], Some((work, 2)), d, |[x,y], work, d| {
+            unsafe { slope_run(&["x","y","n","work","d"], n, [(x, "x"), (y, "y")], Some((work, 2)), d, |[x,y], work, d| {
                 ricemath_interp::periodic::periodic_spline_slopes(x, y, work, d)
             }) }
         }
@@ -576,7 +546,7 @@ macro_rules! slope_exports {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(x: *const $t, y: *const $t, n: usize, d: *mut $t) -> i32 {
             // SAFETY: caller upholds the documented array sizes and disjoint writable storage.
-            unsafe { slope_run(n, [(x, "x"), (y, "y")], None, d, |[x,y], _, d| {
+            unsafe { slope_run(&["x","y","n","d"], n, [(x, "x"), (y, "y")], None, d, |[x,y], _, d| {
                 ricemath_interp::$module::$core(x, y, d)
             }) }
         }
@@ -598,11 +568,6 @@ slope_exports!(
     rm_interp_akima_slopes_f32,
     rm_interp_makima_slopes_f32
 );
-fn text<const N: usize>(out: &mut [c_char; N], s: &str) {
-    for (dst, byte) in out.iter_mut().take(N - 1).zip(s.bytes()) {
-        *dst = c_char::from_ne_bytes([byte]);
-    }
-}
 /// Map a core error to its stable C status.
 #[must_use]
 pub fn error_status(e: &Error) -> i32 {
@@ -618,18 +583,6 @@ pub fn error_status(e: &Error) -> i32 {
         _ => 11,
     }
 }
-/// Convert a core error using the documented record fill rule.
-#[rustfmt::skip]
-#[must_use]
-pub fn error_record(e: &Error) -> RmInterpError { let mut r = RmInterpError { status: error_status(e), ..ZERO };
-    let name = match *e { Error::TooFewPoints { name, needed, count, } => { r.expected = needed as u64;
-            r.found = count as u64; name }
-        Error::NotIncreasing { name, index } | Error::NotFinite { name, index } => { r.index = index as u64;
-            name } Error::LengthMismatch { name, expected, got, } => { r.expected = expected as u64;
-            r.found = got as u64; name } Error::BufferTooShort { name, needed, got } => {
-            r.expected = needed as u64; r.found = got as u64; name } Error::InvalidInput { name, reason } => {
-            text(&mut r.reason, reason); name } Error::OutOfRange { name } => name, _ => "", };
-    text(&mut r.name, name); r }
 /// Decode the C outside rule.
 #[must_use]
 pub fn extrapolate_from_code(code: i32) -> Option<Extrapolate> {
@@ -639,17 +592,28 @@ pub fn extrapolate_from_code(code: i32) -> Option<Extrapolate> {
         _ => None,
     }
 }
-fn finish(r: RmInterpError) -> i32 {
-    LAST.set(r);
-    r.status
+fn error_code(kind: i32, name: &str, names: &[&str]) -> i32 {
+    let name = if names.contains(&"curve") && matches!(name, "x" | "y" | "d" | "n" | "extrapolate") {
+        "curve"
+    } else if names.contains(&"grid") && matches!(name, "x" | "y" | "z" | "nx" | "ny") {
+        "grid"
+    } else if name == "y" && names.contains(&"v") { "v" } else { name };
+    let position = if matches!(kind, 0 | 7 | 8 | 10 | 11) { None } else { names.iter().position(|&n| n == name) };
+    kind + 256 * position.and_then(|p| i32::try_from(p).ok()).map_or(0, |p| p + 1)
 }
-fn null(name: &str) -> i32 {
-    let mut r = RmInterpError { status: 9, ..ZERO };
-    text(&mut r.name, name);
-    finish(r)
+fn core_code(e: &Error, names: &[&str]) -> i32 {
+    let name = match *e {
+        Error::TooFewPoints { name, .. } | Error::NotIncreasing { name, .. }
+        | Error::NotFinite { name, .. } | Error::LengthMismatch { name, .. }
+        | Error::BufferTooShort { name, .. } | Error::InvalidInput { name, .. }
+        | Error::OutOfRange { name } => name, _ => "",
+    };
+    error_code(error_status(e), name, names)
 }
+fn null(name: &str, names: &[&str]) -> i32 { error_code(9, name, names) }
 // Callers uphold the exported pointer contracts; validation precedes slices.
 unsafe fn run<T: Float, U, const N: usize>(
+    names: &[&str],
     n: usize,
     args: [(*const T, &str); N],
     out: *mut U,
@@ -658,11 +622,11 @@ unsafe fn run<T: Float, U, const N: usize>(
 ) -> i32 {
     for (p, name) in args {
         if p.is_null() {
-            return null(name);
+            return null(name, names);
         }
     }
     if out.is_null() {
-        return null("out");
+        return null("out", names);
     }
     let result = catch_unwind(AssertUnwindSafe(|| {
         if n > isize::MAX as usize / size_of::<T>() {
@@ -679,33 +643,34 @@ unsafe fn run<T: Float, U, const N: usize>(
         let slices = args.map(|(p, _)| unsafe { core::slice::from_raw_parts(p, n) });
         f(slices, ext)
     }));
-    finish(match result {
+    match result {
         Ok(Ok(value)) => {
             // SAFETY: caller supplies aligned writable output storage, disjoint from inputs.
             unsafe {
                 out.write(value);
             }
-            ZERO
+            0
         }
-        Ok(Err(e)) => error_record(&e),
-        Err(_) => RmInterpError { status: 10, ..ZERO },
-    })
+        Ok(Err(e)) => core_code(&e, names),
+        Err(_) => 10,
+    }
 }
 unsafe fn curve<T: Float, U>(
+    names: &[&str],
     p: *const RmInterpCurve<T>,
     out: *mut U,
     cubic: bool,
     f: impl FnOnce([&[T]; 3], Extrapolate) -> Result<U, Error>,
 ) -> i32 {
     if p.is_null() {
-        return null("curve");
+        return null("curve", names);
     }
     // SAFETY: caller supplies a readable aligned curve descriptor.
     let c = unsafe { *p };
     // SAFETY: caller upholds input/output contracts; linear calls substitute x for unused d.
     unsafe {
         run(
-            c.n,
+            names, c.n,
             [(c.x, "x"), (c.y, "y"), (if cubic { c.d } else { c.x }, "d")],
             out,
             c.extrapolate,
@@ -722,7 +687,7 @@ macro_rules! exports {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $grid(x: *const $t, n: usize, min_points: usize) -> i32 { let mut out = ();
             // SAFETY: caller provides valid input storage; local output is writable.
-            unsafe { run(n, [(x, "x")], &mut out, 0, |[x], _| {
+            unsafe { run(&["x","n","min_points"], n, [(x, "x")], &mut out, 0, |[x], _| {
                     ricemath_interp::check_grid("x", x, min_points) }) } }
         /// Check n finite values.
         /// # Safety
@@ -730,7 +695,7 @@ macro_rules! exports {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $values(v: *const $t, n: usize) -> i32 { let mut out = ();
             // SAFETY: caller provides valid input storage; local output is writable.
-            unsafe { run(n, [(v, "y")], &mut out, 0, |[v], _| { ricemath_interp::check_values("y", v, n)
+            unsafe { run(&["v","n"], n, [(v, "y")], &mut out, 0, |[v], _| { ricemath_interp::check_values("y", v, n)
                 }) } }
         /// Find the interval after checking the grid.
         /// # Safety
@@ -738,7 +703,7 @@ macro_rules! exports {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $find(x: *const $t, n: usize, t: $t, out: *mut usize) -> i32 {
             // SAFETY: caller upholds the documented pointer contracts.
-            unsafe { run(n, [(x, "x")], out, 0, |[x], _| { ricemath_interp::check_grid("x", x, 2)?;
+            unsafe { run(&["x","n","t","out"], n, [(x, "x")], out, 0, |[x], _| { ricemath_interp::check_grid("x", x, 2)?;
                     Ok(ricemath_interp::find_interval(x, t)) }) } }
         /// Evaluate linear value and derivative into two outputs.
         /// # Safety
@@ -747,7 +712,7 @@ macro_rules! exports {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $le(c: *const RmInterpCurve<$t>, t: $t, out: *mut $t) -> i32 {
             // SAFETY: caller provides the descriptor, inputs and two output elements.
-            unsafe { curve(c, out.cast::<[$t; 2]>(), false, |[x, y, _], e| { Linear::new(x, y, e)?.eval(t)
+            unsafe { curve(&["curve","t","out"], c, out.cast::<[$t; 2]>(), false, |[x, y, _], e| { Linear::new(x, y, e)?.eval(t)
                 }) } }
         /// Integrate linear pieces into one output.
         /// # Safety
@@ -756,7 +721,7 @@ macro_rules! exports {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $li( c: *const RmInterpCurve<$t>, a: $t, b: $t, out: *mut $t, ) -> i32 {
             // SAFETY: caller provides the descriptor, inputs and one output element.
-            unsafe { curve(c, out, false, |[x, y, _], e| { Linear::new(x, y, e)?.integral(a, b) }) } }
+            unsafe { curve(&["curve","a","b","out"], c, out, false, |[x, y, _], e| { Linear::new(x, y, e)?.integral(a, b) }) } }
         /// Evaluate cubic value and two derivatives into three outputs.
         /// # Safety
         /// curve and its n knots/values/slopes must be readable and aligned; out must hold
@@ -764,7 +729,7 @@ macro_rules! exports {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $ce(c: *const RmInterpCurve<$t>, t: $t, out: *mut $t) -> i32 {
             // SAFETY: caller provides the descriptor, inputs and three output elements.
-            unsafe { curve(c, out.cast::<[$t; 3]>(), true, |[x, y, d], e| {
+            unsafe { curve(&["curve","t","out"], c, out.cast::<[$t; 3]>(), true, |[x, y, d], e| {
                     PiecewiseCubic::new(x, y, d, e)?.eval(t) }) } }
         /// Integrate cubic pieces into one output.
         /// # Safety
@@ -773,7 +738,7 @@ macro_rules! exports {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $ci( c: *const RmInterpCurve<$t>, a: $t, b: $t, out: *mut $t, ) -> i32 {
             // SAFETY: caller provides the descriptor, inputs and one output element.
-            unsafe { curve(c, out, true, |[x, y, d], e| { PiecewiseCubic::new(x, y, d, e)?.integral(a, b)
+            unsafe { curve(&["curve","a","b","out"], c, out, true, |[x, y, d], e| { PiecewiseCubic::new(x, y, d, e)?.integral(a, b)
                 }) } } }; }
 #[rustfmt::skip]
 exports!(f64, rm_interp_check_grid, rm_interp_check_values, rm_interp_find_interval,
@@ -781,19 +746,16 @@ exports!(f64, rm_interp_check_grid, rm_interp_check_values, rm_interp_find_inter
 #[rustfmt::skip]
 exports!(f32, rm_interp_check_grid_f32, rm_interp_check_values_f32, rm_interp_find_interval_f32,
     rm_interp_linear_eval_f32, rm_interp_linear_integral_f32, rm_interp_cubic_eval_f32, rm_interp_cubic_integral_f32);
-/// Copy the calling thread error without changing it; null returns 9.
-/// # Safety
-/// A non-null out must point to writable aligned storage for one error record.
+/// Decode the error kind from a complete C error code.
+#[must_use]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_interp_last_error(out: *mut RmInterpError) -> i32 {
-    if out.is_null() {
-        return 9;
-    }
-    // SAFETY: caller supplies writable aligned error storage.
-    unsafe {
-        out.write(LAST.get());
-    }
-    0
+pub extern "C" fn rm_interp_error_kind(code: i32) -> i32 { code & 255 }
+/// Return the static NUL-terminated name of a complete C error code's kind.
+#[must_use]
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_interp_error_kind_name(code: i32) -> *const c_char {
+    // SAFETY: the status name function has no caller preconditions.
+    unsafe { rm_interp_status_name(rm_interp_error_kind(code)) }
 }
 /// Return a static NUL-terminated status name.
 /// # Safety
@@ -837,6 +799,7 @@ fn array_len<T>(n: Option<usize>, name: &'static str) -> Result<usize, Error> {
 }
 // Descriptor and extra pointers are checked before the shared panic guard creates slices.
 unsafe fn grid_run<T: Float, U, const N: usize>(
+    names: &[&str],
     p: *const RmInterpGrid2<T>,
     extra: [(*const T, &str); N],
     out: *mut U,
@@ -845,7 +808,7 @@ unsafe fn grid_run<T: Float, U, const N: usize>(
     f: impl FnOnce([&[T]; 3], [usize; 2], Extrapolate) -> Result<U, Error>,
 ) -> i32 {
     if p.is_null() {
-        return null("grid");
+        return null("grid", names);
     }
     // SAFETY: caller supplies one readable aligned descriptor.
     let g = unsafe { *p };
@@ -854,7 +817,7 @@ unsafe fn grid_run<T: Float, U, const N: usize>(
         .chain(extra)
     {
         if p.is_null() {
-            return null(name);
+            return null(name, names);
         }
     }
     let body = |_: [&[T]; 0], ext: Extrapolate| -> Result<U, Error> {
@@ -875,9 +838,10 @@ unsafe fn grid_run<T: Float, U, const N: usize>(
         f(inputs, lengths, ext)
     };
     // SAFETY: run uses no input slices here; caller supplies the documented output storage.
-    unsafe { run::<T, U, 0>(0, [], out, code, body) }
+    unsafe { run::<T, U, 0>(names, 0, [], out, code, body) }
 }
 unsafe fn batch_run<T: Float>(
+    names: &[&str],
     c: *const RmInterpCurve<T>,
     t: *const T,
     m: usize,
@@ -885,10 +849,10 @@ unsafe fn batch_run<T: Float>(
     cubic: bool,
 ) -> i32 {
     if t.is_null() {
-        return null("t");
+        return null("t", names);
     }
     if out.is_null() {
-        return null("out");
+        return null("out", names);
     }
     let body = |[x, y, d]: [&[T]; 3], ext: Extrapolate| -> Result<(), Error> {
         let m = array_len::<T>(Some(m), "m")?;
@@ -903,7 +867,7 @@ unsafe fn batch_run<T: Float>(
         }
     };
     // SAFETY: curve validates descriptor and inputs; caller supplies disjoint output storage.
-    unsafe { curve(c, &mut (), cubic, body) }
+    unsafe { curve(names, c, &mut (), cubic, body) }
 }
 #[rustfmt::skip]
 macro_rules! grid_batch_exports {
@@ -922,7 +886,7 @@ macro_rules! grid_batch_exports {
         pub unsafe extern "C" fn $bilinear(grid: *const RmInterpGrid2<$t>, px: $t, py: $t,
             extrapolate: i32, out: *mut $t) -> i32 {
             // SAFETY: caller supplies descriptor, readable grid arrays and disjoint output storage.
-            unsafe { grid_run(grid, [], out.cast::<[$t;3]>(), extrapolate, false, |[x,y,z], _, ext| {
+            unsafe { grid_run(&["grid", if px.is_finite() { "px" } else { "p" }, if px.is_finite() { "p" } else { "py" }, "extrapolate", "out"], grid, [], out.cast::<[$t;3]>(), extrapolate, false, |[x,y,z], _, ext| {
                 ricemath_interp::bilinear::bilinear(x,y,z,[px,py],ext)
             }) }
         }
@@ -937,7 +901,7 @@ macro_rules! grid_batch_exports {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $slopes(grid: *const RmInterpGrid2<$t>, work: *mut $t, slopes: *mut $t) -> i32 {
             // SAFETY: caller supplies descriptor and disjoint writable arrays with the documented lengths.
-            unsafe { grid_run(grid, [(work.cast_const(), "work"), (slopes.cast_const(), "slopes")],
+            unsafe { grid_run(&["grid","work","slopes"], grid, [(work.cast_const(), "work"), (slopes.cast_const(), "slopes")],
                 &mut (), 0, true, |[x,y,z], [ns,nw], _| {
                     ricemath_interp::bicubic::bicubic_slopes(x,y,z,slice_mut(work,nw),slice_mut(slopes,ns))
                 }) }
@@ -954,7 +918,7 @@ macro_rules! grid_batch_exports {
         pub unsafe extern "C" fn $bicubic(grid: *const RmInterpGrid2<$t>, slopes: *const $t,
             px: $t, py: $t, extrapolate: i32, out: *mut $t) -> i32 {
             // SAFETY: caller supplies descriptor, readable grid/slopes and disjoint output storage.
-            unsafe { grid_run(grid, [(slopes,"slopes")], out.cast::<[$t;3]>(), extrapolate, true,
+            unsafe { grid_run(&["grid","slopes", if px.is_finite() { "px" } else { "p" }, if px.is_finite() { "p" } else { "py" }, "extrapolate", "out"], grid, [(slopes,"slopes")], out.cast::<[$t;3]>(), extrapolate, true,
                 |[x,y,z], [ns,_], ext| {
                     ricemath_interp::bicubic::bicubic(x,y,z,core::slice::from_raw_parts(slopes,ns),[px,py],ext)
                 }) }
