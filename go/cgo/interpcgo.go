@@ -58,7 +58,7 @@ func pointer[T interp.Float](v []T) unsafe.Pointer {
 	return unsafe.Pointer(&v[0])
 }
 func small[T interp.Float]() bool { return T(1)+T(0x1p-24) == T(1) }
-func status(code C.int32_t, replay func() error, result string) error {
+func status(code C.int32_t, replay func() error, result, input string) error {
 	if code == 0 {
 		return nil
 	}
@@ -66,6 +66,9 @@ func status(code C.int32_t, replay func() error, result string) error {
 	if kind >= 1 && kind <= 8 {
 		if err := replay(); err != nil {
 			return err
+		}
+		if kind == 6 {
+			return &interp.InvalidInputError{Name: input, Reason: "invalid C input code"}
 		}
 		if kind == 7 {
 			return &interp.OutsideGridError{}
@@ -87,7 +90,7 @@ func checkGrid[T interp.Float](name string, x []T, minPoints int) error {
 	} else {
 		code = C.rm_interp_check_grid((*C.double)(pointer(x)), C.size_t(len(x)), C.size_t(minPoints))
 	}
-	return status(code, func() error { return interp.CheckGrid(name, x, minPoints) }, "")
+	return status(code, func() error { return interp.CheckGrid(name, x, minPoints) }, "", "min_points")
 }
 
 func checkValues[T interp.Float](name string, v []T, length int) error {
@@ -100,7 +103,7 @@ func checkValues[T interp.Float](name string, v []T, length int) error {
 	} else {
 		code = C.rm_interp_check_values((*C.double)(pointer(v)), C.size_t(len(v)))
 	}
-	return status(code, func() error { return interp.CheckValues(name, v, length) }, "")
+	return status(code, func() error { return interp.CheckValues(name, v, length) }, "", "n")
 }
 
 func findInterval[T interp.Float](x []T, t T) int {
@@ -154,7 +157,7 @@ func slope[T interp.Float](op int, x, y []T, end interp.EndCondition[T], work, d
 	} else {
 		code = C.slope(C.int(op), pointer(x), pointer(y), C.size_t(len(x)), C.int(end.Kind), C.double(end.Left), C.double(end.Right), pointer(scratch), pointer(out))
 	}
-	err := status(code, replay, "d")
+	err := status(code, replay, "d", "end")
 	if err == nil {
 		copy(work, scratch)
 		copy(d, out)
@@ -201,7 +204,7 @@ func curveCall[T interp.Float](x, y, d []T, ext interp.Extrapolate, a, b T, inte
 	} else {
 		code = C.curve(C.int(op), pointer(x), pointer(y), pointer(d), C.size_t(len(x)), C.int(ext), C.double(a), C.double(b), pointer(out[:]))
 	}
-	return out, status(code, replay, "value")
+	return out, status(code, replay, "value", "extrapolate")
 }
 
 func goGrid[T interp.Float](op int, x, y, z, s, work, d []T, p [2]T, ext interp.Extrapolate) ([3]T, error) {
@@ -239,7 +242,7 @@ func grid[T interp.Float](op int, x, y, z, s, work, d []T, p [2]T, ext interp.Ex
 	if op == 1 {
 		result = "slopes"
 	}
-	err := status(code, replay, result)
+	err := status(code, replay, result, "extrapolate")
 	if err == nil && op == 1 {
 		copy(work, scratch)
 		copy(d, dest)
