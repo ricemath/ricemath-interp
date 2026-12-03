@@ -41,10 +41,10 @@ sub library {
         message => "Library not found: RICEMATH_INTERP_LIB=$path; default=$default" )
         if !-f $path;
     $ffi = FFI::Platypus->new( api => 2, lib => $path );
-    for my $class (qw(Detail Grid End End32)) {
-        my $pointer = $class =~ /Detail|Grid/msx ? '*' : q{};
-        $ffi->type( 'record(' . __PACKAGE__ . "::$class)$pointer" => lc $class );
-    }
+    $ffi->type( 'record(Math::RiceMath::Interp::FFI::Detail)*' => 'detail' );
+    $ffi->type( 'record(Math::RiceMath::Interp::FFI::Grid)*'   => 'grid' );
+    $ffi->type( 'record(Math::RiceMath::Interp::FFI::End)'     => 'end' );
+    $ffi->type( 'record(Math::RiceMath::Interp::FFI::End32)'   => 'end32' );
     return $ffi;
 }
 

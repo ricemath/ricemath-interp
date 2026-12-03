@@ -6,8 +6,7 @@ use Carp                   qw(croak);
 use FindBin                qw($Bin);
 use Math::RiceMath::Interp ();
 
-# Read the native Rust function run produced by the gate's fixture_results
-# example. Its f32 results are promoted to f64; pack f rounds them back.
+# Replay the gate's native Rust fixture_results run; pack f restores f32 bits.
 my $path = $ENV{RICEMATH_INTERP_RESULTS} // "$Bin/../../target/perl/fixture_results.tsv";
 open my $fh, '<', $path or croak "$path: $!";
 my @lines = <$fh>;
@@ -100,6 +99,7 @@ sub errors {
             );
         }
         my $error = dies { call_public( "check_grid$suffix", 'knots', [ 0, 0 ], 2 ) };
+        isa_ok( $error, ['Math::RiceMath::Interp::Error::NotIncreasing'] );
         is( [ $error->index, $error->field, $error->status ], [ 1, 'knots', 258 ], 'grid detail' );
         $error = dies { call_public( "check_values$suffix", 'data', [1], 2 ) };
         is( [ $error->expected, $error->found ], [ 2, 1 ], 'length detail' );
@@ -116,4 +116,3 @@ for my $name (@Math::RiceMath::Interp::EXPORT_OK) {
     is( $seen{$name}, 2, "$name has two native cases" ) if $name !~ /check_/msx;
 }
 done_testing;
-1;
