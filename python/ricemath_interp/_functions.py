@@ -1,3 +1,4 @@
+# Copyright the ricemath-interp authors. MIT OR Apache-2.0.
 """The public functions: one table, one factory, a few marshalling plans."""
 
 from __future__ import annotations
@@ -6,13 +7,13 @@ import ctypes
 import enum
 import inspect
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from ._errors import check
 from ._native import LIB, SCALARS, STRUCTS, Detail
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable
 
 
 class Extrapolate(enum.IntEnum):
@@ -40,92 +41,82 @@ class Gradient:
     dy: float
 
 
-def _arr(scalar: type, values: Sequence[float] | int) -> ctypes.Array[ctypes.c_double]:
-    """Copy `values` to a C array, or make a zeroed one of that length."""
-    if isinstance(values, int):
-        return (scalar * values)()
-    return (scalar * len(values))(*values)
+class _Ctx(NamedTuple):
+    """Scalar type and name suffix (`""` or `"_f32"`) of one function."""
+
+    scalar: type
+    suffix: str
+
+    def arr(self, values: object) -> ctypes.Array:
+        """Copy `values` to a C array, or make a zeroed one when `values` is a length."""
+        if isinstance(values, int):
+            return (self.scalar * values)()
+        return (self.scalar * len(values))(*values)
+
+    def grid(self, a: dict) -> ctypes.Structure:
+        """Build the grid descriptor from the arguments x, y and z."""
+        x, y = a["x"], a["y"]
+        grid = STRUCTS[self.suffix]["grid"]
+        return grid(self.arr(x), len(x), self.arr(y), len(y), self.arr(a["z"]))
 
 
-def _slopes(scalar: type, _: str, x: Sequence[float], y: Sequence[float]) -> tuple:
-    d = _arr(scalar, len(x))
-    return [_arr(scalar, x), _arr(scalar, y), len(x), d], lambda: list(d)
+# A plan turns the bound arguments into the C arguments before `detail`, and a result function.
+def _slopes(c: _Ctx, a: dict) -> tuple:
+    n = len(a["x"])
+    d = c.arr(n)
+    return [c.arr(a["x"]), c.arr(a["y"]), n, d], lambda: list(d)
 
 
-def _periodic(scalar: type, _: str, x: Sequence[float], y: Sequence[float]) -> tuple:
-    d = _arr(scalar, len(x))
-    args = [_arr(scalar, x), _arr(scalar, y), len(x), _arr(scalar, 2 * len(x)), d]
-    return args, lambda: list(d)
+def _periodic(c: _Ctx, a: dict) -> tuple:
+    n = len(a["x"])
+    d = c.arr(n)
+    return [c.arr(a["x"]), c.arr(a["y"]), n, c.arr(2 * n), d], lambda: list(d)
 
 
-def _cubic(scalar: type, suffix: str, x: Sequence[float], y: Sequence[float], end: object) -> tuple:
+def _cubic(c: _Ctx, a: dict) -> tuple:
+    end = a["end"]
     kind, left, right = (end, 0.0, 0.0) if isinstance(end, int) else end
-    d = _arr(scalar, len(x))
-    c_end = STRUCTS[suffix]["end"](int(kind), left, right)
-    args = [_arr(scalar, x), _arr(scalar, y), len(x), c_end, _arr(scalar, len(x)), d]
-    return args, lambda: list(d)
+    n = len(a["x"])
+    d = c.arr(n)
+    c_end = STRUCTS[c.suffix]["end"](int(kind), left, right)
+    return [c.arr(a["x"]), c.arr(a["y"]), n, c_end, c.arr(n), d], lambda: list(d)
 
 
-def _grid(
-    scalar: type, suffix: str, x: Sequence[float], y: Sequence[float], z: Sequence[float]
-) -> ctypes.Structure:
-    grid = STRUCTS[suffix]["grid"]
-    return grid(_arr(scalar, x), len(x), _arr(scalar, y), len(y), _arr(scalar, z))
+def _bilinear(c: _Ctx, a: dict) -> tuple:
+    px, py = a["p"]
+    out = c.arr(3)
+    return [c.grid(a), px, py, int(a["extrapolate"]), out], lambda: Gradient(*out)
 
 
-def _bilinear(
-    scalar: type,
-    suffix: str,
-    x: Sequence[float],
-    y: Sequence[float],
-    z: Sequence[float],
-    p: Sequence[float],
-    extrapolate: int,
-) -> tuple:
-    out = _arr(scalar, 3)
-    args = [_grid(scalar, suffix, x, y, z), p[0], p[1], int(extrapolate), out]
+def _bicubic_slopes(c: _Ctx, a: dict) -> tuple:
+    nx, ny = len(a["x"]), len(a["y"])
+    slopes = c.arr(3 * nx * ny)
+    return [c.grid(a), c.arr(3 * max(nx, ny)), slopes], lambda: list(slopes)
+
+
+def _bicubic(c: _Ctx, a: dict) -> tuple:
+    px, py = a["p"]
+    out = c.arr(3)
+    args = [c.grid(a), c.arr(a["slopes"]), px, py, int(a["extrapolate"]), out]
     return args, lambda: Gradient(*out)
 
 
-def _bicubic_slopes(
-    scalar: type, suffix: str, x: Sequence[float], y: Sequence[float], z: Sequence[float]
-) -> tuple:
-    slopes = _arr(scalar, 3 * len(x) * len(y))
-    args = [_grid(scalar, suffix, x, y, z), _arr(scalar, 3 * max(len(x), len(y))), slopes]
-    return args, lambda: list(slopes)
+def _check_grid(c: _Ctx, a: dict) -> tuple:
+    return [c.arr(a["x"]), len(a["x"]), a["min_points"]], lambda: None
 
 
-def _bicubic(
-    scalar: type,
-    suffix: str,
-    x: Sequence[float],
-    y: Sequence[float],
-    z: Sequence[float],
-    slopes: Sequence[float],
-    p: Sequence[float],
-    extrapolate: int,
-) -> tuple:
-    out = _arr(scalar, 3)
-    args = [_grid(scalar, suffix, x, y, z), _arr(scalar, slopes), p[0], p[1], int(extrapolate), out]
-    return args, lambda: Gradient(*out)
+def _check_values(c: _Ctx, a: dict) -> tuple:
+    return [c.arr(a["v"]), len(a["v"])], lambda: None
 
 
-def _check_grid(scalar: type, _: str, x: Sequence[float], min_points: int) -> tuple:
-    return [_arr(scalar, x), len(x), min_points], lambda: None
-
-
-def _check_values(scalar: type, _: str, v: Sequence[float]) -> tuple:
-    return [_arr(scalar, v), len(v)], lambda: None
-
-
-def _find_interval(scalar: type, _: str, x: Sequence[float], t: float) -> tuple:
+def _find_interval(c: _Ctx, a: dict) -> tuple:
     out = ctypes.c_size_t()
-    return [_arr(scalar, x), len(x), t, ctypes.byref(out)], lambda: out.value
+    return [c.arr(a["x"]), len(a["x"]), a["t"], ctypes.byref(out)], lambda: out.value
 
 
 # name -> (parameter names, plan, one-line summary). Names follow the Rust functions, without the
 # arguments that the C library does not take (`name`, `len`) and without the output buffers.
-_TABLE: dict[str, tuple[tuple[str, ...], Callable[..., tuple], str]] = {
+_TABLE: dict[str, tuple[tuple[str, ...], Callable[[_Ctx, dict], tuple], str]] = {
     "check_grid": (("x", "min_points"), _check_grid, "Check a strictly increasing finite grid."),
     "check_values": (("v",), _check_values, "Check that every value is finite."),
     "find_interval": (("x", "t"), _find_interval, "Return the index of the interval of `t`."),
@@ -156,7 +147,7 @@ _DEFAULTS = {"extrapolate": Extrapolate.ERROR}
 def _make(base: str, suffix: str) -> Callable[..., object]:
     """Build one public function from its table row."""
     names, plan, summary = _TABLE[base]
-    scalar = SCALARS[suffix]
+    ctx = _Ctx(SCALARS[suffix], suffix)
     cfunc = getattr(LIB, f"rm_interp_{base}{suffix}")
     signature = inspect.Signature(
         [
@@ -166,13 +157,13 @@ def _make(base: str, suffix: str) -> Callable[..., object]:
                 default=_DEFAULTS.get(n, inspect.Parameter.empty),
             )
             for n in names
-        ]
+        ],
     )
 
     def function(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs)
         bound.apply_defaults()
-        c_args, result = plan(scalar, suffix, *bound.args)
+        c_args, result = plan(ctx, bound.arguments)
         detail = Detail()
         code = cfunc(*c_args, ctypes.byref(detail))
         check(code, detail)
