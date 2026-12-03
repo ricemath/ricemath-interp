@@ -15,7 +15,7 @@ It uses the Go standard library only.
 | 6 | fixture replays | done |
 | 7 | bicubic | done |
 | 8 | this document, the example, the README line | done |
-| 9 | cgo package | planned |
+| 9 | cgo package | done |
 
 ## Use
 
@@ -129,3 +129,38 @@ bad grid: grid x is not strictly increasing at index 2
 name x, index 2
 1 points, needs 2
 ```
+
+## cgo package
+
+Import `github.com/ricemath/ricemath-interp-rust/go/cgo` as `interpcgo` to call
+Rust through the C library. Build the static library from the repository root first:
+
+```sh
+cargo build --release -p ricemath-interp-capi
+```
+
+This optional package needs cgo and a C compiler. Unsuffixed functions and types
+use `float64`; the `F32` suffix selects `float32`. It covers grid checks, interval
+lookup, linear and cubic curves, all five slope methods, and bilinear and bicubic
+interpolation. Use `interp` end conditions and extrapolation rules. Returned
+errors use the same `interp` pointer types and sentinels. Go checks storage lengths
+before C calls and replays failures through pure Go to recover the fields absent
+from C status codes. Successful numerical results come from Rust. Writable C
+buffers use separate storage, so slope calls allocate internal scratch space.
+With `CGO_ENABLED=0`, only the package documentation is built.
+
+Choose pure Go `interp` by default for easy builds and cross compilation. Choose
+`interpcgo` when Rust's exact result bits are required and the static library is
+available. Benchmarks below are one run on the **11th Gen Intel Core i7-11850H**;
+`ns/op` includes the wrapper costs. The inputs are the first good `points.tsv`
+grid and the first good bicubic `grid2d.tsv` row (points has no 2-D rows).
+
+| Benchmark | ns/op |
+|---|---:|
+| CheckGridGo | 6712 |
+| CheckGridCgo | 1666 |
+| BicubicSlopesGo | 1668 |
+| BicubicSlopesCgo | 10639 |
+
+Command: `cd go && go test -run '^$' -bench . -benchtime 1x ./cgo/`.
+One iteration includes cold-call effects; these numbers are not a steady-state ranking.
