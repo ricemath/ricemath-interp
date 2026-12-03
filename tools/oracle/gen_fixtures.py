@@ -36,9 +36,27 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Sequence
+    from typing import TypedDict
+
+    type Scalar = float | Fraction | np.float32 | np.float64 | mpmath.mpf
+    type Rows = list[list[str]]
+
+    class Case(TypedDict):
+        case: str
+        x: list[float]
+        y: list[float]
+        d: Sequence[float] | None
+        clamp: tuple[float, float] | None
+        second: tuple[float, float] | None
+
+    class GridCase(TypedDict):
+        case: str
+        x: list[float]
+        y: list[float]
+        z: list[float]
 
 
-def refresh_source_hashes():
+def refresh_source_hashes() -> None:
     """Refresh source provenance after edits, verifying all fixture bytes first."""
     root = pathlib.Path(__file__).resolve().parents[2]
     manifest = root / "tests" / "fixtures" / "MANIFEST"
@@ -113,23 +131,34 @@ NAN, INF = float("nan"), float("inf")
 # ---------------------------------------------------------------------------------------------
 
 
-def poly(t):
+def poly(t: float) -> float:
+    """Evaluate the cubic polynomial used by the smooth cases."""
     return 1.0 - t + 0.5 * t * t + 0.25 * t * t * t
 
 
-def dpoly(t):
+def dpoly(t: float) -> float:
+    """Evaluate the first derivative of the case polynomial."""
     return -1.0 + t + 0.75 * t * t
 
 
-def ddpoly(t):
+def ddpoly(t: float) -> float:
+    """Evaluate the second derivative of the case polynomial."""
     return 1.0 + 1.5 * t
 
 
-def base_cases():
+def base_cases() -> list[Case]:
     """(case, x, y, given slopes for hermite, clamped ends, second-derivative ends)."""
     out = []
 
-    def add(name, x, y, d=None, *, clamp=(0.5, -1.25), second=(2.0, -3.0)):
+    def add(
+        name: str,
+        x: Sequence[float],
+        y: Sequence[float],
+        d: Sequence[float] | None = None,
+        *,
+        clamp: tuple[float, float] = (0.5, -1.25),
+        second: tuple[float, float] = (2.0, -3.0),
+    ) -> None:
         out.append(
             {"case": name, "x": list(x), "y": list(y), "d": d, "clamp": clamp, "second": second}
         )
@@ -197,10 +226,11 @@ def base_cases():
     return out
 
 
-def periodic_cases():
+def periodic_cases() -> list[Case]:
+    """Build valid periodic grids with matching end values."""
     out = []
 
-    def add(name, x, y):
+    def add(name: str, x: Sequence[float], y: Sequence[float]) -> None:
         out.append(
             {"case": name, "x": list(x), "y": list(y), "d": None, "clamp": None, "second": None}
         )
@@ -222,10 +252,19 @@ def periodic_cases():
     return out
 
 
-def error_cases(item):
+def error_cases(item: str) -> list[Case]:
+    """Build invalid inputs for the selected one-dimensional method."""
     out = []
 
-    def add(name, x, y, d=None, *, clamp=(0.5, 1.0), second=(0.5, 1.0)):
+    def add(
+        name: str,
+        x: Sequence[float],
+        y: Sequence[float],
+        d: Sequence[float] | None = None,
+        *,
+        clamp: tuple[float, float] = (0.5, 1.0),
+        second: tuple[float, float] = (0.5, 1.0),
+    ) -> None:
         out.append(
             {"case": name, "x": list(x), "y": list(y), "d": d, "clamp": clamp, "second": second}
         )
@@ -253,10 +292,13 @@ def error_cases(item):
     return out
 
 
-def grid_cases():
+def grid_cases() -> list[GridCase]:
+    """Build valid rectilinear grids and sampled surfaces."""
     out = []
 
-    def add(name, x, y, f):
+    def add(
+        name: str, x: Sequence[float], y: Sequence[float], f: Callable[[float, float], float]
+    ) -> None:
         z = [f(a, b) for a in x for b in y]
         out.append({"case": name, "x": list(x), "y": list(y), "z": z})
 
@@ -299,7 +341,8 @@ def grid_cases():
     return out
 
 
-def grid_error_cases():
+def grid_error_cases() -> list[GridCase]:
+    """Build invalid rectilinear grids and value buffers."""
     return [
         {"case": "e01-too-few-x", "x": [0.0], "y": [0.0, 1.0], "z": [1.0, 2.0]},
         {"case": "e02-y-not-increasing", "x": [0.0, 1.0], "y": [0.0, 0.0, 1.0], "z": [1.0] * 6},
@@ -313,24 +356,28 @@ def grid_error_cases():
 # ---------------------------------------------------------------------------------------------
 
 
-def rnd(v, tname):
+def rnd(v: Scalar, tname: str) -> float:
+    """Round an input to the fixture type before exact evaluation."""
     if tname == "f32":
         with np.errstate(over="ignore"):
             return float(np.float32(v))
     return float(v)
 
 
-def fr(v):
+def fr(v: Scalar) -> Fraction:
+    """Convert a binary value to its exact rational representation."""
     return Fraction(v)
 
 
-def mpf_of(q):
+def mpf_of(q: Scalar) -> mpmath.mpf:
+    """Convert a rational or binary value to the route S precision."""
     if isinstance(q, Fraction):
         return mpmath.mpf(q.numerator) / q.denominator
     return mpmath.mpf(q)
 
 
-def fmt(v):
+def fmt(v: Scalar | None) -> str:
+    """Format a fixture field, including absent and nonfinite values."""
     if v is None:
         return "-"
     v = float(v)
@@ -341,11 +388,13 @@ def fmt(v):
     return repr(v)
 
 
-def fmt_list(vs):
+def fmt_list(vs: Iterable[Scalar | None]) -> str:
+    """Format a comma-separated sequence of fixture values."""
     return ",".join(fmt(v) for v in vs)
 
 
-def k_of(ratio):
+def k_of(ratio: float) -> int:
+    """Choose a power-of-two tolerance covering the float mirror error."""
     if not ratio < 2.0**40:
         msg = f"float mirror error ratio {ratio}: the float form fails on a row"
         raise SystemExit(msg)
@@ -355,7 +404,7 @@ def k_of(ratio):
     return k
 
 
-def ratio_of(fval, exact, scale, eps):
+def ratio_of(fval: Scalar, exact: Fraction, scale: Scalar, eps: float) -> float:
     """|fval - exact| / (eps * scale), with fval a numpy scalar of the type (or a float)."""
     f = float(fval)
     if not math.isfinite(f):
@@ -366,7 +415,8 @@ def ratio_of(fval, exact, scale, eps):
     return float(err / (Fraction(eps) * scale))
 
 
-def check_s(o, s, scale, what):
+def check_s(o: Scalar, s: mpmath.mpf, scale: Scalar, what: str) -> None:
+    """Check the independent high-precision result against route O."""
     diff = abs(mpf_of(o) - s)
     bound = mpmath.mpf(10) ** -40 * max(mpf_of(scale), mpmath.mpf(10) ** -300)
     if diff > bound:
@@ -374,7 +424,8 @@ def check_s(o, s, scale, what):
         raise SystemExit(msg)
 
 
-def grid_error(name, x, min_points):
+def grid_error(name: str, x: Sequence[float], min_points: int) -> str | None:
+    """Return the first grid error, or None for a valid grid."""
     if len(x) < min_points:
         return f"TooFewPoints:{name}"
     for i, v in enumerate(x):
@@ -385,7 +436,8 @@ def grid_error(name, x, min_points):
     return None
 
 
-def values_error(name, v, n):
+def values_error(name: str, v: Sequence[float], n: int) -> str | None:
+    """Return a length or finiteness error, or None for valid values."""
     if len(v) != n:
         return f"LengthMismatch:{name}"
     for i, w in enumerate(v):
@@ -394,8 +446,8 @@ def values_error(name, v, n):
     return None
 
 
-def input_error(item, c):
-    """The error of the checks of the stub docs, in their order; None when the inputs are valid."""
+def input_error(item: str, c: Case) -> str | None:
+    """Return the first input error in the order of the stub checks, or None."""
     x, y = c["x"], c["y"]
     e = grid_error("x", x, 3 if item == "spline_periodic" else 2)
     e = e or values_error("y", y, len(x))
@@ -414,7 +466,8 @@ def input_error(item, c):
     return None
 
 
-def end_of(item, c):
+def end_of(item: str, c: Case) -> Sequence[float] | None:
+    """Select the given slopes or boundary values of a case."""
     if item == "spline_clamped":
         return c["clamp"]
     if item == "spline_second":
@@ -424,7 +477,10 @@ def end_of(item, c):
     return None
 
 
-def slopes_exact(item, x, y, extra):
+def slopes_exact(
+    item: str, x: Sequence[float], y: Sequence[float], extra: Sequence[float] | None
+) -> list[Fraction]:
+    """Compute slopes with route O using exact rational arithmetic."""
     X, Y = [fr(v) for v in x], [fr(v) for v in y]
     if item == "hermite":
         return [fr(v) for v in extra]
@@ -443,7 +499,10 @@ def slopes_exact(item, x, y, extra):
     raise ValueError(item)
 
 
-def slopes_mp(item, x, y, extra):
+def slopes_mp(
+    item: str, x: Sequence[float], y: Sequence[float], extra: Sequence[float] | None
+) -> list[mpmath.mpf]:
+    """Compute slopes with the independent high-precision route S."""
     X, Y = [mpmath.mpf(v) for v in x], [mpmath.mpf(v) for v in y]
     if item == "hermite":
         return [mpmath.mpf(v) for v in extra]
@@ -462,7 +521,14 @@ def slopes_mp(item, x, y, extra):
     raise ValueError(item)
 
 
-def slopes_float(item, x, y, extra, T):
+def slopes_float(
+    item: str,
+    x: Sequence[float],
+    y: Sequence[float],
+    extra: Sequence[float] | None,
+    T: Callable[[Scalar], Scalar],
+) -> list[Scalar]:
+    """Compute slopes with the fixture type and specified operation order."""
     with np.errstate(all="ignore"):
         X, Y = [T(v) for v in x], [T(v) for v in y]
         if item == "hermite":
@@ -482,7 +548,10 @@ def slopes_float(item, x, y, extra, T):
     raise ValueError(item)
 
 
-def scipy_1d(item, x, y, extra):
+def scipy_1d(
+    item: str, x: Sequence[float], y: Sequence[float], extra: Sequence[float] | None
+) -> interpolate.PPoly | None:
+    """Construct the independent scipy interpolator for route X."""
     xa, ya = np.array(x), np.array(y)
     if item == "hermite":
         return interpolate.CubicHermiteSpline(xa, ya, np.array(extra), extrapolate=True)
@@ -501,14 +570,15 @@ def scipy_1d(item, x, y, extra):
         return interpolate.PchipInterpolator(xa, ya, extrapolate=True)
     if item in ("akima", "makima"):
         # scipy's default for Akima is no extrapolation; the crate's EndPiece is extrapolate=True
-        return interpolate.Akima1DInterpolator(
-            xa, ya, method=item, extrapolate=True
-        )
+        return interpolate.Akima1DInterpolator(xa, ya, method=item, extrapolate=True)
     return None
 
 
 class Stats:
-    def __init__(self):
+    """Track route agreement, tolerances and excluded numerical cases."""
+
+    def __init__(self) -> None:
+        """Initialize route counts and numerical diagnostics."""
         self.x_checked = {}
         self.x_differ = {}
         self.x_skipped = {}
@@ -516,19 +586,23 @@ class Stats:
         self.naive_fail = 0
         self.left_out = 0
 
-    def x(self, item, ok):
+    def x(self, item: str, ok: bool) -> None:
+        """Record a route X agreement or difference for a method."""
         key = "x_checked" if ok else "x_differ"
         getattr(self, key)[item] = getattr(self, key).get(item, 0) + 1
 
-    def skip(self, item):
+    def skip(self, item: str) -> None:
+        """Record a case without an applicable route X calculation."""
         self.x_skipped[item] = self.x_skipped.get(item, 0) + 1
 
-    def k(self, item, tname, k):
+    def k(self, item: str, tname: str, k: int) -> None:
+        """Record the largest tolerance factor for a method and type."""
         key = (item, tname)
         self.max_k[key] = max(self.max_k.get(key, 0), k)
 
 
-def x_close(xv, o, scale):
+def x_close(xv: Scalar, o: Scalar, scale: Scalar) -> bool:
+    """Check route X within its coarse scale-relative tolerance."""
     return abs(float(xv) - float(o)) <= 1e-9 * float(scale) + 1e-300
 
 
@@ -537,9 +611,10 @@ def x_close(xv, o, scale):
 # ---------------------------------------------------------------------------------------------
 
 
-def queries(x):
-    """Points of a valid case: every knot, the midpoint of every piece, the quarter points of
-    the first and last piece, and points outside (half a piece and two spans) on each side.
+def queries(x: Sequence[float]) -> tuple[list[Fraction], list[Fraction]]:
+    """Return knots, piece midpoints, quarter points and outside queries.
+
+    Outside queries lie half a piece and two spans beyond each side.
     """
     n = len(x)
     X = [fr(v) for v in x]
@@ -556,8 +631,8 @@ def queries(x):
     return ts, ts_out
 
 
-def _one_d_case(tname, stats, item, c):
-    def _append_integral(ext, a, b):
+def _one_d_case(tname: str, stats: Stats, item: str, c: Case) -> tuple[Rows, Rows, Rows, int]:
+    def _append_integral(ext: str, a: Fraction, b: Fraction) -> None:
         av, bv = rnd(float(a), tname), rnd(float(b), tname)
         A, B = fr(av), fr(bv)
         if ext == "error":
@@ -577,7 +652,7 @@ def _one_d_case(tname, stats, item, c):
                     "-",
                 ]
             )
-            continue
+            return
         if item == "linear":
             val = methods.linear_integral(X, Y, A, B, Fraction)
             sval = methods.integral_quad_mp(x, y, None, av, bv, linear=True)
@@ -592,7 +667,7 @@ def _one_d_case(tname, stats, item, c):
         check_s(val, sval, scale, f"{item} {c['case']} integral {av} {bv}")
         if tmax / 100 < scale and abs(val) < tmax * 100:
             stats.left_out += 1
-            continue
+            return
         if abs(val) > tmax:
             integral_rows.append(
                 [
@@ -610,7 +685,7 @@ def _one_d_case(tname, stats, item, c):
                     "-",
                 ]
             )
-            continue
+            return
         with np.errstate(all="ignore"):
             Xt, Yt = [T(q) for q in x], [T(q) for q in y]
             if item == "linear":
@@ -638,7 +713,7 @@ def _one_d_case(tname, stats, item, c):
             ]
         )
 
-    def _append_point(ext, tq):
+    def _append_point(ext: str, tq: Fraction) -> None:
         nonlocal naive_misses
         tv = rnd(float(tq), tname)
         tf = fr(tv)
@@ -646,12 +721,12 @@ def _one_d_case(tname, stats, item, c):
             point_rows.append(
                 [item, c["case"], xs, ys, es, ext, fmt(tv), "OutOfRange:d"] + ["-"] * 7
             )
-            continue
+            return
         if ext == "error" and (tf < X[0] or tf > X[-1]):
             point_rows.append(
                 [item, c["case"], xs, ys, es, ext, fmt(tv), "OutsideGrid"] + ["-"] * 7
             )
-            continue
+            return
         i = methods.find_interval(X, tf)
         h = X[i + 1] - X[i]
         if item == "linear":
@@ -674,13 +749,12 @@ def _one_d_case(tname, stats, item, c):
         big = max(abs(q) for q in (v, v1, v2) if q is not None)
         if tmax / 100 < big < tmax * 100:
             stats.left_out += 1
-            continue
+            return
         if big > tmax:
             point_rows.append(
-                [item, c["case"], xs, ys, es, ext, fmt(tv), "OutOfRange:value"]
-                + ["-"] * 7
+                [item, c["case"], xs, ys, es, ext, fmt(tv), "OutOfRange:value"] + ["-"] * 7
             )
-            continue
+            return
         if item == "linear":
             dterm = abs(sec[i])
         else:
@@ -708,8 +782,11 @@ def _one_d_case(tname, stats, item, c):
         k = k_of(max(ratios))
         stats.k(item, tname, k)
         # The naive form: the cubic in powers of t (coefficients about 0).
-        if (item == "hermite" and tname == "f64"
-            and naive_value(x, y, extra, i, tv) > k * eps * float(s0)):
+        if (
+            item == "hermite"
+            and tname == "f64"
+            and naive_value(x, y, extra, i, tv) > k * eps * float(s0)
+        ):
             naive_misses += 1
         if sp is not None:
             ok = x_close(sp(tv), v, s0) and x_close(sp(tv, 1), v1, s1v)
@@ -767,10 +844,9 @@ def _one_d_case(tname, stats, item, c):
             slopes_rows.append([item, c["case"], xs, ys, es, err, "-", "-", "-"])
         else:
             point_rows.append(
-                [item, c["case"], xs, ys, es, "end", fmt(x[0] if x else 0.0), err]
-                + ["-"] * 7
+                [item, c["case"], xs, ys, es, "end", fmt(x[0] if x else 0.0), err] + ["-"] * 7
             )
-        continue
+        return (slopes_rows, point_rows, integral_rows, naive_misses)
     n = len(x)
     X = [fr(v) for v in x]
     Y = [fr(v) for v in y]
@@ -847,7 +923,7 @@ def _one_d_case(tname, stats, item, c):
                 "-",
             ]
         )
-        continue
+        return (slopes_rows, point_rows, integral_rows, naive_misses)
     pairs = [
         (X[0], X[-1]),
         ((X[0] + X[1]) / 2, (X[-2] + X[-1]) / 2),
@@ -861,7 +937,8 @@ def _one_d_case(tname, stats, item, c):
     return (slopes_rows, point_rows, integral_rows, naive_misses)
 
 
-def one_d(tname, stats):
+def one_d(tname: str, stats: Stats) -> tuple[Rows, Rows, Rows]:
+    """Collect slope, point and integral rows for one fixture type."""
     slopes_rows, point_rows, integral_rows = [], [], []
     naive_misses = 0
     for item in ITEMS_1D:
@@ -881,9 +958,12 @@ def one_d(tname, stats):
     return slopes_rows, point_rows, integral_rows
 
 
-def naive_value(x, y, d, i, t):
-    """Error of the naive form (the local cubic expanded in powers of t about 0, in float64)
-    against the exact value.
+def naive_value(
+    x: Sequence[float], y: Sequence[float], d: Sequence[float] | None, i: int, t: float
+) -> float:
+    """Return the error of the naive power basis against the exact value.
+
+    Expand the local cubic in powers of t about zero in float64.
     """
     X, Y, D = [fr(v) for v in x], [fr(v) for v in y], [fr(v) for v in d]
     exact = methods.hermite_local(X, Y, D, i, fr(t), Fraction)[0]
@@ -906,21 +986,21 @@ def naive_value(x, y, d, i, t):
 # ---------------------------------------------------------------------------------------------
 
 
-def grid_input_error(c):
+def grid_input_error(c: GridCase) -> str | None:
+    """Return the first rectilinear grid or values error."""
     e = grid_error("x", c["x"], 2) or grid_error("y", c["y"], 2)
     return e or values_error("z", c["z"], len(c["x"]) * len(c["y"]))
 
 
-def _two_d_case(tname, stats, item, c):
-    def _append_point(ext, a, b):
+def _two_d_case(tname: str, stats: Stats, item: str, c: GridCase) -> Rows:
+    def _append_point(ext: str, a: Fraction, b: Fraction) -> None:
         pa, pb = rnd(float(a), tname), rnd(float(b), tname)
         A, B = fr(pa), fr(pb)
         if ext == "error":
             rows.append(
-                [item, c["case"], xs, ys, zs, ext, fmt(pa), fmt(pb), "OutsideGrid"]
-                + ["-"] * 7
+                [item, c["case"], xs, ys, zs, ext, fmt(pa), fmt(pb), "OutsideGrid"] + ["-"] * 7
             )
-            continue
+            return
         if item == "bilinear":
             v, vx, vy = methods.bilinear(X, Y, Z, A, B, Fraction)
             sv = methods.bilinear_mp(x, y, z, pa, pb)
@@ -933,13 +1013,12 @@ def _two_d_case(tname, stats, item, c):
         check_s(vy, sv[2], sy, f"{item} {c['case']} dy")
         if tmax / 100 < max(s0, sx, sy) < tmax * 100:
             stats.left_out += 1
-            continue
+            return
         if max(s0, sx, sy) > tmax:
             rows.append(
-                [item, c["case"], xs, ys, zs, ext, fmt(pa), fmt(pb), "OutOfRange:value"]
-                + ["-"] * 7
+                [item, c["case"], xs, ys, zs, ext, fmt(pa), fmt(pb), "OutOfRange:value"] + ["-"] * 7
             )
-            continue
+            return
         with np.errstate(all="ignore"):
             Xt, Yt, Zt = [T(q) for q in x], [T(q) for q in y], [T(q) for q in z]
             if item == "bilinear":
@@ -954,9 +1033,7 @@ def _two_d_case(tname, stats, item, c):
             )
         )
         stats.k(item, tname, k)
-        if sp is not None and (
-            item == "bilinear" or (X[0] <= A <= X[-1] and Y[0] <= B <= Y[-1])
-        ):
+        if sp is not None and (item == "bilinear" or (X[0] <= A <= X[-1] and Y[0] <= B <= Y[-1])):
             stats.x(item, x_close(sp(pa, pb), v, s0))
         rows.append(
             [
@@ -989,7 +1066,7 @@ def _two_d_case(tname, stats, item, c):
     err = grid_input_error({"x": x, "y": y, "z": z})
     if err:
         rows.append([item, c["case"], xs, ys, zs, "end", "0.0", "0.0", err] + ["-"] * 7)
-        continue
+        return rows
     X, Y, Z = [fr(v) for v in x], [fr(v) for v in y], [fr(v) for v in z]
     nx, ny = len(x), len(y)
     zmax = max(abs(v) for v in Z)
@@ -1004,15 +1081,19 @@ def _two_d_case(tname, stats, item, c):
         for j in range(ny - 1)
     ]
     if item == "bicubic":
-        def nak_exact(xx, vv):
+
+        def nak_exact(xx: Sequence[Scalar], vv: Sequence[Scalar]) -> list[Fraction]:
             return methods.spline_exact(xx, vv, ("not_a_knot",))
+
         zx, zy, zxy = methods.bicubic_slopes(X, Y, Z, nak_exact, Fraction)
         secx += [abs(v) for v in zx]
         secy += [abs(v) for v in zy]
         with np.errstate(all="ignore"):
             Xt, Yt, Zt = [T(q) for q in x], [T(q) for q in y], [T(q) for q in z]
-            def nak_f(xx, vv):
+
+            def nak_f(xx: Sequence[Scalar], vv: Sequence[Scalar]) -> list[Scalar]:
                 return methods.spline_float(xx, vv, ("not_a_knot",), T)
+
             fzx, fzy, fzxy = methods.bicubic_slopes(Xt, Yt, Zt, nak_f, T)
     sxm, sym = max(secx), max(secy)
     sp = None
@@ -1030,13 +1111,15 @@ def _two_d_case(tname, stats, item, c):
                 bounds_error=False,
                 fill_value=None,
             )
-            def sp(a, b, rgi=rgi):
+
+            def sp(
+                a: Fraction, b: Fraction, rgi: interpolate.RegularGridInterpolator = rgi
+            ) -> Scalar:
                 return rgi([[a, b]])[0]
         elif nx >= 4 and ny >= 4:
-            rbs = interpolate.RectBivariateSpline(
-                np.array(x), np.array(y), zz, kx=3, ky=3, s=0
-            )
-            def sp(a, b, rbs=rbs):
+            rbs = interpolate.RectBivariateSpline(np.array(x), np.array(y), zz, kx=3, ky=3, s=0)
+
+            def sp(a: Fraction, b: Fraction, rbs: interpolate.RectBivariateSpline = rbs) -> Scalar:
                 return rbs(a, b)[0][0]
         else:
             stats.skip(item)
@@ -1044,8 +1127,9 @@ def _two_d_case(tname, stats, item, c):
     for i in range(nx):
         pts.extend((X[i], Y[j]) for j in range(ny) if (i + j) % 2 == 0)
     for i in range(nx - 1):
-        pts.extend(((X[i] + X[i + 1]) / 2, (Y[j] + Y[j + 1]) / 3 + 2 * Y[j] / 3)
-                   for j in range(ny - 1))
+        pts.extend(
+            ((X[i] + X[i + 1]) / 2, (Y[j] + Y[j + 1]) / 3 + 2 * Y[j] / 3) for j in range(ny - 1)
+        )
     pts.append((X[0] - (X[1] - X[0]) / 2, (Y[0] + Y[1]) / 2))
     pts.append((X[-1], Y[-1] + (Y[-1] - Y[-2]) / 4))
     for ext, plist in (("end", pts), ("error", pts[-2:])):
@@ -1058,7 +1142,8 @@ def _two_d_case(tname, stats, item, c):
     return rows
 
 
-def two_d(tname, stats):
+def two_d(tname: str, stats: Stats) -> Rows:
+    """Collect rectilinear interpolation rows for one fixture type."""
     rows = []
     for item in ITEMS_2D:
         for c in grid_cases() + grid_error_cases():
@@ -1148,7 +1233,8 @@ ABOUT = {
 SCALE_COLUMNS = {"slopes": [7], "points": [11, 12, 13], "integrals": [10], "grid2d": [12, 13, 14]}
 
 
-def write(name, tname, rows, date):
+def write(name: str, tname: str, rows: Rows, date: str) -> tuple[pathlib.Path, int]:
+    """Write one fixture table with provenance and tolerance headers."""
     path = FIX / f"{name}{TYPES[tname]['suffix']}.tsv"
     tiny = float(np.finfo(TYPES[tname]["np"]).tiny) * 1024
     for r in rows:
@@ -1181,7 +1267,8 @@ def write(name, tname, rows, date):
     return path, len(rows)
 
 
-def main():
+def main() -> None:
+    """Generate fixture tables and the source and fixture manifest."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", required=True)
     date = ap.parse_args().date
