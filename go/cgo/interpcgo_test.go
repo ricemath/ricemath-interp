@@ -34,7 +34,11 @@ func rows(t testing.TB, file string) []row {
 }
 
 func list[T interp.Float](r row, key string) []T {
-	values, err := fixture.Floats(value(r, key), ",")
+	field := r[key]
+	if field == "" {
+		field = "-"
+	}
+	values, err := fixture.Floats(field, ",")
 	if err != nil {
 		panic(err)
 	}
@@ -45,20 +49,7 @@ func list[T interp.Float](r row, key string) []T {
 	return out
 }
 
-func number[T interp.Float](r row, key string) T {
-	v, _, err := fixture.Float(value(r, key))
-	if err != nil {
-		panic(err)
-	}
-	return T(v)
-}
-
-func value(r row, key string) string {
-	if r[key] == "" {
-		return "-"
-	}
-	return r[key]
-}
+func number[T interp.Float](r row, key string) T { return append(list[T](r, key), 0)[0] }
 
 func errorCode(err error) string {
 	if err == nil {
