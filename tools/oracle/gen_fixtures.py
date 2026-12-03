@@ -629,7 +629,18 @@ def x_close(xv: Scalar, o: Scalar, scale: Scalar) -> bool:
 # ---------------------------------------------------------------------------------------------
 
 
-def queries(x: Sequence[float]) -> tuple[list[Fraction], list[Fraction]]:
+def densify(points: Sequence[tuple[Fraction, ...]], density: int) -> list[tuple[Fraction, ...]]:
+    """Keep samples and insert density - 1 exact samples along each adjacent segment."""
+    out = list(points)
+    for left, right in zip(points, points[1:]):
+        out.extend(
+            tuple(a + (b - a) * Fraction(j, density) for a, b in zip(left, right, strict=True))
+            for j in range(1, density)
+        )
+    return out
+
+
+def queries(x: Sequence[float], density: int = 1) -> tuple[list[Fraction], list[Fraction]]:
     """Return knots, piece midpoints, quarter points and outside queries.
 
     Outside queries lie half a piece and two spans beyond each side.
@@ -641,18 +652,22 @@ def queries(x: Sequence[float]) -> tuple[list[Fraction], list[Fraction]]:
     ts += [X[0] + (X[1] - X[0]) / 4, X[n - 1] - (X[n - 1] - X[n - 2]) / 4]
     span = X[n - 1] - X[0]
     ts_out = [X[0]-(X[1]-X[0])/2, X[n-1]+(X[n-1]-X[n-2])/2, X[0]-2*span, X[n-1]+2*span]
+    if density > 1:
+        ts = [p[0] for p in densify([(q,) for q in sorted(set(ts))], density)]
+        ts_out = [p[0] for p in densify([(q,) for q in sorted(ts_out)], density)]
     return ts, ts_out
 
 
 class _OneDCase:
     """Evaluate one case with shared inputs and independent row stages."""
 
-    def __init__(self, tname: str, stats: Stats, item: str, c: Case) -> None:
+    def __init__(self, tname: str, stats: Stats, item: str, c: Case, density: int = 1) -> None:
         """Bind the case inputs and diagnostics."""
         self.tname = tname
         self.stats = stats
         self.item = item
         self.c = c
+        self.density = density
 
     def _append_integral(self, ext: str, a: Fraction, b: Fraction) -> None:
         av, bv = rnd(float(a), self.tname), rnd(float(b), self.tname)
@@ -930,7 +945,7 @@ class _OneDCase:
             self._append_input_error(err)
             return (self.slopes_rows, self.point_rows, self.integral_rows, self.naive_misses)
         self._prepare_slopes()
-        ts, ts_out = queries(self.x)
+        ts, ts_out = queries(self.x, self.density)
         self.sp = None
         if self.tname == "f64" and not self.over:
             try:
@@ -971,7 +986,11 @@ class _OneDCase:
             (self.X[-1], self.X[0]),
             (self.X[0]-(self.X[1]-self.X[0]), self.X[-1]+(self.X[-1]-self.X[-2])),
         ]
-        for ext, plist in (("end", pairs), ("error", pairs[4:])):
+        outside_pairs = pairs[4:]
+        if self.density > 1:
+            pairs = densify(pairs, self.density)
+            outside_pairs = densify(outside_pairs + [(pairs[0][1], pairs[0][0])], self.density)
+        for ext, plist in (("end", pairs), ("error", outside_pairs)):
             for a, b in plist:
                 self._append_integral(ext, a, b)
         return (self.slopes_rows, self.point_rows, self.integral_rows, self.naive_misses)
@@ -981,7 +1000,7 @@ def _one_d_case(tname: str, stats: Stats, item: str, c: Case) -> tuple[Rows, Row
     return _OneDCase(tname, stats, item, c).run()
 
 
-def one_d(tname: str, stats: Stats) -> tuple[Rows, Rows, Rows]:
+def one_d(tname: str, stats: Stats, density: int = 1) -> tuple[Rows, Rows, Rows]:
     """Collect slope, point and integral rows for one fixture type."""
     slopes_rows, point_rows, integral_rows = [], [], []
     naive_misses = 0
@@ -992,7 +1011,7 @@ def one_d(tname: str, stats: Stats) -> tuple[Rows, Rows, Rows]:
             cases = [c for c in cases if c["case"] != "11-overflow-f32"]
         cases = cases + error_cases(item)
         for c in cases:
-            slopes, points, integrals, misses = _one_d_case(tname, stats, item, c)
+            slopes, points, integrals, misses = _OneDCase(tname, stats, item, c, density).run()
             slopes_rows.extend(slopes)
             point_rows.extend(points)
             integral_rows.extend(integrals)
