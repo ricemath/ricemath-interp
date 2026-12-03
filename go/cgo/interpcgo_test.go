@@ -131,36 +131,22 @@ func solve[T interp.Float](r row, c bool, x, y []T) ([]T, error) {
 func replayGrid[T interp.Float](r row, c bool, x, y []T, ext interp.Extrapolate) ([]T, error) {
 	z := list[T](r, "z")
 	p := [2]T{number[T](r, "px"), number[T](r, "py")}
-	op := 0
-	s := make([]T, 3*len(x)*len(y))
-	w := make([]T, 3*max(len(x), len(y)))
-	if r["item"] == "bicubic" {
-		op = 2
-		var err error
-		if c {
-			err = choose[T, func([]T, []T, []T, []T, []T) error](BicubicSlopes, BicubicSlopesF32)(x, y, z, w, s)
-		} else {
-			err = interp.BicubicSlopes(x, y, z, w, s)
-		}
-		if err != nil {
-			return nil, err
-		}
+	bilinear, bicubic, slopes := interp.Bilinear[T], interp.Bicubic[T], interp.BicubicSlopes[T]
+	if c {
+		bilinear = choose[T, func([]T, []T, []T, [2]T, interp.Extrapolate) ([3]T, error)](Bilinear, BilinearF32)
+		bicubic = choose[T, func([]T, []T, []T, []T, [2]T, interp.Extrapolate) ([3]T, error)](Bicubic, BicubicF32)
+		slopes = choose[T, func([]T, []T, []T, []T, []T) error](BicubicSlopes, BicubicSlopesF32)
 	}
-	var v [3]T
-	var err error
-	switch {
-	case c:
-		if op == 0 {
-			v, err = choose[T, func([]T, []T, []T, [2]T, interp.Extrapolate) ([3]T, error)](Bilinear, BilinearF32)(x, y, z, p, ext)
-		} else {
-			v, err = choose[T, func([]T, []T, []T, []T, [2]T, interp.Extrapolate) ([3]T, error)](Bicubic, BicubicF32)(x, y, z, s, p, ext)
-		}
-	case op == 0:
-		v, err = interp.Bilinear(x, y, z, p, ext)
-	default:
-		v, err = interp.Bicubic(x, y, z, s, p, ext)
+	if r["item"] == "bilinear" {
+		v, e := bilinear(x, y, z, p, ext)
+		return v[:], e
 	}
-	return v[:], err
+	s, w := make([]T, 3*len(x)*len(y)), make([]T, 3*max(len(x), len(y)))
+	if e := slopes(x, y, z, w, s); e != nil {
+		return nil, e
+	}
+	v, e := bicubic(x, y, z, s, p, ext)
+	return v[:], e
 }
 
 func replayRow[T interp.Float](r row, file string, c bool) ([]T, error) {
