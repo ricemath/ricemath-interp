@@ -687,7 +687,7 @@ def stencil_values(c: Case, weight: Fraction) -> list[float]:
             point = x[i] + (x[i + 1] - x[i]) * weight
             value = methods.hermite_local((x, y, d), i, point, T=Fraction)[0]
         values.extend((float(a), float(value)))
-    return values + [float(y[-1])]
+    return [*values, float(y[-1])]
 
 
 def queries(x: Sequence[float], density: int = 1) -> tuple[list[Fraction], list[Fraction]]:
