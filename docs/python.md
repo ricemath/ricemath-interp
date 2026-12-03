@@ -1,0 +1,104 @@
+# Python package
+
+## Status
+
+The package `ricemath_interp` in `python/` is not published: there is no wheel and no upload to PyPI.
+It is used from a checkout of this repository.
+
+## Why ctypes
+
+The package calls the C library of [docs/c-api.md](c-api.md) through `ctypes`, in the standard library.
+It has no dependency, no compiler step and no second copy of the numeric code, so a result is the result of the Rust core.
+
+## Setup
+
+1. Build the C library: `cargo build --release -p ricemath-interp-capi`. This writes `target/release/libricemath_interp_capi.so` (`.dylib` or `.dll` on other systems).
+2. Put the package on the path: `PYTHONPATH=python`.
+3. To load the library from another place, set `RICEMATH_INTERP_LIB` to its full path.
+
+If the library is not found, the import raises `LibraryNotFoundError`.
+
+## API
+
+Every function has a double precision name and a single precision name with the suffix `_f32`.
+An argument that is a sequence of numbers is copied to a C array; a result array is a `list`.
+`extrapolate` is `Extrapolate.ERROR` unless the call gives `Extrapolate.END_PIECE`.
+`end` of a cubic spline is an `EndKind` value, or a tuple `(kind, left, right)`.
+
+| Python function (f64, f32) | C function | Result |
+|---|---|---|
+| `check_grid`, `check_values`, `find_interval` | `rm_interp_check_grid`, `rm_interp_check_values`, `rm_interp_find_interval` | `None`, `None`, `int` |
+| `check_grid_f32`, `check_values_f32`, `find_interval_f32` | the same with the suffix `_f32` | `None`, `None`, `int` |
+| `akima_slopes`, `akima_slopes_f32` | `rm_interp_akima_slopes` | `list` of slopes |
+| `makima_slopes`, `makima_slopes_f32` | `rm_interp_makima_slopes` | `list` of slopes |
+| `pchip_slopes`, `pchip_slopes_f32` | `rm_interp_pchip_slopes` | `list` of slopes |
+| `periodic_spline_slopes`, `periodic_spline_slopes_f32` | `rm_interp_periodic_spline_slopes` | `list` of slopes |
+| `cubic_spline_slopes`, `cubic_spline_slopes_f32` | `rm_interp_cubic_spline_slopes` | `list` of slopes |
+| `linear_eval`, `linear_eval_f32` | `rm_interp_linear_eval` | `tuple` (value, slope) |
+| `linear_integral`, `linear_integral_f32` | `rm_interp_linear_integral` | `float` |
+| `cubic_eval`, `cubic_eval_f32` | `rm_interp_cubic_eval` | `tuple` (value, d1, d2) |
+| `cubic_integral`, `cubic_integral_f32` | `rm_interp_cubic_integral` | `float` |
+| `linear_values_sorted`, `linear_values_sorted_f32` | `rm_interp_linear_values_sorted` | `list` of values |
+| `cubic_values_sorted`, `cubic_values_sorted_f32` | `rm_interp_cubic_values_sorted` | `list` of values |
+| `bilinear`, `bilinear_f32` | `rm_interp_bilinear` | `Gradient` |
+| `bicubic_slopes`, `bicubic_slopes_f32` | `rm_interp_bicubic_slopes` | `list` of the zx, zy and zxy blocks |
+| `bicubic`, `bicubic_f32` | `rm_interp_bicubic` | `Gradient` |
+
+Result and option types:
+
+| Name | Meaning |
+|---|---|
+| `Gradient` | Frozen dataclass with `value`, `dx` and `dy`. |
+| `EndKind` | `NOT_A_KNOT`, `NATURAL`, `CLAMPED`, `SECOND_DERIVATIVE`. |
+| `Extrapolate` | `ERROR`, `END_PIECE`. |
+| `LibraryNotFoundError` | The C library was not found at import. |
+
+Errors. Every error of the C library is an `InterpError`. A failed call raises the class of its kind:
+
+| Class | Kind | Also a |
+|---|---|---|
+| `TooFewPointsError` | 1 | `ValueError` |
+| `NotIncreasingError` | 2 | `ValueError` |
+| `NotFiniteError` | 3 | `ValueError` |
+| `LengthMismatchError` | 4 | `ValueError` |
+| `BufferTooShortError` | 5 | `ValueError` |
+| `InvalidInputError` | 6 | `ValueError` |
+| `OutsideGridError` | 7 | `ValueError` |
+| `OutOfRangeError` | 8 | `ArithmeticError` |
+| `NullPointerError` | 9 | `ValueError` |
+| `PanicError` | 10 | `RuntimeError` |
+| `UnknownError` | 11 | none |
+
+An error has these fields: `status` (the C status code), `kind`, `kind_name`, `name` (the input at fault),
+`reason`, `position` (the index in the status code, or `None`), and `expected`, `found`, `index`,
+`expected_value` and `found_value`, each `None` when the call did not set it.
+
+## Threads
+
+The functions may be called from many threads at the same time.
+The C library has no state, each call makes its own detail struct, and ctypes releases the interpreter lock during the C call.
+`python/tests/test_threads.py` runs every fixture call 4 times on 8 threads and compares each result with the serial run.
+
+## Equal bits
+
+A float result has the bits of the Rust core, because the same machine code computes it.
+`python/tests/test_replay.py` replays every row of the native fixture trace and compares status, error name and the 64 bits of each result.
+An error from a thread has the same class, `status` and `name` as in a serial run.
+
+## Example
+
+The program [python/examples/example.py](../python/examples/example.py) does the calls of the C example and prints the same lines.
+Run it with `PYTHONPATH=python python3 python/examples/example.py`.
+`python/tests/test_example.py` compares its output with this block, which equals the block of [docs/c-api.md](c-api.md):
+
+<!-- expected output of python/examples/example.py -->
+```text
+spline slopes: 4.66666666666667 -0.083333333333333 -1.33333333333333 6.66666666666667
+cubic value, d1, d2: 1.5 0.916666666666666 4
+cubic integral: 9.33333333333333
+pchip f32 slopes: 3.5 0 0 3.16667
+linear values: 2 2.5 3.5
+bilinear value, dx, dy: 4.5 -1 3
+outside: code=7 kind=7 outside_grid position=-1
+outside detail: code=7 field= reason=
+```
