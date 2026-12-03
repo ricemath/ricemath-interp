@@ -140,7 +140,8 @@ static void details(void)
 {
     const double bad[] = {NAN};
     const double x[] = {0, 1};
-    double work[2], d[2];
+    double work[2];
+    double d[2];
     rm_interp_end end = {9, 0, 0};
     rm_interp_error_detail detail;
     const unsigned char *bytes = (const unsigned char *)&detail;
