@@ -1,10 +1,14 @@
 //! Tests that kill mutants of the grid, PCHIP, cubic, Akima, bicubic and bilinear code.
 
+#[expect(dead_code, reason = "These exact boundary tests do not use fixture replay.")]
 mod common;
 
-use ricemath_interp::{
-    Error, Extrapolate, PiecewiseCubic, akima_slopes, bicubic, bilinear, makima_slopes, pchip_slopes,
-};
+use ricemath_interp::akima::{akima_slopes, makima_slopes};
+use ricemath_interp::bicubic::bicubic;
+use ricemath_interp::bilinear::bilinear;
+use ricemath_interp::cubic::PiecewiseCubic;
+use ricemath_interp::pchip::pchip_slopes;
+use ricemath_interp::{Error, Extrapolate};
 
 #[test]
 fn akima_two_points_slope_uses_the_knot_difference() {
@@ -77,4 +81,19 @@ fn pchip_negative_zero_secants_give_positive_zero_slopes() {
     pchip_slopes(&x, &y2, &mut d).unwrap();
     // interior slopes only: an end slope keeps the sign of its zero
     assert_eq!([d[1].to_bits(), d[2].to_bits()], [0, 0]);
+}
+
+#[test]
+fn pchip_underflow_at_end_limiter_preserves_positive_zero() {
+    // With equal widths of 2, the first secant rounds to -0, the next to
+    // -MIN_SUBNORMAL, and the positive end estimate rounds to +0.
+    let tiny = f64::from_bits(1);
+    let mut d = [1.0_f64; 3];
+    pchip_slopes(&[0.0, 2.0, 4.0], &[0.0, -tiny, -3.0 * tiny], &mut d).unwrap();
+    assert_eq!(d[0].to_bits(), 0);
+
+    let tiny = f32::from_bits(1);
+    let mut d = [1.0_f32; 3];
+    pchip_slopes(&[0.0, 2.0, 4.0], &[0.0, -tiny, -3.0 * tiny], &mut d).unwrap();
+    assert_eq!(d[0].to_bits(), 0);
 }
