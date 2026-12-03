@@ -1,6 +1,6 @@
 # Only shrinks; a new exception adds its line in the same change.
-capi/src/lib.rs 6
-capi/tests/replay.rs 8
+capi/src/lib.rs 5
+capi/tests/replay.rs 7
 capi/tests/threads.rs 4
 examples/validation_report.rs 5
 src/akima.rs 1
