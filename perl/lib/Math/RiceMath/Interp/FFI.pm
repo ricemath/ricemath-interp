@@ -29,18 +29,14 @@ use FFI::Platypus::Buffer qw(scalar_to_buffer);
 use File::Basename        qw(dirname);
 use File::Spec;
 use Math::RiceMath::Interp::Error;
-my ( $ffi, %functions );
+my $ffi;
 
 sub library {
     return $ffi if $ffi;
     my $root    = dirname( dirname( dirname( dirname( dirname( dirname(__FILE__) ) ) ) ) );
-    my $default = File::Spec->rel2abs(
-        File::Spec->catfile(
-            $root,     'target',
-            'release', 'libricemath_interp_capi.' . ( $^O eq 'darwin' ? 'dylib' : 'so' )
-        )
-    );
-    my $path = $ENV{RICEMATH_INTERP_LIB} // $default;
+    my $suffix  = $^O eq 'darwin' ? 'dylib' : 'so';
+    my $default = File::Spec->rel2abs("$root/target/release/libricemath_interp_capi.$suffix");
+    my $path    = $ENV{RICEMATH_INTERP_LIB} // $default;
     Math::RiceMath::Interp::Error::LibraryNotFound->throw(
         message => "Library not found: RICEMATH_INTERP_LIB=$path; default=$default" )
         if !-f $path;
@@ -143,9 +139,11 @@ sub argument {
     return;
 }
 
-sub prepare {
-    my ( $row,  $single, $values ) = @_;
-    my ( $name, $cname,  $args )   = @{$row};
+sub invoke {
+    my ( $row, $single, @values ) = @_;
+    my $values = \@values;
+    my $f      = library();
+    my ( $name, $cname, $args ) = @{$row};
     my @names = split /\s+/msx, $args;
     my %v;
     @v{@names} = @{$values};
@@ -166,14 +164,6 @@ sub prepare {
         unshift @{ $s->{types} }, 'grid';
     }
     length_check( $v{v}, $v{len}, 'y', 0, 0 ) if $name eq 'check_values';
-    return $s;
-}
-
-sub invoke {
-    my ( $row, $single, @values ) = @_;
-    my $f      = library();
-    my $s      = prepare( $row, $single, \@values );
-    my $name   = $s->{name};
     my $index  = 0;
     my $output = $name eq 'find_interval' ? \$index : [ 0, 0, 0 ];
     if ( $name eq 'find_interval' || $name eq 'bilinear' || $name eq 'bicubic' ) {
@@ -182,9 +172,8 @@ sub invoke {
     }
     my $detail = Math::RiceMath::Interp::FFI::Detail->new;
     my $symbol = $row->[1] . ( $single ? '_f32' : q{} );
-    my $fn     = $functions{$symbol}
-        //= $f->function( $symbol, [ @{ $s->{types} }, 'detail' ], 'sint32' );
-    $fn->call( @{ $s->{call} }, $detail );
+    $f->function( $symbol, [ @{ $s->{types} }, 'detail' ], 'sint32' )
+        ->call( @{ $s->{call} }, $detail );
     $detail->field( $s->{v}{name} ) if $detail->code && exists $s->{v}{name};
     failure($detail);
     return $index if $name eq 'find_interval';
