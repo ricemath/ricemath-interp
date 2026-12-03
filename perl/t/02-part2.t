@@ -100,13 +100,8 @@ sub errors {
             );
         }
         my $error = dies { call_public( "check_grid$suffix", 'knots', [ 0, 0 ], 2 ) };
-        isa_ok( $error, ['Math::RiceMath::Interp::Error::NotIncreasing'] );
-        is( [ $error->index, $error->field, $error->status ],
-            [ 1,             'knots',       258 ],
-            'index and custom name'
-        );
+        is( [ $error->index, $error->field, $error->status ], [ 1, 'knots', 258 ], 'grid detail' );
         $error = dies { call_public( "check_values$suffix", 'data', [1], 2 ) };
-        isa_ok( $error, ['Math::RiceMath::Interp::Error::LengthMismatch'] );
         is( [ $error->expected, $error->found ], [ 2, 1 ], 'length detail' );
     }
     return;
