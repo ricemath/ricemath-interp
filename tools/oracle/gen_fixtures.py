@@ -997,7 +997,7 @@ class _OneDCase:
             self._append_input_error(error)
             return self.slopes_rows
         self._prepare_slopes()
-        if self.tname == "f64" and not self.over:
+        if self.tname == "f64" and not self.over and self.d_exact is not None:
             try:
                 sp = scipy_1d(self.item, self.x, self.y, self.extra)
             except ValueError:
@@ -1062,10 +1062,6 @@ class _OneDCase:
             for a, b in plist:
                 self._append_integral(ext, a, b)
         return (self.slopes_rows, self.point_rows, self.integral_rows, self.naive_misses)
-
-
-def _one_d_case(tname: str, stats: Stats, item: str, c: Case) -> tuple[Rows, Rows, Rows, int]:
-    return _OneDCase(tname, stats, item, c).run()
 
 
 def one_d(tname: str, stats: Stats, density: int = 1) -> tuple[Rows, Rows, Rows]:
@@ -1343,10 +1339,6 @@ class _TwoDCase:
              b + (b - self.Y[0]) * Fraction(j, self.density))
             for a, b in outside for j in range(self.density)
         ]
-
-
-def _two_d_case(tname: str, stats: Stats, item: str, c: GridCase) -> Rows:
-    return _TwoDCase(tname, stats, item, c).run()
 
 
 def two_d(tname: str, stats: Stats, density: int = 1) -> Rows:
