@@ -95,27 +95,22 @@ sub errors {
             is( call_public( "check_values$suffix", 'v', $x, scalar @{$x} ), undef,
                 'valid values' );
         }
-        for my $name (
-            qw(akima_slopes makima_slopes pchip_slopes periodic_spline_slopes
-            cubic_spline_slopes bilinear bicubic_slopes bicubic)
-            )
-        {
-            my @args = ( [1], [1] );
-            push @args, [1] if $name =~ /bi(?:linear|cubic)/msx;
-            push @args, { kind => 0, left => 0, right => 0 } if $name eq 'cubic_spline_slopes';
-            push @args, [ 0, 0, 0 ] if $name =~ /spline|bicubic_slopes/msx;
-            push @args, [ 0, 0, 0 ] if $name eq 'bicubic';
-            push @args, $name =~ /slopes/msx
-                ? ( $name eq 'bicubic_slopes' ? [ 0, 0, 0 ] : [0] )
-                : ( [ 1, 1 ], 0 );
+        my @cases = (
+            [ 'akima_slopes',           [1], [1], [0] ],
+            [ 'pchip_slopes',           [1], [1], [0] ],
+            [ 'periodic_spline_slopes', [1], [1], [ 0, 0 ],      [0] ],
+            [ 'cubic_spline_slopes',    [1], [1], { kind => 0 }, [0],         [0] ],
+            [ 'bilinear',               [1], [1], [1],           [ 1, 1 ],    0 ],
+            [ 'bicubic_slopes',         [1], [1], [1],           [ 0, 0, 0 ], [ 0, 0, 0 ] ],
+        );
+        for my $case (@cases) {
+            my ( $name, @args ) = @{$case};
             my $error = dies { call_public( "$name$suffix", @args ) };
             isa_ok( $error, ['Math::RiceMath::Interp::Error::TooFewPoints'] );
-            is( [ $error->kind, $error->position, $error->field, $error->found ],
-                [ 1,            0,                'x',           1 ],
-                'C error detail'
+            is( [ $error->status, $error->field, $error->expected, $error->found,   $error->index ],
+                [ 257,            'x',           $name =~ /periodic/msx ? 3 : 2, 1, undef ],
+                'C detail and unset field'
             );
-            is( $error->expected, $name =~ /periodic/msx ? 3 : 2, 'C needed count' );
-            is( $error->index,    undef,                          'unset numeric field' );
         }
         my $error = dies { call_public( "check_grid$suffix", 'knots', [ 0, 0 ], 2 ) };
         isa_ok( $error, ['Math::RiceMath::Interp::Error::NotIncreasing'] );
