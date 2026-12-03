@@ -1,2 +1,3 @@
 Plan: python/tests/test_replay.py already present from earlier snapshot; build capi + trace, run pytest, fix failures.
 Added 6 curve wrappers (+f32), length validation, stubs; replay passes 14059 rows; committing.
+- 2026-12-03T12:39:22Z launcher: no commit for 60 s; 214 s elapsed. Files changed so far: docs/worker-notes/demand-bd31d899e9bf4e1d96c6644aa2f82c5d.md, perl/MANIFEST, perl/lib/Math/RiceMath/Interp.pm, perl/lib/Math/RiceMath/Interp/Error.pm, perl/lib/Math/RiceMath/Interp/FFI.pm, perl/t/02-part2.t, python/ricemath_interp/__init__.pyi, python/ricemath_interp/_functions.py, python/tests/test_replay.py, tests/fixtures/MANIFEST, tests/lint_standard.rs, tools/lint/ruff-baseline.toml.
