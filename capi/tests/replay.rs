@@ -523,7 +523,15 @@ macro_rules! precision {
                     let call = if cubic { $cv } else { $lv };
                     let mut cout = vec![99.0 as $t; t.len()];
                     // SAFETY: curve arrays and t are live; cout has t.len() disjoint writable elements.
-                    let status = unsafe { call(&curve, t.as_ptr(), t.len(), cout.as_mut_ptr()) };
+                    let status = unsafe {
+                        call(
+                            &curve,
+                            t.as_ptr(),
+                            t.len(),
+                            cout.as_mut_ptr(),
+                            core::ptr::null_mut(),
+                        )
+                    };
                     let args = &["curve", "t", "m", "out"];
                     let (error, mut differences) =
                         compare(core.map(|()| out.clone()), status, &cout, args, true);

@@ -130,7 +130,7 @@ mod tests { use super::*; use core::ffi::CStr;
                     assert_eq!((detail.expected_value.to_bits(), detail.found_value.to_bits()), (0, 0));
                     assert_detail_text(detail.field, field); assert_detail_text(detail.reason, reason);
                     // SAFETY: x is live; detail is exclusive storage disjoint from x.
-                    assert_eq!(unsafe { $values(x.as_ptr(), 4, &mut detail) }, 0);
+                    assert_eq!(unsafe { $values(x.as_ptr(), 4, &raw mut detail) }, 0);
                     assert_eq!(detail, fault_of(&Error::OutsideGrid, 0).detail());
                 }
             }
@@ -141,9 +141,9 @@ mod tests { use super::*; use core::ffi::CStr;
     #[test] fn detail_panic() {
         let mut detail = dirty_detail(); let mut out = 99.;
         // SAFETY: no input arrays; output is live and disjoint.
-        let result = unsafe { run::<f64, f64, 0>(&[], 0, [], &mut out, 0, |_, _| panic!("test panic")) };
+        let result = unsafe { run::<f64, f64, 0>(&[], 0, [], &raw mut out, 0, |_, _| panic!("test panic")) };
         // SAFETY: detail points to exclusive writable storage.
-        assert_eq!(unsafe { finish(result, &mut detail) }, 10);
+        assert_eq!(unsafe { finish(result, &raw mut detail) }, 10);
         assert_eq!(out, 99.); assert_eq!(detail.code, 10);
         assert_detail_text(detail.field, "");
         assert_detail_text(detail.reason, "the library had an internal error");
@@ -156,19 +156,19 @@ mod tests { use super::*; use core::ffi::CStr;
             let (code, field) = match case {
                 0 => {
                     // SAFETY: x has two elements and detail is exclusive writable storage.
-                    (unsafe { rm_interp_check_grid(x.as_ptr(), 2, 2, &mut detail) }, "x")
+                    (unsafe { rm_interp_check_grid(x.as_ptr(), 2, 2, &raw mut detail) }, "x")
                 }
                 1 => {
                     // SAFETY: input has one element and detail is exclusive writable storage.
-                    (unsafe { rm_interp_check_values([f64::NAN].as_ptr(), 1, &mut detail) }, "y")
+                    (unsafe { rm_interp_check_values([f64::NAN].as_ptr(), 1, &raw mut detail) }, "y")
                 }
                 2 => {
                     // SAFETY: null input is rejected; detail is exclusive writable storage.
-                    (unsafe { rm_interp_check_grid_f32(core::ptr::null(), 0, 2, &mut detail) }, "x")
+                    (unsafe { rm_interp_check_grid_f32(core::ptr::null(), 0, 2, &raw mut detail) }, "x")
                 }
                 _ => {
                     // SAFETY: input has one element; detail is exclusive writable storage.
-                    (unsafe { rm_interp_check_grid_f32([0.].as_ptr(), 1, 2, &mut detail) }, "x")
+                    (unsafe { rm_interp_check_grid_f32([0.].as_ptr(), 1, 2, &raw mut detail) }, "x")
                 }
             };
             assert_eq!(detail.code, code); assert_detail_text(detail.field, field); code
