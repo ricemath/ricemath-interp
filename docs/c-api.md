@@ -266,4 +266,5 @@ pchip f32 slopes: 3.5 0 0 3.16667
 linear values: 2 2.5 3.5
 bilinear value, dx, dy: 4.5 -1 3
 outside: code=7 kind=7 outside_grid position=-1
+outside detail: code=7 field= reason=
 ```
