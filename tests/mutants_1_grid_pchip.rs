@@ -1,6 +1,9 @@
 //! Tests that kill mutants of the grid, PCHIP, cubic, Akima, bicubic and bilinear code.
 
-#[expect(dead_code, reason = "These exact boundary tests do not use fixture replay.")]
+#[expect(
+    dead_code,
+    reason = "These exact boundary tests do not use fixture replay."
+)]
 mod common;
 
 use ricemath_interp::akima::{akima_slopes, makima_slopes};
