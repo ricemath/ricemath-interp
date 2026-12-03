@@ -49,6 +49,17 @@ These are mutation-induced unbounded loops; production code remains unchanged.
 
 ## Validation
 
-The initial six-file sweep found 601 mutants and passed its unmutated baseline;
-it was interrupted to prioritize the thirteen assigned mutations within the session.
-The assigned mutations are checked separately with cargo-mutants 27.1.0.
+The six-file sweep was attempted twice and found 601 mutants; the initial
+unmutated baseline passed. Both sweeps were interrupted because their observed
+build/test cost would exceed the session budget. A complete six-file sweep
+remains unverified.
+
+A filtered cargo-mutants 27.1.0 run tested all thirteen assigned mutations with
+the full default test suite in four minutes: **7 caught, 6 missed**, with no
+timeouts or unviable mutations. Every missed mutation is in the equivalent
+table above. In particular, the endpoint limiter mutation is caught, while
+the `TWO + TWO` mutation survives. The filtered run exits 2 because equivalents
+are reported as missed.
+
+The eight regression tests pass in under one second together, including fixture
+replays. The endpoint signed-zero regression checks both f32 and f64.
