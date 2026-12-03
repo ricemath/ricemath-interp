@@ -5,6 +5,22 @@ use ricemath_interp::grid::Extrapolate;
 use ricemath_interp::linear::Linear;
 use ricemath_interp::periodic::periodic_spline_slopes;
 use ricemath_interp::spline::{EndCondition, cubic_spline_slopes};
+use ricemath_interp::{Error, Float, PiecewiseCubic};
+
+fn poisoned_clamped_slopes<T: Float>(c: &common::Input<T>) -> Result<Vec<T>, Error> {
+    let mut d = vec![T::from_f64(f64::NAN); c.x.len()];
+    cubic_spline_slopes(
+        &c.x,
+        &c.y,
+        EndCondition::Clamped {
+            left: c.extra[0],
+            right: c.extra[1],
+        },
+        &mut vec![T::from_f64(f64::NAN); c.x.len()],
+        &mut d,
+    )?;
+    Ok(d)
+}
 
 macro_rules! regressions {
     ($module:ident, $float:ty) => {
@@ -45,6 +61,29 @@ macro_rules! regressions {
                         periodic_spline_slopes(&c.x, &c.y, &mut work, &mut d)?;
                         Ok(d)
                     });
+                    assert!(report.rows > report.error_rows);
+                }
+            }
+
+            #[test]
+            fn spline_consumers_do_not_read_initial_buffer_contents() {
+                // Given poisoned spline buffers, when evaluated, then fixture results hold.
+                let points = common::replay_points::<$float, _>("spline_clamped", |c| {
+                    let d = poisoned_clamped_slopes(c)?;
+                    PiecewiseCubic::new(&c.x, &c.y, &d, c.ext)?.eval(c.t)
+                });
+                let integrals = common::replay_integrals::<$float, _>("spline_clamped", |c| {
+                    let d = poisoned_clamped_slopes(c)?;
+                    PiecewiseCubic::new(&c.x, &c.y, &d, c.ext)?.integral(c.a, c.b)
+                });
+                // Bicubic interpolation calls the spline solver on both grid axes.
+                let grid = common::replay_grid2d::<$float, _>("bicubic", |c| {
+                    let mut d = vec![<$float>::NAN; 3 * c.x.len() * c.y.len()];
+                    let mut work = vec![<$float>::NAN; 3 * c.x.len().max(c.y.len())];
+                    ricemath_interp::bicubic::bicubic_slopes(&c.x, &c.y, &c.z, &mut work, &mut d)?;
+                    ricemath_interp::bicubic::bicubic(&c.x, &c.y, &c.z, &d, c.p, c.ext)
+                });
+                for report in [points, integrals, grid] {
                     assert!(report.rows > report.error_rows);
                 }
             }
