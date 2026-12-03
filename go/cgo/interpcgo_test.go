@@ -87,6 +87,25 @@ func end[T interp.Float](r row) interp.EndCondition[T] {
 	return interp.NotAKnot[T]()
 }
 
+func choose[T interp.Float, F any](a, b any) F {
+	if small[T]() {
+		return b.(F)
+	}
+	return a.(F)
+}
+
+func publicSlope[T interp.Float](op int, x, y []T, e interp.EndCondition[T], w, d []T) error {
+	switch op {
+	case 0:
+		return choose[T, func([]T, []T, interp.EndCondition[T], []T, []T) error](CubicSplineSlopes, CubicSplineSlopesF32)(x, y, e, w, d)
+	case 1:
+		return choose[T, func([]T, []T, []T, []T) error](PeriodicSplineSlopes, PeriodicSplineSlopesF32)(x, y, w, d)
+	default:
+		f := []func([]T, []T, []T) error{choose[T, func([]T, []T, []T) error](PchipSlopes, PchipSlopesF32), choose[T, func([]T, []T, []T) error](AkimaSlopes, AkimaSlopesF32), choose[T, func([]T, []T, []T) error](MakimaSlopes, MakimaSlopesF32)}
+		return f[op-2](x, y, d)
+	}
+}
+
 func solve[T interp.Float](r row, c bool, x, y []T) ([]T, error) {
 	d := make([]T, len(x))
 	w := make([]T, 2*len(x))
@@ -104,7 +123,7 @@ func solve[T interp.Float](r row, c bool, x, y []T) ([]T, error) {
 		op = 4
 	}
 	if c {
-		return d, slope(op, x, y, end[T](r), w, d)
+		return d, publicSlope(op, x, y, end[T](r), w, d)
 	}
 	return d, goSlope(op, x, y, end[T](r), w, d)
 }
@@ -119,7 +138,7 @@ func replayGrid[T interp.Float](r row, c bool, x, y []T, ext interp.Extrapolate)
 		op = 2
 		var err error
 		if c {
-			_, err = grid(1, x, y, z, nil, w, s, p, ext)
+			err = choose[T, func([]T, []T, []T, []T, []T) error](BicubicSlopes, BicubicSlopesF32)(x, y, z, w, s)
 		} else {
 			err = interp.BicubicSlopes(x, y, z, w, s)
 		}
@@ -131,7 +150,11 @@ func replayGrid[T interp.Float](r row, c bool, x, y []T, ext interp.Extrapolate)
 	var err error
 	switch {
 	case c:
-		v, err = grid(op, x, y, z, s, nil, nil, p, ext)
+		if op == 0 {
+			v, err = choose[T, func([]T, []T, []T, [2]T, interp.Extrapolate) ([3]T, error)](Bilinear, BilinearF32)(x, y, z, p, ext)
+		} else {
+			v, err = choose[T, func([]T, []T, []T, []T, [2]T, interp.Extrapolate) ([3]T, error)](Bicubic, BicubicF32)(x, y, z, s, p, ext)
+		}
 	case op == 0:
 		v, err = interp.Bilinear(x, y, z, p, ext)
 	default:
@@ -160,43 +183,35 @@ func replayRow[T interp.Float](r row, file string, c bool) ([]T, error) {
 			return d, nil
 		}
 	}
-	a, b := number[T](r, "t"), T(0)
-	integral := file == "integrals"
-	if integral {
-		a, b = number[T](r, "a"), number[T](r, "b")
+	return replayCurve(r, file, c, x, y, d, ext)
+}
+
+func replayCurve[T interp.Float](r row, file string, c bool, x, y, d []T, ext interp.Extrapolate) ([]T, error) {
+	var obj any
+	var err error
+	switch {
+	case c && r["item"] == "linear":
+		obj, err = choose[T, func([]T, []T, interp.Extrapolate) (linear[T], error)](NewLinear, NewLinearF32)(x, y, ext)
+	case c:
+		obj, err = choose[T, func([]T, []T, []T, interp.Extrapolate) (cubic[T], error)](NewPiecewiseCubic, NewPiecewiseCubicF32)(x, y, d, ext)
+	case r["item"] == "linear":
+		obj, err = interp.NewLinear(x, y, ext)
+	default:
+		obj, err = interp.NewPiecewiseCubic(x, y, d, ext)
 	}
-	if c {
-		v, err := curveCall(x, y, d, ext, a, b, integral, r["item"] != "linear")
-		if integral {
-			return v[:1], err
-		}
-		if r["item"] == "linear" {
-			return v[:2], err
-		}
-		return v[:], err
-	}
-	if r["item"] == "linear" {
-		v, err := interp.NewLinear(x, y, ext)
-		if err != nil {
-			return nil, err
-		}
-		if integral {
-			v, e := v.Integral(a, b)
-			return []T{v}, e
-		}
-		q, e := v.Eval(a)
-		return q[:], e
-	}
-	v, err := interp.NewPiecewiseCubic(x, y, d, ext)
 	if err != nil {
 		return nil, err
 	}
-	if integral {
-		v, e := v.Integral(a, b)
+	if file == "integrals" {
+		v, e := obj.(interface{ Integral(T, T) (T, error) }).Integral(number[T](r, "a"), number[T](r, "b"))
 		return []T{v}, e
 	}
-	q, e := v.Eval(a)
-	return q[:], e
+	if l, ok := obj.(interface{ Eval(T) ([2]T, error) }); ok {
+		v, e := l.Eval(number[T](r, "t"))
+		return v[:], e
+	}
+	v, e := obj.(interface{ Eval(T) ([3]T, error) }).Eval(number[T](r, "t"))
+	return v[:], e
 }
 
 func agreement[T interp.Float](t *testing.T, suffix string, eps float64) {

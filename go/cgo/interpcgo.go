@@ -165,29 +165,26 @@ func slope[T interp.Float](op int, x, y []T, end interp.EndCondition[T], work, d
 func curveCall[T interp.Float](x, y, d []T, ext interp.Extrapolate, a, b T, integral, cubic bool) ([3]T, error) {
 	var out [3]T
 	replay := func() error {
+		var c interface {
+			Value(T) (T, error)
+			Integral(T, T) (T, error)
+		}
+		var e error
 		if cubic {
-			c, e := interp.NewPiecewiseCubic(x, y, d, ext)
-			if e != nil {
-				return e
-			}
+			c, e = interp.NewPiecewiseCubic(x, y, d, ext)
+		} else {
+			c, e = interp.NewLinear(x, y, ext)
+		}
+		if e == nil {
 			if integral {
 				_, e = c.Integral(a, b)
 			} else {
-				_, e = c.Eval(a)
+				_, e = c.Value(a)
 			}
-			return e
-		}
-		c, e := interp.NewLinear(x, y, ext)
-		if e != nil {
-			return e
-		}
-		if integral {
-			_, e = c.Integral(a, b)
-		} else {
-			_, e = c.Eval(a)
 		}
 		return e
 	}
+
 	if len(y) != len(x) || (cubic && len(d) != len(x)) {
 		return out, replay()
 	}
@@ -356,6 +353,7 @@ type (
 	curve[T interp.Float] struct {
 		x, y, d []T
 		ext     interp.Extrapolate
+		isCubic bool
 	}
 	linear[T interp.Float] struct{ curve[T] }
 	cubic[T interp.Float]  struct{ curve[T] }
@@ -379,7 +377,7 @@ func newCurve[T interp.Float](x, y, d []T, ext interp.Extrapolate, isCubic bool)
 	if e != nil {
 		return curve[T]{}, e
 	}
-	return curve[T]{x, y, d, ext}, nil
+	return curve[T]{x, y, d, ext, isCubic}, nil
 }
 
 // NewLinear validates and borrows inputs as interp.NewLinear does.
@@ -427,29 +425,23 @@ func (c linear[T]) Eval(t T) ([2]T, error) {
 // Eval returns Rust value and two derivatives, with interp.PiecewiseCubic's checks and units.
 func (c cubic[T]) Eval(t T) ([3]T, error) { return curveCall(c.x, c.y, c.d, c.ext, t, 0, false, true) }
 
-// Value uses Eval with the same checks, errors and units.
-func (c linear[T]) Value(t T) (T, error) { v, e := c.Eval(t); return v[0], e }
-
-// Derivative uses Eval with the same checks, errors and units.
-func (c linear[T]) Derivative(t T) (T, error) { v, e := c.Eval(t); return v[1], e }
-
-// Integral returns the Rust integral in value times coordinate units.
-func (c linear[T]) Integral(a, b T) (T, error) {
-	v, e := curveCall(c.x, c.y, c.d, c.ext, a, b, true, false)
+// Value returns the Rust value with the same checks and errors as Eval.
+func (c curve[T]) Value(t T) (T, error) {
+	v, e := curveCall(c.x, c.y, c.d, c.ext, t, 0, false, c.isCubic)
 	return v[0], e
 }
 
-// Value uses Eval with the same checks, errors and units.
-func (c cubic[T]) Value(t T) (T, error) { v, e := c.Eval(t); return v[0], e }
+// Derivative returns the Rust first derivative in value per coordinate units.
+func (c curve[T]) Derivative(t T) (T, error) {
+	v, e := curveCall(c.x, c.y, c.d, c.ext, t, 0, false, c.isCubic)
+	return v[1], e
+}
 
-// Derivative uses Eval with the same checks, errors and units.
-func (c cubic[T]) Derivative(t T) (T, error) { v, e := c.Eval(t); return v[1], e }
-
-// SecondDerivative uses Eval with the same checks, errors and units.
+// SecondDerivative returns the Rust second derivative with Eval's checks.
 func (c cubic[T]) SecondDerivative(t T) (T, error) { v, e := c.Eval(t); return v[2], e }
 
 // Integral returns the Rust integral in value times coordinate units.
-func (c cubic[T]) Integral(a, b T) (T, error) {
-	v, e := curveCall(c.x, c.y, c.d, c.ext, a, b, true, true)
+func (c curve[T]) Integral(a, b T) (T, error) {
+	v, e := curveCall(c.x, c.y, c.d, c.ext, a, b, true, c.isCubic)
 	return v[0], e
 }
