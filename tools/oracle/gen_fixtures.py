@@ -655,8 +655,8 @@ def integral_samples(
 def slope_cases(c: Case, density: int) -> list[Case]:
     """Sample intermediate input stencils without increasing the size of each solve.
 
-    Each interior knot moves towards its right neighbour, with linearly sampled values
-    and given slopes. The original stencil remains the first of the density stencils.
+    Stencils share the original knots and add intermediate knots, with linearly sampled
+    values and given slopes. Their union subdivides every original piece density ways.
     Invalid inputs are retained once, rather than interpolating their error data.
     """
     if grid_error("x", c["x"], 2) or values_error("y", c["y"], len(c["x"])):
@@ -666,15 +666,10 @@ def slope_cases(c: Case, density: int) -> list[Case]:
         weight = Fraction(j, density)
 
         def sample(values: Sequence[float], weight: Fraction = weight) -> list[float]:
-            return [values[0]] + [
-                float(fr(a) + (fr(b) - fr(a)) * weight)
-                for a, b in pairwise(values[1:])
-            ] + [values[-1]]
+            return [v for a, b in pairwise(values)
+                    for v in (a, float(fr(a) + (fr(b) - fr(a)) * weight))] + [values[-1]]
 
-        # Two-point cases have no interior knot: sample the first value instead.
         values = sample(c["y"])
-        if len(values) == 2:
-            values[0] = float(fr(values[0]) + (fr(values[1]) - fr(values[0])) * weight)
         out.append({**c, "case": f"{c['case']}-density-{j}", "x": sample(c["x"]),
                     "y": values, "d": None if c["d"] is None else sample(c["d"])})
     return out
