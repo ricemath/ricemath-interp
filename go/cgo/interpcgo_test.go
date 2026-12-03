@@ -4,9 +4,9 @@ package interpcgo
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"reflect"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -34,7 +34,7 @@ func rows(t testing.TB, file string) []row {
 }
 
 func list[T interp.Float](r row, key string) []T {
-	values, err := fixture.Floats(r[key], ",")
+	values, err := fixture.Floats(value(r, key), ",")
 	if err != nil {
 		panic(err)
 	}
@@ -46,13 +46,19 @@ func list[T interp.Float](r row, key string) []T {
 }
 
 func number[T interp.Float](r row, key string) T {
-	v, _, err := fixture.Float(r[key])
+	v, _, err := fixture.Float(value(r, key))
 	if err != nil {
 		panic(err)
 	}
 	return T(v)
 }
 
+func value(r row, key string) string {
+	if r[key] == "" {
+		return "-"
+	}
+	return r[key]
+}
 func errorCode(err error) string {
 	if err == nil {
 		return "-"
@@ -61,10 +67,7 @@ func errorCode(err error) string {
 	s := strings.TrimSuffix(v.Type().Name(), "Error")
 	for _, name := range []string{"Name", "Index"} {
 		if f := v.FieldByName(name); f.IsValid() {
-			s += ":" + reflect.ValueOf(f.Interface()).String()
-			if name == "Index" {
-				s = strings.TrimSuffix(s, reflect.ValueOf(f.Interface()).String()) + strconv.Itoa(int(f.Int()))
-			}
+			s += fmt.Sprint(":", f.Interface())
 		}
 	}
 	return s
@@ -90,7 +93,7 @@ func solve[T interp.Float](r row, c bool, x, y []T) ([]T, error) {
 	switch r["item"] {
 	case "hermite":
 		return list[T](r, "extra"), nil
-	case "periodic":
+	case "spline_periodic":
 		op = 1
 	case "pchip":
 		op = 2
@@ -105,6 +108,37 @@ func solve[T interp.Float](r row, c bool, x, y []T) ([]T, error) {
 	return d, goSlope(op, x, y, end[T](r), w, d)
 }
 
+func replayGrid[T interp.Float](r row, c bool, x, y []T, ext interp.Extrapolate) ([]T, error) {
+	z := list[T](r, "z")
+	p := [2]T{number[T](r, "px"), number[T](r, "py")}
+	op := 0
+	s := make([]T, 3*len(x)*len(y))
+	w := make([]T, 3*max(len(x), len(y)))
+	if r["item"] == "bicubic" {
+		op = 2
+		var err error
+		if c {
+			_, err = grid(1, x, y, z, nil, w, s, p, ext)
+		} else {
+			err = interp.BicubicSlopes(x, y, z, w, s)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	var v [3]T
+	var err error
+	switch {
+	case c:
+		v, err = grid(op, x, y, z, s, nil, nil, p, ext)
+	case op == 0:
+		v, err = interp.Bilinear(x, y, z, p, ext)
+	default:
+		v, err = interp.Bicubic(x, y, z, s, p, ext)
+	}
+	return v[:], err
+}
+
 func replayRow[T interp.Float](r row, file string, c bool) ([]T, error) {
 	x, y := list[T](r, "x"), list[T](r, "y")
 	ext := interp.ExtrapolateEndPiece
@@ -112,33 +146,7 @@ func replayRow[T interp.Float](r row, file string, c bool) ([]T, error) {
 		ext = interp.ExtrapolateError
 	}
 	if file == "grid2d" {
-		z := list[T](r, "z")
-		p := [2]T{number[T](r, "px"), number[T](r, "py")}
-		op := 0
-		s := make([]T, 3*len(x)*len(y))
-		w := make([]T, 3*max(len(x), len(y)))
-		if r["item"] == "bicubic" {
-			op = 2
-			var err error
-			if c {
-				_, err = grid(1, x, y, z, nil, w, s, p, ext)
-			} else {
-				err = interp.BicubicSlopes(x, y, z, w, s)
-			}
-			if err != nil {
-				return nil, err
-			}
-		}
-		var v [3]T
-		var err error
-		if c {
-			v, err = grid(op, x, y, z, s, nil, nil, p, ext)
-		} else if op == 0 {
-			v, err = interp.Bilinear(x, y, z, p, ext)
-		} else {
-			v, err = interp.Bicubic(x, y, z, s, p, ext)
-		}
-		return v[:], err
+		return replayGrid(r, c, x, y, ext)
 	}
 	var d []T
 	if r["item"] != "linear" {
@@ -216,9 +224,9 @@ func agreement[T interp.Float](t *testing.T, suffix string, eps float64) {
 			same := true
 			for j, v := range a {
 				column := min(j, len(values)-1)
-				oracle := list[T](r, values[column])
+				oracle := list[float64](r, values[column])
 				want := float64(oracle[min(j, len(oracle)-1)])
-				bound := float64(number[T](r, "k")) * eps * float64(number[T](r, scales[column]))
+				bound := number[float64](r, "k") * eps * number[float64](r, scales[column])
 				av, bv := float64(v), float64(b[j])
 				if math.IsNaN(av) || math.IsInf(av, 0) || math.Abs(av-want) > bound || math.Abs(bv-want) > bound || math.Abs(av-bv) > 2*bound {
 					t.Errorf("%s %s %s [%d]: %g / %g want %g bound %g", file, r["item"], r["case"], j, av, bv, want, bound)

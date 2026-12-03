@@ -6,66 +6,39 @@ package interpcgo
 #cgo CFLAGS: -I${SRCDIR}/../../capi/include
 #cgo LDFLAGS: ${SRCDIR}/../../target/release/libricemath_interp_capi.a -ldl -lpthread -lm
 #include "ricemath_interp.h"
-static int32_t slope(int op, const void *x, const void *y, size_t n,
- int kind, double left, double right, void *work, void *d) {
- rm_interp_end end = {kind, (double)left, (double)right};
- switch (op) {
- case 0: return rm_interp_cubic_spline_slopes(x,y,n,end,work,d);
- case 1: return rm_interp_periodic_spline_slopes(x,y,n,work,d);
- case 2: return rm_interp_pchip_slopes(x,y,n,d);
- case 3: return rm_interp_akima_slopes(x,y,n,d);
- default: return rm_interp_makima_slopes(x,y,n,d);
- }
+#define BRIDGES(S,T) \
+static int32_t slope##S(int op, const void *x, const void *y, size_t n, \
+ int kind, double left, double right, void *work, void *d) { \
+ rm_interp_end##S end = {kind, (T)left, (T)right}; \
+ switch (op) { \
+ case 0: return rm_interp_cubic_spline_slopes##S(x,y,n,end,work,d); \
+ case 1: return rm_interp_periodic_spline_slopes##S(x,y,n,work,d); \
+ case 2: return rm_interp_pchip_slopes##S(x,y,n,d); \
+ case 3: return rm_interp_akima_slopes##S(x,y,n,d); \
+ default: return rm_interp_makima_slopes##S(x,y,n,d); \
+ } \
+} \
+static int32_t curve##S(int op, const void *x, const void *y, const void *d, \
+ size_t n, int ext, double a, double b, void *out) { \
+ rm_interp_curve##S c = {x,y,d,n,ext}; \
+ switch (op) { \
+ case 0: return rm_interp_linear_eval##S(&c,(T)a,out); \
+ case 1: return rm_interp_linear_integral##S(&c,(T)a,(T)b,out); \
+ case 2: return rm_interp_cubic_eval##S(&c,(T)a,out); \
+ default: return rm_interp_cubic_integral##S(&c,(T)a,(T)b,out); \
+ } \
+} \
+static int32_t grid##S(int op, const void *x, size_t nx, const void *y, size_t ny, \
+ const void *z, const void *slopes, void *work, void *dest, double px, double py, int ext, void *out) { \
+ rm_interp_grid2##S g = {x,nx,y,ny,z}; \
+ switch (op) { \
+ case 0: return rm_interp_bilinear##S(&g,(T)px,(T)py,ext,out); \
+ case 1: return rm_interp_bicubic_slopes##S(&g,work,dest); \
+ default: return rm_interp_bicubic##S(&g,slopes,(T)px,(T)py,ext,out); \
+ } \
 }
-static int32_t curve(int op, const void *x, const void *y, const void *d,
- size_t n, int ext, double a, double b, void *out) {
- rm_interp_curve c = {x,y,d,n,ext};
- switch (op) {
- case 0: return rm_interp_linear_eval(&c,(double)a,out);
- case 1: return rm_interp_linear_integral(&c,(double)a,(double)b,out);
- case 2: return rm_interp_cubic_eval(&c,(double)a,out);
- default: return rm_interp_cubic_integral(&c,(double)a,(double)b,out);
- }
-}
-static int32_t grid(int op, const void *x, size_t nx, const void *y, size_t ny,
- const void *z, const void *slopes, void *work, void *dest, double px, double py, int ext, void *out) {
- rm_interp_grid2 g = {x,nx,y,ny,z};
- switch (op) {
- case 0: return rm_interp_bilinear(&g,(double)px,(double)py,ext,out);
- case 1: return rm_interp_bicubic_slopes(&g,work,dest);
- default: return rm_interp_bicubic(&g,slopes,(double)px,(double)py,ext,out);
- }
-}
-static int32_t slope_f32(int op, const void *x, const void *y, size_t n,
- int kind, double left, double right, void *work, void *d) {
- rm_interp_end_f32 end = {kind, (float)left, (float)right};
- switch (op) {
- case 0: return rm_interp_cubic_spline_slopes_f32(x,y,n,end,work,d);
- case 1: return rm_interp_periodic_spline_slopes_f32(x,y,n,work,d);
- case 2: return rm_interp_pchip_slopes_f32(x,y,n,d);
- case 3: return rm_interp_akima_slopes_f32(x,y,n,d);
- default: return rm_interp_makima_slopes_f32(x,y,n,d);
- }
-}
-static int32_t curve_f32(int op, const void *x, const void *y, const void *d,
- size_t n, int ext, double a, double b, void *out) {
- rm_interp_curve_f32 c = {x,y,d,n,ext};
- switch (op) {
- case 0: return rm_interp_linear_eval_f32(&c,(float)a,out);
- case 1: return rm_interp_linear_integral_f32(&c,(float)a,(float)b,out);
- case 2: return rm_interp_cubic_eval_f32(&c,(float)a,out);
- default: return rm_interp_cubic_integral_f32(&c,(float)a,(float)b,out);
- }
-}
-static int32_t grid_f32(int op, const void *x, size_t nx, const void *y, size_t ny,
- const void *z, const void *slopes, void *work, void *dest, double px, double py, int ext, void *out) {
- rm_interp_grid2_f32 g = {x,nx,y,ny,z};
- switch (op) {
- case 0: return rm_interp_bilinear_f32(&g,(float)px,(float)py,ext,out);
- case 1: return rm_interp_bicubic_slopes_f32(&g,work,dest);
- default: return rm_interp_bicubic_f32(&g,slopes,(float)px,(float)py,ext,out);
- }
-}
+BRIDGES(, double)
+BRIDGES(_f32, float)
 */
 import "C"
 
@@ -327,99 +300,6 @@ func BicubicSlopes(x, y, z, work, slopes []float64) error {
 	return e
 }
 
-// Linear borrows knots and values; keep the slices unchanged during calls.
-type Linear struct {
-	x, y, d []float64
-	ext     interp.Extrapolate
-}
-
-// NewLinear validates and borrows inputs as interp.NewLinear does.
-func NewLinear(x, y []float64, extrapolate interp.Extrapolate) (Linear, error) {
-	_, e := interp.NewLinear(x, y, extrapolate)
-	if e != nil {
-		return Linear{}, e
-	}
-	return Linear{x, y, nil, extrapolate}, nil
-}
-
-// Knots returns the borrowed slice.
-func (c Linear) Knots() []float64 { return c.x }
-
-// Values returns the borrowed slice.
-func (c Linear) Values() []float64 { return c.y }
-
-// Extrapolate returns the outside-grid rule.
-func (c Linear) Extrapolate() interp.Extrapolate { return c.ext }
-
-// Eval returns the Rust value and derivatives with the errors and units of interp.
-func (c Linear) Eval(t float64) ([2]float64, error) {
-	v, e := curveCall(c.x, c.y, c.d, c.ext, t, 0, false, false)
-	return [2]float64(v[:2]), e
-}
-
-// Value uses Eval with the same checks and errors.
-func (c Linear) Value(t float64) (float64, error) { v, e := c.Eval(t); return v[0], e }
-
-// Derivative uses Eval with the same checks and errors.
-func (c Linear) Derivative(t float64) (float64, error) { v, e := c.Eval(t); return v[1], e }
-
-// Integral returns the Rust definite integral in value times coordinate units.
-func (c Linear) Integral(a, b float64) (float64, error) {
-	v, e := curveCall(c.x, c.y, c.d, c.ext, a, b, true, false)
-	return v[0], e
-}
-
-// PiecewiseCubic borrows knots and values; keep the slices unchanged during calls.
-type PiecewiseCubic struct {
-	x, y, d []float64
-	ext     interp.Extrapolate
-}
-
-// NewPiecewiseCubic validates and borrows inputs as interp.NewPiecewiseCubic does.
-func NewPiecewiseCubic(x, y []float64, d []float64, extrapolate interp.Extrapolate) (PiecewiseCubic, error) {
-	_, e := interp.NewPiecewiseCubic(x, y, d, extrapolate)
-	if e != nil {
-		return PiecewiseCubic{}, e
-	}
-	return PiecewiseCubic{x, y, d, extrapolate}, nil
-}
-
-// Knots returns the borrowed slice.
-func (c PiecewiseCubic) Knots() []float64 { return c.x }
-
-// Values returns the borrowed slice.
-func (c PiecewiseCubic) Values() []float64 { return c.y }
-
-// Slopes returns the borrowed slice.
-func (c PiecewiseCubic) Slopes() []float64 { return c.d }
-
-// Extrapolate returns the outside-grid rule.
-func (c PiecewiseCubic) Extrapolate() interp.Extrapolate { return c.ext }
-
-// Eval returns the Rust value and derivatives with the errors and units of interp.
-func (c PiecewiseCubic) Eval(t float64) ([3]float64, error) {
-	v, e := curveCall(c.x, c.y, c.d, c.ext, t, 0, false, true)
-	return [3]float64(v[:3]), e
-}
-
-// Value uses Eval with the same checks and errors.
-func (c PiecewiseCubic) Value(t float64) (float64, error) { v, e := c.Eval(t); return v[0], e }
-
-// Derivative uses Eval with the same checks and errors.
-func (c PiecewiseCubic) Derivative(t float64) (float64, error) { v, e := c.Eval(t); return v[1], e }
-
-// SecondDerivative uses Eval with the same checks and errors.
-func (c PiecewiseCubic) SecondDerivative(t float64) (float64, error) {
-	v, e := c.Eval(t)
-	return v[2], e
-}
-
-// Integral returns the Rust definite integral in value times coordinate units.
-func (c PiecewiseCubic) Integral(a, b float64) (float64, error) {
-	v, e := curveCall(c.x, c.y, c.d, c.ext, a, b, true, true)
-	return v[0], e
-}
-
 // CheckGridF32 checks finite increasing knots; errors match interp.CheckGrid.
 func CheckGridF32(name string, x []float32, minPoints int) error {
 	return checkGrid(name, x, minPoints)
@@ -472,95 +352,104 @@ func BicubicSlopesF32(x, y, z, work, slopes []float32) error {
 	return e
 }
 
-// LinearF32 borrows knots and values; keep the slices unchanged during calls.
-type LinearF32 struct {
-	x, y, d []float32
-	ext     interp.Extrapolate
+type (
+	curve[T interp.Float] struct {
+		x, y, d []T
+		ext     interp.Extrapolate
+	}
+	linear[T interp.Float] struct{ curve[T] }
+	cubic[T interp.Float]  struct{ curve[T] }
+	// Linear borrows float64 knots and values. Use NewLinear and keep inputs unchanged.
+	Linear = linear[float64]
+	// LinearF32 borrows float32 knots and values. Use NewLinearF32.
+	LinearF32 = linear[float32]
+	// PiecewiseCubic borrows float64 knots, values and slopes. Use NewPiecewiseCubic.
+	PiecewiseCubic = cubic[float64]
+	// PiecewiseCubicF32 borrows float32 knots, values and slopes. Use NewPiecewiseCubicF32.
+	PiecewiseCubicF32 = cubic[float32]
+)
+
+func newCurve[T interp.Float](x, y, d []T, ext interp.Extrapolate, isCubic bool) (curve[T], error) {
+	var e error
+	if isCubic {
+		_, e = interp.NewPiecewiseCubic(x, y, d, ext)
+	} else {
+		_, e = interp.NewLinear(x, y, ext)
+	}
+	if e != nil {
+		return curve[T]{}, e
+	}
+	return curve[T]{x, y, d, ext}, nil
+}
+
+// NewLinear validates and borrows inputs as interp.NewLinear does.
+func NewLinear(x, y []float64, ext interp.Extrapolate) (Linear, error) {
+	c, e := newCurve(x, y, nil, ext, false)
+	return linear[float64]{c}, e
+}
+
+// NewPiecewiseCubic validates and borrows inputs as interp.NewPiecewiseCubic does.
+func NewPiecewiseCubic(x, y []float64, d []float64, ext interp.Extrapolate) (PiecewiseCubic, error) {
+	c, e := newCurve(x, y, d, ext, true)
+	return cubic[float64]{c}, e
 }
 
 // NewLinearF32 validates and borrows inputs as interp.NewLinear does.
-func NewLinearF32(x, y []float32, extrapolate interp.Extrapolate) (LinearF32, error) {
-	_, e := interp.NewLinear(x, y, extrapolate)
-	if e != nil {
-		return LinearF32{}, e
-	}
-	return LinearF32{x, y, nil, extrapolate}, nil
+func NewLinearF32(x, y []float32, ext interp.Extrapolate) (LinearF32, error) {
+	c, e := newCurve(x, y, nil, ext, false)
+	return linear[float32]{c}, e
+}
+
+// NewPiecewiseCubicF32 validates and borrows inputs as interp.NewPiecewiseCubic does.
+func NewPiecewiseCubicF32(x, y []float32, d []float32, ext interp.Extrapolate) (PiecewiseCubicF32, error) {
+	c, e := newCurve(x, y, d, ext, true)
+	return cubic[float32]{c}, e
 }
 
 // Knots returns the borrowed slice.
-func (c LinearF32) Knots() []float32 { return c.x }
+func (c curve[T]) Knots() []T { return c.x }
 
 // Values returns the borrowed slice.
-func (c LinearF32) Values() []float32 { return c.y }
+func (c curve[T]) Values() []T { return c.y }
 
 // Extrapolate returns the outside-grid rule.
-func (c LinearF32) Extrapolate() interp.Extrapolate { return c.ext }
+func (c curve[T]) Extrapolate() interp.Extrapolate { return c.ext }
 
-// Eval returns the Rust value and derivatives with the errors and units of interp.
-func (c LinearF32) Eval(t float32) ([2]float32, error) {
+// Slopes returns borrowed node slopes in value per coordinate units.
+func (c cubic[T]) Slopes() []T { return c.d }
+
+// Eval returns Rust value and first derivative, with interp.Linear's checks and units.
+func (c linear[T]) Eval(t T) ([2]T, error) {
 	v, e := curveCall(c.x, c.y, c.d, c.ext, t, 0, false, false)
-	return [2]float32(v[:2]), e
+	return [2]T(v[:2]), e
 }
 
-// Value uses Eval with the same checks and errors.
-func (c LinearF32) Value(t float32) (float32, error) { v, e := c.Eval(t); return v[0], e }
+// Eval returns Rust value and two derivatives, with interp.PiecewiseCubic's checks and units.
+func (c cubic[T]) Eval(t T) ([3]T, error) { return curveCall(c.x, c.y, c.d, c.ext, t, 0, false, true) }
 
-// Derivative uses Eval with the same checks and errors.
-func (c LinearF32) Derivative(t float32) (float32, error) { v, e := c.Eval(t); return v[1], e }
+// Value uses Eval with the same checks, errors and units.
+func (c linear[T]) Value(t T) (T, error) { v, e := c.Eval(t); return v[0], e }
 
-// Integral returns the Rust definite integral in value times coordinate units.
-func (c LinearF32) Integral(a, b float32) (float32, error) {
+// Derivative uses Eval with the same checks, errors and units.
+func (c linear[T]) Derivative(t T) (T, error) { v, e := c.Eval(t); return v[1], e }
+
+// Integral returns the Rust integral in value times coordinate units.
+func (c linear[T]) Integral(a, b T) (T, error) {
 	v, e := curveCall(c.x, c.y, c.d, c.ext, a, b, true, false)
 	return v[0], e
 }
 
-// PiecewiseCubicF32 borrows knots and values; keep the slices unchanged during calls.
-type PiecewiseCubicF32 struct {
-	x, y, d []float32
-	ext     interp.Extrapolate
-}
+// Value uses Eval with the same checks, errors and units.
+func (c cubic[T]) Value(t T) (T, error) { v, e := c.Eval(t); return v[0], e }
 
-// NewPiecewiseCubicF32 validates and borrows inputs as interp.NewPiecewiseCubic does.
-func NewPiecewiseCubicF32(x, y []float32, d []float32, extrapolate interp.Extrapolate) (PiecewiseCubicF32, error) {
-	_, e := interp.NewPiecewiseCubic(x, y, d, extrapolate)
-	if e != nil {
-		return PiecewiseCubicF32{}, e
-	}
-	return PiecewiseCubicF32{x, y, d, extrapolate}, nil
-}
+// Derivative uses Eval with the same checks, errors and units.
+func (c cubic[T]) Derivative(t T) (T, error) { v, e := c.Eval(t); return v[1], e }
 
-// Knots returns the borrowed slice.
-func (c PiecewiseCubicF32) Knots() []float32 { return c.x }
+// SecondDerivative uses Eval with the same checks, errors and units.
+func (c cubic[T]) SecondDerivative(t T) (T, error) { v, e := c.Eval(t); return v[2], e }
 
-// Values returns the borrowed slice.
-func (c PiecewiseCubicF32) Values() []float32 { return c.y }
-
-// Slopes returns the borrowed slice.
-func (c PiecewiseCubicF32) Slopes() []float32 { return c.d }
-
-// Extrapolate returns the outside-grid rule.
-func (c PiecewiseCubicF32) Extrapolate() interp.Extrapolate { return c.ext }
-
-// Eval returns the Rust value and derivatives with the errors and units of interp.
-func (c PiecewiseCubicF32) Eval(t float32) ([3]float32, error) {
-	v, e := curveCall(c.x, c.y, c.d, c.ext, t, 0, false, true)
-	return [3]float32(v[:3]), e
-}
-
-// Value uses Eval with the same checks and errors.
-func (c PiecewiseCubicF32) Value(t float32) (float32, error) { v, e := c.Eval(t); return v[0], e }
-
-// Derivative uses Eval with the same checks and errors.
-func (c PiecewiseCubicF32) Derivative(t float32) (float32, error) { v, e := c.Eval(t); return v[1], e }
-
-// SecondDerivative uses Eval with the same checks and errors.
-func (c PiecewiseCubicF32) SecondDerivative(t float32) (float32, error) {
-	v, e := c.Eval(t)
-	return v[2], e
-}
-
-// Integral returns the Rust definite integral in value times coordinate units.
-func (c PiecewiseCubicF32) Integral(a, b float32) (float32, error) {
+// Integral returns the Rust integral in value times coordinate units.
+func (c cubic[T]) Integral(a, b T) (T, error) {
 	v, e := curveCall(c.x, c.y, c.d, c.ext, a, b, true, true)
 	return v[0], e
 }
