@@ -354,7 +354,7 @@ macro_rules! precision {
                         true,
                     );
                     differences.extend(diff.into_iter().map(|d| format!("slopes: {d}")));
-                    if error || status != 0 || slope_file {
+                    if error || status.code != 0 || slope_file {
                         return (error, differences);
                     }
                 }
