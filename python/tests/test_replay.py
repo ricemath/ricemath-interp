@@ -156,12 +156,9 @@ def arguments(row: Row) -> tuple:
 def compare_call(row: Row) -> None:
     """Check one public call's status, result bits and error detail field."""
     function = getattr(rm, package_name(row))
-    error = None
     try:
         output = function(*arguments(row))
-    except rm.InterpError as caught:
-        error = caught
-    if error is not None:
+    except rm.InterpError as error:
         assert (error.status, error.name) == (row.status, row.field), "error status/detail"
         assert not row.results, "error row has results"
         return
