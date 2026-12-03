@@ -23,12 +23,19 @@ of the float mirror (methods.py, numpy float64 or float32, the order of operatio
 stub docs) in units of eps * scale. A row checks |y - o| <= k eps scale.
 """
 
+from __future__ import annotations
+
 import argparse
+import importlib
 import hashlib
 import math
 import pathlib
 import sys
 from fractions import Fraction
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Sequence
 
 
 def refresh_source_hashes():
@@ -60,14 +67,15 @@ if __name__ == "__main__" and sys.argv[1:] == ["--refresh-source-hashes"]:
     raise SystemExit(0)
 
 
-import mpmath
-import numpy as np
-import scipy
-from scipy import interpolate
+# Load optional oracle dependencies only after the provenance-only exit above.
+mpmath = importlib.import_module("mpmath")
+np = importlib.import_module("numpy")
+scipy = importlib.import_module("scipy")
+interpolate = importlib.import_module("scipy.interpolate")
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import methods as M
+methods = importlib.import_module("methods")
 
 ROOT = HERE.parent.parent
 FIX = ROOT / "tests" / "fixtures"
@@ -121,7 +129,7 @@ def base_cases():
     """(case, x, y, given slopes for hermite, clamped ends, second-derivative ends)."""
     out = []
 
-    def add(name, x, y, d=None, clamp=(0.5, -1.25), second=(2.0, -3.0)):
+    def add(name, x, y, d=None, *, clamp=(0.5, -1.25), second=(2.0, -3.0)):
         out.append(
             {"case": name, "x": list(x), "y": list(y), "d": d, "clamp": clamp, "second": second}
         )
@@ -217,7 +225,7 @@ def periodic_cases():
 def error_cases(item):
     out = []
 
-    def add(name, x, y, d=None, clamp=(0.5, 1.0), second=(0.5, 1.0)):
+    def add(name, x, y, d=None, *, clamp=(0.5, 1.0), second=(0.5, 1.0)):
         out.append(
             {"case": name, "x": list(x), "y": list(y), "d": d, "clamp": clamp, "second": second}
         )
@@ -423,15 +431,15 @@ def slopes_exact(item, x, y, extra):
     if item in SPLINES:
         kind = SPLINES[item]
         end = (kind,) if extra is None else (kind, fr(extra[0]), fr(extra[1]))
-        return M.spline_exact(X, Y, end)
+        return methods.spline_exact(X, Y, end)
     if item == "spline_periodic":
-        return M.periodic_exact(X, Y)
+        return methods.periodic_exact(X, Y)
     if item == "pchip":
-        return M.pchip(X, Y, Fraction)
+        return methods.pchip(X, Y, Fraction)
     if item == "akima":
-        return M.akima(X, Y, Fraction)
+        return methods.akima(X, Y, Fraction)
     if item == "makima":
-        return M.akima(X, Y, Fraction, modified=True)
+        return methods.akima(X, Y, Fraction, modified=True)
     raise ValueError(item)
 
 
@@ -442,15 +450,15 @@ def slopes_mp(item, x, y, extra):
     if item in SPLINES:
         kind = SPLINES[item]
         end = (kind,) if extra is None else (kind, extra[0], extra[1])
-        return M.spline_mp(x, y, end)
+        return methods.spline_mp(x, y, end)
     if item == "spline_periodic":
-        return M.periodic_mp(x, y)
+        return methods.periodic_mp(x, y)
     if item == "pchip":
-        return M.pchip(X, Y, mpmath.mpf)
+        return methods.pchip(X, Y, mpmath.mpf)
     if item == "akima":
-        return M.akima(X, Y, mpmath.mpf)
+        return methods.akima(X, Y, mpmath.mpf)
     if item == "makima":
-        return M.akima(X, Y, mpmath.mpf, modified=True)
+        return methods.akima(X, Y, mpmath.mpf, modified=True)
     raise ValueError(item)
 
 
@@ -462,15 +470,15 @@ def slopes_float(item, x, y, extra, T):
         if item in SPLINES:
             kind = SPLINES[item]
             end = (kind,) if extra is None else (kind, T(extra[0]), T(extra[1]))
-            return M.spline_float(X, Y, end, T)
+            return methods.spline_float(X, Y, end, T)
         if item == "spline_periodic":
-            return M.periodic_float(X, Y, T)
+            return methods.periodic_float(X, Y, T)
         if item == "pchip":
-            return M.pchip(X, Y, T)
+            return methods.pchip(X, Y, T)
         if item == "akima":
-            return M.akima(X, Y, T)
+            return methods.akima(X, Y, T)
         if item == "makima":
-            return M.akima(X, Y, T, modified=True)
+            return methods.akima(X, Y, T, modified=True)
     raise ValueError(item)
 
 
@@ -491,11 +499,11 @@ def scipy_1d(item, x, y, extra):
         return interpolate.CubicSpline(xa, ya, bc_type="periodic", extrapolate=True)
     if item == "pchip":
         return interpolate.PchipInterpolator(xa, ya, extrapolate=True)
-    if item == "akima":
+    if item in ("akima", "makima"):
         # scipy's default for Akima is no extrapolation; the crate's EndPiece is extrapolate=True
-        return interpolate.Akima1DInterpolator(xa, ya, extrapolate=True)
-    if item == "makima":
-        return interpolate.Akima1DInterpolator(xa, ya, method="makima", extrapolate=True)
+        return interpolate.Akima1DInterpolator(
+            xa, ya, method=item, extrapolate=True
+        )
     return None
 
 
@@ -548,9 +556,312 @@ def queries(x):
     return ts, ts_out
 
 
-def one_d(tname, stats):
+def _one_d_case(tname, stats, item, c):
+    def _append_integral(ext, a, b):
+        av, bv = rnd(float(a), tname), rnd(float(b), tname)
+        A, B = fr(av), fr(bv)
+        if ext == "error":
+            integral_rows.append(
+                [
+                    item,
+                    c["case"],
+                    xs,
+                    ys,
+                    es,
+                    ext,
+                    fmt(av),
+                    fmt(bv),
+                    "OutsideGrid",
+                    "-",
+                    "-",
+                    "-",
+                ]
+            )
+            continue
+        if item == "linear":
+            val = methods.linear_integral(X, Y, A, B, Fraction)
+            sval = methods.integral_quad_mp(x, y, None, av, bv, linear=True)
+            va = methods.linear_local(X, Y, methods.find_interval(X, A), A, Fraction)[0]
+            vb = methods.linear_local(X, Y, methods.find_interval(X, B), B, Fraction)[0]
+        else:
+            val = methods.hermite_integral(X, Y, d_exact, A, B, Fraction)
+            sval = methods.integral_quad_mp(x, y, [mpf_of(q) for q in d_exact], av, bv)
+            va = methods.hermite_local(X, Y, d_exact, methods.find_interval(X, A), A, Fraction)[0]
+            vb = methods.hermite_local(X, Y, d_exact, methods.find_interval(X, B), B, Fraction)[0]
+        scale = max(abs(val), abs(B - A) * max(ymax, abs(va), abs(vb)))
+        check_s(val, sval, scale, f"{item} {c['case']} integral {av} {bv}")
+        if tmax / 100 < scale and abs(val) < tmax * 100:
+            stats.left_out += 1
+            continue
+        if abs(val) > tmax:
+            integral_rows.append(
+                [
+                    item,
+                    c["case"],
+                    xs,
+                    ys,
+                    es,
+                    ext,
+                    fmt(av),
+                    fmt(bv),
+                    "OutOfRange:value",
+                    "-",
+                    "-",
+                    "-",
+                ]
+            )
+            continue
+        with np.errstate(all="ignore"):
+            Xt, Yt = [T(q) for q in x], [T(q) for q in y]
+            if item == "linear":
+                fval = methods.linear_integral(Xt, Yt, T(av), T(bv), T)
+            else:
+                fval = methods.hermite_integral(Xt, Yt, d_f, T(av), T(bv), T)
+        k = k_of(ratio_of(fval, val, scale, eps))
+        stats.k(item, tname, k)
+        if sp is not None:
+            stats.x(item, x_close(sp.integrate(av, bv), val, scale))
+        integral_rows.append(
+            [
+                item,
+                c["case"],
+                xs,
+                ys,
+                es,
+                ext,
+                fmt(av),
+                fmt(bv),
+                "-",
+                fmt(float(val)),
+                fmt(float(scale)),
+                str(k),
+            ]
+        )
+
+    def _append_point(ext, tq):
+        nonlocal naive_misses
+        tv = rnd(float(tq), tname)
+        tf = fr(tv)
+        if over:  # the slope method fails before the point is looked at
+            point_rows.append(
+                [item, c["case"], xs, ys, es, ext, fmt(tv), "OutOfRange:d"] + ["-"] * 7
+            )
+            continue
+        if ext == "error" and (tf < X[0] or tf > X[-1]):
+            point_rows.append(
+                [item, c["case"], xs, ys, es, ext, fmt(tv), "OutsideGrid"] + ["-"] * 7
+            )
+            continue
+        i = methods.find_interval(X, tf)
+        h = X[i + 1] - X[i]
+        if item == "linear":
+            v, v1 = methods.linear_local(X, Y, i, tf, Fraction)
+            v2 = None
+            tm = mpmath.mpf(tv)
+            sv = (tm - mpf_of(X[i])) / mpf_of(h)
+            check_s(
+                v,
+                (1 - sv) * mpf_of(Y[i]) + sv * mpf_of(Y[i + 1]),
+                max(abs(v), ymax),
+                "linear value",
+            )
+        else:
+            v, v1, v2 = methods.hermite_local(X, Y, d_exact, i, tf, Fraction)
+            sv, s1, s2 = methods.hermite_basis_mp(x, y, [mpf_of(q) for q in d_exact], tv)
+            check_s(v, sv, max(abs(v), ymax), f"{item} {c['case']} value at {tv}")
+            check_s(v1, s1, max(abs(v1), smax), f"{item} {c['case']} d1 at {tv}")
+            check_s(v2, s2, max(abs(v2), smax / h), f"{item} {c['case']} d2 at {tv}")
+        big = max(abs(q) for q in (v, v1, v2) if q is not None)
+        if tmax / 100 < big < tmax * 100:
+            stats.left_out += 1
+            continue
+        if big > tmax:
+            point_rows.append(
+                [item, c["case"], xs, ys, es, ext, fmt(tv), "OutOfRange:value"]
+                + ["-"] * 7
+            )
+            continue
+        if item == "linear":
+            dterm = abs(sec[i])
+        else:
+            dterm = max(abs(d_exact[i]), abs(d_exact[i + 1]))
+        s0 = max(abs(v), ymax, max(h, abs(tf - X[i])) * dterm)
+        s1v = max(abs(v1), smax)
+        s2v = None if v2 is None else max(abs(v2), s1v / h)
+        with np.errstate(all="ignore"):
+            Xt, Yt = [T(q) for q in x], [T(q) for q in y]
+            if item == "linear":
+                fv, f1 = methods.linear_local(Xt, Yt, i, T(tv), T)
+                ratios = [ratio_of(fv, v, s0, eps), ratio_of(f1, v1, s1v, eps)]
+            else:
+                fv, f1, f2 = methods.hermite_local(Xt, Yt, d_f, i, T(tv), T)
+                ratios = [
+                    ratio_of(fv, v, s0, eps),
+                    ratio_of(f1, v1, s1v, eps),
+                    ratio_of(f2, v2, s2v, eps),
+                ]
+        if not max(ratios) < 2.0**40:
+            print(
+                f"FAIL {tname} {item} {c['case']} t={tv} ratios={ratios} exact={float(v)},{float(v1)},{v2 and float(v2)}",
+                file=sys.stderr,
+            )
+        k = k_of(max(ratios))
+        stats.k(item, tname, k)
+        # The naive form: the cubic in powers of t (coefficients about 0).
+        if (item == "hermite" and tname == "f64"
+            and naive_value(x, y, extra, i, tv) > k * eps * float(s0)):
+            naive_misses += 1
+        if sp is not None:
+            ok = x_close(sp(tv), v, s0) and x_close(sp(tv, 1), v1, s1v)
+            if v2 is not None:
+                ok = ok and x_close(sp(tv, 2), v2, s2v)
+            stats.x(item, ok)
+        elif item == "linear" and tname == "f64" and X[0] <= tf <= X[-1]:
+            stats.x(item, x_close(np.interp(tv, x, y), v, s0))
+        point_rows.append(
+            [
+                item,
+                c["case"],
+                xs,
+                ys,
+                es,
+                ext,
+                fmt(tv),
+                "-",
+                fmt(float(v)),
+                fmt(float(v1)),
+                fmt(None if v2 is None else float(v2)),
+                fmt(float(s0)),
+                fmt(float(s1v)),
+                fmt(None if s2v is None else float(s2v)),
+                str(k),
+            ]
+        )
+
     t = TYPES[tname]
     T, eps, tmax = t["np"], t["eps"], t["max"]
+    slopes_rows, point_rows, integral_rows = [], [], []
+    naive_misses = 0
+    x = [rnd(v, tname) for v in c["x"]]
+    y = [rnd(v, tname) for v in c["y"]]
+    extra = end_of(item, c)
+    if extra is not None:
+        extra = [rnd(v, tname) for v in extra]
+    cc = dict(
+        c,
+        x=x,
+        y=y,
+        d=extra if item == "hermite" else c["d"],
+        clamp=extra if item == "spline_clamped" else c["clamp"],
+        second=extra if item == "spline_second" else c["second"],
+    )
+    err = input_error(item, cc)
+    xs, ys = fmt_list(x), fmt_list(y)
+    es = (
+        "-"
+        if extra is None or item not in ("hermite", "spline_clamped", "spline_second")
+        else fmt_list(extra)
+    )
+    if err:
+        if item in SLOPE_ITEMS:
+            slopes_rows.append([item, c["case"], xs, ys, es, err, "-", "-", "-"])
+        else:
+            point_rows.append(
+                [item, c["case"], xs, ys, es, "end", fmt(x[0] if x else 0.0), err]
+                + ["-"] * 7
+            )
+        continue
+    n = len(x)
+    X = [fr(v) for v in x]
+    Y = [fr(v) for v in y]
+    sec = methods.secants(X, Y)
+    if item == "linear":
+        d_exact = None
+    else:
+        d_exact = slopes_exact(item, x, y, extra)
+        d_mp = slopes_mp(item, x, y, extra)
+        dscale = max([abs(v) for v in sec] + [abs(v) for v in d_exact])
+        for j in range(n):
+            check_s(d_exact[j], d_mp[j], dscale, f"{item} {c['case']} d[{j}]")
+    over = any(abs(v) > tmax for v in sec) or (
+        d_exact is not None and any(abs(v) > tmax for v in d_exact)
+    )
+    if item in SLOPE_ITEMS:
+        if over:
+            slopes_rows.append([item, c["case"], xs, ys, es, "OutOfRange:d", "-", "-", "-"])
+        else:
+            d_f = slopes_float(item, x, y, extra, T)
+            ratio = max(ratio_of(d_f[j], d_exact[j], dscale, eps) for j in range(n))
+            if not ratio < 2.0**40:
+                print(
+                    f"FAIL slopes {tname} {item} {c['case']} {[float(q) for q in d_f]}",
+                    file=sys.stderr,
+                )
+            k = k_of(ratio)
+            stats.k(item, tname, k)
+            slopes_rows.append(
+                [
+                    item,
+                    c["case"],
+                    xs,
+                    ys,
+                    es,
+                    "-",
+                    fmt_list(float(v) for v in d_exact),
+                    fmt(float(dscale)),
+                    str(k),
+                ]
+            )
+    ts, ts_out = queries(x)
+    sp = None
+    if tname == "f64" and not over:
+        try:
+            sp = scipy_1d(item, x, y, extra)
+        except ValueError:
+            stats.skip(item)
+    d_f = None if (item == "linear" or over) else slopes_float(item, x, y, extra, T)
+    ymax = max(abs(v) for v in Y)
+    smax = max([abs(v) for v in sec] + ([abs(v) for v in d_exact] if d_exact else []))
+    for ext, tlist in (("end", ts + ts_out), ("error", ts_out[:2])):
+        for tq in tlist:
+            _append_point(ext, tq)
+        if ext == "end" and c["case"].startswith("01"):
+            point_rows.append(
+                [item, c["case"], xs, ys, es, ext, "nan", "InvalidInput:t"] + ["-"] * 7
+            )
+    # integrals
+    if over:
+        integral_rows.append(
+            [
+                item,
+                c["case"],
+                xs,
+                ys,
+                es,
+                "end",
+                fmt(x[0]),
+                fmt(x[-1]),
+                "OutOfRange:d",
+                "-",
+                "-",
+                "-",
+            ]
+        )
+        continue
+    pairs = [
+        (X[0], X[-1]),
+        ((X[0] + X[1]) / 2, (X[-2] + X[-1]) / 2),
+        (X[0] + (X[1] - X[0]) / 4, (X[0] + X[1]) / 2),
+        (X[-1], X[0]),
+        (X[0] - (X[1] - X[0]), X[-1] + (X[-1] - X[-2])),
+    ]
+    for ext, plist in (("end", pairs), ("error", pairs[4:])):
+        for a, b in plist:
+            _append_integral(ext, a, b)
+    return (slopes_rows, point_rows, integral_rows, naive_misses)
+
+
+def one_d(tname, stats):
     slopes_rows, point_rows, integral_rows = [], [], []
     naive_misses = 0
     for item in ITEMS_1D:
@@ -560,296 +871,11 @@ def one_d(tname, stats):
             cases = [c for c in cases if c["case"] != "11-overflow-f32"]
         cases = cases + error_cases(item)
         for c in cases:
-            x = [rnd(v, tname) for v in c["x"]]
-            y = [rnd(v, tname) for v in c["y"]]
-            extra = end_of(item, c)
-            if extra is not None:
-                extra = [rnd(v, tname) for v in extra]
-            cc = dict(
-                c,
-                x=x,
-                y=y,
-                d=extra if item == "hermite" else c["d"],
-                clamp=extra if item == "spline_clamped" else c["clamp"],
-                second=extra if item == "spline_second" else c["second"],
-            )
-            err = input_error(item, cc)
-            xs, ys = fmt_list(x), fmt_list(y)
-            es = (
-                "-"
-                if extra is None or item not in ("hermite", "spline_clamped", "spline_second")
-                else fmt_list(extra)
-            )
-            if err:
-                if item in SLOPE_ITEMS:
-                    slopes_rows.append([item, c["case"], xs, ys, es, err, "-", "-", "-"])
-                else:
-                    point_rows.append(
-                        [item, c["case"], xs, ys, es, "end", fmt(x[0] if x else 0.0), err]
-                        + ["-"] * 7
-                    )
-                continue
-            n = len(x)
-            X = [fr(v) for v in x]
-            Y = [fr(v) for v in y]
-            sec = M.secants(X, Y)
-            if item == "linear":
-                d_exact = None
-            else:
-                d_exact = slopes_exact(item, x, y, extra)
-                d_mp = slopes_mp(item, x, y, extra)
-                dscale = max([abs(v) for v in sec] + [abs(v) for v in d_exact])
-                for j in range(n):
-                    check_s(d_exact[j], d_mp[j], dscale, f"{item} {c['case']} d[{j}]")
-            over = any(abs(v) > tmax for v in sec) or (
-                d_exact is not None and any(abs(v) > tmax for v in d_exact)
-            )
-            if item in SLOPE_ITEMS:
-                if over:
-                    slopes_rows.append([item, c["case"], xs, ys, es, "OutOfRange:d", "-", "-", "-"])
-                else:
-                    d_f = slopes_float(item, x, y, extra, T)
-                    ratio = max(ratio_of(d_f[j], d_exact[j], dscale, eps) for j in range(n))
-                    if not ratio < 2.0**40:
-                        print(
-                            f"FAIL slopes {tname} {item} {c['case']} {[float(q) for q in d_f]}",
-                            file=sys.stderr,
-                        )
-                    k = k_of(ratio)
-                    stats.k(item, tname, k)
-                    slopes_rows.append(
-                        [
-                            item,
-                            c["case"],
-                            xs,
-                            ys,
-                            es,
-                            "-",
-                            fmt_list(float(v) for v in d_exact),
-                            fmt(float(dscale)),
-                            str(k),
-                        ]
-                    )
-            ts, ts_out = queries(x)
-            sp = None
-            if tname == "f64" and not over:
-                try:
-                    sp = scipy_1d(item, x, y, extra)
-                except ValueError:
-                    stats.skip(item)
-            d_f = None if (item == "linear" or over) else slopes_float(item, x, y, extra, T)
-            ymax = max(abs(v) for v in Y)
-            smax = max([abs(v) for v in sec] + ([abs(v) for v in d_exact] if d_exact else []))
-            for ext, tlist in (("end", ts + ts_out), ("error", ts_out[:2])):
-                for tq in tlist:
-                    tv = rnd(float(tq), tname)
-                    tf = fr(tv)
-                    if over:  # the slope method fails before the point is looked at
-                        point_rows.append(
-                            [item, c["case"], xs, ys, es, ext, fmt(tv), "OutOfRange:d"] + ["-"] * 7
-                        )
-                        continue
-                    if ext == "error" and (tf < X[0] or tf > X[-1]):
-                        point_rows.append(
-                            [item, c["case"], xs, ys, es, ext, fmt(tv), "OutsideGrid"] + ["-"] * 7
-                        )
-                        continue
-                    i = M.find_interval(X, tf)
-                    h = X[i + 1] - X[i]
-                    if item == "linear":
-                        v, v1 = M.linear_local(X, Y, i, tf, Fraction)
-                        v2 = None
-                        tm = mpmath.mpf(tv)
-                        sv = (tm - mpf_of(X[i])) / mpf_of(h)
-                        check_s(
-                            v,
-                            (1 - sv) * mpf_of(Y[i]) + sv * mpf_of(Y[i + 1]),
-                            max(abs(v), ymax),
-                            "linear value",
-                        )
-                    else:
-                        v, v1, v2 = M.hermite_local(X, Y, d_exact, i, tf, Fraction)
-                        sv, s1, s2 = M.hermite_basis_mp(x, y, [mpf_of(q) for q in d_exact], tv)
-                        check_s(v, sv, max(abs(v), ymax), f"{item} {c['case']} value at {tv}")
-                        check_s(v1, s1, max(abs(v1), smax), f"{item} {c['case']} d1 at {tv}")
-                        check_s(v2, s2, max(abs(v2), smax / h), f"{item} {c['case']} d2 at {tv}")
-                    big = max(abs(q) for q in (v, v1, v2) if q is not None)
-                    if tmax / 100 < big < tmax * 100:
-                        stats.left_out += 1
-                        continue
-                    if big > tmax:
-                        point_rows.append(
-                            [item, c["case"], xs, ys, es, ext, fmt(tv), "OutOfRange:value"]
-                            + ["-"] * 7
-                        )
-                        continue
-                    if item == "linear":
-                        dterm = abs(sec[i])
-                    else:
-                        dterm = max(abs(d_exact[i]), abs(d_exact[i + 1]))
-                    s0 = max(abs(v), ymax, max(h, abs(tf - X[i])) * dterm)
-                    s1v = max(abs(v1), smax)
-                    s2v = None if v2 is None else max(abs(v2), s1v / h)
-                    with np.errstate(all="ignore"):
-                        Xt, Yt = [T(q) for q in x], [T(q) for q in y]
-                        if item == "linear":
-                            fv, f1 = M.linear_local(Xt, Yt, i, T(tv), T)
-                            ratios = [ratio_of(fv, v, s0, eps), ratio_of(f1, v1, s1v, eps)]
-                        else:
-                            fv, f1, f2 = M.hermite_local(Xt, Yt, d_f, i, T(tv), T)
-                            ratios = [
-                                ratio_of(fv, v, s0, eps),
-                                ratio_of(f1, v1, s1v, eps),
-                                ratio_of(f2, v2, s2v, eps),
-                            ]
-                    if not max(ratios) < 2.0**40:
-                        print(
-                            f"FAIL {tname} {item} {c['case']} t={tv} ratios={ratios} exact={float(v)},{float(v1)},{v2 and float(v2)}",
-                            file=sys.stderr,
-                        )
-                    k = k_of(max(ratios))
-                    stats.k(item, tname, k)
-                    if item == "hermite" and tname == "f64":
-                        # the naive form: the cubic in powers of t (coefficients about 0)
-                        if naive_value(x, y, extra, i, tv) > k * eps * float(s0):
-                            naive_misses += 1
-                    if sp is not None:
-                        ok = x_close(sp(tv), v, s0) and x_close(sp(tv, 1), v1, s1v)
-                        if v2 is not None:
-                            ok = ok and x_close(sp(tv, 2), v2, s2v)
-                        stats.x(item, ok)
-                    elif item == "linear" and tname == "f64" and X[0] <= tf <= X[-1]:
-                        stats.x(item, x_close(np.interp(tv, x, y), v, s0))
-                    point_rows.append(
-                        [
-                            item,
-                            c["case"],
-                            xs,
-                            ys,
-                            es,
-                            ext,
-                            fmt(tv),
-                            "-",
-                            fmt(float(v)),
-                            fmt(float(v1)),
-                            fmt(None if v2 is None else float(v2)),
-                            fmt(float(s0)),
-                            fmt(float(s1v)),
-                            fmt(None if s2v is None else float(s2v)),
-                            str(k),
-                        ]
-                    )
-                if ext == "end" and c["case"].startswith("01"):
-                    point_rows.append(
-                        [item, c["case"], xs, ys, es, ext, "nan", "InvalidInput:t"] + ["-"] * 7
-                    )
-            # integrals
-            if over:
-                integral_rows.append(
-                    [
-                        item,
-                        c["case"],
-                        xs,
-                        ys,
-                        es,
-                        "end",
-                        fmt(x[0]),
-                        fmt(x[-1]),
-                        "OutOfRange:d",
-                        "-",
-                        "-",
-                        "-",
-                    ]
-                )
-                continue
-            pairs = [
-                (X[0], X[-1]),
-                ((X[0] + X[1]) / 2, (X[-2] + X[-1]) / 2),
-                (X[0] + (X[1] - X[0]) / 4, (X[0] + X[1]) / 2),
-                (X[-1], X[0]),
-                (X[0] - (X[1] - X[0]), X[-1] + (X[-1] - X[-2])),
-            ]
-            for ext, plist in (("end", pairs), ("error", pairs[4:])):
-                for a, b in plist:
-                    av, bv = rnd(float(a), tname), rnd(float(b), tname)
-                    A, B = fr(av), fr(bv)
-                    if ext == "error":
-                        integral_rows.append(
-                            [
-                                item,
-                                c["case"],
-                                xs,
-                                ys,
-                                es,
-                                ext,
-                                fmt(av),
-                                fmt(bv),
-                                "OutsideGrid",
-                                "-",
-                                "-",
-                                "-",
-                            ]
-                        )
-                        continue
-                    if item == "linear":
-                        val = M.linear_integral(X, Y, A, B, Fraction)
-                        sval = M.integral_quad_mp(x, y, None, av, bv, linear=True)
-                        va = M.linear_local(X, Y, M.find_interval(X, A), A, Fraction)[0]
-                        vb = M.linear_local(X, Y, M.find_interval(X, B), B, Fraction)[0]
-                    else:
-                        val = M.hermite_integral(X, Y, d_exact, A, B, Fraction)
-                        sval = M.integral_quad_mp(x, y, [mpf_of(q) for q in d_exact], av, bv)
-                        va = M.hermite_local(X, Y, d_exact, M.find_interval(X, A), A, Fraction)[0]
-                        vb = M.hermite_local(X, Y, d_exact, M.find_interval(X, B), B, Fraction)[0]
-                    scale = max(abs(val), abs(B - A) * max(ymax, abs(va), abs(vb)))
-                    check_s(val, sval, scale, f"{item} {c['case']} integral {av} {bv}")
-                    if tmax / 100 < scale and abs(val) < tmax * 100:
-                        stats.left_out += 1
-                        continue
-                    if abs(val) > tmax:
-                        integral_rows.append(
-                            [
-                                item,
-                                c["case"],
-                                xs,
-                                ys,
-                                es,
-                                ext,
-                                fmt(av),
-                                fmt(bv),
-                                "OutOfRange:value",
-                                "-",
-                                "-",
-                                "-",
-                            ]
-                        )
-                        continue
-                    with np.errstate(all="ignore"):
-                        Xt, Yt = [T(q) for q in x], [T(q) for q in y]
-                        if item == "linear":
-                            fval = M.linear_integral(Xt, Yt, T(av), T(bv), T)
-                        else:
-                            fval = M.hermite_integral(Xt, Yt, d_f, T(av), T(bv), T)
-                    k = k_of(ratio_of(fval, val, scale, eps))
-                    stats.k(item, tname, k)
-                    if sp is not None:
-                        stats.x(item, x_close(sp.integrate(av, bv), val, scale))
-                    integral_rows.append(
-                        [
-                            item,
-                            c["case"],
-                            xs,
-                            ys,
-                            es,
-                            ext,
-                            fmt(av),
-                            fmt(bv),
-                            "-",
-                            fmt(float(val)),
-                            fmt(float(scale)),
-                            str(k),
-                        ]
-                    )
+            slopes, points, integrals, misses = _one_d_case(tname, stats, item, c)
+            slopes_rows.extend(slopes)
+            point_rows.extend(points)
+            integral_rows.extend(integrals)
+            naive_misses += misses
     if tname == "f64":
         stats.naive_fail = naive_misses
     return slopes_rows, point_rows, integral_rows
@@ -860,7 +886,7 @@ def naive_value(x, y, d, i, t):
     against the exact value.
     """
     X, Y, D = [fr(v) for v in x], [fr(v) for v in y], [fr(v) for v in d]
-    exact = M.hermite_local(X, Y, D, i, fr(t), Fraction)[0]
+    exact = methods.hermite_local(X, Y, D, i, fr(t), Fraction)[0]
     h = x[i + 1] - x[i]
     s = (y[i + 1] - y[i]) / h
     c2 = (3 * s - 2 * d[i] - d[i + 1]) / h
@@ -885,147 +911,158 @@ def grid_input_error(c):
     return e or values_error("z", c["z"], len(c["x"]) * len(c["y"]))
 
 
-def two_d(tname, stats):
+def _two_d_case(tname, stats, item, c):
+    def _append_point(ext, a, b):
+        pa, pb = rnd(float(a), tname), rnd(float(b), tname)
+        A, B = fr(pa), fr(pb)
+        if ext == "error":
+            rows.append(
+                [item, c["case"], xs, ys, zs, ext, fmt(pa), fmt(pb), "OutsideGrid"]
+                + ["-"] * 7
+            )
+            continue
+        if item == "bilinear":
+            v, vx, vy = methods.bilinear(X, Y, Z, A, B, Fraction)
+            sv = methods.bilinear_mp(x, y, z, pa, pb)
+        else:
+            v, vx, vy = methods.bicubic_eval(X, Y, Z, zx, zy, zxy, A, B, Fraction)
+            sv = methods.bicubic_nested_mp(x, y, z, pa, pb)
+        s0, sx, sy = max(abs(v), zmax), max(abs(vx), sxm), max(abs(vy), sym)
+        check_s(v, sv[0], s0, f"{item} {c['case']} value")
+        check_s(vx, sv[1], sx, f"{item} {c['case']} dx")
+        check_s(vy, sv[2], sy, f"{item} {c['case']} dy")
+        if tmax / 100 < max(s0, sx, sy) < tmax * 100:
+            stats.left_out += 1
+            continue
+        if max(s0, sx, sy) > tmax:
+            rows.append(
+                [item, c["case"], xs, ys, zs, ext, fmt(pa), fmt(pb), "OutOfRange:value"]
+                + ["-"] * 7
+            )
+            continue
+        with np.errstate(all="ignore"):
+            Xt, Yt, Zt = [T(q) for q in x], [T(q) for q in y], [T(q) for q in z]
+            if item == "bilinear":
+                f = methods.bilinear(Xt, Yt, Zt, T(pa), T(pb), T)
+            else:
+                f = methods.bicubic_eval(Xt, Yt, Zt, fzx, fzy, fzxy, T(pa), T(pb), T)
+        k = k_of(
+            max(
+                ratio_of(f[0], v, s0, eps),
+                ratio_of(f[1], vx, sx, eps),
+                ratio_of(f[2], vy, sy, eps),
+            )
+        )
+        stats.k(item, tname, k)
+        if sp is not None and (
+            item == "bilinear" or (X[0] <= A <= X[-1] and Y[0] <= B <= Y[-1])
+        ):
+            stats.x(item, x_close(sp(pa, pb), v, s0))
+        rows.append(
+            [
+                item,
+                c["case"],
+                xs,
+                ys,
+                zs,
+                ext,
+                fmt(pa),
+                fmt(pb),
+                "-",
+                fmt(float(v)),
+                fmt(float(vx)),
+                fmt(float(vy)),
+                fmt(float(s0)),
+                fmt(float(sx)),
+                fmt(float(sy)),
+                str(k),
+            ]
+        )
+
     t = TYPES[tname]
     T, eps, tmax = t["np"], t["eps"], t["max"]
     rows = []
+    x = [rnd(v, tname) for v in c["x"]]
+    y = [rnd(v, tname) for v in c["y"]]
+    z = [rnd(v, tname) for v in c["z"]]
+    xs, ys, zs = fmt_list(x), fmt_list(y), fmt_list(z)
+    err = grid_input_error({"x": x, "y": y, "z": z})
+    if err:
+        rows.append([item, c["case"], xs, ys, zs, "end", "0.0", "0.0", err] + ["-"] * 7)
+        continue
+    X, Y, Z = [fr(v) for v in x], [fr(v) for v in y], [fr(v) for v in z]
+    nx, ny = len(x), len(y)
+    zmax = max(abs(v) for v in Z)
+    secx = [
+        abs((Z[(i + 1) * ny + j] - Z[i * ny + j]) / (X[i + 1] - X[i]))
+        for i in range(nx - 1)
+        for j in range(ny)
+    ]
+    secy = [
+        abs((Z[i * ny + j + 1] - Z[i * ny + j]) / (Y[j + 1] - Y[j]))
+        for i in range(nx)
+        for j in range(ny - 1)
+    ]
+    if item == "bicubic":
+        def nak_exact(xx, vv):
+            return methods.spline_exact(xx, vv, ("not_a_knot",))
+        zx, zy, zxy = methods.bicubic_slopes(X, Y, Z, nak_exact, Fraction)
+        secx += [abs(v) for v in zx]
+        secy += [abs(v) for v in zy]
+        with np.errstate(all="ignore"):
+            Xt, Yt, Zt = [T(q) for q in x], [T(q) for q in y], [T(q) for q in z]
+            def nak_f(xx, vv):
+                return methods.spline_float(xx, vv, ("not_a_knot",), T)
+            fzx, fzy, fzxy = methods.bicubic_slopes(Xt, Yt, Zt, nak_f, T)
+    sxm, sym = max(secx), max(secy)
+    sp = None
+    if tname == "f64":
+        # bilinear: RegularGridInterpolator(method='linear'); bicubic: RectBivariateSpline
+        # Use cubic degrees and zero smoothing (the interpolating not-a-knot
+        # knots). RegularGridInterpolator(method='cubic') of scipy 1.16 was measured to
+        # differ from the not-a-knot tensor spline (case 06), so it is not used.
+        zz = np.array(z).reshape(nx, ny)
+        if item == "bilinear":
+            rgi = interpolate.RegularGridInterpolator(
+                (np.array(x), np.array(y)),
+                zz,
+                method="linear",
+                bounds_error=False,
+                fill_value=None,
+            )
+            def sp(a, b, rgi=rgi):
+                return rgi([[a, b]])[0]
+        elif nx >= 4 and ny >= 4:
+            rbs = interpolate.RectBivariateSpline(
+                np.array(x), np.array(y), zz, kx=3, ky=3, s=0
+            )
+            def sp(a, b, rbs=rbs):
+                return rbs(a, b)[0][0]
+        else:
+            stats.skip(item)
+    pts = []
+    for i in range(nx):
+        pts.extend((X[i], Y[j]) for j in range(ny) if (i + j) % 2 == 0)
+    for i in range(nx - 1):
+        pts.extend(((X[i] + X[i + 1]) / 2, (Y[j] + Y[j + 1]) / 3 + 2 * Y[j] / 3)
+                   for j in range(ny - 1))
+    pts.append((X[0] - (X[1] - X[0]) / 2, (Y[0] + Y[1]) / 2))
+    pts.append((X[-1], Y[-1] + (Y[-1] - Y[-2]) / 4))
+    for ext, plist in (("end", pts), ("error", pts[-2:])):
+        for a, b in plist:
+            _append_point(ext, a, b)
+    if c["case"].startswith("01"):
+        rows.append(
+            [item, c["case"], xs, ys, zs, "end", "nan", "0.0", "InvalidInput:p"] + ["-"] * 7
+        )
+    return rows
+
+
+def two_d(tname, stats):
+    rows = []
     for item in ITEMS_2D:
         for c in grid_cases() + grid_error_cases():
-            x = [rnd(v, tname) for v in c["x"]]
-            y = [rnd(v, tname) for v in c["y"]]
-            z = [rnd(v, tname) for v in c["z"]]
-            xs, ys, zs = fmt_list(x), fmt_list(y), fmt_list(z)
-            err = grid_input_error({"x": x, "y": y, "z": z})
-            if err:
-                rows.append([item, c["case"], xs, ys, zs, "end", "0.0", "0.0", err] + ["-"] * 7)
-                continue
-            X, Y, Z = [fr(v) for v in x], [fr(v) for v in y], [fr(v) for v in z]
-            nx, ny = len(x), len(y)
-            zmax = max(abs(v) for v in Z)
-            secx = [
-                abs((Z[(i + 1) * ny + j] - Z[i * ny + j]) / (X[i + 1] - X[i]))
-                for i in range(nx - 1)
-                for j in range(ny)
-            ]
-            secy = [
-                abs((Z[i * ny + j + 1] - Z[i * ny + j]) / (Y[j + 1] - Y[j]))
-                for i in range(nx)
-                for j in range(ny - 1)
-            ]
-            if item == "bicubic":
-                nak_exact = lambda xx, vv: M.spline_exact(xx, vv, ("not_a_knot",))
-                zx, zy, zxy = M.bicubic_slopes(X, Y, Z, nak_exact, Fraction)
-                secx += [abs(v) for v in zx]
-                secy += [abs(v) for v in zy]
-                with np.errstate(all="ignore"):
-                    Xt, Yt, Zt = [T(q) for q in x], [T(q) for q in y], [T(q) for q in z]
-                    nak_f = lambda xx, vv: M.spline_float(xx, vv, ("not_a_knot",), T)
-                    fzx, fzy, fzxy = M.bicubic_slopes(Xt, Yt, Zt, nak_f, T)
-            sxm, sym = max(secx), max(secy)
-            sp = None
-            if tname == "f64":
-                # bilinear: RegularGridInterpolator(method='linear'); bicubic: RectBivariateSpline
-                # with kx = ky = 3 and s = 0 (the interpolating tensor spline with the not-a-knot
-                # knots). RegularGridInterpolator(method='cubic') of scipy 1.16 was measured to
-                # differ from the not-a-knot tensor spline (case 06), so it is not used.
-                zz = np.array(z).reshape(nx, ny)
-                if item == "bilinear":
-                    rgi = interpolate.RegularGridInterpolator(
-                        (np.array(x), np.array(y)),
-                        zz,
-                        method="linear",
-                        bounds_error=False,
-                        fill_value=None,
-                    )
-                    sp = lambda a, b: rgi([[a, b]])[0]
-                elif nx >= 4 and ny >= 4:
-                    rbs = interpolate.RectBivariateSpline(
-                        np.array(x), np.array(y), zz, kx=3, ky=3, s=0
-                    )
-                    sp = lambda a, b: rbs(a, b)[0][0]
-                else:
-                    stats.skip(item)
-            pts = []
-            for i in range(nx):
-                for j in range(ny):
-                    if (i + j) % 2 == 0:
-                        pts.append((X[i], Y[j]))
-            for i in range(nx - 1):
-                for j in range(ny - 1):
-                    pts.append(((X[i] + X[i + 1]) / 2, (Y[j] + Y[j + 1]) / 3 + 2 * Y[j] / 3))
-            pts.append((X[0] - (X[1] - X[0]) / 2, (Y[0] + Y[1]) / 2))
-            pts.append((X[-1], Y[-1] + (Y[-1] - Y[-2]) / 4))
-            for ext, plist in (("end", pts), ("error", pts[-2:])):
-                for a, b in plist:
-                    pa, pb = rnd(float(a), tname), rnd(float(b), tname)
-                    A, B = fr(pa), fr(pb)
-                    if ext == "error":
-                        rows.append(
-                            [item, c["case"], xs, ys, zs, ext, fmt(pa), fmt(pb), "OutsideGrid"]
-                            + ["-"] * 7
-                        )
-                        continue
-                    if item == "bilinear":
-                        v, vx, vy = M.bilinear(X, Y, Z, A, B, Fraction)
-                        sv = M.bilinear_mp(x, y, z, pa, pb)
-                    else:
-                        v, vx, vy = M.bicubic_eval(X, Y, Z, zx, zy, zxy, A, B, Fraction)
-                        sv = M.bicubic_nested_mp(x, y, z, pa, pb)
-                    s0, sx, sy = max(abs(v), zmax), max(abs(vx), sxm), max(abs(vy), sym)
-                    check_s(v, sv[0], s0, f"{item} {c['case']} value")
-                    check_s(vx, sv[1], sx, f"{item} {c['case']} dx")
-                    check_s(vy, sv[2], sy, f"{item} {c['case']} dy")
-                    if tmax / 100 < max(s0, sx, sy) < tmax * 100:
-                        stats.left_out += 1
-                        continue
-                    if max(s0, sx, sy) > tmax:
-                        rows.append(
-                            [item, c["case"], xs, ys, zs, ext, fmt(pa), fmt(pb), "OutOfRange:value"]
-                            + ["-"] * 7
-                        )
-                        continue
-                    with np.errstate(all="ignore"):
-                        Xt, Yt, Zt = [T(q) for q in x], [T(q) for q in y], [T(q) for q in z]
-                        if item == "bilinear":
-                            f = M.bilinear(Xt, Yt, Zt, T(pa), T(pb), T)
-                        else:
-                            f = M.bicubic_eval(Xt, Yt, Zt, fzx, fzy, fzxy, T(pa), T(pb), T)
-                    k = k_of(
-                        max(
-                            ratio_of(f[0], v, s0, eps),
-                            ratio_of(f[1], vx, sx, eps),
-                            ratio_of(f[2], vy, sy, eps),
-                        )
-                    )
-                    stats.k(item, tname, k)
-                    if sp is not None and (
-                        item == "bilinear" or (X[0] <= A <= X[-1] and Y[0] <= B <= Y[-1])
-                    ):
-                        stats.x(item, x_close(sp(pa, pb), v, s0))
-                    rows.append(
-                        [
-                            item,
-                            c["case"],
-                            xs,
-                            ys,
-                            zs,
-                            ext,
-                            fmt(pa),
-                            fmt(pb),
-                            "-",
-                            fmt(float(v)),
-                            fmt(float(vx)),
-                            fmt(float(vy)),
-                            fmt(float(s0)),
-                            fmt(float(sx)),
-                            fmt(float(sy)),
-                            str(k),
-                        ]
-                    )
-            if c["case"].startswith("01"):
-                rows.append(
-                    [item, c["case"], xs, ys, zs, "end", "nan", "0.0", "InvalidInput:p"] + ["-"] * 7
-                )
+            rows.extend(_two_d_case(tname, stats, item, c))
     return rows
 
 
