@@ -33,39 +33,32 @@ sub call_public {
 sub replay {
     my ( $name, $rule, $args ) = @_;
     my @a = @{$args};
-    if ( $name =~ /\Afind_interval(?:_f32)?\z/msx ) {
+    if ( $name =~ /find_interval/msx ) {
         my $t = shift @a;
         return [ call_public( $name, \@a, $t ) ];
     }
-    if ( $name =~ /\A(?:bilinear|bicubic)(?:_f32)?\z/msx ) {
-        my ( $px, $py, $nx, $ny ) = splice @a, 0, 4;
-        my @x    = splice @a, 0, $nx;
-        my @y    = splice @a, 0, $ny;
-        my @z    = splice @a, 0, $nx * $ny;
-        my @args = ( \@x, \@y, \@z );
-        push @args, \@a if $name =~ /bicubic/msx;
-        my $result = call_public( $name, @args, [ $px, $py ], $rule );
-        return [ @{$result}{qw(value dx dy)} ];
-    }
-    if ( $name =~ /bicubic_slopes/msx ) {
+    my $take = sub { return [ splice @a, 0, $_[0] ] };
+    if ( $name =~ /bi(?:linear|cubic)/msx ) {
+        my @p = $name =~ /slopes/msx ? () : splice @a, 0, 2;
         my ( $nx, $ny ) = splice @a, 0, 2;
-        my @x    = splice @a, 0, $nx;
-        my @y    = splice @a, 0, $ny;
-        my @work = (0) x ( 3 * ( $nx > $ny ? $nx : $ny ) );
-        my @d    = (0) x ( 3 * $nx * $ny );
-        call_public( $name, \@x, \@y, \@a, \@work, \@d );
-        return \@d;
+        my @grid = map { $take->($_) } ( $nx, $ny, $nx * $ny );
+        if ( !@p ) {
+            my $d = [ (0) x ( 3 * $nx * $ny ) ];
+            call_public( $name, @grid, [ (0) x ( 3 * ( $nx > $ny ? $nx : $ny ) ) ], $d );
+            return $d;
+        }
+        push @grid, \@a if $name =~ /bicubic/msx;
+        my $result = call_public( $name, @grid, \@p, $rule );
+        return [ @{$result}{qw(value dx dy)} ];
     }
     my @end  = $name =~ /cubic_spline/msx ? splice @a, 0, 2 : ();
     my $n    = shift @a;
-    my @x    = splice @a, 0, $n;
-    my @d    = (0) x $n;
-    my @work = (0) x ( 2 * $n );
-    my @args = ( \@x, \@a );
+    my @args = ( $take->($n), \@a );
     push @args, { kind => $rule, left => $end[0], right => $end[1] } if @end;
-    push @args, \@work if $name =~ /spline/msx;
-    call_public( $name, @args, \@d );
-    return \@d;
+    push @args, [ (0) x ( 2 * $n ) ] if $name =~ /spline/msx;
+    my $d = [ (0) x $n ];
+    call_public( $name, @args, $d );
+    return $d;
 }
 
 sub replay_lines {

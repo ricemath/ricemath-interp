@@ -30,14 +30,4 @@ __END__
 
 Math::RiceMath::Interp::Error - Structured interpolation exceptions
 
-=head1 DESCRIPTION
-
-Stringifies to message. Read-only accessors expose C status, kind, kind_name,
-field, reason and position; unset numeric fields return undef. C kinds use
-CamelCase subclasses. The throw class method accepts named fields.
-
-=head1 LICENSE
-
-MIT OR Apache-2.0
-
 =cut

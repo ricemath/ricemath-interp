@@ -52,12 +52,6 @@ sub library {
     return $ffi;
 }
 
-sub clean_text {
-    my ($text) = @_;
-    $text =~ s/\x00.*\z//msx;
-    return $text;
-}
-
 sub failure {
     my ($detail) = @_;
     my $code = $detail->code;
@@ -67,8 +61,8 @@ sub failure {
     @fields{qw(status kind position field reason)} = (
         $code, $kind,
         ( $code >> 8 ) - 1,
-        clean_text( $detail->field ),
-        clean_text( $detail->reason )
+        unpack( 'Z*', $detail->field ),
+        unpack( 'Z*', $detail->reason )
     );
     $fields{kind_name}
         = library()->function( 'rm_interp_error_kind_name', ['sint32'], 'string' )->call($code);
@@ -149,22 +143,13 @@ sub argument {
     return;
 }
 
-sub invalid {
-    my ( $field, $reason ) = @_;
-    my %fields;
-    @fields{qw(kind status kind_name field position reason)}
-        = ( 6, 6, 'invalid_input', $field, -1, $reason );
-    Math::RiceMath::Interp::Error::InvalidInput->throw(%fields);
-    return;
-}
-
 sub prepare {
     my ( $row,  $single, $values ) = @_;
     my ( $name, $cname,  $args )   = @{$row};
     my @names = split /\s+/msx, $args;
     my %v;
     @v{@names} = @{$values};
-    invalid( 'x', 'expected an array reference' ) if ref( $v{x} // $v{v} ) ne 'ARRAY';
+    length_check( $v{x} // $v{v}, 0, 'x', 0, 1 );
     my $s = { v => \%v, name => $name, single => $single, grid => exists $v{z} };
     @{$s}{qw(pack real)} = $single ? ( 'f*', 'float' ) : ( 'd*', 'double' );
     $s->{$_} = [] for qw(types call buffers);
@@ -216,13 +201,5 @@ __END__
 =head1 NAME
 
 Math::RiceMath::Interp::FFI - Internal C ABI loader and records
-
-=head1 DESCRIPTION
-
-Per-call C ABI records, buffers and library loading.
-
-=head1 LICENSE
-
-MIT OR Apache-2.0
 
 =cut
