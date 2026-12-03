@@ -52,7 +52,7 @@ my ($version)
     = map { /^version\s*=\s*"([^"]+)"/msx ? ($1) : () }
     read_lines( File::Spec->catfile( $root, File::Spec->updir, 'Cargo.toml' ) );
 
-require_ok('Math::RiceMath::Interp');
+ok( lives { require Math::RiceMath::Interp; 1 }, 'module loads' );
 is( $Math::RiceMath::Interp::VERSION, $version, 'VERSION equals Cargo.toml' );
 
 done_testing;
