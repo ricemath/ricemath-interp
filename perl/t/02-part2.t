@@ -16,9 +16,9 @@ close $fh or croak "$path: $!";
 my %seen;
 {
     local $ENV{RICEMATH_INTERP_LIB} = '/nonexistent/ricemath-interp';
-    my $error = dies { call_public('check_grid', 'x', [0, 1], 2) };
-    isa_ok($error, ['Math::RiceMath::Interp::Error::LibraryNotFound']);
-    like("$error", qr/RICEMATH_INTERP_LIB=.*default=/msx, 'both search locations');
+    my $error = dies { call_public( 'check_grid', 'x', [ 0, 1 ], 2 ) };
+    isa_ok( $error, ['Math::RiceMath::Interp::Error::LibraryNotFound'] );
+    like( "$error", qr/RICEMATH_INTERP_LIB=.*default=/msx, 'both search locations' );
 }
 
 sub decode {
@@ -106,7 +106,10 @@ sub errors {
             push @args, { kind => 0, left => 0, right => 0 } if $name eq 'cubic_spline_slopes';
             push @args, [ 0, 0, 0 ] if $name =~ /spline|bicubic_slopes/msx;
             push @args, [ 0, 0, 0 ] if $name eq 'bicubic';
-            push @args, $name =~ /slopes/msx ? ($name eq 'bicubic_slopes' ? [0, 0, 0] : [0]) : ( [ 1, 1 ], 0 );
+            push @args,
+                $name =~ /slopes/msx
+                ? ( $name eq 'bicubic_slopes' ? [ 0, 0, 0 ] : [0] )
+                : ( [ 1, 1 ], 0 );
             my $error = dies { call_public( "$name$suffix", @args ) };
             isa_ok( $error, ['Math::RiceMath::Interp::Error::TooFewPoints'] );
             is( [ $error->kind, $error->position, $error->field, $error->found ],
@@ -132,7 +135,7 @@ errors();
 open my $pod, '<', "$Bin/../lib/Math/RiceMath/Interp.pm" or croak $!;
 my $text = do { local $/ = undef; <$pod> };
 close $pod or croak $!;
-($text) = (split /__END__/msx, $text)[1];
+($text) = ( split /__END__/msx, $text )[1];
 for my $name (@Math::RiceMath::Interp::EXPORT_OK) {
     like( $text, qr/\b\Q$name\E\b/msx, "$name documented" );
     is( $seen{$name}, 2, "$name has two native cases" ) if $name !~ /check_/msx;
