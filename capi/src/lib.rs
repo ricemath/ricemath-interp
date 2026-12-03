@@ -149,8 +149,9 @@ mod tests { use super::*; use core::ffi::CStr;
         assert_detail_text(detail.reason, "the library had an internal error");
     }
     #[test] fn detail_threads() {
-        let threads: Vec<_> = (0..4).map(|case| std::thread::spawn(move || {
-            let mut detail = dirty_detail();
+        let barrier = std::sync::Arc::new(std::sync::Barrier::new(4));
+        let threads: Vec<_> = (0..4).map(|case| { let barrier = barrier.clone(); std::thread::spawn(move || {
+            let mut detail = dirty_detail(); barrier.wait();
             let x = [0., 0.];
             let (code, field) = match case {
                 0 => {
@@ -166,14 +167,14 @@ mod tests { use super::*; use core::ffi::CStr;
                     (unsafe { rm_interp_check_grid_f32(core::ptr::null(), 0, 2, &mut detail) }, "x")
                 }
                 _ => {
-                    // SAFETY: null input is rejected; detail is exclusive writable storage.
-                    (unsafe { rm_interp_check_values_f32(core::ptr::null(), 0, &mut detail) }, "y")
+                    // SAFETY: input has one element; detail is exclusive writable storage.
+                    (unsafe { rm_interp_check_grid_f32([0.].as_ptr(), 1, 2, &mut detail) }, "x")
                 }
             };
             assert_eq!(detail.code, code); assert_detail_text(detail.field, field); code
-        })).collect();
+        }) }).collect();
         let codes: Vec<_> = threads.into_iter().map(|thread| thread.join().unwrap()).collect();
-        assert_eq!(codes, [258, 259, 265, 265]);
+        assert_eq!(codes, [258, 259, 265, 257]);
     }
     macro_rules! code_cases {
         ($test:ident, $t:ty, $grid:ident, $values:ident, $cs:ident, $eval:ident, $bl:ident) => {
@@ -281,9 +282,9 @@ mod tests { use super::*; use core::ffi::CStr;
                     for (gp, wp, name) in [(core::ptr::null(), work.as_mut_ptr(), "grid"), (&grid, core::ptr::null_mut(), "work")] {
                         assert_eq!($slopes(gp, wp, slopes.as_mut_ptr(), core::ptr::null_mut()), if name == "grid" { 265 } else { 521 });
                     }
-                    type GridCall = fn(*const RmInterpGrid2<$t>, *mut $t, *mut $t, *mut $t) -> i32;
-                    let calls: [GridCall; 3] = [|g,_,_,o| $bilinear(g,3.5,-1.0,0,o, core::ptr::null_mut()),
-                        |g,w,s,_| $slopes(g,w,s, core::ptr::null_mut()), |g,_,s,o| $bicubic(g,s,3.5,-1.0,0,o, core::ptr::null_mut())];
+                    type GridCall = fn(*const RmInterpGrid2<$t>, *mut $t, *mut $t, *mut $t, *mut RmInterpErrorDetail) -> i32;
+                    let calls: [GridCall; 3] = [|g,_,_,o,_| $bilinear(g,3.5,-1.0,0,o, core::ptr::null_mut()),
+                        |g,w,s,_,_| $slopes(g,w,s, core::ptr::null_mut()), |g,_,s,o,_| $bicubic(g,s,3.5,-1.0,0,o, core::ptr::null_mut())];
                     for (kind, call) in calls.into_iter().enumerate() {
                         grid.nx = 4;
                         if kind != 1 {
@@ -354,11 +355,11 @@ mod tests { use super::*; use core::ffi::CStr;
                                 $ps(x.as_ptr(), values.as_ptr(), 5, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut())
                             }
                             _ => {
-                                let calls = [($pc as unsafe extern "C" fn(_, _, _, _) -> _, pchip::pchip_slopes::<$t> as fn(_, _, _) -> _),
+                                let calls = [($pc as unsafe extern "C" fn(_, _, _, _, _) -> _, pchip::pchip_slopes::<$t> as fn(_, _, _) -> _),
                                     ($ak, akima::akima_slopes::<$t>), ($mk, akima::makima_slopes::<$t>)];
                                 let (c, core) = calls[(method - 5) as usize];
                                 core(&x, values, &mut expected).unwrap();
-                                c(x.as_ptr(), values.as_ptr(), 5, d.as_mut_ptr())
+                                c(x.as_ptr(), values.as_ptr(), 5, d.as_mut_ptr(), core::ptr::null_mut())
                             }
                         };
                         assert_eq!(status, 0);
@@ -718,10 +719,6 @@ unsafe fn slice_mut<'a, T>(p: *mut T, n: usize) -> &'a mut [T] {
     unsafe { core::slice::from_raw_parts_mut(p, n) }
 }
 // work pairs its pointer with the number of workspace elements per knot.
-#[expect(
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "one unsafe region wraps the checked run helper and its slice closure"
-)]
 unsafe fn slope_run<T: Float>(
     names: &[&str],
     n: usize,
@@ -753,19 +750,18 @@ unsafe fn slope_run<T: Float>(
     } else {
         0
     };
+    let body = |inputs: [&[T]; 2], _: Extrapolate| {
+        // SAFETY: run checked n; caller supplies exclusive writable d disjoint from inputs/work.
+        let d = unsafe { slice_mut(d, n) };
+        let work = match work {
+            // SAFETY: work was checked for null and byte length; storage is exclusive and live.
+            Some((p, _)) => unsafe { slice_mut(p, work_len) },
+            None => &mut [],
+        };
+        f(inputs, work, d)
+    };
     // SAFETY: caller supplies input arrays; run checks their nullness and n before creating slices.
-    unsafe {
-        run(names, n, args, &mut (), 0, |inputs, _| {
-            // SAFETY: run checked n; caller supplies exclusive writable d storage disjoint from inputs/work.
-            let d = slice_mut(d, n);
-            // SAFETY: work was checked for null and byte length; caller supplies exclusive writable storage.
-            let work = match work {
-                Some((p, _)) => slice_mut(p, work_len),
-                None => &mut [],
-            };
-            f(inputs, work, d)
-        })
-    }
+    unsafe { run(names, n, args, &mut (), 0, body) }
 }
 #[rustfmt::skip]
 macro_rules! slope_exports {
@@ -898,13 +894,24 @@ fn core_code(e: &Error, names: &[&str]) -> i32 {
     error_code(error_status(e), name, names)
 }
 fn null(name: &'static str, names: &[&str]) -> Result<(), Fault> {
-    Err(fault_of(&Error::InvalidInput { name, reason: "the pointer is null" },
-        error_code(9, name, names)))
+    Err(fault_of(
+        &Error::InvalidInput {
+            name,
+            reason: "the pointer is null",
+        },
+        error_code(9, name, names),
+    ))
 }
 // The C caller supplies exclusive writable storage, or a null pointer to omit details.
 unsafe fn finish(result: Result<(), Fault>, detail: *mut RmInterpErrorDetail) -> i32 {
-    let fault = result.err().unwrap_or(Fault { code: 0, field: "", reason: "",
-        expected: None, found: None, index: None });
+    let fault = result.err().unwrap_or(Fault {
+        code: 0,
+        field: "",
+        reason: "",
+        expected: None,
+        found: None,
+        index: None,
+    });
     if !detail.is_null() {
         // SAFETY: the export's caller guarantees one aligned, disjoint writable struct.
         unsafe { detail.write(fault.detail()) };
@@ -952,9 +959,13 @@ unsafe fn run<T: Float, U, const N: usize>(
             Ok(())
         }
         Ok(Err(e)) => Err(fault_of(&e, core_code(&e, names))),
-        Err(_) => Err(fault_of(&Error::InvalidInput {
-            name: "", reason: "the library had an internal error",
-        }, 10)),
+        Err(_) => Err(fault_of(
+            &Error::InvalidInput {
+                name: "",
+                reason: "the library had an internal error",
+            },
+            10,
+        )),
     }
 }
 unsafe fn curve<T: Float, U>(
