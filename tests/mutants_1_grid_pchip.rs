@@ -1,9 +1,5 @@
 //! Tests that kill mutants of the grid, PCHIP, cubic, Akima, bicubic and bilinear code.
 
-#[expect(
-    dead_code,
-    reason = "These exact boundary tests do not use fixture replay."
-)]
 mod common;
 
 use ricemath_interp::akima::{akima_slopes, makima_slopes};
@@ -12,6 +8,32 @@ use ricemath_interp::bilinear::bilinear;
 use ricemath_interp::cubic::PiecewiseCubic;
 use ricemath_interp::pchip::pchip_slopes;
 use ricemath_interp::{Error, Extrapolate};
+
+#[test]
+fn boundary_regressions_also_replay_reference_routes() {
+    let reports = [
+        common::replay_slopes::<f64, _>("pchip", |input| {
+            let mut slopes = vec![0.0; input.x.len()];
+            pchip_slopes(&input.x, &input.y, &mut slopes)?;
+            Ok(slopes)
+        }),
+        common::replay_points::<f64, _>("hermite", |input| {
+            PiecewiseCubic::new(&input.x, &input.y, &input.extra, input.ext)?.eval(input.t)
+        }),
+        common::replay_integrals::<f64, _>("hermite", |input| {
+            PiecewiseCubic::new(&input.x, &input.y, &input.extra, input.ext)?
+                .integral(input.a, input.b)
+        }),
+        common::replay_grid2d::<f64, _>("bilinear", |input| {
+            bilinear(&input.x, &input.y, &input.z, input.p, input.ext)
+        }),
+    ];
+    for report in reports {
+        assert!(report.rows > 0);
+        assert!(report.error_rows > 0);
+        assert!(report.max_ratio <= 1.0);
+    }
+}
 
 #[test]
 fn akima_two_points_slope_uses_the_knot_difference() {
