@@ -1,12 +1,13 @@
 package main;
-
 use strict;
 use warnings;
 use Test2::V0;
-use Math::RiceMath::Interp qw(check_grid check_values find_interval akima_slopes
-    makima_slopes pchip_slopes periodic_spline_slopes cubic_spline_slopes
-    bilinear bicubic_slopes bicubic);
-
-# Expected values below will be replaced by replay of the native Rust trace
-# produced by the gate, not by decimal values transcribed from fixtures.
-ok( lives { check_grid( "x", [ 0, 1 ], 2 ) }, grid
+use Math::RiceMath::Interp qw(check_grid find_interval);
+ok( lives { check_grid( 'x', [ 0, 1 ], 2 ) }, 'grid accepts two points' );
+is( find_interval( [ 0, 1 ], 0.5 ), 0, 'interval' );
+my $error = dies { check_grid( 'x', [1], 2 ) };
+isa_ok( $error, ['Math::RiceMath::Interp::Error::TooFewPoints'] );
+is( $error->expected, 2, 'needed points' );
+is( $error->found, 1, 'found points' );
+done_testing;
+1;
