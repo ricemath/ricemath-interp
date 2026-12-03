@@ -38,7 +38,8 @@ find(
     $root
 );
 
-my %listed = map { ( clean_line($_) => 1 ) } grep { /\S/msx } read_lines( File::Spec->catfile( $root, 'MANIFEST' ) );
+my %listed = map { ( clean_line($_) => 1 ) }
+    grep {/\S/msx} read_lines( File::Spec->catfile( $root, 'MANIFEST' ) );
 
 for my $f ( sort keys %on_disk ) {
     ok( $listed{$f}, "on disk and in MANIFEST: $f" );
@@ -47,7 +48,8 @@ for my $f ( sort keys %listed ) {
     ok( -f File::Spec->catfile( $root, split m{/}msx, $f ), "in MANIFEST and on disk: $f" );
 }
 
-my ($version) = map { /^version\s*=\s*"([^"]+)"/msx ? ($1) : () }
+my ($version)
+    = map { /^version\s*=\s*"([^"]+)"/msx ? ($1) : () }
     read_lines( File::Spec->catfile( $root, File::Spec->updir, 'Cargo.toml' ) );
 
 require_ok('Math::RiceMath::Interp');
