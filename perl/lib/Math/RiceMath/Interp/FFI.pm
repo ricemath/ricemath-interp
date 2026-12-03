@@ -97,8 +97,8 @@ sub length_check {
 }
 
 sub array_argument {
-    my ( $state, $arg ) = @_;
-    my ( $v, $name, $n, $ny, $grid ) = @{$state}{qw(v name n ny grid)};
+    my ( $s, $arg ) = @_;
+    my ( $v, $name, $n, $ny, $grid ) = @{$s}{qw(v name n ny grid)};
     my $needed = $n;
     $needed = $n * $ny     if $arg eq 'z';
     $needed = 3 * $n * $ny if $arg eq 'slopes';
@@ -109,42 +109,42 @@ sub array_argument {
             : $name eq 'periodic_spline_slopes' ? 2 * $n
             :                                     $n;
     }
-    length_check( $v->{$arg}, $needed, $arg, scalar @{ $state->{call} }, $arg eq 'work' );
-    my ( $type, $value ) = ( $state->{real} . '[]', @{ $v->{$arg} } ? $v->{$arg} : [0] );
+    length_check( $v->{$arg}, $needed, $arg, scalar @{ $s->{call} }, $arg eq 'work' );
+    my ( $type, $value ) = ( $s->{real} . '[]', @{ $v->{$arg} } ? $v->{$arg} : [0] );
     if ( $grid && $arg =~ /\A[xyz]\z/msx ) {
-        push @{ $state->{buffers} }, pack $state->{pack}, @{$value};
-        ($value) = scalar_to_buffer( $state->{buffers}[-1] );
+        push @{ $s->{buffers} }, pack $s->{pack}, @{$value};
+        ($value) = scalar_to_buffer( $s->{buffers}[-1] );
         $type = 'opaque';
     }
-    push @{ $state->{types} }, $type;
-    push @{ $state->{call} },  $value;
+    push @{ $s->{types} }, $type;
+    push @{ $s->{call} },  $value;
     if ( !$grid && ( $arg eq 'y' || ( $arg eq 'x' && $name !~ /slopes/msx ) || $arg eq 'v' ) ) {
-        push @{ $state->{types} }, 'size_t';
-        push @{ $state->{call} },  $n;
+        push @{ $s->{types} }, 'size_t';
+        push @{ $s->{call} },  $n;
     }
     return;
 }
 
 sub argument {
-    my ( $state, $arg ) = @_;
-    my $v = $state->{v};
+    my ( $s, $arg ) = @_;
+    my $v = $s->{v};
     if ( $arg eq 'p' ) {
         length_check( $v->{p}, 2, 'p', 1, 0 );
-        push @{ $state->{types} }, ( $state->{real} ) x 2;
-        push @{ $state->{call} }, @{ $v->{p} };
+        push @{ $s->{types} }, ( $s->{real} ) x 2;
+        push @{ $s->{call} }, @{ $v->{p} };
     }
     elsif ( $arg eq 'end' ) {
-        my $class = __PACKAGE__ . ( $state->{single} ? '::End32' : '::End' );
-        push @{ $state->{types} }, $state->{single} ? 'end32' : 'end';
-        push @{ $state->{call} },  $class->new( %{ $v->{end} } );
+        my $class = __PACKAGE__ . ( $s->{single} ? '::End32' : '::End' );
+        push @{ $s->{types} }, $s->{single} ? 'end32' : 'end';
+        push @{ $s->{call} },  $class->new( %{ $v->{end} } );
     }
     elsif ( $arg =~ /\A(?:x|y|v|z|work|d|slopes)\z/msx ) {
-        array_argument( $state, $arg );
+        array_argument( $s, $arg );
     }
     else {
-        push @{ $state->{types} },
-            $arg eq 't' ? $state->{real} : $arg eq 'min_points' ? 'size_t' : 'sint32';
-        push @{ $state->{call} }, $v->{$arg};
+        push @{ $s->{types} },
+            $arg eq 't' ? $s->{real} : $arg eq 'min_points' ? 'size_t' : 'sint32';
+        push @{ $s->{call} }, $v->{$arg};
     }
     return;
 }
