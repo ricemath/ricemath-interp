@@ -54,8 +54,11 @@ for name in ('tools/oracle/methods.py', 'tools/oracle/gen_fixtures.py'):
         else:
             continue
         if callee in ns:
-            inspect.signature(ns[callee]).bind(
-                *[None for _ in node.args], **{kw.arg: None for kw in node.keywords})
+            try:
+                inspect.signature(ns[callee]).bind(
+                    *[None for _ in node.args], **{kw.arg: None for kw in node.keywords})
+            except TypeError as error:
+                raise AssertionError(f'{name}:{node.lineno}: {callee}: {error}') from error
 
 for count in (2, 3, 5):
     x = [F(i * i) for i in range(count)]

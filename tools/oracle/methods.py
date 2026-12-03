@@ -758,8 +758,8 @@ def bicubic_eval(
     grid: tuple[Sequence[Scalar], Sequence[Scalar]],
     z: Sequence[Scalar],
     slopes: tuple[Sequence[Scalar], Sequence[Scalar], Sequence[Scalar]],
-    *,
     point: tuple[Scalar, Scalar],
+    *,
     T: Constructor,
 ) -> tuple[Scalar, Scalar, Scalar]:
     """Evaluate a bicubic Hermite patch and its partial derivatives.
