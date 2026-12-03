@@ -11,30 +11,30 @@ static int32_t slope##S(int op, const void *x, const void *y, size_t n, \
  int kind, double left, double right, void *work, void *d) { \
  rm_interp_end##S end = {kind, (T)left, (T)right}; \
  switch (op) { \
- case 0: return rm_interp_cubic_spline_slopes##S(x,y,n,end,work,d); \
- case 1: return rm_interp_periodic_spline_slopes##S(x,y,n,work,d); \
- case 2: return rm_interp_pchip_slopes##S(x,y,n,d); \
- case 3: return rm_interp_akima_slopes##S(x,y,n,d); \
- default: return rm_interp_makima_slopes##S(x,y,n,d); \
+ case 0: return rm_interp_cubic_spline_slopes##S(x,y,n,end,work,d,NULL); \
+ case 1: return rm_interp_periodic_spline_slopes##S(x,y,n,work,d,NULL); \
+ case 2: return rm_interp_pchip_slopes##S(x,y,n,d,NULL); \
+ case 3: return rm_interp_akima_slopes##S(x,y,n,d,NULL); \
+ default: return rm_interp_makima_slopes##S(x,y,n,d,NULL); \
  } \
 } \
 static int32_t curve##S(int op, const void *x, const void *y, const void *d, \
  size_t n, int ext, double a, double b, void *out) { \
  rm_interp_curve##S c = {x,y,d,n,ext}; \
  switch (op) { \
- case 0: return rm_interp_linear_eval##S(&c,(T)a,out); \
- case 1: return rm_interp_linear_integral##S(&c,(T)a,(T)b,out); \
- case 2: return rm_interp_cubic_eval##S(&c,(T)a,out); \
- default: return rm_interp_cubic_integral##S(&c,(T)a,(T)b,out); \
+ case 0: return rm_interp_linear_eval##S(&c,(T)a,out,NULL); \
+ case 1: return rm_interp_linear_integral##S(&c,(T)a,(T)b,out,NULL); \
+ case 2: return rm_interp_cubic_eval##S(&c,(T)a,out,NULL); \
+ default: return rm_interp_cubic_integral##S(&c,(T)a,(T)b,out,NULL); \
  } \
 } \
 static int32_t grid##S(int op, const void *x, size_t nx, const void *y, size_t ny, \
  const void *z, const void *slopes, void *work, void *dest, double px, double py, int ext, void *out) { \
  rm_interp_grid2##S g = {x,nx,y,ny,z}; \
  switch (op) { \
- case 0: return rm_interp_bilinear##S(&g,(T)px,(T)py,ext,out); \
- case 1: return rm_interp_bicubic_slopes##S(&g,work,dest); \
- default: return rm_interp_bicubic##S(&g,slopes,(T)px,(T)py,ext,out); \
+ case 0: return rm_interp_bilinear##S(&g,(T)px,(T)py,ext,out,NULL); \
+ case 1: return rm_interp_bicubic_slopes##S(&g,work,dest,NULL); \
+ default: return rm_interp_bicubic##S(&g,slopes,(T)px,(T)py,ext,out,NULL); \
  } \
 }
 BRIDGES(, double)
@@ -86,9 +86,9 @@ func checkGrid[T interp.Float](name string, x []T, minPoints int) error {
 	}
 	var code C.int32_t
 	if small[T]() {
-		code = C.rm_interp_check_grid_f32((*C.float)(pointer(x)), C.size_t(len(x)), C.size_t(minPoints))
+		code = C.rm_interp_check_grid_f32((*C.float)(pointer(x)), C.size_t(len(x)), C.size_t(minPoints), nil)
 	} else {
-		code = C.rm_interp_check_grid((*C.double)(pointer(x)), C.size_t(len(x)), C.size_t(minPoints))
+		code = C.rm_interp_check_grid((*C.double)(pointer(x)), C.size_t(len(x)), C.size_t(minPoints), nil)
 	}
 	return status(code, func() error { return interp.CheckGrid(name, x, minPoints) }, "", "min_points")
 }
@@ -99,9 +99,9 @@ func checkValues[T interp.Float](name string, v []T, length int) error {
 	}
 	var code C.int32_t
 	if small[T]() {
-		code = C.rm_interp_check_values_f32((*C.float)(pointer(v)), C.size_t(len(v)))
+		code = C.rm_interp_check_values_f32((*C.float)(pointer(v)), C.size_t(len(v)), nil)
 	} else {
-		code = C.rm_interp_check_values((*C.double)(pointer(v)), C.size_t(len(v)))
+		code = C.rm_interp_check_values((*C.double)(pointer(v)), C.size_t(len(v)), nil)
 	}
 	return status(code, func() error { return interp.CheckValues(name, v, length) }, "", "n")
 }
@@ -111,9 +111,9 @@ func findInterval[T interp.Float](x []T, t T) int {
 	var out C.size_t
 	var code C.int32_t
 	if small[T]() {
-		code = C.rm_interp_find_interval_f32((*C.float)(pointer(x)), C.size_t(len(x)), C.float(t), &out)
+		code = C.rm_interp_find_interval_f32((*C.float)(pointer(x)), C.size_t(len(x)), C.float(t), &out, nil)
 	} else {
-		code = C.rm_interp_find_interval((*C.double)(pointer(x)), C.size_t(len(x)), C.double(t), &out)
+		code = C.rm_interp_find_interval((*C.double)(pointer(x)), C.size_t(len(x)), C.double(t), &out, nil)
 	}
 	if code != 0 {
 		return interp.FindInterval(x, t)
