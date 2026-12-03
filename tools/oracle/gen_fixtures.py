@@ -26,8 +26,8 @@ stub docs) in units of eps * scale. A row checks |y - o| <= k eps scale.
 from __future__ import annotations
 
 import argparse
-import importlib
 import hashlib
+import importlib
 import math
 import pathlib
 import sys
@@ -164,7 +164,14 @@ def base_cases() -> list[Case]:
         **ends: tuple[float, float],
     ) -> None:
         out.append(
-            {"case": name, "x": list(x), "y": list(y), "d": d, "clamp": clamp, "second": ends.get("second", (2.0, -3.0))}
+            {
+                "case": name,
+                "x": list(x),
+                "y": list(y),
+                "d": d,
+                "clamp": clamp,
+                "second": ends.get("second", (2.0, -3.0)),
+            }
         )
 
     add("01-two-points", [0.0, 1.0], [1.0, 3.0], d=[0.5, -1.0])
@@ -270,7 +277,14 @@ def error_cases(item: str) -> list[Case]:
         **ends: tuple[float, float],
     ) -> None:
         out.append(
-            {"case": name, "x": list(x), "y": list(y), "d": d, "clamp": clamp, "second": ends.get("second", (0.5, 1.0))}
+            {
+                "case": name,
+                "x": list(x),
+                "y": list(y),
+                "d": d,
+                "clamp": clamp,
+                "second": ends.get("second", (0.5, 1.0)),
+            }
         )
 
     if item == "spline_periodic":
@@ -835,7 +849,8 @@ class _OneDCase:
                 ]
         if not max(ratios) < 2.0**40:
             print(
-                f"FAIL {self.tname} {self.item} {self.c['case']} t={tv} ratios={ratios} exact={float(v)},{float(v1)},{v2 and float(v2)}",
+                f"FAIL {self.tname} {self.item} {self.c['case']} t={tv} "
+                f"ratios={ratios} exact={float(v)},{float(v1)},{v2 and float(v2)}",
                 file=sys.stderr,
             )
         k = k_of(max(ratios))
@@ -871,11 +886,11 @@ class _OneDCase:
         else:
             self.d_exact = slopes_exact(self.item, self.x, self.y, self.extra)
             d_mp = slopes_mp(self.item, self.x, self.y, self.extra)
-            self.dscale = max(
-                [abs(v) for v in self.sec] + [abs(v) for v in self.d_exact]
-            )
+            self.dscale = max([abs(v) for v in self.sec] + [abs(v) for v in self.d_exact])
             for j in range(self.n):
-                check_s(self.d_exact[j], d_mp[j], self.dscale, f"{self.item} {self.c['case']} d[{j}]")
+                check_s(
+                    self.d_exact[j], d_mp[j], self.dscale, f"{self.item} {self.c['case']} d[{j}]"
+                )
         self.over = any(abs(v) > self.tmax for v in self.sec) or (
             self.d_exact is not None and any(abs(v) > self.tmax for v in self.d_exact)
         )
@@ -900,11 +915,13 @@ class _OneDCase:
             else:
                 self.d_f = slopes_float(self.item, self.x, self.y, self.extra, self.T)
                 ratio = max(
-                    ratio_of(self.d_f[j], self.d_exact[j], self.dscale, self.eps) for j in range(self.n)
+                    ratio_of(self.d_f[j], self.d_exact[j], self.dscale, self.eps)
+                    for j in range(self.n)
                 )
                 if not ratio < 2.0**40:
                     print(
-                        f"FAIL slopes {self.tname} {self.item} {self.c['case']} {[float(q) for q in self.d_f]}",
+                        f"FAIL slopes {self.tname} {self.item} {self.c['case']} "
+                        f"{[float(q) for q in self.d_f]}",
                         file=sys.stderr,
                     )
                 k = k_of(ratio)
@@ -1002,8 +1019,7 @@ class _OneDCase:
         )
         self.ymax = max(abs(v) for v in self.Y)
         self.smax = max(
-            [abs(v) for v in self.sec]
-            + ([abs(v) for v in self.d_exact] if self.d_exact else [])
+            [abs(v) for v in self.sec] + ([abs(v) for v in self.d_exact] if self.d_exact else [])
         )
         for ext, tlist in (("end", ts + ts_out), ("error", ts_out[:2])):
             for tq in tlist:
@@ -1429,20 +1445,20 @@ COLUMNS = {
 ABOUT = {
     "slopes": [
         (
-            'the slopes d_0..d_(n-1) of each slope method (route O) for the knots x and '
-            'values y; extra: the end values (clamped: left,right slopes; second: '
-            'left,right second derivatives)'
+            "the slopes d_0..d_(n-1) of each slope method (route O) for the knots x and "
+            "values y; extra: the end values (clamped: left,right slopes; second: "
+            "left,right second derivatives)"
         ),
         (
-            'check (y computed, o fixture, eps = 2^-52 or 2^-23): every slope |d_j - '
-            'o_j| <= k eps scale; scale = the largest |secant slope| or |exact slope| '
-            'of the case'
+            "check (y computed, o fixture, eps = 2^-52 or 2^-23): every slope |d_j - "
+            "o_j| <= k eps scale; scale = the largest |secant slope| or |exact slope| "
+            "of the case"
         ),
     ],
     "points": [
         (
-            'one row per method, case and point t; the method gives the slopes '
-            '(hermite: extra holds the given slopes), the evaluation is the piecewise '
+            "one row per method, case and point t; the method gives the slopes "
+            "(hermite: extra holds the given slopes), the evaluation is the piecewise "
             "cubic (linear: the broken line, d2 '-')"
         ),
         (
@@ -1450,36 +1466,36 @@ ABOUT = {
             "knots), 'error' = Extrapolate::Error"
         ),
         (
-            'check: |value - o| <= k eps s0; |d1 - o| <= k eps s1; |d2 - o| <= k eps '
-            's2; s0 = max(|o|, max|y|, max(h, |t - x_i|) max(|d_i|, |d_(i+1)|)) '
-            '(linear: the secant of the piece for d); s1 = max(|o|, the largest '
-            '|secant| or |exact slope|); s2 = max(|o|, s1 / h), h the width of the '
-            'piece of t'
+            "check: |value - o| <= k eps s0; |d1 - o| <= k eps s1; |d2 - o| <= k eps "
+            "s2; s0 = max(|o|, max|y|, max(h, |t - x_i|) max(|d_i|, |d_(i+1)|)) "
+            "(linear: the secant of the piece for d); s1 = max(|o|, the largest "
+            "|secant| or |exact slope|); s2 = max(|o|, s1 / h), h the width of the "
+            "piece of t"
         ),
     ],
     "integrals": [
         (
-            'one row per method, case and (a, b): the integral of the interpolant from '
-            'a to b (b < a gives the negative)'
+            "one row per method, case and (a, b): the integral of the interpolant from "
+            "a to b (b < a gives the negative)"
         ),
         (
-            'check: |I - o| <= k eps scale; scale = max(|o|, |b - a| max(max|y|, |value '
-            'at a|, |value at b|))'
+            "check: |I - o| <= k eps scale; scale = max(|o|, |b - a| max(max|y|, |value "
+            "at a|, |value at b|))"
         ),
     ],
     "grid2d": [
         (
-            'z in row-major order, z[i * ny + j] = f(x_i, y_j); px, py the point; '
-            'value, dx = dz/dx, dy = dz/dy'
+            "z in row-major order, z[i * ny + j] = f(x_i, y_j); px, py the point; "
+            "value, dx = dz/dx, dy = dz/dy"
         ),
         (
-            'bicubic: the tensor product of the not-a-knot cubic spline (zx, zy, zxy at '
-            'the knots from 1-D splines)'
+            "bicubic: the tensor product of the not-a-knot cubic spline (zx, zy, zxy at "
+            "the knots from 1-D splines)"
         ),
         (
-            'check: |value - o| <= k eps s0; |dx - o| <= k eps sx; |dy - o| <= k eps '
-            'sy; s0 = max(|o|, max|z|); sx, sy = max(|o|, the largest |secant| (and '
-            'bicubic: |exact node slope|) along that axis)'
+            "check: |value - o| <= k eps s0; |dx - o| <= k eps sx; |dy - o| <= k eps "
+            "sy; s0 = max(|o|, max|z|); sx, sy = max(|o|, the largest |secant| (and "
+            "bicubic: |exact node slope|) along that axis)"
         ),
     ],
 }
@@ -1500,22 +1516,25 @@ def write(name: str, tname: str, rows: Rows, date: str) -> tuple[pathlib.Path, i
     head = (
         [
             (
-                f"# generator: tools/oracle/gen_fixtures.py {VERSION}; python {sys.version.split()[0]}; mpmath {mpmath.__version__}; "
+                f"# generator: tools/oracle/gen_fixtures.py {VERSION}; "
+                f"python {sys.version.split()[0]}; mpmath {mpmath.__version__}; "
                 f"numpy {np.__version__}; scipy {scipy.__version__}; date {date}; precision 60 digits"
             ),
             (
-                f"# file: {tname} {name}; {len(rows)} rows; inputs are the nearest {('binary64' if tname == 'f64' else 'binary32')} values; "
+                f"# file: {tname} {name}; {len(rows)} rows; inputs are the nearest "
+                f"{('binary64' if tname == 'f64' else 'binary32')} values; "
                 "route O (exact rational arithmetic) rounded to the nearest binary64 value"
             ),
             (
                 "# error: '-' (the call gives a value) or the error the call must return "
-                '(Kind[:name[:index]])'
+                "(Kind[:name[:index]])"
             ),
         ]
         + [f"# {line}" for line in ABOUT[name]]
         + [
             (
-                f"# k: tolerance factor, a power of two, at least {K_MIN} and at least 8 times the largest error of the float "
+                f"# k: tolerance factor, a power of two, at least {K_MIN} "
+                "and at least 8 times the largest error of the float "
                 "evaluation of tools/oracle/methods.py in the type (units eps * scale)"
             ),
         ]
@@ -1546,9 +1565,8 @@ def main() -> None:
         raise SystemExit(msg)
     lines = [
         (
-            (
-                '# sha256 of each fixture file and of the generator sources; rows = data '
-                'rows (0 for a source file). '
+            "# sha256 of each fixture file and of the generator sources; "
+            "rows = data rows (0 for a source file). "
             "Written by tools/oracle/gen_fixtures.py; checked by tools/check_fixtures.py."
         )
     ]
