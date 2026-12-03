@@ -32,6 +32,7 @@ import math
 import pathlib
 import sys
 from fractions import Fraction
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -632,7 +633,7 @@ def x_close(xv: Scalar, o: Scalar, scale: Scalar) -> bool:
 def densify(points: Sequence[tuple[Fraction, ...]], density: int) -> list[tuple[Fraction, ...]]:
     """Keep samples and insert density - 1 exact samples along each adjacent segment."""
     out = list(points)
-    for left, right in zip(points, points[1:]):
+    for left, right in pairwise(points):
         out.extend(
             tuple(a + (b - a) * Fraction(j, density) for a, b in zip(left, right, strict=True))
             for j in range(1, density)
@@ -664,10 +665,10 @@ def slope_cases(c: Case, density: int) -> list[Case]:
     for j in range(1, density):
         weight = Fraction(j, density)
 
-        def sample(values: Sequence[float]) -> list[float]:
+        def sample(values: Sequence[float], weight: Fraction = weight) -> list[float]:
             return [values[0]] + [
                 float(fr(a) + (fr(b) - fr(a)) * weight)
-                for a, b in zip(values[1:-1], values[2:], strict=True)
+                for a, b in pairwise(values[1:])
             ] + [values[-1]]
 
         # Two-point cases have no interior knot: sample the first value instead.
@@ -692,8 +693,10 @@ def queries(x: Sequence[float], density: int = 1) -> tuple[list[Fraction], list[
     span = X[n - 1] - X[0]
     ts_out = [X[0]-(X[1]-X[0])/2, X[n-1]+(X[n-1]-X[n-2])/2, X[0]-2*span, X[n-1]+2*span]
     if density > 1:
-        ts = [p[0] for p in densify([(q,) for q in sorted(set(ts))], density)]
-        ts_out = [p[0] for p in densify([(q,) for q in sorted(ts_out)], density)]
+        ts += [p[0] for p in densify([(q,) for q in sorted(set(ts))], density)
+               if p[0] not in ts]
+        ts_out += [p[0] for p in densify([(q,) for q in sorted(ts_out)], density)
+                   if p[0] not in ts_out]
     return ts, ts_out
 
 
@@ -1293,13 +1296,7 @@ class _TwoDCase:
         pts.append((self.X[0] - (self.X[1] - self.X[0]) / 2, (self.Y[0] + self.Y[1]) / 2))
         pts.append((self.X[-1], self.Y[-1] + (self.Y[-1] - self.Y[-2]) / 4))
         outside = pts[-2:]
-        if self.density > 1:
-            pts = densify(pts, self.density)
-            outside = [
-                (a + (a - self.X[0]) * Fraction(j, self.density),
-                 b + (b - self.Y[0]) * Fraction(j, self.density))
-                for a, b in outside for j in range(self.density)
-            ]
+        pts, outside = self._sample_points(pts, outside)
         for ext, plist in (("end", pts), ("error", outside)):
             for a, b in plist:
                 self._append_point(ext, a, b)
@@ -1312,6 +1309,16 @@ class _TwoDCase:
                 + ["-"] * 7
             )
         return self.rows
+
+    def _sample_points(self, pts: list, outside: list) -> tuple[list, list]:
+        """Refine queries while keeping error queries outside the grid."""
+        if self.density == 1:
+            return pts, outside
+        return densify(pts, self.density), [
+            (a + (a - self.X[0]) * Fraction(j, self.density),
+             b + (b - self.Y[0]) * Fraction(j, self.density))
+            for a, b in outside for j in range(self.density)
+        ]
 
 
 def _two_d_case(tname: str, stats: Stats, item: str, c: GridCase) -> Rows:
@@ -1409,7 +1416,7 @@ SCALE_COLUMNS = {"slopes": [7], "points": [11, 12, 13], "integrals": [10], "grid
 
 
 def write(
-    name: str, tname: str, rows: Rows, date: str, out: pathlib.Path = FIX, density: int = 1
+    name: str, tname: str, rows: Rows, date: str, *, out: pathlib.Path = FIX, density: int = 1
 ) -> tuple[pathlib.Path, int]:
     """Write one fixture table with provenance and tolerance headers."""
     path = out / f"{name}{TYPES[tname]['suffix']}.tsv"
@@ -1488,7 +1495,7 @@ def main() -> None:
         s, p, i = one_d(tname, stats, args.density)
         g = two_d(tname, stats, args.density)
         for name, rows in (("slopes", s), ("points", p), ("integrals", i), ("grid2d", g)):
-            written.append(write(name, tname, rows, date, out, args.density))
+            written.append(write(name, tname, rows, date, out=out, density=args.density))
     if stats.x_differ:
         msg = f"route X differs: {stats.x_differ}"
         raise SystemExit(msg)
