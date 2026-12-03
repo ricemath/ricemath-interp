@@ -79,7 +79,9 @@ sub run_line {
     if ( !$ok ) {
         my $e = $@;
         croak $e if !blessed($e) || !$e->can('status');
-        return ( $e->status & 255, [], $e->field // q{-} );
+
+        # The trace stores the core kind; C also encodes the argument position.
+        return ( $e->status & 255, [], $e->field || q{-} );
     }
     return ( $status, \@out, $field );
 }
