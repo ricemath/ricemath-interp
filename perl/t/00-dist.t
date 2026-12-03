@@ -54,3 +54,5 @@ require_ok('Math::RiceMath::Interp');
 is( $Math::RiceMath::Interp::VERSION, $version, 'VERSION equals Cargo.toml' );
 
 done_testing;
+
+1;
