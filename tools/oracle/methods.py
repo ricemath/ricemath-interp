@@ -19,17 +19,29 @@ No code of another interpolation library was read for this file; scipy is only c
 route X by gen_fixtures.py.
 """
 
+from __future__ import annotations
+
 from fractions import Fraction
+from itertools import pairwise
+from typing import TYPE_CHECKING
 
 import mpmath
 import numpy as np
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+    type Scalar = float | Fraction | np.float32 | np.float64 | mpmath.mpf
+    type Constructor = Callable[[int], Scalar]
+    type End = tuple[str] | tuple[str, Scalar, Scalar]
+
 
 # ---------------------------------------------------------------------------------------------
 # Interval search and the local cubic (shared by every route; generic in the number type)
 # ---------------------------------------------------------------------------------------------
 
 
-def find_interval(x, t):
+def find_interval(x: Sequence[Scalar], t: Scalar) -> int:
     """Index i of the piece of t: x[i] <= t < x[i+1]; t >= x[n-1] gives n-2; t < x[0] gives 0.
 
     Binary search with the rule of `src/grid.rs`: an interior knot belongs to the piece on its
@@ -50,14 +62,25 @@ def find_interval(x, t):
     return lo
 
 
-def secants(x, y):
+def secants(x: Sequence[Scalar], y: Sequence[Scalar]) -> list[Scalar]:
+    """Return the slope of each interval."""
     return [(y[i + 1] - y[i]) / (x[i + 1] - x[i]) for i in range(len(x) - 1)]
 
 
-def hermite_local(x, y, d, i, t, T):
-    """Value, first and second derivative of the local cubic of piece i at t (float mirror and
+def hermite_local(
+    curve: tuple[Sequence[Scalar], Sequence[Scalar], Sequence[Scalar]],
+    i: int,
+    t: Scalar,
+    *,
+    T: Constructor,
+) -> tuple[Scalar, Scalar, Scalar]:
+    """Evaluate the local cubic and its first two derivatives.
+
+    Value, first and second derivative of the local cubic of piece i at t (float mirror and
     exact form): u = t - x_i, delta = (y_(i+1) - y_i)/h, c2 = (3 delta - 2 d_i - d_(i+1))/h,
-    c3 = (d_i + d_(i+1) - 2 delta)/(h h); Horner in u."""
+    c3 = (d_i + d_(i+1) - 2 delta)/(h h); Horner in u.
+    """
+    x, y, d = curve
     h = x[i + 1] - x[i]
     u = t - x[i]
     delta = (y[i + 1] - y[i]) / h
@@ -69,8 +92,15 @@ def hermite_local(x, y, d, i, t, T):
     return value, d1, d2
 
 
-def hermite_antiderivative(x, y, d, i, u, T):
+def hermite_antiderivative(
+    curve: tuple[Sequence[Scalar], Sequence[Scalar], Sequence[Scalar]],
+    i: int,
+    u: Scalar,
+    *,
+    T: Constructor,
+) -> Scalar:
     """Integral of the local cubic of piece i from x_i to x_i + u (Horner in u)."""
+    x, y, d = curve
     h = x[i + 1] - x[i]
     delta = (y[i + 1] - y[i]) / h
     c2 = (T(3) * delta - T(2) * d[i] - d[i + 1]) / h
@@ -78,49 +108,76 @@ def hermite_antiderivative(x, y, d, i, u, T):
     return u * (y[i] + u * (d[i] / T(2) + u * (c2 / T(3) + u * c3 / T(4))))
 
 
-def hermite_full(x, y, d, i, T):
+def hermite_full(
+    x: Sequence[Scalar], y: Sequence[Scalar], d: Sequence[Scalar], i: int, T: Constructor
+) -> Scalar:
     """Integral over the whole piece i: h (y_i + y_(i+1))/2 + h h (d_i - d_(i+1))/12."""
     h = x[i + 1] - x[i]
     return h * (y[i] + y[i + 1]) / T(2) + h * h * (d[i] - d[i + 1]) / T(12)
 
 
-def hermite_integral(x, y, d, a, b, T):
-    """Integral from a to b (b < a gives the negative): the part of the piece of a from a to its
-    right end, the whole pieces between, and the part of the piece of b up to b."""
+def hermite_integral(
+    curve: tuple[Sequence[Scalar], Sequence[Scalar], Sequence[Scalar]],
+    a: Scalar,
+    b: Scalar,
+    *,
+    T: Constructor,
+) -> Scalar:
+    """Integrate the piecewise cubic from a to b.
+
+    Integral from a to b (b < a gives the negative): the part of the piece of a from a to its
+    right end, the whole pieces between, and the part of the piece of b up to b.
+    """
+    x, y, d = curve
     if b < a:
-        return -hermite_integral(x, y, d, b, a, T)
+        return -hermite_integral((x, y, d), b, a, T=T)
     ia = find_interval(x, a)
     ib = find_interval(x, b)
     if ia == ib:
-        return (hermite_antiderivative(x, y, d, ia, b - x[ia], T)
-                - hermite_antiderivative(x, y, d, ia, a - x[ia], T))
-    total = hermite_full(x, y, d, ia, T) - hermite_antiderivative(x, y, d, ia, a - x[ia], T)
+        return hermite_antiderivative((x, y, d), ia, b - x[ia], T=T) - hermite_antiderivative(
+            (x, y, d), ia, a - x[ia], T=T
+        )
+    total = hermite_full(x, y, d, ia, T) - hermite_antiderivative((x, y, d), ia, a - x[ia], T=T)
     for i in range(ia + 1, ib):
         total = total + hermite_full(x, y, d, i, T)
-    return total + hermite_antiderivative(x, y, d, ib, b - x[ib], T)
+    return total + hermite_antiderivative((x, y, d), ib, b - x[ib], T=T)
 
 
-def linear_local(x, y, i, t, T):
-    """Linear: value = y_i + s (y_(i+1) - y_i) with s = (t - x_i)/h; derivative (y_(i+1) - y_i)/h."""
+def linear_local(
+    x: Sequence[Scalar], y: Sequence[Scalar], i: int, t: Scalar, T: Constructor
+) -> tuple[Scalar, Scalar]:
+    """Evaluate y_i + s (y_(i+1) - y_i) and its derivative, with s = (t - x_i)/h."""
+    del T  # This formula needs no typed constants.
     h = x[i + 1] - x[i]
     dy = y[i + 1] - y[i]
     s = (t - x[i]) / h
     return y[i] + s * dy, dy / h
 
 
-def linear_antiderivative(x, y, i, u, T):
+def linear_antiderivative(
+    x: Sequence[Scalar], y: Sequence[Scalar], i: int, u: Scalar, T: Constructor
+) -> Scalar:
+    """Integrate the linear piece from its left knot to offset u."""
     h = x[i + 1] - x[i]
     return u * (y[i] + (u / h) * (y[i + 1] - y[i]) / T(2))
 
 
-def linear_integral(x, y, a, b, T):
+def linear_integral(
+    x: Sequence[Scalar], y: Sequence[Scalar], a: Scalar, b: Scalar, T: Constructor
+) -> Scalar:
+    """Integrate the piecewise linear interpolant from a to b."""
     if b < a:
         return -linear_integral(x, y, b, a, T)
     ia = find_interval(x, a)
     ib = find_interval(x, b)
     if ia == ib:
-        return linear_antiderivative(x, y, ia, b - x[ia], T) - linear_antiderivative(x, y, ia, a - x[ia], T)
-    full = lambda i: (x[i + 1] - x[i]) * (y[i] + y[i + 1]) / T(2)
+        return linear_antiderivative(x, y, ia, b - x[ia], T) - linear_antiderivative(
+            x, y, ia, a - x[ia], T
+        )
+
+    def full(i: int) -> Scalar:
+        return (x[i + 1] - x[i]) * (y[i] + y[i + 1]) / T(2)
+
     total = full(ia) - linear_antiderivative(x, y, ia, a - x[ia], T)
     for i in range(ia + 1, ib):
         total = total + full(i)
@@ -132,13 +189,16 @@ def linear_integral(x, y, a, b, T):
 # ---------------------------------------------------------------------------------------------
 
 
-def _sign(v, T):
+def _sign(v: Scalar, T: Constructor) -> int:
     return int(bool(v > T(0))) - int(bool(v < T(0)))
 
 
-def pchip(x, y, T):
-    """PCHIP slopes (Fritsch-Carlson monotone rule with the weighted harmonic mean of
-    Fritsch-Butland; the three-point end rule with the two limits). n = 2 gives the line."""
+def pchip(x: Sequence[Scalar], y: Sequence[Scalar], T: Constructor) -> list[Scalar]:
+    """Compute PCHIP slopes with limited three-point end slopes.
+
+    PCHIP slopes (Fritsch-Carlson monotone rule with the weighted harmonic mean of
+    Fritsch-Butland; the three-point end rule with the two limits). n = 2 gives the line.
+    """
     n = len(x)
     h = [x[i + 1] - x[i] for i in range(n - 1)]
     m = [(y[i + 1] - y[i]) / h[i] for i in range(n - 1)]
@@ -157,7 +217,7 @@ def pchip(x, y, T):
     return d
 
 
-def _pchip_end(h0, h1, m0, m1, T):
+def _pchip_end(h0: Scalar, h1: Scalar, m0: Scalar, m1: Scalar, T: Constructor) -> Scalar:
     e = ((T(2) * h0 + h1) * m0 - h0 * m1) / (h0 + h1)
     if _sign(e, T) != _sign(m0, T):
         return T(0)
@@ -166,7 +226,9 @@ def _pchip_end(h0, h1, m0, m1, T):
     return e
 
 
-def akima(x, y, T, modified=False):
+def akima(
+    x: Sequence[Scalar], y: Sequence[Scalar], T: Constructor, *, modified: bool = False
+) -> list[Scalar]:
     """Akima 1970 slopes (modified=False) or the modified form makima (modified=True).
 
     m_j = delta_j for j = 0..n-2, extended by m_(-1) = 2 m_0 - m_1, m_(-2) = 2 m_(-1) - m_0 and
@@ -174,7 +236,8 @@ def akima(x, y, T, modified=False):
     w2 = |m_(i-1) - m_(i-2)|; makima adds |m_(i+1) + m_i|/2 and |m_(i-1) + m_(i-2)|/2.
     d_i = (w1 m_(i-1) + w2 m_i)/(w1 + w2), computed as m_(i-1) + (w2/(w1 + w2)) (m_i - m_(i-1));
     when w1 + w2 = 0 exactly: (m_(i-1) + m_i)/2.
-    n = 2 gives the line."""
+    n = 2 gives the line.
+    """
     n = len(x)
     s = secants(x, y)
     if n == 2:
@@ -183,7 +246,7 @@ def akima(x, y, T, modified=False):
     lo2 = T(2) * lo1 - s[0]
     hi1 = T(2) * s[n - 2] - s[n - 3]
     hi2 = T(2) * hi1 - s[n - 2]
-    m = [lo2, lo1] + list(s) + [hi1, hi2]  # m[j + 2] = m_j
+    m = [lo2, lo1, *s, hi1, hi2]  # m[j + 2] = m_j
     d = []
     for i in range(n):
         mm2, mm1, m0, mp1 = m[i], m[i + 1], m[i + 2], m[i + 3]
@@ -206,9 +269,15 @@ def akima(x, y, T, modified=False):
 # ---------------------------------------------------------------------------------------------
 
 
-def spline_rows(x, y, end, T):
-    """The tridiagonal system of the slopes (sub a, diagonal b, super c, right side r) for the
-    end conditions natural, clamped, second and not-a-knot (n >= 4). See spec/cubic_spline_slopes.yaml."""
+def spline_rows(
+    x: Sequence[Scalar], y: Sequence[Scalar], end: End, T: Constructor
+) -> tuple[list[Scalar], list[Scalar], list[Scalar], list[Scalar]]:
+    """Build the tridiagonal slope system for the chosen end conditions.
+
+    Build the tridiagonal system of the slopes (sub a, diagonal b, super c, right side r) for the
+    end conditions natural, clamped, second and not-a-knot (n >= 4).
+    See spec/cubic_spline_slopes.yaml.
+    """
     n = len(x)
     h = [x[i + 1] - x[i] for i in range(n - 1)]
     s = [(y[i + 1] - y[i]) / h[i] for i in range(n - 1)]
@@ -234,13 +303,17 @@ def spline_rows(x, y, end, T):
         r[0] = (h[0] + T(2) * hs) * (h[1] / hs) * s[0] + h[0] * (h[0] / hs) * s[1]
         he = h[n - 3] + h[n - 2]
         a[n - 1], b[n - 1] = he, h[n - 3]
-        r[n - 1] = (h[n - 2] + T(2) * he) * (h[n - 3] / he) * s[n - 2] + h[n - 2] * (h[n - 2] / he) * s[n - 3]
+        r[n - 1] = (h[n - 2] + T(2) * he) * (h[n - 3] / he) * s[n - 2] + h[n - 2] * (
+            h[n - 2] / he
+        ) * s[n - 3]
     else:
         raise ValueError(kind)
     return a, b, c, r
 
 
-def thomas(a, b, c, r):
+def thomas(
+    a: Sequence[Scalar], b: Sequence[Scalar], c: Sequence[Scalar], r: Sequence[Scalar]
+) -> list[Scalar]:
     """Thomas algorithm without pivots: forward sweep c' = c/(b - a c'), r' likewise; back."""
     n = len(b)
     cp, rp = [None] * n, [None] * n
@@ -257,7 +330,9 @@ def thomas(a, b, c, r):
     return out
 
 
-def spline_float(x, y, end, T):
+def spline_float(
+    x: Sequence[Scalar], y: Sequence[Scalar], end: End, T: Constructor
+) -> list[Scalar]:
     """Float mirror of cubic_spline_slopes. not-a-knot: n = 2 the line, n = 3 the parabola."""
     n = len(x)
     if end[0] == "not_a_knot" and n <= 3:
@@ -266,9 +341,12 @@ def spline_float(x, y, end, T):
     return thomas(a, b, c, r)
 
 
-def nak_small(x, y, T):
-    """not-a-knot with 2 points: the line; with 3 points: the parabola through the points,
-    p(t) = y_0 + s_0 (t - x_0) + q (t - x_0)(t - x_1) with q = (s_1 - s_0)/(h_0 + h_1)."""
+def nak_small(x: Sequence[Scalar], y: Sequence[Scalar], T: Constructor) -> list[Scalar]:
+    """Compute not-a-knot slopes for a line or parabola.
+
+    not-a-knot with 2 points: the line; with 3 points: the parabola through the points,
+    p(t) = y_0 + s_0 (t - x_0) + q (t - x_0)(t - x_1) with q = (s_1 - s_0)/(h_0 + h_1).
+    """
     s = secants(x, y)
     if len(x) == 2:
         return [s[0], s[0]]
@@ -277,10 +355,13 @@ def nak_small(x, y, T):
     return [s[0] - q * h0, s[0] + q * h0, s[0] + q * (h0 + T(2) * h1)]
 
 
-def periodic_float(x, y, T):
-    """Float mirror of periodic_spline_slopes: the cyclic system of the m = n - 1 slopes
+def periodic_float(x: Sequence[Scalar], y: Sequence[Scalar], T: Constructor) -> list[Scalar]:
+    """Compute periodic slopes with the float mirror.
+
+    Float mirror of periodic_spline_slopes: the cyclic system of the m = n - 1 slopes
     d_0..d_(n-2) (d_(n-1) = d_0). m = 2: Cramer's rule. m >= 3: Sherman-Morrison with
-    gamma = -b_0 and two Thomas solves."""
+    gamma = -b_0 and two Thomas solves.
+    """
     n = len(x)
     m = n - 1
     h = [x[i + 1] - x[i] for i in range(n - 1)]
@@ -305,8 +386,8 @@ def periodic_float(x, y, T):
     bb = list(b)
     bb[0] = b[0] - gamma
     bb[m - 1] = b[m - 1] - corner_top * corner_bottom / gamma
-    aa = [T(0)] + a[1:]
-    cc = c[:m - 1] + [T(0)]
+    aa = [T(0), *a[1:]]
+    cc = [*c[: m - 1], T(0)]
     yv = thomas(aa, bb, cc, r)
     u = [T(0)] * m
     u[0] = gamma
@@ -314,7 +395,7 @@ def periodic_float(x, y, T):
     z = thomas(aa, bb, cc, u)
     fact = (yv[0] + corner_top * yv[m - 1] / gamma) / (T(1) + z[0] + corner_top * z[m - 1] / gamma)
     out = [yv[i] - fact * z[i] for i in range(m)]
-    return out + [out[0]]
+    return [*out, out[0]]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -322,28 +403,31 @@ def periodic_float(x, y, T):
 # ---------------------------------------------------------------------------------------------
 
 
-def solve_exact(rows, rhs):
+def solve_exact(rows: Sequence[Sequence[Fraction]], rhs: Sequence[Fraction]) -> list[Fraction]:
     """Gaussian elimination in Fraction (exact; pivot = first nonzero)."""
     n = len(rows)
-    a = [list(r) + [v] for r, v in zip(rows, rhs)]
+    a = [[*list(r), v] for r, v in zip(rows, rhs, strict=False)]
     for col in range(n):
         piv = next(i for i in range(col, n) if a[i][col] != 0)
         a[col], a[piv] = a[piv], a[col]
         for i in range(n):
             if i != col and a[i][col] != 0:
                 f = a[i][col] / a[col][col]
-                a[i] = [vi - f * vc for vi, vc in zip(a[i], a[col])]
+                a[i] = [vi - f * vc for vi, vc in zip(a[i], a[col], strict=False)]
     return [a[i][n] / a[i][i] for i in range(n)]
 
 
-def third(i, h, s):
+def third(i: int, h: Sequence[Scalar], s: Sequence[Scalar]) -> tuple[int, Fraction, Fraction]:
     """Third derivative of piece i, as a row on d plus a constant: 6 (d_i + d_(i+1) - 2 s_i)/h^2."""
     return i, Fraction(6) / (h[i] * h[i]), Fraction(-12) * s[i] / (h[i] * h[i])
 
 
-def spline_exact(x, y, end):
-    """Route O of cubic_spline_slopes: the slopes from the conditions (C2 at each interior
-    knot; end conditions on the second derivative, the slope or the third derivative)."""
+def spline_exact(x: Sequence[Scalar], y: Sequence[Scalar], end: End) -> list[Fraction]:
+    """Solve the defining cubic spline conditions in exact arithmetic.
+
+    Route O of cubic_spline_slopes: the slopes from the conditions (C2 at each interior
+    knot; end conditions on the second derivative, the slope or the third derivative).
+    """
     n = len(x)
     h = [x[i + 1] - x[i] for i in range(n - 1)]
     s = [(y[i + 1] - y[i]) / h[i] for i in range(n - 1)]
@@ -352,13 +436,17 @@ def spline_exact(x, y, end):
         return nak_small(x, y, Fraction)
     rows, rhs = [], []
 
-    def second_left(i):  # p_i''(x_i) = (6 s_i - 4 d_i - 2 d_(i+1))/h_i
+    def second_left(
+        i: int,
+    ) -> tuple[list[Fraction], Fraction]:  # p_i''(x_i) = (6 s_i - 4 d_i - 2 d_(i+1))/h_i
         row = [Fraction(0)] * n
         row[i] -= Fraction(4) / h[i]
         row[i + 1] -= Fraction(2) / h[i]
         return row, Fraction(6) * s[i] / h[i]
 
-    def second_right(i):  # p_i''(x_(i+1)) = (2 d_i + 4 d_(i+1) - 6 s_i)/h_i
+    def second_right(
+        i: int,
+    ) -> tuple[list[Fraction], Fraction]:  # p_i''(x_(i+1)) = (2 d_i + 4 d_(i+1) - 6 s_i)/h_i
         row = [Fraction(0)] * n
         row[i] += Fraction(2) / h[i]
         row[i + 1] += Fraction(4) / h[i]
@@ -367,9 +455,9 @@ def spline_exact(x, y, end):
     for k in range(1, n - 1):  # p_(k-1)''(x_k) = p_k''(x_k)
         r1, c1 = second_right(k - 1)
         r2, c2 = second_left(k)
-        rows.append([u - v for u, v in zip(r1, r2)])
+        rows.append([u - v for u, v in zip(r1, r2, strict=False)])
         rhs.append(c2 - c1)
-    if kind == "natural" or kind == "second":
+    if kind in {"natural", "second"}:
         m0 = Fraction(0) if kind == "natural" else end[1]
         mn = Fraction(0) if kind == "natural" else end[2]
         r1, c1 = second_left(0)
@@ -383,8 +471,8 @@ def spline_exact(x, y, end):
         r1[0] = Fraction(1)
         r2 = [Fraction(0)] * n
         r2[n - 1] = Fraction(1)
-        rows = [r1] + rows + [r2]
-        rhs = [end[1]] + rhs + [end[2]]
+        rows = [r1, *rows, r2]
+        rhs = [end[1], *rhs, end[2]]
     elif kind == "not_a_knot":
         for k in (1, n - 2):  # p_(k-1)''' = p_k'''
             row = [Fraction(0)] * n
@@ -403,14 +491,20 @@ def spline_exact(x, y, end):
     return solve_exact(rows, rhs)
 
 
-def periodic_exact(x, y):
-    """Route O of periodic_spline_slopes: unknowns d_0..d_(n-2), d_(n-1) = d_0; C2 at each
-    interior knot and across the wrap (p_0''(x_0) = p_(n-2)''(x_(n-1)))."""
+def periodic_exact(x: Sequence[Scalar], y: Sequence[Scalar]) -> list[Fraction]:
+    """Solve the periodic continuity conditions in exact arithmetic.
+
+    Route O of periodic_spline_slopes: unknowns d_0..d_(n-2), d_(n-1) = d_0; C2 at each
+    interior knot and across the wrap (p_0''(x_0) = p_(n-2)''(x_(n-1))).
+    """
     n = len(x)
     m = n - 1
     h = [x[i + 1] - x[i] for i in range(n - 1)]
     s = [(y[i + 1] - y[i]) / h[i] for i in range(n - 1)]
-    idx = lambda j: j % m
+
+    def idx(j: int) -> int:
+        return j % m
+
     rows, rhs = [], []
     for k in range(1, n):  # knot k (k = n-1 is the wrap at x_(n-1) = x_0)
         left, right = k - 1, k % m if k < n - 1 else 0
@@ -423,7 +517,7 @@ def periodic_exact(x, y):
         rows.append(row)
         rhs.append(Fraction(6) * s[left] / h[left] + Fraction(6) * s[right] / h[right])
     d = solve_exact(rows, rhs)
-    return d + [d[0]]
+    return [*d, d[0]]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -431,17 +525,26 @@ def periodic_exact(x, y):
 # ---------------------------------------------------------------------------------------------
 
 
-def _mp_slopes_from_moments(h, s, M):
-    """d_i = s_i - h_i (2 M_i + M_(i+1))/6 for i < n-1; d_(n-1) = s_(n-2) + h (M_(n-2) + 2 M_(n-1))/6."""
+def _mp_slopes_from_moments(
+    h: Sequence[Scalar], s: Sequence[Scalar], M: Sequence[Scalar]
+) -> list[mpmath.mpf]:
+    """Recover slopes from moments.
+
+    d_i = s_i - h_i (2 M_i + M_(i+1))/6 for i < n-1;
+    d_(n-1) = s_(n-2) + h (M_(n-2) + 2 M_(n-1))/6.
+    """
     n = len(M)
     d = [s[i] - h[i] * (2 * M[i] + M[i + 1]) / 6 for i in range(n - 1)]
     d.append(s[n - 2] + h[n - 2] * (M[n - 2] + 2 * M[n - 1]) / 6)
     return d
 
 
-def spline_mp(x, y, end):
-    """Route S of cubic_spline_slopes: the moments M_i (second derivatives) from
-    h_(i-1) M_(i-1) + 2 (h_(i-1) + h_i) M_i + h_i M_(i+1) = 6 (s_i - s_(i-1)) and the end rows."""
+def spline_mp(x: Sequence[Scalar], y: Sequence[Scalar], end: End) -> list[mpmath.mpf]:
+    """Solve the cubic spline moment equations at high precision.
+
+    Route S of cubic_spline_slopes: the moments M_i (second derivatives) from
+    h_(i-1) M_(i-1) + 2 (h_(i-1) + h_i) M_i + h_i M_(i+1) = 6 (s_i - s_(i-1)) and the end rows.
+    """
     n = len(x)
     xm = [mpmath.mpf(v) for v in x]
     ym = [mpmath.mpf(v) for v in y]
@@ -486,7 +589,7 @@ def spline_mp(x, y, end):
     return _mp_slopes_from_moments(h, s, [M[i] for i in range(n)])
 
 
-def periodic_mp(x, y):
+def periodic_mp(x: Sequence[Scalar], y: Sequence[Scalar]) -> list[mpmath.mpf]:
     """Route S of periodic_spline_slopes: the cyclic moment system (M_(n-1) = M_0)."""
     n = len(x)
     m = n - 1
@@ -512,7 +615,9 @@ def periodic_mp(x, y):
 # ---------------------------------------------------------------------------------------------
 
 
-def hermite_basis_mp(x, y, d, t):
+def hermite_basis_mp(
+    x: Sequence[Scalar], y: Sequence[Scalar], d: Sequence[Scalar], t: Scalar
+) -> tuple[mpmath.mpf, mpmath.mpf, mpmath.mpf]:
     """Value, first and second derivative by the Hermite basis in s = (t - x_i)/h."""
     xm = [mpmath.mpf(v) for v in x]
     i = find_interval(xm, mpmath.mpf(t))
@@ -524,16 +629,32 @@ def hermite_basis_mp(x, y, d, t):
     h01 = -2 * sv**3 + 3 * sv**2
     h11 = sv**3 - sv**2
     v = h00 * y0 + h10 * h * d0 + h01 * y1 + h11 * h * d1
-    dh00, dh10, dh01, dh11 = 6 * sv**2 - 6 * sv, 3 * sv**2 - 4 * sv + 1, -6 * sv**2 + 6 * sv, 3 * sv**2 - 2 * sv
+    dh00, dh10, dh01, dh11 = (
+        6 * sv**2 - 6 * sv,
+        3 * sv**2 - 4 * sv + 1,
+        -6 * sv**2 + 6 * sv,
+        3 * sv**2 - 2 * sv,
+    )
     v1 = (dh00 * y0 + dh01 * y1) / h + dh10 * d0 + dh11 * d1
     ddh00, ddh10, ddh01, ddh11 = 12 * sv - 6, 6 * sv - 4, -12 * sv + 6, 6 * sv - 2
     v2 = (ddh00 * y0 + ddh01 * y1) / (h * h) + (ddh10 * d0 + ddh11 * d1) / h
     return v, v1, v2
 
 
-def integral_quad_mp(x, y, d, a, b, linear=False):
-    """Route S of the integral: the 3-point Gauss-Legendre rule (nodes 0 and +-sqrt(3/5) at 60
-    digits; exact for a polynomial of degree 5) on each part between a, the knots and b."""
+def integral_quad_mp(
+    x: Sequence[Scalar],
+    y: Sequence[Scalar],
+    d: Sequence[Scalar] | None,
+    bounds: tuple[Scalar, Scalar],
+    *,
+    linear: bool = False,
+) -> mpmath.mpf:
+    """Integrate each piece with three-point Gauss-Legendre quadrature.
+
+    Route S of the integral: the 3-point Gauss-Legendre rule (nodes 0 and +-sqrt(3/5) at 60
+    digits; exact for a polynomial of degree 5) on each part between a, the knots and b.
+    """
+    a, b = bounds
     am, bm = mpmath.mpf(a), mpmath.mpf(b)
     sign = 1
     if bm < am:
@@ -543,24 +664,32 @@ def integral_quad_mp(x, y, d, a, b, linear=False):
     r = mpmath.sqrt(mpmath.mpf(3) / 5)
     rule = [(-r, mpmath.mpf(5) / 9), (mpmath.mpf(0), mpmath.mpf(8) / 9), (r, mpmath.mpf(5) / 9)]
     total = mpmath.mpf(0)
-    for lo, hi in zip(pts[:-1], pts[1:]):
+    for lo, hi in pairwise(pts):
         i = find_interval(xm, (lo + hi) / 2)
         half = (hi - lo) / 2
         for node, w in rule:
             t = lo + half * (node + 1)
             if linear:
-                f = (mpmath.mpf(y[i]) * (xm[i + 1] - t) + mpmath.mpf(y[i + 1]) * (t - xm[i])) / (xm[i + 1] - xm[i])
+                f = (mpmath.mpf(y[i]) * (xm[i + 1] - t) + mpmath.mpf(y[i + 1]) * (t - xm[i])) / (
+                    xm[i + 1] - xm[i]
+                )
             else:
                 f = _hermite_piece_mp(x, y, d, i, t)
             total += half * w * f
     return sign * total
 
 
-def _hermite_piece_mp(x, y, d, i, t):
+def _hermite_piece_mp(
+    x: Sequence[Scalar], y: Sequence[Scalar], d: Sequence[Scalar], i: int, t: Scalar
+) -> mpmath.mpf:
     h = mpmath.mpf(x[i + 1]) - mpmath.mpf(x[i])
     sv = (t - mpmath.mpf(x[i])) / h
-    return ((2 * sv**3 - 3 * sv**2 + 1) * mpmath.mpf(y[i]) + (sv**3 - 2 * sv**2 + sv) * h * mpmath.mpf(d[i])
-            + (-2 * sv**3 + 3 * sv**2) * mpmath.mpf(y[i + 1]) + (sv**3 - sv**2) * h * mpmath.mpf(d[i + 1]))
+    return (
+        (2 * sv**3 - 3 * sv**2 + 1) * mpmath.mpf(y[i])
+        + (sv**3 - 2 * sv**2 + sv) * h * mpmath.mpf(d[i])
+        + (-2 * sv**3 + 3 * sv**2) * mpmath.mpf(y[i + 1])
+        + (sv**3 - sv**2) * h * mpmath.mpf(d[i + 1])
+    )
 
 
 # ---------------------------------------------------------------------------------------------
@@ -568,9 +697,14 @@ def _hermite_piece_mp(x, y, d, i, t):
 # ---------------------------------------------------------------------------------------------
 
 
-def bilinear(x, y, z, px, py, T):
-    """Value, d/dx, d/dy: a = z00 + sx (z10 - z00), b = z01 + sx (z11 - z01) with
-    sx = (px - x_i)/hx; value = a + sy (b - a) with sy = (py - y_j)/hy."""
+def bilinear(
+    x: Sequence[Scalar], y: Sequence[Scalar], z: Sequence[Scalar], px: Scalar, py: Scalar
+) -> tuple[Scalar, Scalar, Scalar]:
+    """Evaluate the bilinear value and its two partial derivatives.
+
+    Value, d/dx, d/dy: a = z00 + sx (z10 - z00), b = z01 + sx (z11 - z01) with
+    sx = (px - x_i)/hx; value = a + sy (b - a) with sy = (py - y_j)/hy.
+    """
     ny = len(y)
     i = find_interval(x, px)
     j = find_interval(y, py)
@@ -590,9 +724,19 @@ def bilinear(x, y, z, px, py, T):
     return value, dx, dy
 
 
-def bicubic_slopes(x, y, z, slopes_1d, T):
-    """zx, zy, zxy at the nodes: not-a-knot spline slopes along x for each j, along y for each
-    i, and along y of zx for each i. slopes_1d(line_x, line_values) gives the slopes."""
+def bicubic_slopes(
+    x: Sequence[Scalar],
+    y: Sequence[Scalar],
+    z: Sequence[Scalar],
+    slopes_1d: Callable[[Sequence[Scalar], Sequence[Scalar]], Sequence[Scalar]],
+    T: Constructor,
+) -> tuple[list[Scalar], list[Scalar], list[Scalar]]:
+    """Compute the tensor spline slopes at every grid node.
+
+    zx, zy, zxy at the nodes: not-a-knot spline slopes along x for each j, along y for each
+    i, and along y of zx for each i. slopes_1d(line_x, line_values) gives the slopes.
+    """
+    del T  # This formula needs no typed constants.
     nx, ny = len(x), len(y)
     zx = [None] * (nx * ny)
     zy = [None] * (nx * ny)
@@ -610,9 +754,22 @@ def bicubic_slopes(x, y, z, slopes_1d, T):
     return zx, zy, zxy
 
 
-def bicubic_eval(x, y, z, zx, zy, zxy, px, py, T):
-    """Value, d/dx, d/dy of the bicubic Hermite patch: along x on the two edges j and j+1
-    (values from z, zx; y-slopes from zy, zxy), then along y between the edges."""
+def bicubic_eval(
+    grid: tuple[Sequence[Scalar], Sequence[Scalar]],
+    z: Sequence[Scalar],
+    slopes: tuple[Sequence[Scalar], Sequence[Scalar], Sequence[Scalar]],
+    point: tuple[Scalar, Scalar],
+    *,
+    T: Constructor,
+) -> tuple[Scalar, Scalar, Scalar]:
+    """Evaluate a bicubic Hermite patch and its partial derivatives.
+
+    Value, d/dx, d/dy of the bicubic Hermite patch: along x on the two edges j and j+1
+    (values from z, zx; y-slopes from zy, zxy), then along y between the edges.
+    """
+    x, y = grid
+    zx, zy, zxy = slopes
+    px, py = point
     ny = len(y)
     i = find_interval(x, px)
     j = find_interval(y, py)
@@ -620,18 +777,23 @@ def bicubic_eval(x, y, z, zx, zy, zxy, px, py, T):
     edge = []
     for jj in (j, j + 1):
         k0, k1 = i * ny + jj, (i + 1) * ny + jj
-        f, fx, _ = hermite_local(xs, [z[k0], z[k1]], [zx[k0], zx[k1]], 0, px, T)
-        g, gx, _ = hermite_local(xs, [zy[k0], zy[k1]], [zxy[k0], zxy[k1]], 0, px, T)
+        f, fx, _ = hermite_local((xs, [z[k0], z[k1]], [zx[k0], zx[k1]]), 0, px, T=T)
+        g, gx, _ = hermite_local((xs, [zy[k0], zy[k1]], [zxy[k0], zxy[k1]]), 0, px, T=T)
         edge.append((f, fx, g, gx))
     ys = [y[j], y[j + 1]]
-    v, vy, _ = hermite_local(ys, [edge[0][0], edge[1][0]], [edge[0][2], edge[1][2]], 0, py, T)
-    vx, _, _ = hermite_local(ys, [edge[0][1], edge[1][1]], [edge[0][3], edge[1][3]], 0, py, T)
+    v, vy, _ = hermite_local((ys, [edge[0][0], edge[1][0]], [edge[0][2], edge[1][2]]), 0, py, T=T)
+    vx, _, _ = hermite_local((ys, [edge[0][1], edge[1][1]], [edge[0][3], edge[1][3]]), 0, py, T=T)
     return v, vx, vy
 
 
-def bicubic_nested_mp(x, y, z, px, py):
-    """Route S of bicubic: for each j the 1-D not-a-knot spline along x (moment form) at px,
-    with its x-derivative; then the 1-D spline along y of those values at py."""
+def bicubic_nested_mp(
+    x: Sequence[Scalar], y: Sequence[Scalar], z: Sequence[Scalar], px: Scalar, py: Scalar
+) -> tuple[mpmath.mpf, mpmath.mpf, mpmath.mpf]:
+    """Evaluate the tensor spline through nested moment-form solves.
+
+    Route S of bicubic: for each j the 1-D not-a-knot spline along x (moment form) at px,
+    with its x-derivative; then the 1-D spline along y of those values at py.
+    """
     nx, ny = len(x), len(y)
     vals, dvals = [], []
     for j in range(ny):
@@ -647,7 +809,9 @@ def bicubic_nested_mp(x, y, z, px, py):
     return v, vx, vy
 
 
-def bilinear_mp(x, y, z, px, py):
+def bilinear_mp(
+    x: Sequence[Scalar], y: Sequence[Scalar], z: Sequence[Scalar], px: Scalar, py: Scalar
+) -> tuple[mpmath.mpf, mpmath.mpf, mpmath.mpf]:
     """Route S of bilinear: the four-corner weights (1-s)(1-t) z00 + s(1-t) z10 + ..."""
     ny = len(y)
     xm = [mpmath.mpf(v) for v in x]
@@ -665,6 +829,6 @@ def bilinear_mp(x, y, z, px, py):
     return v, vx, vy
 
 
-def as_numpy(T):
-    """A constructor for the float mirror: numpy float64 or float32 scalars."""
+def as_numpy(T: str) -> type[np.float64 | np.float32]:
+    """Return a constructor for the float mirror: numpy float64 or float32 scalars."""
     return np.float64 if T == "f64" else np.float32
