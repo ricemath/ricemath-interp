@@ -9,7 +9,7 @@ import inspect
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, NamedTuple
 
-from ._errors import check
+from ._errors import LengthMismatchError, check
 from ._native import LIB, SCALARS, STRUCTS, Detail
 
 if TYPE_CHECKING:
@@ -56,19 +56,32 @@ class _Ctx(NamedTuple):
     def grid(self, a: dict) -> ctypes.Structure:
         """Build the grid descriptor from the arguments x, y and z."""
         x, y = a["x"], a["y"]
+        _expect("z", len(x) * len(y), len(a["z"]))
         grid = STRUCTS[self.suffix]["grid"]
         return grid(self.arr(x), len(x), self.arr(y), len(y), self.arr(a["z"]))
+
+
+def _expect(name: str, expected: int, found: int) -> None:
+    """Raise `LengthMismatchError` for a short or long input, as the Rust core does."""
+    if expected != found:
+        detail = Detail()
+        detail.code, detail.set = 4, 3
+        detail.expected, detail.found = expected, found
+        detail.field = name.encode()
+        raise LengthMismatchError(4, detail)
 
 
 # A plan turns the bound arguments into the C arguments before `detail`, and a result function.
 def _slopes(c: _Ctx, a: dict) -> tuple:
     n = len(a["x"])
+    _expect("y", n, len(a["y"]))
     d = c.arr(n)
     return [c.arr(a["x"]), c.arr(a["y"]), n, d], lambda: list(d)
 
 
 def _periodic(c: _Ctx, a: dict) -> tuple:
     n = len(a["x"])
+    _expect("y", n, len(a["y"]))
     d = c.arr(n)
     return [c.arr(a["x"]), c.arr(a["y"]), n, c.arr(2 * n), d], lambda: list(d)
 
@@ -77,26 +90,18 @@ def _cubic(c: _Ctx, a: dict) -> tuple:
     end = a["end"]
     kind, left, right = (end, 0.0, 0.0) if isinstance(end, int) else end
     n = len(a["x"])
+    _expect("y", n, len(a["y"]))
     d = c.arr(n)
     c_end = STRUCTS[c.suffix]["end"](int(kind), left, right)
     return [c.arr(a["x"]), c.arr(a["y"]), n, c_end, c.arr(n), d], lambda: list(d)
 
 
-def _same_length(**arrays: object) -> None:
-    """Raise `ValueError` when the arrays differ in length (the C library cannot see it)."""
-    lengths = {name: len(value) for name, value in arrays.items()}
-    if len(set(lengths.values())) > 1:
-        msg = f"arrays must have the same length: {lengths}"
-        raise ValueError(msg)
-
-
 def _curve(c: _Ctx, a: dict, *, cubic: bool) -> object:
     """Build the curve descriptor of x, y, optional d and the extrapolation rule."""
     x, y = a["x"], a["y"]
+    _expect("y", len(x), len(y))
     if cubic:
-        _same_length(x=x, y=y, d=a["d"])
-    else:
-        _same_length(x=x, y=y)
+        _expect("d", len(x), len(a["d"]))
     d = c.arr(a["d"]) if cubic else c.arr(len(x))
     curve = STRUCTS[c.suffix]["curve"](c.arr(x), c.arr(y), d, len(x), int(a["extrapolate"]))
     return curve, d
@@ -153,6 +158,7 @@ def _bilinear(c: _Ctx, a: dict) -> tuple:
 
 def _bicubic_slopes(c: _Ctx, a: dict) -> tuple:
     nx, ny = len(a["x"]), len(a["y"])
+    _expect("z", nx * ny, len(a["z"]))
     slopes = c.arr(3 * nx * ny)
     return [c.grid(a), c.arr(3 * max(nx, ny)), slopes], lambda: list(slopes)
 
@@ -160,6 +166,7 @@ def _bicubic_slopes(c: _Ctx, a: dict) -> tuple:
 def _bicubic(c: _Ctx, a: dict) -> tuple:
     px, py = a["p"]
     out = c.arr(3)
+    _expect("slopes", 3 * len(a["x"]) * len(a["y"]), len(a["slopes"]))
     args = [c.grid(a), c.arr(a["slopes"]), px, py, int(a["extrapolate"]), out]
     return args, lambda: Gradient(*out)
 
