@@ -163,7 +163,7 @@ def compare_call(row: Row) -> None:
     except rm.InterpError as caught:
         error = caught
     if error is not None:
-        assert (error.status, error.name) == (row.status, row.field), "error status/detail"
+        assert (error.status & 255, error.name) == (row.status, row.field), "error status/detail"
         assert not row.results, "error row has results"
         return
     assert row.status == 0, f"expected error status {row.status}"

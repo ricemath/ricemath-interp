@@ -82,6 +82,69 @@ def _cubic(c: _Ctx, a: dict) -> tuple:
     return [c.arr(a["x"]), c.arr(a["y"]), n, c_end, c.arr(n), d], lambda: list(d)
 
 
+def _same_length(**arrays: object) -> None:
+    """Raise `ValueError` when the arrays differ in length (the C library cannot see it)."""
+    lengths = {name: len(value) for name, value in arrays.items()}
+    if len(set(lengths.values())) > 1:
+        msg = f"arrays must have the same length: {lengths}"
+        raise ValueError(msg)
+
+
+def _curve(c: _Ctx, a: dict, *, cubic: bool) -> object:
+    """Build the curve descriptor of x, y, optional d and the extrapolation rule."""
+    x, y = a["x"], a["y"]
+    if cubic:
+        _same_length(x=x, y=y, d=a["d"])
+    else:
+        _same_length(x=x, y=y)
+    d = c.arr(a["d"]) if cubic else c.arr(len(x))
+    curve = STRUCTS[c.suffix]["curve"](c.arr(x), c.arr(y), d, len(x), int(a["extrapolate"]))
+    return curve, d
+
+
+def _curve_eval(c: _Ctx, a: dict, *, cubic: bool) -> tuple:
+    curve, _ = _curve(c, a, cubic=cubic)
+    out = c.arr(3 if cubic else 2)
+    return [ctypes.byref(curve), a["t"], out], lambda: tuple(out)
+
+
+def _curve_integral(c: _Ctx, a: dict, *, cubic: bool) -> tuple:
+    curve, _ = _curve(c, a, cubic=cubic)
+    out = c.arr(1)
+    return [ctypes.byref(curve), a["a"], a["b"], out], lambda: out[0]
+
+
+def _curve_values(c: _Ctx, a: dict, *, cubic: bool) -> tuple:
+    curve, _ = _curve(c, a, cubic=cubic)
+    m = len(a["t"])
+    out = c.arr(m)
+    return [ctypes.byref(curve), c.arr(a["t"]), m, out], lambda: list(out)
+
+
+def _linear_eval(c: _Ctx, a: dict) -> tuple:
+    return _curve_eval(c, a, cubic=False)
+
+
+def _cubic_eval(c: _Ctx, a: dict) -> tuple:
+    return _curve_eval(c, a, cubic=True)
+
+
+def _linear_integral(c: _Ctx, a: dict) -> tuple:
+    return _curve_integral(c, a, cubic=False)
+
+
+def _cubic_integral(c: _Ctx, a: dict) -> tuple:
+    return _curve_integral(c, a, cubic=True)
+
+
+def _linear_values(c: _Ctx, a: dict) -> tuple:
+    return _curve_values(c, a, cubic=False)
+
+
+def _cubic_values(c: _Ctx, a: dict) -> tuple:
+    return _curve_values(c, a, cubic=True)
+
+
 def _bilinear(c: _Ctx, a: dict) -> tuple:
     px, py = a["p"]
     out = c.arr(3)
@@ -125,6 +188,36 @@ _TABLE: dict[str, tuple[tuple[str, ...], Callable[[_Ctx, dict], tuple], str]] = 
     "pchip_slopes": (("x", "y"), _slopes, "Return the PCHIP slopes."),
     "periodic_spline_slopes": (("x", "y"), _periodic, "Return periodic cubic spline slopes."),
     "cubic_spline_slopes": (("x", "y", "end"), _cubic, "Return cubic spline slopes."),
+    "linear_eval": (
+        ("x", "y", "t", "extrapolate"),
+        _linear_eval,
+        "Return the value and slope of a linear interpolant at `t`.",
+    ),
+    "linear_integral": (
+        ("x", "y", "a", "b", "extrapolate"),
+        _linear_integral,
+        "Return the integral of a linear interpolant from `a` to `b`.",
+    ),
+    "cubic_eval": (
+        ("x", "y", "d", "t", "extrapolate"),
+        _cubic_eval,
+        "Return the value and first two derivatives of a cubic Hermite curve at `t`.",
+    ),
+    "cubic_integral": (
+        ("x", "y", "d", "a", "b", "extrapolate"),
+        _cubic_integral,
+        "Return the integral of a cubic Hermite curve from `a` to `b`.",
+    ),
+    "linear_values_sorted": (
+        ("x", "y", "t", "extrapolate"),
+        _linear_values,
+        "Evaluate a linear interpolant at sorted `t`.",
+    ),
+    "cubic_values_sorted": (
+        ("x", "y", "d", "t", "extrapolate"),
+        _cubic_values,
+        "Evaluate a cubic Hermite curve at sorted `t`.",
+    ),
     "bilinear": (
         ("x", "y", "z", "p", "extrapolate"),
         _bilinear,
