@@ -114,12 +114,14 @@ sub array_argument {
             :                                     $n;
     }
     length_check( $v->{$arg}, $needed, $arg, scalar @{ $state->{call} }, $arg eq 'work' );
-    push @{ $state->{buffers} }, pack $state->{pack}, @{ $v->{$arg} };
-    my ($ptr) = scalar_to_buffer( $state->{buffers}[-1] );
-    push @{ $state->{types} }, 'opaque';
-    push @{ $state->{call} },  $ptr;
-    push @{ $state->{copy} }, [ $arg, $#{ $state->{buffers} } ]
-        if $arg =~ /\A(?:d|work|slopes)\z/msx;
+    my ($type, $value) = ($state->{real} . '[]', @{$v->{$arg}} ? $v->{$arg} : [0]);
+    if ($grid && $arg =~ /\A[xyz]\z/msx) {
+        push @{$state->{buffers}}, pack $state->{pack}, @{$value};
+        ($value) = scalar_to_buffer($state->{buffers}[-1]);
+        $type = 'opaque';
+    }
+    push @{$state->{types}}, $type;
+    push @{$state->{call}}, $value;
     if ( !$grid && ( $arg eq 'y' || ( $arg eq 'x' && $name !~ /slopes/msx ) || $arg eq 'v' ) ) {
         push @{ $state->{types} }, 'size_t';
         push @{ $state->{call} },  $n;
@@ -169,7 +171,7 @@ sub prepare {
     @v{@names} = @{$values};
     my $s = { v => \%v, name => $name, single => $single, grid => exists $v{z} };
     @{$s}{qw(pack real)} = $single ? ( 'f*', 'float' ) : ( 'd*', 'double' );
-    $s->{$_} = [] for qw(types call buffers copy);
+    $s->{$_} = [] for qw(types call buffers);
 
     for my $arg ( grep {/\A(?:x|y|v|z|work|d|slopes)\z/msx} @names ) {
         invalid( $arg, 'expected an array reference' ) if ref $v{$arg} ne 'ARRAY';
@@ -195,11 +197,11 @@ sub invoke {
     my $f      = library();
     my $s      = prepare( $row, $single, \@values );
     my $name   = $s->{name};
-    my $output = $name eq 'find_interval' ? pack( 'J', 0 ) : pack( $s->{pack}, 0, 0, 0 );
-    if ( $name eq 'find_interval' || $name eq 'bilinear' || $name eq 'bicubic' ) {
-        my ($ptr) = scalar_to_buffer($output);
-        push @{ $s->{call} },  $ptr;
-        push @{ $s->{types} }, 'opaque';
+    my $index = 0;
+    my $output = $name eq 'find_interval' ? \$index : [0, 0, 0];
+    if ($name eq 'find_interval' || $name eq 'bilinear' || $name eq 'bicubic') {
+        push @{$s->{call}}, $output;
+        push @{$s->{types}}, $name eq 'find_interval' ? 'size_t*' : $s->{real} . '[3]';
     }
     my $detail = Math::RiceMath::Interp::FFI::Detail->new;
     my $symbol = $row->[1] . ( $single ? '_f32' : q{} );
@@ -208,14 +210,10 @@ sub invoke {
     $fn->call( @{ $s->{call} }, $detail );
     $detail->field( $s->{v}{name} ) if $detail->code && exists $s->{v}{name};
     failure($detail);
-    for my $copy ( @{ $s->{copy} } ) {
-        @{ $s->{v}{ $copy->[0] } } = unpack $s->{pack}, $s->{buffers}[ $copy->[1] ];
-    }
-    return unpack 'J', $output if $name eq 'find_interval';
-    if ( $name eq 'bilinear' || $name eq 'bicubic' ) {
-        my @out = unpack $s->{pack}, $output;
+    return $index if $name eq 'find_interval';
+    if ($name eq 'bilinear' || $name eq 'bicubic') {
         my %result;
-        @result{qw(value dx dy)} = @out;
+        @result{qw(value dx dy)} = @{$output};
         return \%result;
     }
     return;
