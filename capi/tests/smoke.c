@@ -55,57 +55,57 @@ static int all_true(const int *flags, size_t count)
     rm_interp_grid2##S bic = {bx, 4, by, 3, bz}; \
     size_t i; \
     size_t interval = 99; \
-    CALL("check_grid" #S, rm_interp_check_grid##S(x, 3, 2)); \
-    CALL("check_values" #S, rm_interp_check_values##S(y, 3)); \
-    CALL("find_interval" #S, rm_interp_find_interval##S(x, 3, 1, &interval)); \
+    CALL("check_grid" #S, rm_interp_check_grid##S(x, 3, 2, NULL)); \
+    CALL("check_values" #S, rm_interp_check_values##S(y, 3, NULL)); \
+    CALL("find_interval" #S, rm_interp_find_interval##S(x, 3, 1, &interval, NULL)); \
     CHECK("right interval" #S, interval == 1); \
-    CALL("linear_eval" #S, rm_interp_linear_eval##S(&curve, 0.5, out)); \
+    CALL("linear_eval" #S, rm_interp_linear_eval##S(&curve, 0.5, out, NULL)); \
     CHECK("linear exact" #S, ALL(out[0] == 2, out[1] == 2)); \
-    CALL("linear_integral" #S, rm_interp_linear_integral##S(&curve, 0, 1, out)); \
+    CALL("linear_integral" #S, rm_interp_linear_integral##S(&curve, 0, 1, out, NULL)); \
     CHECK("integral exact" #S, out[0] == 2); \
-    CALL("cubic_eval" #S, rm_interp_cubic_eval##S(&curve, 0.5, out)); \
+    CALL("cubic_eval" #S, rm_interp_cubic_eval##S(&curve, 0.5, out, NULL)); \
     FINITE(S, "cubic outputs" #S, out, 3); \
-    CALL("cubic_integral" #S, rm_interp_cubic_integral##S(&curve, 0, 3, out)); \
+    CALL("cubic_integral" #S, rm_interp_cubic_integral##S(&curve, 0, 3, out, NULL)); \
     FINITE(S, "cubic integral output" #S, out, 1); \
     for (end.kind = 0; end.kind <= 3; ++end.kind) { \
-        CALL("spline slopes" #S, rm_interp_cubic_spline_slopes##S(sx, sy, 5, end, work, sd)); \
+        CALL("spline slopes" #S, rm_interp_cubic_spline_slopes##S(sx, sy, 5, end, work, sd, NULL)); \
         FINITE(S, "spline output" #S, sd, 5); \
     } \
-    CALL("periodic slopes" #S, rm_interp_periodic_spline_slopes##S(sx, periodic_y, 5, work, sd)); \
+    CALL("periodic slopes" #S, rm_interp_periodic_spline_slopes##S(sx, periodic_y, 5, work, sd, NULL)); \
     FINITE(S, "periodic output" #S, sd, 5); \
-    CALL("pchip slopes" #S, rm_interp_pchip_slopes##S(mono, mono, 3, sd)); \
+    CALL("pchip slopes" #S, rm_interp_pchip_slopes##S(mono, mono, 3, sd, NULL)); \
     CHECK("pchip exact" #S, ALL(sd[0] == 1, sd[1] == 1, sd[2] == 1)); \
-    CALL("akima slopes" #S, rm_interp_akima_slopes##S(sx, sy, 5, sd)); \
+    CALL("akima slopes" #S, rm_interp_akima_slopes##S(sx, sy, 5, sd, NULL)); \
     FINITE(S, "akima output" #S, sd, 5); \
-    CALL("makima slopes" #S, rm_interp_makima_slopes##S(sx, sy, 5, sd)); \
+    CALL("makima slopes" #S, rm_interp_makima_slopes##S(sx, sy, 5, sd, NULL)); \
     FINITE(S, "makima output" #S, sd, 5); \
     curve.extrapolate = RM_INTERP_EXT_END_PIECE; \
-    CALL("linear batch" #S, rm_interp_linear_values_sorted##S(&curve, t, 7, out)); \
+    CALL("linear batch" #S, rm_interp_linear_values_sorted##S(&curve, t, 7, out, NULL)); \
     FINITE(S, "linear batch output" #S, out, 7); \
-    CALL("cubic batch" #S, rm_interp_cubic_values_sorted##S(&curve, t, 7, out)); \
+    CALL("cubic batch" #S, rm_interp_cubic_values_sorted##S(&curve, t, 7, out, NULL)); \
     FINITE(S, "cubic batch output" #S, out, 7); \
-    CALL("bilinear" #S, rm_interp_bilinear##S(&grid, 0.5, 1, RM_INTERP_EXT_ERROR, out)); \
+    CALL("bilinear" #S, rm_interp_bilinear##S(&grid, 0.5, 1, RM_INTERP_EXT_ERROR, out, NULL)); \
     CHECK("bilinear exact" #S, ALL(out[0] == (T)4.5, out[1] == -1, out[2] == 3)); \
     for (i = 0; i < 12; ++i) { bz[i] = bx[i / 3] * bx[i / 3] * by[i % 3] + by[i % 3]; } \
-    CALL("bicubic slopes" #S, rm_interp_bicubic_slopes##S(&bic, work, slopes)); \
+    CALL("bicubic slopes" #S, rm_interp_bicubic_slopes##S(&bic, work, slopes, NULL)); \
     FINITE(S, "bicubic slopes output" #S, slopes, 36); \
-    CALL("bicubic" #S, rm_interp_bicubic##S(&bic, slopes, 1.5, 1, RM_INTERP_EXT_ERROR, out)); \
+    CALL("bicubic" #S, rm_interp_bicubic##S(&bic, slopes, 1.5, 1, RM_INTERP_EXT_ERROR, out, NULL)); \
     FINITE(S, "bicubic output" #S, out, 3); \
     curve.extrapolate = RM_INTERP_EXT_ERROR; \
     out[0] = out[1] = out[2] = 99; \
-    CHECK("outside status" #S, rm_interp_linear_eval##S(&curve, 4, out) == RM_INTERP_OUTSIDE_GRID); \
+    CHECK("outside status" #S, rm_interp_linear_eval##S(&curve, 4, out, NULL) == RM_INTERP_OUTSIDE_GRID); \
     CHECK("outside unchanged" #S, ALL(out[0] == 99, out[1] == 99, out[2] == 99)); \
-    CHECK("cubic outside" #S, rm_interp_cubic_eval##S(&curve, 4, out) == RM_INTERP_OUTSIDE_GRID); \
+    CHECK("cubic outside" #S, rm_interp_cubic_eval##S(&curve, 4, out, NULL) == RM_INTERP_OUTSIDE_GRID); \
     CHECK("cubic unchanged" #S, ALL(out[0] == 99, out[1] == 99, out[2] == 99)); \
-    CHECK("integral outside" #S, rm_interp_linear_integral##S(&curve, 0, 4, out) == RM_INTERP_OUTSIDE_GRID); \
+    CHECK("integral outside" #S, rm_interp_linear_integral##S(&curve, 0, 4, out, NULL) == RM_INTERP_OUTSIDE_GRID); \
     CHECK("scalar unchanged" #S, out[0] == 99); \
     curve.y = bad_y; \
-    CHECK("nan status" #S, rm_interp_linear_eval##S(&curve, 0.5, out) == 259); \
+    CHECK("nan status" #S, rm_interp_linear_eval##S(&curve, 0.5, out, NULL) == 259); \
     curve.y = y; \
     end.kind = 4; \
-    CHECK("invalid end" #S, rm_interp_cubic_spline_slopes##S(sx, sy, 5, end, work, sd) == 1030); \
-    CHECK("null out" #S, rm_interp_linear_eval##S(&curve, 0.5, NULL) == 777); \
-    CALL("success" #S, rm_interp_check_values##S(y, 3)); \
+    CHECK("invalid end" #S, rm_interp_cubic_spline_slopes##S(sx, sy, 5, end, work, sd, NULL) == 1030); \
+    CHECK("null out" #S, rm_interp_linear_eval##S(&curve, 0.5, NULL, NULL) == 777); \
+    CALL("success" #S, rm_interp_check_values##S(y, 3, NULL)); \
 }
 
 #define DEFINE_CODES(T, S) static void codes##S(void) { \
@@ -113,18 +113,18 @@ static int all_true(const int *flags, size_t count)
     rm_interp_curve##S curve = {x, x, x, 4, RM_INTERP_EXT_ERROR}; \
     rm_interp_grid2##S grid = {x, 2, x, 2, x}; \
     rm_interp_end##S end = {9, 0, 0}; \
-    CHECK("grid code" #S, rm_interp_check_grid##S((const T[]){0, 0}, 2, 2) == 258); \
-    CHECK("values code" #S, rm_interp_check_values##S((const T[]){NAN}, 1) == 259); \
-    CHECK("end code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, work, sd) == 1030); \
-    CHECK("work code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, NULL, sd) == 1289); \
-    CHECK("d code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, work, NULL) == 1545); \
-    CHECK("curve code" #S, rm_interp_cubic_eval##S(NULL, 0, out) == 265); \
-    CHECK("t code" #S, rm_interp_cubic_eval##S(&curve, NAN, out) == 518); \
+    CHECK("grid code" #S, rm_interp_check_grid##S((const T[]){0, 0}, 2, 2, NULL) == 258); \
+    CHECK("values code" #S, rm_interp_check_values##S((const T[]){NAN}, 1, NULL) == 259); \
+    CHECK("end code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, work, sd, NULL) == 1030); \
+    CHECK("work code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, NULL, sd, NULL) == 1289); \
+    CHECK("d code" #S, rm_interp_cubic_spline_slopes##S(x, x, 4, end, work, NULL, NULL) == 1545); \
+    CHECK("curve code" #S, rm_interp_cubic_eval##S(NULL, 0, out, NULL) == 265); \
+    CHECK("t code" #S, rm_interp_cubic_eval##S(&curve, NAN, out, NULL) == 518); \
     curve.extrapolate = 5; \
-    CHECK("curve extrapolate code" #S, rm_interp_cubic_eval##S(&curve, 0, out) == 262); \
-    CHECK("px code" #S, rm_interp_bilinear##S(&grid, NAN, 0, 0, out) == 518); \
-    CHECK("py code" #S, rm_interp_bilinear##S(&grid, 0, NAN, 0, out) == 774); \
-    CHECK("grid extrapolate code" #S, rm_interp_bilinear##S(&grid, 0, 0, 5, out) == 1030); \
+    CHECK("curve extrapolate code" #S, rm_interp_cubic_eval##S(&curve, 0, out, NULL) == 262); \
+    CHECK("px code" #S, rm_interp_bilinear##S(&grid, NAN, 0, 0, out, NULL) == 518); \
+    CHECK("py code" #S, rm_interp_bilinear##S(&grid, 0, NAN, 0, out, NULL) == 774); \
+    CHECK("grid extrapolate code" #S, rm_interp_bilinear##S(&grid, 0, 0, 5, out, NULL) == 1030); \
     CHECK("errors unchanged" #S, ALL(out[0] == 99, out[1] == 99, out[2] == 99)); \
 }
 

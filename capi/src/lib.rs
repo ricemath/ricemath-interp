@@ -81,6 +81,101 @@ mod tests { use super::*; use core::ffi::CStr;
             assert_detail_text(detail.reason, CUT_REASON);
         }
     }
+    fn dirty_detail() -> RmInterpErrorDetail {
+        RmInterpErrorDetail { code: -1, set: u32::MAX, expected: 99, found: 99, index: 99,
+            expected_value: 99., found_value: 99., field: [1; 32], reason: [1; 128] }
+    }
+    macro_rules! detail_cases {
+        ($test:ident, $t:ty, $grid:ident, $values:ident, $cs:ident, $eval:ident, $bl:ident) => {
+            #[test] fn $test() {
+                let x: [$t; 4] = [0., 1., 2., 3.];
+                let mut work = [0.; 4]; let mut d = [99.; 4]; let mut out = [99.; 3];
+                let mut c = RmInterpCurve { x: x.as_ptr(), y: x.as_ptr(), d: x.as_ptr(), n: 4, extrapolate: 0 };
+                let g = RmInterpGrid2 { x: x.as_ptr(), nx: 2, y: x.as_ptr(), ny: 2, z: x.as_ptr() };
+                let end = RmInterpEnd { kind: 9, left: 0., right: 0. };
+                for case in 0..8 {
+                    let mut detail = dirty_detail();
+                    let (code, field, reason, index, set) = match case {
+                        0 => (258, "x", "", 1, 4), 1 => (259, "y", "", 0, 4),
+                        2 => (1030, "end", "kind must be 0 to 3", 0, 0),
+                        3 => (1289, "work", "the pointer is null", 0, 0),
+                        4 => (518, "t", "must be finite", 0, 0),
+                        5 => (262, "extrapolate", "must be 0 (error) or 1 (end piece)", 0, 0),
+                        6 => (7, "", "", 0, 0), _ => (774, "p", "must be finite", 0, 0),
+                    };
+                    for details in [core::ptr::from_mut(&mut detail), core::ptr::null_mut()] {
+                        c.extrapolate = if case == 5 { 5 } else { 0 };
+                        let got = match case {
+                            // SAFETY: input has two live elements; details is null or exclusive storage.
+                            0 => unsafe { $grid([0., 0.].as_ptr(), 2, 2, details) },
+                            // SAFETY: input has one live element; details is null or exclusive storage.
+                            1 => unsafe { $values([<$t>::NAN].as_ptr(), 1, details) },
+                            // SAFETY: arrays have four elements and writable storage is disjoint.
+                            2 => unsafe { $cs(x.as_ptr(), x.as_ptr(), 4, end, work.as_mut_ptr(), d.as_mut_ptr(), details) },
+                            // SAFETY: null work is rejected; other arrays and details meet their contracts.
+                            3 => unsafe { $cs(x.as_ptr(), x.as_ptr(), 4, end, core::ptr::null_mut(), d.as_mut_ptr(), details) },
+                            // SAFETY: descriptor is live and out has three disjoint writable elements.
+                            4 => unsafe { $eval(&c, <$t>::NAN, out.as_mut_ptr(), details) },
+                            // SAFETY: descriptor is live and out has three disjoint writable elements.
+                            5 => unsafe { $eval(&c, 0., out.as_mut_ptr(), details) },
+                            // SAFETY: descriptor is live and out has three disjoint writable elements.
+                            6 => unsafe { $eval(&c, -1., out.as_mut_ptr(), details) },
+                            // SAFETY: grid arrays are live; output and details are disjoint writable storage.
+                            _ => unsafe { $bl(&g, 0., <$t>::NAN, 0, out.as_mut_ptr(), details) },
+                        };
+                        assert_eq!(got, code); assert_eq!(out, [99.; 3]); assert_eq!(d, [99.; 4]);
+                    }
+                    assert_eq!((detail.code, detail.index, detail.set), (code, index, set));
+                    assert_eq!((detail.expected, detail.found), (0, 0));
+                    assert_eq!((detail.expected_value.to_bits(), detail.found_value.to_bits()), (0, 0));
+                    assert_detail_text(detail.field, field); assert_detail_text(detail.reason, reason);
+                    // SAFETY: x is live; detail is exclusive storage disjoint from x.
+                    assert_eq!(unsafe { $values(x.as_ptr(), 4, &raw mut detail) }, 0);
+                    assert_eq!(detail, fault_of(&Error::OutsideGrid, 0).detail());
+                }
+            }
+        };
+    }
+    detail_cases!(details_double, f64, rm_interp_check_grid, rm_interp_check_values, rm_interp_cubic_spline_slopes, rm_interp_cubic_eval, rm_interp_bilinear);
+    detail_cases!(details_single, f32, rm_interp_check_grid_f32, rm_interp_check_values_f32, rm_interp_cubic_spline_slopes_f32, rm_interp_cubic_eval_f32, rm_interp_bilinear_f32);
+    #[test] fn detail_panic() {
+        let mut detail = dirty_detail(); let mut out = 99.;
+        // SAFETY: no input arrays; output is live and disjoint.
+        let result = unsafe { run::<f64, f64, 0>(&[], 0, [], &raw mut out, 0, |_, _| panic!("test panic")) };
+        // SAFETY: detail points to exclusive writable storage.
+        assert_eq!(unsafe { finish(result, &raw mut detail) }, 10);
+        assert_eq!(out, 99.); assert_eq!(detail.code, 10);
+        assert_detail_text(detail.field, "");
+        assert_detail_text(detail.reason, "the library had an internal error");
+    }
+    #[test] fn detail_threads() {
+        let barrier = std::sync::Arc::new(std::sync::Barrier::new(4));
+        let threads: Vec<_> = (0..4).map(|case| { let barrier = barrier.clone(); std::thread::spawn(move || {
+            let mut detail = dirty_detail(); barrier.wait();
+            let x = [0., 0.];
+            let (code, field) = match case {
+                0 => {
+                    // SAFETY: x has two elements and detail is exclusive writable storage.
+                    (unsafe { rm_interp_check_grid(x.as_ptr(), 2, 2, &raw mut detail) }, "x")
+                }
+                1 => {
+                    // SAFETY: input has one element and detail is exclusive writable storage.
+                    (unsafe { rm_interp_check_values([f64::NAN].as_ptr(), 1, &raw mut detail) }, "y")
+                }
+                2 => {
+                    // SAFETY: null input is rejected; detail is exclusive writable storage.
+                    (unsafe { rm_interp_check_grid_f32(core::ptr::null(), 0, 2, &raw mut detail) }, "x")
+                }
+                _ => {
+                    // SAFETY: input has one element; detail is exclusive writable storage.
+                    (unsafe { rm_interp_check_grid_f32([0.].as_ptr(), 1, 2, &raw mut detail) }, "x")
+                }
+            };
+            assert_eq!(detail.code, code); assert_detail_text(detail.field, field); code
+        }) }).collect();
+        let codes: Vec<_> = threads.into_iter().map(|thread| thread.join().unwrap()).collect();
+        assert_eq!(codes, [258, 259, 265, 257]);
+    }
     macro_rules! code_cases {
         ($test:ident, $t:ty, $grid:ident, $values:ident, $cs:ident, $eval:ident, $bl:ident) => {
             #[test] fn $test() {
@@ -91,20 +186,20 @@ mod tests { use super::*; use core::ffi::CStr;
                 let end = RmInterpEnd { kind: 9, left: 0., right: 0. };
                 // SAFETY: live arrays have the documented lengths and disjoint writable storage.
                 unsafe {
-                    assert_eq!($grid([0., 0.].as_ptr(), 2, 2), 258);
-                    assert_eq!($values([<$t>::NAN].as_ptr(), 1), 259);
-                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 4, end, work.as_mut_ptr(), d.as_mut_ptr()), 1030);
-                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 4, end, core::ptr::null_mut(), d.as_mut_ptr()), 1289);
-                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 4, end, work.as_mut_ptr(), core::ptr::null_mut()), 1545);
+                    assert_eq!($grid([0., 0.].as_ptr(), 2, 2, core::ptr::null_mut()), 258);
+                    assert_eq!($values([<$t>::NAN].as_ptr(), 1, core::ptr::null_mut()), 259);
+                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 4, end, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut()), 1030);
+                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 4, end, core::ptr::null_mut(), d.as_mut_ptr(), core::ptr::null_mut()), 1289);
+                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 4, end, work.as_mut_ptr(), core::ptr::null_mut(), core::ptr::null_mut()), 1545);
                     assert_eq!(d, [99.; 4]);
-                    assert_eq!($eval(core::ptr::null(), 0., out.as_mut_ptr()), 265); assert_eq!(out, [99.; 3]);
-                    assert_eq!($eval(&c, <$t>::NAN, out.as_mut_ptr()), 518); assert_eq!(out, [99.; 3]);
+                    assert_eq!($eval(core::ptr::null(), 0., out.as_mut_ptr(), core::ptr::null_mut()), 265); assert_eq!(out, [99.; 3]);
+                    assert_eq!($eval(&c, <$t>::NAN, out.as_mut_ptr(), core::ptr::null_mut()), 518); assert_eq!(out, [99.; 3]);
                     c.extrapolate = 5;
-                    assert_eq!($eval(&c, 0., out.as_mut_ptr()), 262); assert_eq!(out, [99.; 3]);
+                    assert_eq!($eval(&c, 0., out.as_mut_ptr(), core::ptr::null_mut()), 262); assert_eq!(out, [99.; 3]);
                     c.extrapolate = 0;
-                    assert_eq!($eval(&c, -1., out.as_mut_ptr()), 7); assert_eq!(out, [99.; 3]);
+                    assert_eq!($eval(&c, -1., out.as_mut_ptr(), core::ptr::null_mut()), 7); assert_eq!(out, [99.; 3]);
                     for (px, py, ext, code) in [(<$t>::NAN, 0., 0, 518), (0., <$t>::NAN, 0, 774), (0., 0., 5, 1030)] {
-                        assert_eq!($bl(&g, px, py, ext, out.as_mut_ptr()), code); assert_eq!(out, [99.; 3]);
+                        assert_eq!($bl(&g, px, py, ext, out.as_mut_ptr(), core::ptr::null_mut()), code); assert_eq!(out, [99.; 3]);
                     }
                 }
             }
@@ -142,79 +237,79 @@ mod tests { use super::*; use core::ffi::CStr;
                         let is_cubic = kind == 1;
                         if is_cubic { batch::cubic_values_sorted(&cubic, &t, &mut expected).unwrap(); }
                         else { batch::linear_values_sorted(&line, &t, &mut expected).unwrap(); }
-                        assert_eq!(call(&c, t.as_ptr(), 7, out.as_mut_ptr()), 0);
+                        assert_eq!(call(&c, t.as_ptr(), 7, out.as_mut_ptr(), core::ptr::null_mut()), 0);
                         assert_eq!(out.map(<$t>::to_bits), expected.map(<$t>::to_bits));
                         for (i, point) in t.into_iter().enumerate() {
                             let value = if is_cubic { cubic.value(point) } else { line.value(point) }.unwrap();
                             assert_eq!(out[i].to_bits(), value.to_bits());
                         }
                         out.fill(99.0);
-                        assert_eq!(call(&c, [0.5 as $t, 0.25].as_ptr(), 2, out.as_mut_ptr()), 518);
+                        assert_eq!(call(&c, [0.5 as $t, 0.25].as_ptr(), 2, out.as_mut_ptr(), core::ptr::null_mut()), 518);
                         assert_eq!(out[0].to_bits(), expected[2].to_bits()); assert_eq!(out[1], 99.0);
-                        assert_eq!(call(&c, t.as_ptr(), 0, out.as_mut_ptr()), 0);
+                        assert_eq!(call(&c, t.as_ptr(), 0, out.as_mut_ptr(), core::ptr::null_mut()), 0);
                         for (cp, tp, op, name) in [(core::ptr::null(), t.as_ptr(), out.as_mut_ptr(), "curve"),
                             (&c, core::ptr::null(), out.as_mut_ptr(), "t"), (&c, t.as_ptr(), core::ptr::null_mut(), "out")] {
-                            assert_eq!(call(cp, tp, 0, op), 9 + 256 * (if name == "curve" { 1 } else if name == "t" { 2 } else { 4 }));
+                            assert_eq!(call(cp, tp, 0, op, core::ptr::null_mut()), 9 + 256 * (if name == "curve" { 1 } else if name == "t" { 2 } else { 4 }));
                         }
-                        assert_eq!(call(&c, t.as_ptr(), usize::MAX, out.as_mut_ptr()), 774);
+                        assert_eq!(call(&c, t.as_ptr(), usize::MAX, out.as_mut_ptr(), core::ptr::null_mut()), 774);
                     }
                     c.d = core::ptr::null();
-                    assert_eq!($linear(&c, t.as_ptr(), 7, out.as_mut_ptr()), 0);
-                    assert_eq!($cubic(&c, t.as_ptr(), 7, out.as_mut_ptr()), 265);
+                    assert_eq!($linear(&c, t.as_ptr(), 7, out.as_mut_ptr(), core::ptr::null_mut()), 0);
+                    assert_eq!($cubic(&c, t.as_ptr(), 7, out.as_mut_ptr(), core::ptr::null_mut()), 265);
                     let (x, y, z) = ([0.0 as $t, 1.0], [0.0 as $t, 2.0], [2.0 as $t, 8.0, 1.0, 7.0]);
                     let grid = RmInterpGrid2 { x: x.as_ptr(), nx: 2, y: y.as_ptr(), ny: 2, z: z.as_ptr() };
-                    assert_eq!($bilinear(&grid, 0.5, 1.0, 0, out.as_mut_ptr()), 0);
+                    assert_eq!($bilinear(&grid, 0.5, 1.0, 0, out.as_mut_ptr(), core::ptr::null_mut()), 0);
                     assert_eq!(&out[..3], &[4.5, -1.0, 3.0]);
                     let (x, y) = ([0.0 as $t, 1.0, 2.0, 3.0], [0.0 as $t, 0.5, 2.0]);
                     let z: [$t; 12] = core::array::from_fn(|i| x[i / 3] * x[i / 3] * y[i % 3] + y[i % 3]);
                     let mut grid = RmInterpGrid2 { x: x.as_ptr(), nx: 4, y: y.as_ptr(), ny: 3, z: z.as_ptr() };
                     let (mut work, mut slopes, mut reference) = ([0.0 as $t; 12], [0.0 as $t; 36], [0.0 as $t; 36]);
                     bicubic::bicubic_slopes(&x, &y, &z, &mut work, &mut reference).unwrap();
-                    assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr()), 0);
+                    assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr(), core::ptr::null_mut()), 0);
                     assert_eq!(slopes.map(<$t>::to_bits), reference.map(<$t>::to_bits));
                     for p in [[1.5 as $t, 1.0], [3.5, -1.0]] {
                         let expected = bicubic::bicubic(&x, &y, &z, &reference, p, Extrapolate::EndPiece).unwrap();
-                        assert_eq!($bicubic(&grid, slopes.as_ptr(), p[0], p[1], 1, out.as_mut_ptr()), 0);
+                        assert_eq!($bicubic(&grid, slopes.as_ptr(), p[0], p[1], 1, out.as_mut_ptr(), core::ptr::null_mut()), 0);
                         assert_eq!([out[0],out[1],out[2]].map(<$t>::to_bits), expected.map(<$t>::to_bits));
                     }
-                    assert_eq!($bicubic(&grid, slopes.as_ptr(), 3.5, -1.0, 0, out.as_mut_ptr()), 7);
-                    assert_eq!($bilinear(&grid, 0.5, 1.0, 2, out.as_mut_ptr()), 1030);
+                    assert_eq!($bicubic(&grid, slopes.as_ptr(), 3.5, -1.0, 0, out.as_mut_ptr(), core::ptr::null_mut()), 7);
+                    assert_eq!($bilinear(&grid, 0.5, 1.0, 2, out.as_mut_ptr(), core::ptr::null_mut()), 1030);
                     grid.nx = 1;
-                    assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr()), 257);
+                    assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr(), core::ptr::null_mut()), 257);
                     grid.nx = usize::MAX;
-                    assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr()), 262);
+                    assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr(), core::ptr::null_mut()), 262);
                     grid.nx = 4;
                     for (gp, wp, name) in [(core::ptr::null(), work.as_mut_ptr(), "grid"), (&grid, core::ptr::null_mut(), "work")] {
-                        assert_eq!($slopes(gp, wp, slopes.as_mut_ptr()), if name == "grid" { 265 } else { 521 });
+                        assert_eq!($slopes(gp, wp, slopes.as_mut_ptr(), core::ptr::null_mut()), if name == "grid" { 265 } else { 521 });
                     }
-                    type GridCall = fn(*const RmInterpGrid2<$t>, *mut $t, *mut $t, *mut $t) -> i32;
-                    let calls: [GridCall; 3] = [|g,_,_,o| $bilinear(g,3.5,-1.0,0,o),
-                        |g,w,s,_| $slopes(g,w,s), |g,_,s,o| $bicubic(g,s,3.5,-1.0,0,o)];
+                    type GridCall = fn(*const RmInterpGrid2<$t>, *mut $t, *mut $t, *mut $t, *mut RmInterpErrorDetail) -> i32;
+                    let calls: [GridCall; 3] = [|g,_,_,o,_| $bilinear(g,3.5,-1.0,0,o, core::ptr::null_mut()),
+                        |g,w,s,_,_| $slopes(g,w,s, core::ptr::null_mut()), |g,_,s,o,_| $bicubic(g,s,3.5,-1.0,0,o, core::ptr::null_mut())];
                     for (kind, call) in calls.into_iter().enumerate() {
                         grid.nx = 4;
                         if kind != 1 {
                             out.fill(99.0);
-                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 7);
+                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr(), core::ptr::null_mut()), 7);
                             assert_eq!(out, [99.0; 7]);
-                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),core::ptr::null_mut()), if kind == 0 { 1289 } else { 1545 });
+                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),core::ptr::null_mut(), core::ptr::null_mut()), if kind == 0 { 1289 } else { 1545 });
                         }
                         if kind != 0 {
-                            assert_eq!(call(&grid,work.as_mut_ptr(),core::ptr::null_mut(),out.as_mut_ptr()), if kind == 1 { 777 } else { 521 });
+                            assert_eq!(call(&grid,work.as_mut_ptr(),core::ptr::null_mut(),out.as_mut_ptr(), core::ptr::null_mut()), if kind == 1 { 777 } else { 521 });
                         }
                         for n in [0, 1] {
                             grid.nx = n;
-                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 257);
+                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr(), core::ptr::null_mut()), 257);
                         }
                         grid.nx = 4;
                         for field in 0..3 {
                             let mut bad = grid;
                             match field { 0 => { bad.x = core::ptr::null(); },
                                 1 => { bad.y = core::ptr::null(); }, _ => { bad.z = core::ptr::null(); } };
-                            assert_eq!(call(&bad,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 265);
+                            assert_eq!(call(&bad,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr(), core::ptr::null_mut()), 265);
                         }
                         for (nx,ny) in [(usize::MAX,3), (4,usize::MAX), (isize::MAX as usize / size_of::<$t>(),3)] {
                             grid.nx = nx; grid.ny = ny;
-                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr()), 262);
+                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr(), core::ptr::null_mut()), 262);
                         }
                         grid.ny = 3;
                     }
@@ -253,62 +348,62 @@ mod tests { use super::*; use core::ffi::CStr;
                                 };
                                 assert_eq!(end_from_code(end.kind, end.left, end.right), Some(condition));
                                 spline::cubic_spline_slopes(&x, values, condition, &mut work, &mut expected).unwrap();
-                                $cs(x.as_ptr(), values.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr())
+                                $cs(x.as_ptr(), values.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut())
                             }
                             4 => {
                                 periodic::periodic_spline_slopes(&x, values, &mut work, &mut expected).unwrap();
-                                $ps(x.as_ptr(), values.as_ptr(), 5, work.as_mut_ptr(), d.as_mut_ptr())
+                                $ps(x.as_ptr(), values.as_ptr(), 5, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut())
                             }
                             _ => {
-                                let calls = [($pc as unsafe extern "C" fn(_, _, _, _) -> _, pchip::pchip_slopes::<$t> as fn(_, _, _) -> _),
+                                let calls = [($pc as unsafe extern "C" fn(_, _, _, _, _) -> _, pchip::pchip_slopes::<$t> as fn(_, _, _) -> _),
                                     ($ak, akima::akima_slopes::<$t>), ($mk, akima::makima_slopes::<$t>)];
                                 let (c, core) = calls[(method - 5) as usize];
                                 core(&x, values, &mut expected).unwrap();
-                                c(x.as_ptr(), values.as_ptr(), 5, d.as_mut_ptr())
+                                c(x.as_ptr(), values.as_ptr(), 5, d.as_mut_ptr(), core::ptr::null_mut())
                             }
                         };
                         assert_eq!(status, 0);
                         assert_eq!(d.map(<$t>::to_bits), expected.map(<$t>::to_bits));
                         let curve = RmInterpCurve { x: x.as_ptr(), y: values.as_ptr(), d: d.as_ptr(), n: 5, extrapolate: 0 };
                         let mut out = [0.0 as $t; 3];
-                        assert_eq!($eval(&curve, 1.25, out.as_mut_ptr()), 0);
+                        assert_eq!($eval(&curve, 1.25, out.as_mut_ptr(), core::ptr::null_mut()), 0);
                         let reference = PiecewiseCubic::new(&x, values, &expected, Extrapolate::Error).unwrap().eval(1.25).unwrap();
                         assert_eq!(out.map(<$t>::to_bits), reference.map(<$t>::to_bits));
                     }
                     let mut end = RmInterpEnd { kind: 4, left: 0.5 as $t, right: -1.0 };
                     assert!(end_from_code(end.kind, end.left, end.right).is_none());
-                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), 1030);
+                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut()), 1030);
                     end.kind = 2; end.left = <$t>::NAN;
                     let error = spline::cubic_spline_slopes(&x, &y, spline::EndCondition::Clamped { left: end.left, right: end.right }, &mut work, &mut expected).unwrap_err();
-                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), error_status(&error) + 1024);
+                    assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut()), error_status(&error) + 1024);
                     for kind in [RM_INTERP_END_NOT_A_KNOT, RM_INTERP_END_NATURAL] {
                         end.kind = kind;
-                        assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), 0);
+                        assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut()), 0);
                     }
                     end = RmInterpEnd::default();
                     let bad_y = [1.0 as $t, <$t>::NAN, 2.0, 2.0, 0.0];
                     // A common call table exercises every pointer and small-count boundary.
-                    type Call = fn(*const $t, *const $t, usize, RmInterpEnd<$t>, *mut $t, *mut $t) -> i32;
+                    type Call = fn(*const $t, *const $t, usize, RmInterpEnd<$t>, *mut $t, *mut $t, *mut RmInterpErrorDetail) -> i32;
                     let calls: [Call; 5] = [
-                        |x,y,n,e,w,d| $cs(x,y,n,e,w,d), |x,y,n,_,w,d| $ps(x,y,n,w,d),
-                        |x,y,n,_,_,d| $pc(x,y,n,d), |x,y,n,_,_,d| $ak(x,y,n,d), |x,y,n,_,_,d| $mk(x,y,n,d)];
+                        |x,y,n,e,w,d,_| $cs(x,y,n,e,w,d, core::ptr::null_mut()), |x,y,n,_,w,d,_| $ps(x,y,n,w,d, core::ptr::null_mut()),
+                        |x,y,n,_,_,d,_| $pc(x,y,n,d, core::ptr::null_mut()), |x,y,n,_,_,d,_| $ak(x,y,n,d, core::ptr::null_mut()), |x,y,n,_,_,d,_| $mk(x,y,n,d, core::ptr::null_mut())];
                     for (method, call) in calls.into_iter().enumerate() {
-                        assert_eq!(call(x.as_ptr(), bad_y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr()), 515);
+                        assert_eq!(call(x.as_ptr(), bad_y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut()), 515);
                         d.fill(99.0);
-                        assert_eq!(call(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), core::ptr::null_mut()), if method == 0 { 1545 } else if method == 1 { 1289 } else { 1033 });
+                        assert_eq!(call(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), core::ptr::null_mut(), core::ptr::null_mut()), if method == 0 { 1545 } else if method == 1 { 1289 } else { 1033 });
                         if method < 2 {
-                            assert_eq!(call(x.as_ptr(), y.as_ptr(), 5, end, core::ptr::null_mut(), d.as_mut_ptr()), if method == 0 { 1289 } else { 1033 });
+                            assert_eq!(call(x.as_ptr(), y.as_ptr(), 5, end, core::ptr::null_mut(), d.as_mut_ptr(), core::ptr::null_mut()), if method == 0 { 1289 } else { 1033 });
                         }
                         assert_eq!(d, [99.0; 5]);
                         for n in [0, 1] {
-                            assert_eq!(call(x.as_ptr(), y.as_ptr(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 257);
-                            assert_eq!(call(core::ptr::null(), y.as_ptr(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 265);
-                            assert_eq!(call(x.as_ptr(), core::ptr::null(), n, end, work.as_mut_ptr(), d.as_mut_ptr()), 521);
+                            assert_eq!(call(x.as_ptr(), y.as_ptr(), n, end, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut()), 257);
+                            assert_eq!(call(core::ptr::null(), y.as_ptr(), n, end, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut()), 265);
+                            assert_eq!(call(x.as_ptr(), core::ptr::null(), n, end, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut()), 521);
                         }
-                        assert_eq!(call(x.as_ptr(), y.as_ptr(), usize::MAX, end, work.as_mut_ptr(), d.as_mut_ptr()), 774);
+                        assert_eq!(call(x.as_ptr(), y.as_ptr(), usize::MAX, end, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut()), 774);
                     }
-                    assert_eq!($ps(x.as_ptr(), y.as_ptr(), 5, work.as_mut_ptr(), d.as_mut_ptr()), 518);
-                    assert_eq!($ps(x.as_ptr(), y.as_ptr(), 2, work.as_mut_ptr(), d.as_mut_ptr()), 257);
+                    assert_eq!($ps(x.as_ptr(), y.as_ptr(), 5, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut()), 518);
+                    assert_eq!($ps(x.as_ptr(), y.as_ptr(), 2, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut()), 257);
                 }
             }
         };
@@ -350,41 +445,41 @@ mod tests { use super::*; use core::ffi::CStr;
                         let ext = extrapolate_from_code(rule).unwrap();
                         let l = Linear::new(&x, &y, ext).unwrap();
                         let p = PiecewiseCubic::new(&x, &y, &d, ext).unwrap();
-                        assert_eq!($grid(x.as_ptr(), 3, 2), 0); assert_eq!($values(y.as_ptr(), 3), 0);
+                        assert_eq!($grid(x.as_ptr(), 3, 2, core::ptr::null_mut()), 0); assert_eq!($values(y.as_ptr(), 3, core::ptr::null_mut()), 0);
                         for t in [0.5, 1.0, 2.5] { let mut i = 99;
-                            assert_eq!($find(x.as_ptr(), 3, t, &mut i), 0);
+                            assert_eq!($find(x.as_ptr(), 3, t, &mut i, core::ptr::null_mut()), 0);
                             assert_eq!(i, ricemath_interp::find_interval(&x, t));
-                            assert_eq!($le(&c, t, out.as_mut_ptr()), 0); let [v, d1] = l.eval(t).unwrap();
+                            assert_eq!($le(&c, t, out.as_mut_ptr(), core::ptr::null_mut()), 0); let [v, d1] = l.eval(t).unwrap();
                             assert_eq!( [out[0].to_bits(), out[1].to_bits()], [v.to_bits(), d1.to_bits()] );
-                            assert_eq!($ce(&c, t, out.as_mut_ptr()), 0); let [v, d1, d2] = p.eval(t).unwrap();
+                            assert_eq!($ce(&c, t, out.as_mut_ptr(), core::ptr::null_mut()), 0); let [v, d1, d2] = p.eval(t).unwrap();
                             assert_eq!( out.map(<$t>::to_bits), [v.to_bits(), d1.to_bits(), d2.to_bits()] ); }
-                        assert_eq!($li(&c, 0.0, 3.0, out.as_mut_ptr()), 0);
+                        assert_eq!($li(&c, 0.0, 3.0, out.as_mut_ptr(), core::ptr::null_mut()), 0);
                         assert_eq!(out[0].to_bits(), l.integral(0.0, 3.0).unwrap().to_bits());
-                        assert_eq!($ci(&c, 0.0, 3.0, out.as_mut_ptr()), 0);
+                        assert_eq!($ci(&c, 0.0, 3.0, out.as_mut_ptr(), core::ptr::null_mut()), 0);
                         assert_eq!(out[0].to_bits(), p.integral(0.0, 3.0).unwrap().to_bits()); }
-                    c.extrapolate = 0; out = [99.0; 3]; assert_eq!($ce(&c, 4.0, out.as_mut_ptr()), 7);
+                    c.extrapolate = 0; out = [99.0; 3]; assert_eq!($ce(&c, 4.0, out.as_mut_ptr(), core::ptr::null_mut()), 7);
                     assert_eq!(out, [99.0; 3]);
                     let bad = [1.0, <$t>::NAN, 2.0]; c.y = bad.as_ptr();
-                    assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 259);
+                    assert_eq!($le(&c, 0.5, out.as_mut_ptr(), core::ptr::null_mut()), 259);
                      c.y = y.as_ptr();
                     let bad_x = [0.0, 1.0, 1.0]; c.x = bad_x.as_ptr();
-                    assert_eq!($ce(&c, 0.5, out.as_mut_ptr()), 258);
+                    assert_eq!($ce(&c, 0.5, out.as_mut_ptr(), core::ptr::null_mut()), 258);
                      c.x = x.as_ptr(); c.n = 1;
-                    assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 257);
+                    assert_eq!($le(&c, 0.5, out.as_mut_ptr(), core::ptr::null_mut()), 257);
                      c.n = 3; c.extrapolate = 2;
-                    assert_eq!($ce(&c, 0.5, out.as_mut_ptr()), 262);
-                    c.y = core::ptr::null(); assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 265);
-                    assert_eq!($grid(x.as_ptr(), 3, 2), 0);
-                    assert_eq!($le(core::ptr::null(), 0.0, out.as_mut_ptr()), 265);
-                    assert_eq!($le(&c, 0.0, core::ptr::null_mut()), 265);
+                    assert_eq!($ce(&c, 0.5, out.as_mut_ptr(), core::ptr::null_mut()), 262);
+                    c.y = core::ptr::null(); assert_eq!($le(&c, 0.5, out.as_mut_ptr(), core::ptr::null_mut()), 265);
+                    assert_eq!($grid(x.as_ptr(), 3, 2, core::ptr::null_mut()), 0);
+                    assert_eq!($le(core::ptr::null(), 0.0, out.as_mut_ptr(), core::ptr::null_mut()), 265);
+                    assert_eq!($le(&c, 0.0, core::ptr::null_mut(), core::ptr::null_mut()), 265);
                     c.y = y.as_ptr(); c.extrapolate = 0; c.n = 0;
-                    assert_eq!($le(&c, 0.0, out.as_mut_ptr()), 257);
-                    assert_eq!($grid(core::ptr::null(), 0, 2), 265);
+                    assert_eq!($le(&c, 0.0, out.as_mut_ptr(), core::ptr::null_mut()), 257);
+                    assert_eq!($grid(core::ptr::null(), 0, 2, core::ptr::null_mut()), 265);
                     c.n = isize::MAX as usize / size_of::<$t>() + 1; c.extrapolate = 2;
-                    assert_eq!($ce(&c, 0.0, out.as_mut_ptr()), 262);
+                    assert_eq!($ce(&c, 0.0, out.as_mut_ptr(), core::ptr::null_mut()), 262);
                     c.n = 3; c.extrapolate = 0; c.d = core::ptr::null();
-                    assert_eq!($le(&c, 0.5, out.as_mut_ptr()), 0);
-                    assert_eq!($ce(&c, 0.5, out.as_mut_ptr()), 265);
+                    assert_eq!($le(&c, 0.5, out.as_mut_ptr(), core::ptr::null_mut()), 0);
+                    assert_eq!($ce(&c, 0.5, out.as_mut_ptr(), core::ptr::null_mut()), 265);
  } } }; } cases!( double, f64, rm_interp_check_grid,
         rm_interp_check_values, rm_interp_find_interval, rm_interp_linear_eval, rm_interp_linear_integral,
         rm_interp_cubic_eval, rm_interp_cubic_integral ); cases!( single, f32, rm_interp_check_grid_f32,
@@ -624,18 +719,14 @@ unsafe fn slice_mut<'a, T>(p: *mut T, n: usize) -> &'a mut [T] {
     unsafe { core::slice::from_raw_parts_mut(p, n) }
 }
 // work pairs its pointer with the number of workspace elements per knot.
-#[expect(
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "one unsafe region wraps the checked run helper and its slice closure"
-)]
 unsafe fn slope_run<T: Float>(
     names: &[&str],
     n: usize,
-    args: [(*const T, &str); 2],
+    args: [(*const T, &'static str); 2],
     work: Option<(*mut T, usize)>,
     d: *mut T,
     f: impl FnOnce([&[T]; 2], &mut [T], &mut [T]) -> Result<(), Error>,
-) -> i32 {
+) -> Result<(), Fault> {
     if d.is_null() {
         return null("d", names);
     }
@@ -647,31 +738,30 @@ unsafe fn slope_run<T: Float>(
             .checked_mul(factor)
             .filter(|&len| len <= isize::MAX as usize / size_of::<T>())
         else {
-            return core_code(
+            return Err(fault_of(
                 &Error::InvalidInput {
                     name: "n",
                     reason: "is too large",
                 },
-                names,
-            );
+                error_code(6, "n", names),
+            ));
         };
         len
     } else {
         0
     };
+    let body = |inputs: [&[T]; 2], _: Extrapolate| {
+        // SAFETY: run checked n; caller supplies exclusive writable d disjoint from inputs/work.
+        let d = unsafe { slice_mut(d, n) };
+        let work = match work {
+            // SAFETY: work was checked for null and byte length; storage is exclusive and live.
+            Some((p, _)) => unsafe { slice_mut(p, work_len) },
+            None => &mut [],
+        };
+        f(inputs, work, d)
+    };
     // SAFETY: caller supplies input arrays; run checks their nullness and n before creating slices.
-    unsafe {
-        run(names, n, args, &mut (), 0, |inputs, _| {
-            // SAFETY: run checked n; caller supplies exclusive writable d storage disjoint from inputs/work.
-            let d = slice_mut(d, n);
-            // SAFETY: work was checked for null and byte length; caller supplies exclusive writable storage.
-            let work = match work {
-                Some((p, _)) => slice_mut(p, work_len),
-                None => &mut [],
-            };
-            f(inputs, work, d)
-        })
-    }
+    unsafe { run(names, n, args, &mut (), 0, body) }
 }
 #[rustfmt::skip]
 macro_rules! slope_exports {
@@ -680,31 +770,41 @@ macro_rules! slope_exports {
         /// Null pointers return kind 9 even for n=0; `n=0/1` otherwise gives `TooFewPoints`.
         /// `LengthMismatch` and `BufferTooShort` cannot occur. On error, `d`/`work` are unspecified.
         /// # Safety
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument (not checked). Each thread or task uses its own struct
+        /// for each call in progress.
         /// x/y point to n readable aligned values; d/work point to n writable aligned values.
         /// d and work overlap no other array. Pointers remain live throughout the call.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $cs(x: *const $t, y: *const $t, n: usize,
-            end: RmInterpEnd<$t>, work: *mut $t, d: *mut $t) -> i32 {
+            end: RmInterpEnd<$t>, work: *mut $t, d: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
             // SAFETY: caller upholds the documented array sizes and disjoint writable storage.
-            unsafe { slope_run(&["x","y","n","end","work","d"], n, [(x, "x"), (y, "y")], Some((work, 1)), d, |[x,y], work, d| {
+            let result = unsafe { slope_run(&["x","y","n","end","work","d"], n, [(x, "x"), (y, "y")], Some((work, 1)), d, |[x,y], work, d| {
                 let end = end_from_code(end.kind, end.left, end.right).ok_or(Error::InvalidInput {
                     name: "end", reason: "kind must be 0 to 3" })?;
                 ricemath_interp::spline::cubic_spline_slopes(x, y, end, work, d)
-            }) }
+            }) };
+            // SAFETY: detail is null or meets the documented exclusive write contract.
+            unsafe { finish(result, detail) }
         }
         /// Compute periodic slopes. n gives every length: x/y/d have n values; work has 2*n.
         /// Overflow of 2*n or a byte length returns kind 6 for n. Null pointers return kind 9 even for n=0.
         /// `n=0/1` otherwise gives `TooFewPoints`. `LengthMismatch` and `BufferTooShort` cannot occur.
         /// On error, d/work are unspecified.
         /// # Safety
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument (not checked). Each thread or task uses its own struct
+        /// for each call in progress.
         /// x/y point to n readable aligned values; d to n writable values; work to 2*n writable values.
         /// d/work are aligned, overlap no other array, and all pointers remain live throughout the call.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $ps(x: *const $t, y: *const $t, n: usize, work: *mut $t, d: *mut $t) -> i32 {
+        pub unsafe extern "C" fn $ps(x: *const $t, y: *const $t, n: usize, work: *mut $t, d: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
             // SAFETY: caller upholds the documented array sizes and disjoint writable storage.
-            unsafe { slope_run(&["x","y","n","work","d"], n, [(x, "x"), (y, "y")], Some((work, 2)), d, |[x,y], work, d| {
+            let result = unsafe { slope_run(&["x","y","n","work","d"], n, [(x, "x"), (y, "y")], Some((work, 2)), d, |[x,y], work, d| {
                 ricemath_interp::periodic::periodic_spline_slopes(x, y, work, d)
-            }) }
+            }) };
+            // SAFETY: detail is null or meets the documented exclusive write contract.
+            unsafe { finish(result, detail) }
         }
         slope_exports!(@simple $t, $pc, pchip, pchip_slopes, "Compute PCHIP slopes.");
         slope_exports!(@simple $t, $ak, akima, akima_slopes, "Compute Akima slopes.");
@@ -716,14 +816,19 @@ macro_rules! slope_exports {
         /// Null pointers return kind 9 even for n=0; `n=0/1` otherwise gives `TooFewPoints`.
         /// `LengthMismatch` and `BufferTooShort` cannot occur. On error, `d` is unspecified.
         /// # Safety
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument (not checked). Each thread or task uses its own struct
+        /// for each call in progress.
         /// x/y point to n readable aligned values; d points to n writable aligned values.
         /// d overlaps no other array. Pointers remain live throughout the call.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name(x: *const $t, y: *const $t, n: usize, d: *mut $t) -> i32 {
+        pub unsafe extern "C" fn $name(x: *const $t, y: *const $t, n: usize, d: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
             // SAFETY: caller upholds the documented array sizes and disjoint writable storage.
-            unsafe { slope_run(&["x","y","n","d"], n, [(x, "x"), (y, "y")], None, d, |[x,y], _, d| {
+            let result = unsafe { slope_run(&["x","y","n","d"], n, [(x, "x"), (y, "y")], None, d, |[x,y], _, d| {
                 ricemath_interp::$module::$core(x, y, d)
-            }) }
+            }) };
+            // SAFETY: detail is null or meets the documented exclusive write contract.
+            unsafe { finish(result, detail) }
         }
     };
 }
@@ -788,18 +893,40 @@ fn core_code(e: &Error, names: &[&str]) -> i32 {
     };
     error_code(error_status(e), name, names)
 }
-fn null(name: &str, names: &[&str]) -> i32 {
-    error_code(9, name, names)
+fn null(name: &'static str, names: &[&str]) -> Result<(), Fault> {
+    Err(fault_of(
+        &Error::InvalidInput {
+            name,
+            reason: "the pointer is null",
+        },
+        error_code(9, name, names),
+    ))
+}
+// The C caller supplies exclusive writable storage, or a null pointer to omit details.
+unsafe fn finish(result: Result<(), Fault>, detail: *mut RmInterpErrorDetail) -> i32 {
+    let fault = result.err().unwrap_or(Fault {
+        code: 0,
+        field: "",
+        reason: "",
+        expected: None,
+        found: None,
+        index: None,
+    });
+    if !detail.is_null() {
+        // SAFETY: the export's caller guarantees one aligned, disjoint writable struct.
+        unsafe { detail.write(fault.detail()) };
+    }
+    fault.code
 }
 // Callers uphold the exported pointer contracts; validation precedes slices.
 unsafe fn run<T: Float, U, const N: usize>(
     names: &[&str],
     n: usize,
-    args: [(*const T, &str); N],
+    args: [(*const T, &'static str); N],
     out: *mut U,
     code: i32,
     f: impl FnOnce([&[T]; N], Extrapolate) -> Result<U, Error>,
-) -> i32 {
+) -> Result<(), Fault> {
     for (p, name) in args {
         if p.is_null() {
             return null(name, names);
@@ -829,10 +956,16 @@ unsafe fn run<T: Float, U, const N: usize>(
             unsafe {
                 out.write(value);
             }
-            0
+            Ok(())
         }
-        Ok(Err(e)) => core_code(&e, names),
-        Err(_) => 10,
+        Ok(Err(e)) => Err(fault_of(&e, core_code(&e, names))),
+        Err(_) => Err(fault_of(
+            &Error::InvalidInput {
+                name: "",
+                reason: "the library had an internal error",
+            },
+            10,
+        )),
     }
 }
 unsafe fn curve<T: Float, U>(
@@ -841,7 +974,7 @@ unsafe fn curve<T: Float, U>(
     out: *mut U,
     cubic: bool,
     f: impl FnOnce([&[T]; 3], Extrapolate) -> Result<U, Error>,
-) -> i32 {
+) -> Result<(), Fault> {
     if p.is_null() {
         return null("curve", names);
     }
@@ -864,63 +997,98 @@ macro_rules! exports {
     ($t:ty, $grid:ident, $values:ident, $find:ident, $le:ident, $li:ident, $ce:ident, $ci:ident) => {
         /// Check n knots, requiring `min_points`.
         /// # Safety
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument (not checked). Each thread or task uses its own struct
+        /// for each call in progress.
         /// x must reference n readable aligned elements, even for n=0; null is rejected.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $grid(x: *const $t, n: usize, min_points: usize) -> i32 { let mut out = ();
+        pub unsafe extern "C" fn $grid(x: *const $t, n: usize, min_points: usize, detail: *mut RmInterpErrorDetail) -> i32 { let mut out = ();
             // SAFETY: caller provides valid input storage; local output is writable.
-            unsafe { run(&["x","n","min_points"], n, [(x, "x")], &mut out, 0, |[x], _| {
-                    ricemath_interp::check_grid("x", x, min_points) }) } }
+            let result = unsafe { run(&["x","n","min_points"], n, [(x, "x")], &mut out, 0, |[x], _| {
+                    ricemath_interp::check_grid("x", x, min_points) }) };
+            // SAFETY: detail is null or meets the documented exclusive write contract.
+            unsafe { finish(result, detail) } }
         /// Check n finite values.
         /// # Safety
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument (not checked). Each thread or task uses its own struct
+        /// for each call in progress.
         /// v must reference n readable aligned elements, even for n=0; null is rejected.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $values(v: *const $t, n: usize) -> i32 { let mut out = ();
+        pub unsafe extern "C" fn $values(v: *const $t, n: usize, detail: *mut RmInterpErrorDetail) -> i32 { let mut out = ();
             // SAFETY: caller provides valid input storage; local output is writable.
-            unsafe { run(&["v","n"], n, [(v, "y")], &mut out, 0, |[v], _| { ricemath_interp::check_values("y", v, n)
-                }) } }
+            let result = unsafe { run(&["v","n"], n, [(v, "y")], &mut out, 0, |[v], _| { ricemath_interp::check_values("y", v, n)
+                }) };
+            // SAFETY: detail is null or meets the documented exclusive write contract.
+            unsafe { finish(result, detail) } }
         /// Find the interval after checking the grid.
         /// # Safety
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument (not checked). Each thread or task uses its own struct
+        /// for each call in progress.
         /// x must reference n readable aligned elements; out must be writable and disjoint.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $find(x: *const $t, n: usize, t: $t, out: *mut usize) -> i32 {
+        pub unsafe extern "C" fn $find(x: *const $t, n: usize, t: $t, out: *mut usize, detail: *mut RmInterpErrorDetail) -> i32 {
             // SAFETY: caller upholds the documented pointer contracts.
-            unsafe { run(&["x","n","t","out"], n, [(x, "x")], out, 0, |[x], _| { ricemath_interp::check_grid("x", x, 2)?;
-                    Ok(ricemath_interp::find_interval(x, t)) }) } }
+            let result = unsafe { run(&["x","n","t","out"], n, [(x, "x")], out, 0, |[x], _| { ricemath_interp::check_grid("x", x, 2)?;
+                    Ok(ricemath_interp::find_interval(x, t)) }) };
+            // SAFETY: detail is null or meets the documented exclusive write contract.
+            unsafe { finish(result, detail) } }
         /// Evaluate linear value and derivative into two outputs.
         /// # Safety
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument (not checked). Each thread or task uses its own struct
+        /// for each call in progress.
         /// curve and its n knots/values must be readable and aligned; out must hold two
         /// writable elements disjoint from inputs. d may be null. Null pointers are rejected.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $le(c: *const RmInterpCurve<$t>, t: $t, out: *mut $t) -> i32 {
+        pub unsafe extern "C" fn $le(c: *const RmInterpCurve<$t>, t: $t, out: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
             // SAFETY: caller provides the descriptor, inputs and two output elements.
-            unsafe { curve(&["curve","t","out"], c, out.cast::<[$t; 2]>(), false, |[x, y, _], e| { Linear::new(x, y, e)?.eval(t)
-                }) } }
+            let result = unsafe { curve(&["curve","t","out"], c, out.cast::<[$t; 2]>(), false, |[x, y, _], e| { Linear::new(x, y, e)?.eval(t)
+                }) };
+            // SAFETY: detail is null or meets the documented exclusive write contract.
+            unsafe { finish(result, detail) } }
         /// Integrate linear pieces into one output.
         /// # Safety
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument (not checked). Each thread or task uses its own struct
+        /// for each call in progress.
         /// curve and its n knots/values must be readable and aligned; out must hold one
         /// writable element disjoint from inputs. d may be null. Null pointers are rejected.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $li( c: *const RmInterpCurve<$t>, a: $t, b: $t, out: *mut $t, ) -> i32 {
+        pub unsafe extern "C" fn $li( c: *const RmInterpCurve<$t>, a: $t, b: $t, out: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
             // SAFETY: caller provides the descriptor, inputs and one output element.
-            unsafe { curve(&["curve","a","b","out"], c, out, false, |[x, y, _], e| { Linear::new(x, y, e)?.integral(a, b) }) } }
+            let result = unsafe { curve(&["curve","a","b","out"], c, out, false, |[x, y, _], e| { Linear::new(x, y, e)?.integral(a, b) }) };
+            // SAFETY: detail is null or meets the documented exclusive write contract.
+            unsafe { finish(result, detail) } }
         /// Evaluate cubic value and two derivatives into three outputs.
         /// # Safety
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument (not checked). Each thread or task uses its own struct
+        /// for each call in progress.
         /// curve and its n knots/values/slopes must be readable and aligned; out must hold
         /// three writable elements disjoint from inputs. Null pointers are rejected.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $ce(c: *const RmInterpCurve<$t>, t: $t, out: *mut $t) -> i32 {
+        pub unsafe extern "C" fn $ce(c: *const RmInterpCurve<$t>, t: $t, out: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
             // SAFETY: caller provides the descriptor, inputs and three output elements.
-            unsafe { curve(&["curve","t","out"], c, out.cast::<[$t; 3]>(), true, |[x, y, d], e| {
-                    PiecewiseCubic::new(x, y, d, e)?.eval(t) }) } }
+            let result = unsafe { curve(&["curve","t","out"], c, out.cast::<[$t; 3]>(), true, |[x, y, d], e| {
+                    PiecewiseCubic::new(x, y, d, e)?.eval(t) }) };
+            // SAFETY: detail is null or meets the documented exclusive write contract.
+            unsafe { finish(result, detail) } }
         /// Integrate cubic pieces into one output.
         /// # Safety
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument (not checked). Each thread or task uses its own struct
+        /// for each call in progress.
         /// curve and its n knots/values/slopes must be readable and aligned; out must hold
         /// one writable element disjoint from inputs. Null pointers are rejected.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $ci( c: *const RmInterpCurve<$t>, a: $t, b: $t, out: *mut $t, ) -> i32 {
+        pub unsafe extern "C" fn $ci( c: *const RmInterpCurve<$t>, a: $t, b: $t, out: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
             // SAFETY: caller provides the descriptor, inputs and one output element.
-            unsafe { curve(&["curve","a","b","out"], c, out, true, |[x, y, d], e| { PiecewiseCubic::new(x, y, d, e)?.integral(a, b)
-                }) } } }; }
+            let result = unsafe { curve(&["curve","a","b","out"], c, out, true, |[x, y, d], e| { PiecewiseCubic::new(x, y, d, e)?.integral(a, b)
+                }) };
+            // SAFETY: detail is null or meets the documented exclusive write contract.
+            unsafe { finish(result, detail) } } }; }
 #[rustfmt::skip]
 exports!(f64, rm_interp_check_grid, rm_interp_check_values, rm_interp_find_interval,
     rm_interp_linear_eval, rm_interp_linear_integral, rm_interp_cubic_eval, rm_interp_cubic_integral);
@@ -983,12 +1151,12 @@ fn array_len<T>(n: Option<usize>, name: &'static str) -> Result<usize, Error> {
 unsafe fn grid_run<T: Float, U, const N: usize>(
     names: &[&str],
     p: *const RmInterpGrid2<T>,
-    extra: [(*const T, &str); N],
+    extra: [(*const T, &'static str); N],
     out: *mut U,
     code: i32,
     cubic: bool,
     f: impl FnOnce([&[T]; 3], [usize; 2], Extrapolate) -> Result<U, Error>,
-) -> i32 {
+) -> Result<(), Fault> {
     if p.is_null() {
         return null("grid", names);
     }
@@ -1029,7 +1197,7 @@ unsafe fn batch_run<T: Float>(
     m: usize,
     out: *mut T,
     cubic: bool,
-) -> i32 {
+) -> Result<(), Fault> {
     if t.is_null() {
         return null("t", names);
     }
@@ -1062,15 +1230,20 @@ macro_rules! grid_batch_exports {
         /// Zero counts reach the core. `LengthMismatch` and `BufferTooShort` cannot occur.
         /// extrapolate must be 0 or 1; other codes return kind 6 named extrapolate.
         /// # Safety
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument (not checked). Each thread or task uses its own struct
+        /// for each call in progress.
         /// grid and its stated arrays must be readable, aligned and live; out holds three
         /// writable aligned values and overlaps no other array.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $bilinear(grid: *const RmInterpGrid2<$t>, px: $t, py: $t,
-            extrapolate: i32, out: *mut $t) -> i32 {
+            extrapolate: i32, out: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
             // SAFETY: caller supplies descriptor, readable grid arrays and disjoint output storage.
-            unsafe { grid_run(&["grid", if px.is_finite() { "px" } else { "p" }, if px.is_finite() { "p" } else { "py" }, "extrapolate", "out"], grid, [], out.cast::<[$t;3]>(), extrapolate, false, |[x,y,z], _, ext| {
+            let result = unsafe { grid_run(&["grid", if px.is_finite() { "px" } else { "p" }, if px.is_finite() { "p" } else { "py" }, "extrapolate", "out"], grid, [], out.cast::<[$t;3]>(), extrapolate, false, |[x,y,z], _, ext| {
                 ricemath_interp::bilinear::bilinear(x,y,z,[px,py],ext)
-            }) }
+            }) };
+            // SAFETY: detail is null or meets the documented exclusive write contract.
+            unsafe { finish(result, detail) }
         }
         /// Compute slopes in zx, zy, zxy blocks, each in z order.
         /// x/y have nx/ny values; z has nx*ny; slopes has 3*nx*ny; work has 3*max(nx,ny).
@@ -1078,15 +1251,24 @@ macro_rules! grid_batch_exports {
         /// Overflow or excessive byte lengths return kind 6 for nx/ny with reason "is too large".
         /// `LengthMismatch` and `BufferTooShort` cannot occur. On error, slopes/work are unspecified.
         /// # Safety
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument (not checked). Each thread or task uses its own struct
+        /// for each call in progress.
         /// grid and its stated arrays must be readable, aligned and live. work/slopes hold the
         /// stated writable aligned counts. Each writable array overlaps no other array.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $slopes(grid: *const RmInterpGrid2<$t>, work: *mut $t, slopes: *mut $t) -> i32 {
+        pub unsafe extern "C" fn $slopes(grid: *const RmInterpGrid2<$t>, work: *mut $t, slopes: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
+            let body = |[x,y,z]: [&[$t]; 3], [ns,nw]: [usize; 2], _| {
+                // SAFETY: grid_run checked nw; caller supplies disjoint writable work storage.
+                let work = unsafe { slice_mut(work,nw) };
+                // SAFETY: grid_run checked ns; caller supplies disjoint writable slope storage.
+                let slopes = unsafe { slice_mut(slopes,ns) };
+                ricemath_interp::bicubic::bicubic_slopes(x,y,z,work,slopes)
+            };
             // SAFETY: caller supplies descriptor and disjoint writable arrays with the documented lengths.
-            unsafe { grid_run(&["grid","work","slopes"], grid, [(work.cast_const(), "work"), (slopes.cast_const(), "slopes")],
-                &mut (), 0, true, |[x,y,z], [ns,nw], _| {
-                    ricemath_interp::bicubic::bicubic_slopes(x,y,z,slice_mut(work,nw),slice_mut(slopes,ns))
-                }) }
+            let result = unsafe { grid_run(&["grid","work","slopes"], grid, [(work.cast_const(), "work"), (slopes.cast_const(), "slopes")], &mut (), 0, true, body) };
+            // SAFETY: detail is null or meets the documented exclusive write contract.
+            unsafe { finish(result, detail) }
         }
         /// Evaluate [value, dz/dx, dz/dy], writing three outputs only on success.
         /// x/y have nx/ny values; z has nx*ny; slopes has 3*nx*ny in zx, zy, zxy blocks.
@@ -1094,16 +1276,23 @@ macro_rules! grid_batch_exports {
         /// Overflow or excessive byte lengths return kind 6 for nx/ny with reason "is too large".
         /// `LengthMismatch` and `BufferTooShort` cannot occur. extrapolate must be 0 or 1 (else kind 6).
         /// # Safety
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument (not checked). Each thread or task uses its own struct
+        /// for each call in progress.
         /// grid, its stated arrays and slopes must be readable, aligned and live; out holds
         /// three writable aligned values and overlaps no other array.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $bicubic(grid: *const RmInterpGrid2<$t>, slopes: *const $t,
-            px: $t, py: $t, extrapolate: i32, out: *mut $t) -> i32 {
+            px: $t, py: $t, extrapolate: i32, out: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
+            let body = |[x,y,z]: [&[$t]; 3], [ns,_]: [usize; 2], ext| {
+                // SAFETY: grid_run checked ns; caller supplies live readable slope storage.
+                let slopes = unsafe { core::slice::from_raw_parts(slopes,ns) };
+                ricemath_interp::bicubic::bicubic(x,y,z,slopes,[px,py],ext)
+            };
             // SAFETY: caller supplies descriptor, readable grid/slopes and disjoint output storage.
-            unsafe { grid_run(&["grid","slopes", if px.is_finite() { "px" } else { "p" }, if px.is_finite() { "p" } else { "py" }, "extrapolate", "out"], grid, [(slopes,"slopes")], out.cast::<[$t;3]>(), extrapolate, true,
-                |[x,y,z], [ns,_], ext| {
-                    ricemath_interp::bicubic::bicubic(x,y,z,core::slice::from_raw_parts(slopes,ns),[px,py],ext)
-                }) }
+            let result = unsafe { grid_run(&["grid","slopes", if px.is_finite() { "px" } else { "p" }, if px.is_finite() { "p" } else { "py" }, "extrapolate", "out"], grid, [(slopes,"slopes")], out.cast::<[$t;3]>(), extrapolate, true, body) };
+            // SAFETY: detail is null or meets the documented exclusive write contract.
+            unsafe { finish(result, detail) }
         }
     };
     (@batch $t:ty, $name:ident, $cubic:literal, $doc:literal) => {
@@ -1113,12 +1302,17 @@ macro_rules! grid_batch_exports {
         /// Zero counts reach the core. `LengthMismatch` and `BufferTooShort` cannot occur.
         /// Invalid extrapolate codes return 6. On error, values before the bad point are written.
         /// # Safety
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not
+        /// overlap another argument (not checked). Each thread or task uses its own struct
+        /// for each call in progress.
         /// curve and its stated arrays and t must be readable, aligned and live; out holds m
         /// writable aligned values and overlaps no other array.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name(curve: *const RmInterpCurve<$t>, t: *const $t, m: usize, out: *mut $t) -> i32 {
+        pub unsafe extern "C" fn $name(curve: *const RmInterpCurve<$t>, t: *const $t, m: usize, out: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
             // SAFETY: caller supplies the documented descriptor and disjoint arrays.
-            unsafe { batch_run(&["curve","t","m","out"],curve,t,m,out,$cubic) }
+            let result = unsafe { batch_run(&["curve","t","m","out"],curve,t,m,out,$cubic) };
+            // SAFETY: detail is null or meets the documented exclusive write contract.
+            unsafe { finish(result, detail) }
         }
     };
 }

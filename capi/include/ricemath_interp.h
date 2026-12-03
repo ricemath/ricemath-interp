@@ -21,6 +21,12 @@
  * in grid calls. In check_values, y aliases v. The core name p aliases px when
  * px is nonfinite, otherwise py. Unmatched names have no position.
  * out_of_range always has no position, as do outside_grid, panic and unknown_error.
+ * detail may be NULL. Otherwise it is aligned, writable, and overlaps no other
+ * argument (not checked). Each call writes the whole struct once, never reading it:
+ * all zero on success, error details on failure. Numeric fields are zero unless
+ * their RM_INTERP_DETAIL_* bit is set. field preserves the core field name before
+ * argument aliasing; field/reason are NUL-terminated UTF-8, zero-filled after text.
+ * Each thread or task uses its own struct for each call in progress.
  * There is no stored error or mutable library state: decode a code on any thread.
  * Callers must synchronize any
  * arrays they share. Returned strings are static and must not be freed.
@@ -51,6 +57,24 @@ extern "C" {
 #define RM_INTERP_END_NATURAL 1
 #define RM_INTERP_END_CLAMPED 2
 #define RM_INTERP_END_SECOND_DERIVATIVE 3
+
+#define RM_INTERP_DETAIL_EXPECTED 1
+#define RM_INTERP_DETAIL_FOUND 2
+#define RM_INTERP_DETAIL_INDEX 4
+#define RM_INTERP_DETAIL_EXPECTED_VALUE 8
+#define RM_INTERP_DETAIL_FOUND_VALUE 16
+
+typedef struct rm_interp_error_detail {
+    int32_t code;
+    uint32_t set;
+    uint64_t expected;
+    uint64_t found;
+    uint64_t index;
+    double expected_value;
+    double found_value;
+    char field[32];
+    char reason[128];
+} rm_interp_error_detail;
 
 typedef struct rm_interp_curve {
     const double *x;
@@ -93,59 +117,59 @@ typedef struct rm_interp_grid2_f32 {
 
 /* Slope routines (f64): x/y/d length n; work lengths stated per call. */
 /* x/y/d/work: n each. */
-int32_t rm_interp_cubic_spline_slopes(const double *x, const double *y, size_t n, rm_interp_end end, double *work, double *d);
+int32_t rm_interp_cubic_spline_slopes(const double *x, const double *y, size_t n, rm_interp_end end, double *work, double *d, rm_interp_error_detail *detail);
 /* x/y/d: n each; work: 2*n. */
-int32_t rm_interp_periodic_spline_slopes(const double *x, const double *y, size_t n, double *work, double *d);
+int32_t rm_interp_periodic_spline_slopes(const double *x, const double *y, size_t n, double *work, double *d, rm_interp_error_detail *detail);
 /* x/y/d: n each. */
-int32_t rm_interp_pchip_slopes(const double *x, const double *y, size_t n, double *d);
+int32_t rm_interp_pchip_slopes(const double *x, const double *y, size_t n, double *d, rm_interp_error_detail *detail);
 /* x/y/d: n each. */
-int32_t rm_interp_akima_slopes(const double *x, const double *y, size_t n, double *d);
+int32_t rm_interp_akima_slopes(const double *x, const double *y, size_t n, double *d, rm_interp_error_detail *detail);
 /* x/y/d: n each. */
-int32_t rm_interp_makima_slopes(const double *x, const double *y, size_t n, double *d);
+int32_t rm_interp_makima_slopes(const double *x, const double *y, size_t n, double *d, rm_interp_error_detail *detail);
 /* Slope routines (f32). */
 /* x/y/d/work: n each. */
-int32_t rm_interp_cubic_spline_slopes_f32(const float *x, const float *y, size_t n, rm_interp_end_f32 end, float *work, float *d);
+int32_t rm_interp_cubic_spline_slopes_f32(const float *x, const float *y, size_t n, rm_interp_end_f32 end, float *work, float *d, rm_interp_error_detail *detail);
 /* x/y/d: n each; work: 2*n. */
-int32_t rm_interp_periodic_spline_slopes_f32(const float *x, const float *y, size_t n, float *work, float *d);
+int32_t rm_interp_periodic_spline_slopes_f32(const float *x, const float *y, size_t n, float *work, float *d, rm_interp_error_detail *detail);
 /* x/y/d: n each. */
-int32_t rm_interp_pchip_slopes_f32(const float *x, const float *y, size_t n, float *d);
+int32_t rm_interp_pchip_slopes_f32(const float *x, const float *y, size_t n, float *d, rm_interp_error_detail *detail);
 /* x/y/d: n each. */
-int32_t rm_interp_akima_slopes_f32(const float *x, const float *y, size_t n, float *d);
+int32_t rm_interp_akima_slopes_f32(const float *x, const float *y, size_t n, float *d, rm_interp_error_detail *detail);
 /* x/y/d: n each. */
-int32_t rm_interp_makima_slopes_f32(const float *x, const float *y, size_t n, float *d);
+int32_t rm_interp_makima_slopes_f32(const float *x, const float *y, size_t n, float *d, rm_interp_error_detail *detail);
 
 /* Grid checks (f64). */
 /* x: n. */
-int32_t rm_interp_check_grid(const double *x, size_t n, size_t min_points);
+int32_t rm_interp_check_grid(const double *x, size_t n, size_t min_points, rm_interp_error_detail *detail);
 /* v: n. */
-int32_t rm_interp_check_values(const double *v, size_t n);
+int32_t rm_interp_check_values(const double *v, size_t n, rm_interp_error_detail *detail);
 /* x: n; out: one interval index. */
-int32_t rm_interp_find_interval(const double *x, size_t n, double t, size_t *out);
+int32_t rm_interp_find_interval(const double *x, size_t n, double t, size_t *out, rm_interp_error_detail *detail);
 /* Curves (f64). */
 /* curve.x/y: n each; d ignored; out: 2 (value, derivative). */
-int32_t rm_interp_linear_eval(const rm_interp_curve *curve, double t, double *out);
+int32_t rm_interp_linear_eval(const rm_interp_curve *curve, double t, double *out, rm_interp_error_detail *detail);
 /* curve.x/y: n each; d ignored; out: 1. */
-int32_t rm_interp_linear_integral(const rm_interp_curve *curve, double a, double b, double *out);
+int32_t rm_interp_linear_integral(const rm_interp_curve *curve, double a, double b, double *out, rm_interp_error_detail *detail);
 /* curve.x/y/d: n each; out: 3 (value, first and second derivatives). */
-int32_t rm_interp_cubic_eval(const rm_interp_curve *curve, double t, double *out);
+int32_t rm_interp_cubic_eval(const rm_interp_curve *curve, double t, double *out, rm_interp_error_detail *detail);
 /* curve.x/y/d: n each; out: 1. */
-int32_t rm_interp_cubic_integral(const rm_interp_curve *curve, double a, double b, double *out);
+int32_t rm_interp_cubic_integral(const rm_interp_curve *curve, double a, double b, double *out, rm_interp_error_detail *detail);
 /* Grid checks (f32). */
 /* x: n. */
-int32_t rm_interp_check_grid_f32(const float *x, size_t n, size_t min_points);
+int32_t rm_interp_check_grid_f32(const float *x, size_t n, size_t min_points, rm_interp_error_detail *detail);
 /* v: n. */
-int32_t rm_interp_check_values_f32(const float *v, size_t n);
+int32_t rm_interp_check_values_f32(const float *v, size_t n, rm_interp_error_detail *detail);
 /* x: n; out: one interval index. */
-int32_t rm_interp_find_interval_f32(const float *x, size_t n, float t, size_t *out);
+int32_t rm_interp_find_interval_f32(const float *x, size_t n, float t, size_t *out, rm_interp_error_detail *detail);
 /* Curves (f32). */
 /* curve.x/y: n each; d ignored; out: 2 (value, derivative). */
-int32_t rm_interp_linear_eval_f32(const rm_interp_curve_f32 *curve, float t, float *out);
+int32_t rm_interp_linear_eval_f32(const rm_interp_curve_f32 *curve, float t, float *out, rm_interp_error_detail *detail);
 /* curve.x/y: n each; d ignored; out: 1. */
-int32_t rm_interp_linear_integral_f32(const rm_interp_curve_f32 *curve, float a, float b, float *out);
+int32_t rm_interp_linear_integral_f32(const rm_interp_curve_f32 *curve, float a, float b, float *out, rm_interp_error_detail *detail);
 /* curve.x/y/d: n each; out: 3 (value, first and second derivatives). */
-int32_t rm_interp_cubic_eval_f32(const rm_interp_curve_f32 *curve, float t, float *out);
+int32_t rm_interp_cubic_eval_f32(const rm_interp_curve_f32 *curve, float t, float *out, rm_interp_error_detail *detail);
 /* curve.x/y/d: n each; out: 1. */
-int32_t rm_interp_cubic_integral_f32(const rm_interp_curve_f32 *curve, float a, float b, float *out);
+int32_t rm_interp_cubic_integral_f32(const rm_interp_curve_f32 *curve, float a, float b, float *out, rm_interp_error_detail *detail);
 
 /* Error decoding and names; strings are static. */
 int32_t rm_interp_error_kind(int32_t code);
@@ -155,28 +179,28 @@ const char *rm_interp_version(void);
 
 /* Batch (f64). */
 /* curve.x/y: n each; d ignored; t/out: m each; t must be sorted. */
-int32_t rm_interp_linear_values_sorted(const rm_interp_curve *curve, const double *t, size_t m, double *out);
+int32_t rm_interp_linear_values_sorted(const rm_interp_curve *curve, const double *t, size_t m, double *out, rm_interp_error_detail *detail);
 /* curve.x/y/d: n each; t/out: m each; t must be sorted. */
-int32_t rm_interp_cubic_values_sorted(const rm_interp_curve *curve, const double *t, size_t m, double *out);
+int32_t rm_interp_cubic_values_sorted(const rm_interp_curve *curve, const double *t, size_t m, double *out, rm_interp_error_detail *detail);
 /* 2-D grids (f64): z[i*ny+j] corresponds to (x[i], y[j]). */
 /* grid.x: nx; grid.y: ny; grid.z: nx*ny; out: 3 (value, dz/dx, dz/dy). */
-int32_t rm_interp_bilinear(const rm_interp_grid2 *grid, double px, double py, int32_t extrapolate, double *out);
+int32_t rm_interp_bilinear(const rm_interp_grid2 *grid, double px, double py, int32_t extrapolate, double *out, rm_interp_error_detail *detail);
 /* grid.x: nx; grid.y: ny; grid.z: nx*ny; work: 3*max(nx,ny); slopes: 3*nx*ny (zx,zy,zxy blocks). */
-int32_t rm_interp_bicubic_slopes(const rm_interp_grid2 *grid, double *work, double *slopes);
+int32_t rm_interp_bicubic_slopes(const rm_interp_grid2 *grid, double *work, double *slopes, rm_interp_error_detail *detail);
 /* grid.x: nx; grid.y: ny; grid.z: nx*ny; slopes: 3*nx*ny (zx,zy,zxy blocks); out: 3 (value, dz/dx, dz/dy). */
-int32_t rm_interp_bicubic(const rm_interp_grid2 *grid, const double *slopes, double px, double py, int32_t extrapolate, double *out);
+int32_t rm_interp_bicubic(const rm_interp_grid2 *grid, const double *slopes, double px, double py, int32_t extrapolate, double *out, rm_interp_error_detail *detail);
 /* Batch (f32). */
 /* curve.x/y: n each; d ignored; t/out: m each; t must be sorted. */
-int32_t rm_interp_linear_values_sorted_f32(const rm_interp_curve_f32 *curve, const float *t, size_t m, float *out);
+int32_t rm_interp_linear_values_sorted_f32(const rm_interp_curve_f32 *curve, const float *t, size_t m, float *out, rm_interp_error_detail *detail);
 /* curve.x/y/d: n each; t/out: m each; t must be sorted. */
-int32_t rm_interp_cubic_values_sorted_f32(const rm_interp_curve_f32 *curve, const float *t, size_t m, float *out);
+int32_t rm_interp_cubic_values_sorted_f32(const rm_interp_curve_f32 *curve, const float *t, size_t m, float *out, rm_interp_error_detail *detail);
 /* 2-D grids (f32): z[i*ny+j] corresponds to (x[i], y[j]). */
 /* grid.x: nx; grid.y: ny; grid.z: nx*ny; out: 3 (value, dz/dx, dz/dy). */
-int32_t rm_interp_bilinear_f32(const rm_interp_grid2_f32 *grid, float px, float py, int32_t extrapolate, float *out);
+int32_t rm_interp_bilinear_f32(const rm_interp_grid2_f32 *grid, float px, float py, int32_t extrapolate, float *out, rm_interp_error_detail *detail);
 /* grid.x: nx; grid.y: ny; grid.z: nx*ny; work: 3*max(nx,ny); slopes: 3*nx*ny (zx,zy,zxy blocks). */
-int32_t rm_interp_bicubic_slopes_f32(const rm_interp_grid2_f32 *grid, float *work, float *slopes);
+int32_t rm_interp_bicubic_slopes_f32(const rm_interp_grid2_f32 *grid, float *work, float *slopes, rm_interp_error_detail *detail);
 /* grid.x: nx; grid.y: ny; grid.z: nx*ny; slopes: 3*nx*ny (zx,zy,zxy blocks); out: 3 (value, dz/dx, dz/dy). */
-int32_t rm_interp_bicubic_f32(const rm_interp_grid2_f32 *grid, const float *slopes, float px, float py, int32_t extrapolate, float *out);
+int32_t rm_interp_bicubic_f32(const rm_interp_grid2_f32 *grid, const float *slopes, float px, float py, int32_t extrapolate, float *out, rm_interp_error_detail *detail);
 
 #ifdef __cplusplus
 }

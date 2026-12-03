@@ -1,6 +1,5 @@
 //! Bit-exact replay of the 1-D and 2-D fixture files and sorted batches through the C boundary.
 #![expect(
-    clippy::undocumented_unsafe_blocks,
     clippy::std_instead_of_core,
     trivial_numeric_casts,
     reason = "lint standard v1 baseline: test file, refactory clears it"
@@ -242,6 +241,7 @@ macro_rules! precision {
                                     RmInterpEnd { kind, left, right },
                                     cwork.as_mut_ptr(),
                                     cd.as_mut_ptr(),
+                                    core::ptr::null_mut(),
                                 );
                             }
                             "spline_periodic" => {
@@ -252,19 +252,38 @@ macro_rules! precision {
                                     n,
                                     cwork.as_mut_ptr(),
                                     cd.as_mut_ptr(),
+                                    core::ptr::null_mut(),
                                 );
                             }
                             "pchip" => {
                                 core = pchip::pchip_slopes(&x, &y, &mut d);
-                                status = $pc(x.as_ptr(), y.as_ptr(), n, cd.as_mut_ptr());
+                                status = $pc(
+                                    x.as_ptr(),
+                                    y.as_ptr(),
+                                    n,
+                                    cd.as_mut_ptr(),
+                                    core::ptr::null_mut(),
+                                );
                             }
                             "akima" => {
                                 core = akima::akima_slopes(&x, &y, &mut d);
-                                status = $ak(x.as_ptr(), y.as_ptr(), n, cd.as_mut_ptr());
+                                status = $ak(
+                                    x.as_ptr(),
+                                    y.as_ptr(),
+                                    n,
+                                    cd.as_mut_ptr(),
+                                    core::ptr::null_mut(),
+                                );
                             }
                             "makima" => {
                                 core = akima::makima_slopes(&x, &y, &mut d);
-                                status = $mk(x.as_ptr(), y.as_ptr(), n, cd.as_mut_ptr());
+                                status = $mk(
+                                    x.as_ptr(),
+                                    y.as_ptr(),
+                                    n,
+                                    cd.as_mut_ptr(),
+                                    core::ptr::null_mut(),
+                                );
                             }
                             _ => panic!("unknown item {item}"),
                         }
@@ -314,22 +333,22 @@ macro_rules! precision {
                         let line = Linear::new(&x, &y, ext);
                         if integral {
                             core = line.and_then(|c| c.integral(a, b)).map(|v| vec![v]);
-                            status = $li(&curve, a, b, out.as_mut_ptr());
+                            status = $li(&curve, a, b, out.as_mut_ptr(), core::ptr::null_mut());
                             len = 1;
                         } else {
                             core = line.and_then(|c| c.eval(t)).map(|v| v.to_vec());
-                            status = $le(&curve, t, out.as_mut_ptr());
+                            status = $le(&curve, t, out.as_mut_ptr(), core::ptr::null_mut());
                             len = 2;
                         }
                     } else {
                         let cubic = PiecewiseCubic::new(&x, &y, &d, ext);
                         if integral {
                             core = cubic.and_then(|c| c.integral(a, b)).map(|v| vec![v]);
-                            status = $ci(&curve, a, b, out.as_mut_ptr());
+                            status = $ci(&curve, a, b, out.as_mut_ptr(), core::ptr::null_mut());
                             len = 1;
                         } else {
                             core = cubic.and_then(|c| c.eval(t)).map(|v| v.to_vec());
-                            status = $ce(&curve, t, out.as_mut_ptr());
+                            status = $ce(&curve, t, out.as_mut_ptr(), core::ptr::null_mut());
                             len = 3;
                         }
                     }
@@ -379,7 +398,9 @@ macro_rules! precision {
                 if item == "bilinear" {
                     let core = bilinear::bilinear(&x, &y, &z, [px, py], ext).map(|v| v.to_vec());
                     // SAFETY: grid arrays are live with the stated lengths; out has three elements.
-                    let status = unsafe { $bl(&grid, px, py, code, out.as_mut_ptr()) };
+                    let status = unsafe {
+                        $bl(&grid, px, py, code, out.as_mut_ptr(), core::ptr::null_mut())
+                    };
                     let args = &["grid", "px", "py", "extrapolate", "out"];
                     return compare(core, status, &out, args, px.is_finite());
                 }
@@ -390,7 +411,14 @@ macro_rules! precision {
                 let mut cwork = work.clone();
                 let core = bicubic::bicubic_slopes(&x, &y, &z, &mut work, &mut slopes);
                 // SAFETY: grid arrays are live; cwork/cslopes are disjoint with the documented lengths.
-                let status = unsafe { $bs(&grid, cwork.as_mut_ptr(), cslopes.as_mut_ptr()) };
+                let status = unsafe {
+                    $bs(
+                        &grid,
+                        cwork.as_mut_ptr(),
+                        cslopes.as_mut_ptr(),
+                        core::ptr::null_mut(),
+                    )
+                };
                 let args = &["grid", "work", "slopes"];
                 let (error, mut differences) =
                     compare(core.map(|()| slopes.clone()), status, &cslopes, args, true);
@@ -399,8 +427,17 @@ macro_rules! precision {
                 }
                 let core = bicubic::bicubic(&x, &y, &z, &slopes, [px, py], ext).map(|v| v.to_vec());
                 // SAFETY: grid and C-computed slopes are live; out has three writable elements.
-                let status =
-                    unsafe { $bc(&grid, cslopes.as_ptr(), px, py, code, out.as_mut_ptr()) };
+                let status = unsafe {
+                    $bc(
+                        &grid,
+                        cslopes.as_ptr(),
+                        px,
+                        py,
+                        code,
+                        out.as_mut_ptr(),
+                        core::ptr::null_mut(),
+                    )
+                };
                 let args = &["grid", "slopes", "px", "py", "extrapolate", "out"];
                 let (error, diff) = compare(core, status, &out, args, px.is_finite());
                 differences.extend(diff);
@@ -486,7 +523,15 @@ macro_rules! precision {
                     let call = if cubic { $cv } else { $lv };
                     let mut cout = vec![99.0 as $t; t.len()];
                     // SAFETY: curve arrays and t are live; cout has t.len() disjoint writable elements.
-                    let status = unsafe { call(&curve, t.as_ptr(), t.len(), cout.as_mut_ptr()) };
+                    let status = unsafe {
+                        call(
+                            &curve,
+                            t.as_ptr(),
+                            t.len(),
+                            cout.as_mut_ptr(),
+                            core::ptr::null_mut(),
+                        )
+                    };
                     let args = &["curve", "t", "m", "out"];
                     let (error, mut differences) =
                         compare(core.map(|()| out.clone()), status, &cout, args, true);
