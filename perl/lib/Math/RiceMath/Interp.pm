@@ -6,24 +6,25 @@ use Math::RiceMath::Interp::FFI;
 our $VERSION = '0.1.0';
 our @EXPORT_OK;
 my @table = (
-    [ 'check_grid', 'rm_interp_check_grid', 'name x min_points' ],
-    [ 'check_values', 'rm_interp_check_values', 'name v len' ],
-    [ 'find_interval', 'rm_interp_find_interval', 'x t' ],
-    [ 'akima_slopes', 'rm_interp_akima_slopes', 'x y d' ],
-    [ 'makima_slopes', 'rm_interp_makima_slopes', 'x y d' ],
-    [ 'pchip_slopes', 'rm_interp_pchip_slopes', 'x y d' ],
+    [ 'check_grid',             'rm_interp_check_grid',             'name x min_points' ],
+    [ 'check_values',           'rm_interp_check_values',           'name v len' ],
+    [ 'find_interval',          'rm_interp_find_interval',          'x t' ],
+    [ 'akima_slopes',           'rm_interp_akima_slopes',           'x y d' ],
+    [ 'makima_slopes',          'rm_interp_makima_slopes',          'x y d' ],
+    [ 'pchip_slopes',           'rm_interp_pchip_slopes',           'x y d' ],
     [ 'periodic_spline_slopes', 'rm_interp_periodic_spline_slopes', 'x y work d' ],
-    [ 'cubic_spline_slopes', 'rm_interp_cubic_spline_slopes', 'x y end work d' ],
-    [ 'bilinear', 'rm_interp_bilinear', 'x y z p extrapolate' ],
-    [ 'bicubic_slopes', 'rm_interp_bicubic_slopes', 'x y z work slopes' ],
-    [ 'bicubic', 'rm_interp_bicubic', 'x y z slopes p extrapolate' ],
+    [ 'cubic_spline_slopes',    'rm_interp_cubic_spline_slopes',    'x y end work d' ],
+    [ 'bilinear',               'rm_interp_bilinear',               'x y z p extrapolate' ],
+    [ 'bicubic_slopes',         'rm_interp_bicubic_slopes',         'x y z work slopes' ],
+    [ 'bicubic',                'rm_interp_bicubic',                'x y z slopes p extrapolate' ],
 );
+
 for my $row (@table) {
-    for my $single (0, 1) {
-        my $name = $row->[0] . ($single ? '_f32' : q{});
+    for my $single ( 0, 1 ) {
+        my $name = $row->[0] . ( $single ? '_f32' : q{} );
         push @EXPORT_OK, $name;
-        no strict 'refs'; ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the fixed public function table.
-        *{$name} = sub { return Math::RiceMath::Interp::FFI::invoke($row, $single, @_) };
+        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the fixed public function table.
+        *{$name} = sub { return Math::RiceMath::Interp::FFI::invoke( $row, $single, @_ ) };
     }
 }
 1;
