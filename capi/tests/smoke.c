@@ -136,6 +136,37 @@ DEFINE_FINITE(float, _f32)
 DEFINE_RUN(double, )
 DEFINE_RUN(float, _f32)
 
+static void details(void)
+{
+    const double bad[] = {NAN};
+    const double x[] = {0, 1};
+    double work[2];
+    double d[2];
+    rm_interp_end end = {9, 0, 0};
+    rm_interp_error_detail detail;
+    const unsigned char *bytes = (const unsigned char *)&detail;
+    size_t i;
+    CHECK("detail size", sizeof(rm_interp_error_detail) == 208);
+    CHECK("detail code offset", offsetof(rm_interp_error_detail, code) == 0);
+    CHECK("detail set offset", offsetof(rm_interp_error_detail, set) == 4);
+    CHECK("detail expected offset", offsetof(rm_interp_error_detail, expected) == 8);
+    CHECK("detail found offset", offsetof(rm_interp_error_detail, found) == 16);
+    CHECK("detail index offset", offsetof(rm_interp_error_detail, index) == 24);
+    CHECK("detail expected value offset", offsetof(rm_interp_error_detail, expected_value) == 32);
+    CHECK("detail found value offset", offsetof(rm_interp_error_detail, found_value) == 40);
+    CHECK("detail field offset", offsetof(rm_interp_error_detail, field) == 48);
+    CHECK("detail reason offset", offsetof(rm_interp_error_detail, reason) == 80);
+    memset(&detail, 0xA5, sizeof(detail));
+    CHECK("detail values code", rm_interp_check_values(bad, 1, &detail) == 259);
+    CHECK("detail values", ALL(detail.code == 259, strcmp(detail.field, "y") == 0,
+          detail.index == 0, detail.set == RM_INTERP_DETAIL_INDEX));
+    CHECK("detail end code", rm_interp_cubic_spline_slopes(x, x, 2, end, work, d, &detail) == 1030);
+    CHECK("detail end", ALL(detail.code == 1030, strcmp(detail.field, "end") == 0,
+          strcmp(detail.reason, "kind must be 0 to 3") == 0));
+    CALL("detail success", rm_interp_check_values(x, 2, &detail));
+    for (i = 0; i < sizeof(detail); ++i) { CHECK("detail cleared", bytes[i] == 0); }
+}
+
 int main(void)
 {
     const char *names[] = {"ok", "too_few_points", "not_increasing", "not_finite",
@@ -146,6 +177,7 @@ int main(void)
     CHECK("end left offset", offsetof(rm_interp_end, left) == 8);
     CHECK("end f32 size", sizeof(rm_interp_end_f32) == 12);
     CHECK("end f32 left offset", offsetof(rm_interp_end_f32, left) == 4);
+    details();
     run();
     run_f32();
     codes();
