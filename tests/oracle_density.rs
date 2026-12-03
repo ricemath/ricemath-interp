@@ -30,7 +30,7 @@ from pathlib import Path
 root = Path.cwd()
 source = root / 'tools/oracle/gen_fixtures.py'
 names = {'densify', 'integral_samples', 'slope_cases', 'queries',
-         'output_directory', 'grid_error', 'values_error', 'fr', '_TwoDCase'}
+         'output_directory', 'grid_error', 'values_error', 'fr', '_TwoDCase', 'stencil_values'}
 tree = ast.parse(source.read_text())
 selected = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))
             and n.name in names]

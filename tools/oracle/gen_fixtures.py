@@ -655,8 +655,8 @@ def integral_samples(
 def slope_cases(c: Case, density: int) -> list[Case]:
     """Sample intermediate input stencils without increasing the size of each solve.
 
-    Stencils share the original knots and add intermediate knots, with linearly sampled
-    values and given slopes. Their union subdivides every original piece density ways.
+    Stencils share the original knots and add intermediate knots and sampled values.
+    Their union subdivides every original piece density ways.
     Invalid inputs are retained once, rather than interpolating their error data.
     """
     if grid_error("x", c["x"], 2) or values_error("y", c["y"], len(c["x"])):
@@ -669,10 +669,25 @@ def slope_cases(c: Case, density: int) -> list[Case]:
             return [v for a, b in pairwise(values)
                     for v in (a, float(fr(a) + (fr(b) - fr(a)) * weight))] + [values[-1]]
 
-        values = sample(c["y"])
+        values = stencil_values(c, weight)
         out.append({**c, "case": f"{c['case']}-density-{j}", "x": sample(c["x"]),
                     "y": values, "d": None if c["d"] is None else sample(c["d"])})
     return out
+
+
+def stencil_values(c: Case, weight: Fraction) -> list[float]:
+    """Sample Hermite data, or curved segments when no derivatives were supplied."""
+    x, y = [fr(v) for v in c["x"]], [fr(v) for v in c["y"]]
+    d = None if c["d"] is None else [fr(v) for v in c["d"]]
+    values = []
+    for i, (a, b) in enumerate(pairwise(y)):
+        if d is None:
+            value = a + (b - a) * weight * (1 + (1 - weight) / 4)
+        else:
+            point = x[i] + (x[i + 1] - x[i]) * weight
+            value = methods.hermite_local((x, y, d), i, point, T=Fraction)[0]
+        values.extend((float(a), float(value)))
+    return values + [float(y[-1])]
 
 
 def queries(x: Sequence[float], density: int = 1) -> tuple[list[Fraction], list[Fraction]]:
