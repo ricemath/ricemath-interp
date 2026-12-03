@@ -95,3 +95,12 @@
 | `tools/oracle/` | The methods (exact, mpmath, float mirror) and the fixture generator |
 | `spec/` | One spec per public item |
 | `docs/` | Generated reports and the release checklist (made by rows) |
+
+## C library error details
+
+- Every fallible C function takes a last `rm_interp_error_detail *detail`; null is allowed.
+- `status_name`, `error_kind`, `error_kind_name` and `version` have no detail argument.
+- Keep errors as `Fault` until `finish` writes the whole struct once, all zero on success.
+- Validate and compute, write any successful output, then write detail and return the code.
+- The code names the C argument; `field` preserves the core field or result name before aliasing.
+- Use one disjoint struct per call in progress; no stored error or mutable library state.
