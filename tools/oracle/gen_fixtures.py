@@ -1416,9 +1416,10 @@ SCALE_COLUMNS = {"slopes": [7], "points": [11, 12, 13], "integrals": [10], "grid
 
 
 def write(
-    name: str, tname: str, rows: Rows, date: str, *, out: pathlib.Path = FIX, density: int = 1
+    name: str, tname: str, rows: Rows, date: str, *, output: tuple[pathlib.Path, int] = (FIX, 1)
 ) -> tuple[pathlib.Path, int]:
     """Write one fixture table with provenance and tolerance headers."""
+    out, density = output
     path = out / f"{name}{TYPES[tname]['suffix']}.tsv"
     tiny = float(np.finfo(TYPES[tname]["np"]).tiny) * 1024
     for r in rows:
@@ -1495,7 +1496,7 @@ def main() -> None:
         s, p, i = one_d(tname, stats, args.density)
         g = two_d(tname, stats, args.density)
         for name, rows in (("slopes", s), ("points", p), ("integrals", i), ("grid2d", g)):
-            written.append(write(name, tname, rows, date, out=out, density=args.density))
+            written.append(write(name, tname, rows, date, output=(out, args.density)))
     if stats.x_differ:
         msg = f"route X differs: {stats.x_differ}"
         raise SystemExit(msg)
