@@ -3,81 +3,311 @@
 package interpcgo
 
 import (
- "errors"
- "math"
- "reflect"
- "strconv"
- "strings"
- "sync"
- "testing"
+	"errors"
+	"math"
+	"reflect"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
 
- interp "github.com/ricemath/ricemath-interp-rust/go"
- "github.com/ricemath/ricemath-interp-rust/go/internal/fixture"
+	interp "github.com/ricemath/ricemath-interp-rust/go"
+	"github.com/ricemath/ricemath-interp-rust/go/internal/fixture"
 )
 
 type row map[string]string
+
 func rows(t testing.TB, file string) []row {
- t.Helper()
- table, err := fixture.Read("../../tests/fixtures/"+file+".tsv")
- if err != nil { t.Fatal(err) }
- result := make([]row,len(table.Rows))
- for i, fields := range table.Rows { result[i]=row{}; for j,v := range fields {result[i][table.Columns[j]]=v} }
- return result
+	t.Helper()
+	table, err := fixture.Read("../../tests/fixtures/" + file + ".tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := make([]row, len(table.Rows))
+	for i, fields := range table.Rows {
+		result[i] = row{}
+		for j, v := range fields {
+			result[i][table.Columns[j]] = v
+		}
+	}
+	return result
 }
+
 func list[T interp.Float](r row, key string) []T {
- values, err := fixture.Floats(r[key],","); if err != nil {panic(err)}
- out:=make([]T,len(values)); for i,v:=range values {out[i]=T(v)}; return out
+	values, err := fixture.Floats(r[key], ",")
+	if err != nil {
+		panic(err)
+	}
+	out := make([]T, len(values))
+	for i, v := range values {
+		out[i] = T(v)
+	}
+	return out
 }
-func number[T interp.Float](r row,key string) T { v,_,err:=fixture.Float(r[key]); if err!=nil {panic(err)}; return T(v) }
+
+func number[T interp.Float](r row, key string) T {
+	v, _, err := fixture.Float(r[key])
+	if err != nil {
+		panic(err)
+	}
+	return T(v)
+}
+
 func errorCode(err error) string {
- if err==nil {return "-"}; v:=reflect.ValueOf(err).Elem(); s:=strings.TrimSuffix(v.Type().Name(),"Error")
- for _,name:=range []string{"Name","Index"} {if f:=v.FieldByName(name); f.IsValid(){s+=":"+reflect.ValueOf(f.Interface()).String(); if name=="Index" {s=strings.TrimSuffix(s,reflect.ValueOf(f.Interface()).String())+strconv.Itoa(int(f.Int()))}}}; return s
+	if err == nil {
+		return "-"
+	}
+	v := reflect.ValueOf(err).Elem()
+	s := strings.TrimSuffix(v.Type().Name(), "Error")
+	for _, name := range []string{"Name", "Index"} {
+		if f := v.FieldByName(name); f.IsValid() {
+			s += ":" + reflect.ValueOf(f.Interface()).String()
+			if name == "Index" {
+				s = strings.TrimSuffix(s, reflect.ValueOf(f.Interface()).String()) + strconv.Itoa(int(f.Int()))
+			}
+		}
+	}
+	return s
 }
+
 func end[T interp.Float](r row) interp.EndCondition[T] {
- e:=list[T](r,"extra")
- switch r["item"] {case "spline_natural":return interp.Natural[T](); case "spline_clamped":return interp.Clamped(e[0],e[1]); case "spline_second":return interp.SecondDerivative(e[0],e[1])}; return interp.NotAKnot[T]()
+	e := list[T](r, "extra")
+	switch r["item"] {
+	case "spline_natural":
+		return interp.Natural[T]()
+	case "spline_clamped":
+		return interp.Clamped(e[0], e[1])
+	case "spline_second":
+		return interp.SecondDerivative(e[0], e[1])
+	}
+	return interp.NotAKnot[T]()
 }
-func solve[T interp.Float](r row,c bool,x,y []T) ([]T,error) {
- d:=make([]T,len(x)); w:=make([]T,2*len(x)); op:=0
- switch r["item"] {case "hermite":return list[T](r,"extra"),nil; case "periodic":op=1; case "pchip":op=2; case "akima":op=3; case "makima":op=4}
- if c {return d,slope(op,x,y,end[T](r),w,d)}
- return d,goSlope(op,x,y,end[T](r),w,d)
+
+func solve[T interp.Float](r row, c bool, x, y []T) ([]T, error) {
+	d := make([]T, len(x))
+	w := make([]T, 2*len(x))
+	op := 0
+	switch r["item"] {
+	case "hermite":
+		return list[T](r, "extra"), nil
+	case "periodic":
+		op = 1
+	case "pchip":
+		op = 2
+	case "akima":
+		op = 3
+	case "makima":
+		op = 4
+	}
+	if c {
+		return d, slope(op, x, y, end[T](r), w, d)
+	}
+	return d, goSlope(op, x, y, end[T](r), w, d)
 }
-func replayRow[T interp.Float](r row,file string,c bool) ([]T,error) {
- x,y:=list[T](r,"x"),list[T](r,"y"); ext:=interp.ExtrapolateEndPiece; if r["ext"]=="error" {ext=interp.ExtrapolateError}
- if file=="grid2d" {
-  z:=list[T](r,"z"); p:=[2]T{number[T](r,"px"),number[T](r,"py")}; op:=0; s:=make([]T,3*len(x)*len(y)); w:=make([]T,3*max(len(x),len(y)))
-  if r["item"]=="bicubic" {op=2; var err error; if c {_,err=grid(1,x,y,z,nil,w,s,p,ext)} else {err=interp.BicubicSlopes(x,y,z,w,s)}; if err!=nil{return nil,err} }
-  var v [3]T; var err error; if c {v,err=grid(op,x,y,z,s,nil,nil,p,ext)} else if op==0 {v,err=interp.Bilinear(x,y,z,p,ext)} else {v,err=interp.Bicubic(x,y,z,s,p,ext)}; return v[:],err
- }
- var d []T
- if r["item"]!="linear" {var err error; d,err=solve[T](r,c,x,y); if err!=nil{return nil,err}; if file=="slopes" {return d,nil}}
- a,b:=number[T](r,"t"),T(0); integral:=file=="integrals"; if integral {a,b=number[T](r,"a"),number[T](r,"b")}
- if c {v,err:=curveCall(x,y,d,ext,a,b,integral,r["item"]!="linear"); if integral{return v[:1],err}; if r["item"]=="linear" {return v[:2],err}; return v[:],err}
- if r["item"]=="linear" {v,err:=interp.NewLinear(x,y,ext); if err!=nil{return nil,err}; if integral {v,e:=v.Integral(a,b); return []T{v},e}; q,e:=v.Eval(a);return q[:],e}
- v,err:=interp.NewPiecewiseCubic(x,y,d,ext);if err!=nil{return nil,err};if integral {v,e:=v.Integral(a,b);return []T{v},e}; q,e:=v.Eval(a);return q[:],e
+
+func replayRow[T interp.Float](r row, file string, c bool) ([]T, error) {
+	x, y := list[T](r, "x"), list[T](r, "y")
+	ext := interp.ExtrapolateEndPiece
+	if r["ext"] == "error" {
+		ext = interp.ExtrapolateError
+	}
+	if file == "grid2d" {
+		z := list[T](r, "z")
+		p := [2]T{number[T](r, "px"), number[T](r, "py")}
+		op := 0
+		s := make([]T, 3*len(x)*len(y))
+		w := make([]T, 3*max(len(x), len(y)))
+		if r["item"] == "bicubic" {
+			op = 2
+			var err error
+			if c {
+				_, err = grid(1, x, y, z, nil, w, s, p, ext)
+			} else {
+				err = interp.BicubicSlopes(x, y, z, w, s)
+			}
+			if err != nil {
+				return nil, err
+			}
+		}
+		var v [3]T
+		var err error
+		if c {
+			v, err = grid(op, x, y, z, s, nil, nil, p, ext)
+		} else if op == 0 {
+			v, err = interp.Bilinear(x, y, z, p, ext)
+		} else {
+			v, err = interp.Bicubic(x, y, z, s, p, ext)
+		}
+		return v[:], err
+	}
+	var d []T
+	if r["item"] != "linear" {
+		var err error
+		d, err = solve[T](r, c, x, y)
+		if err != nil {
+			return nil, err
+		}
+		if file == "slopes" {
+			return d, nil
+		}
+	}
+	a, b := number[T](r, "t"), T(0)
+	integral := file == "integrals"
+	if integral {
+		a, b = number[T](r, "a"), number[T](r, "b")
+	}
+	if c {
+		v, err := curveCall(x, y, d, ext, a, b, integral, r["item"] != "linear")
+		if integral {
+			return v[:1], err
+		}
+		if r["item"] == "linear" {
+			return v[:2], err
+		}
+		return v[:], err
+	}
+	if r["item"] == "linear" {
+		v, err := interp.NewLinear(x, y, ext)
+		if err != nil {
+			return nil, err
+		}
+		if integral {
+			v, e := v.Integral(a, b)
+			return []T{v}, e
+		}
+		q, e := v.Eval(a)
+		return q[:], e
+	}
+	v, err := interp.NewPiecewiseCubic(x, y, d, ext)
+	if err != nil {
+		return nil, err
+	}
+	if integral {
+		v, e := v.Integral(a, b)
+		return []T{v}, e
+	}
+	q, e := v.Eval(a)
+	return q[:], e
 }
-func agreement[T interp.Float](t *testing.T,suffix string,eps float64) {
- t.Helper(); equal,total:=0,0
- for _,file:=range []string{"points","slopes","integrals","grid2d"} {for _,r:=range rows(t,file+suffix) {
-  a,ea:=replayRow[T](r,file,true); b,eb:=replayRow[T](r,file,false)
-  if errorCode(ea)!=r["error"] || errorCode(eb)!=r["error"] {t.Errorf("%s %s %s: errors %v / %v want %s",file,r["item"],r["case"],ea,eb,r["error"]);continue};if ea!=nil {continue}
-  values,scales:=[]string{"value","d1","d2"},[]string{"s0","s1","s2"}
-  switch file {case "integrals":values,scales=[]string{"integral"},[]string{"scale"};case "grid2d":values,scales=[]string{"value","dx","dy"},[]string{"s0","sx","sy"};case "slopes":values,scales=[]string{"slopes"},[]string{"scale"}}
-  same:=true
-  for j,v:=range a {column:=min(j,len(values)-1); oracle:=list[T](r,values[column]);want:=float64(oracle[min(j,len(oracle)-1)]);bound:=float64(number[T](r,"k"))*eps*float64(number[T](r,scales[column])); av,bv:=float64(v),float64(b[j]); if math.IsNaN(av)||math.IsInf(av,0)||math.Abs(av-want)>bound||math.Abs(bv-want)>bound||math.Abs(av-bv)>2*bound {t.Errorf("%s %s %s [%d]: %g / %g want %g bound %g",file,r["item"],r["case"],j,av,bv,want,bound)};same=same&&math.Float64bits(av)==math.Float64bits(bv)}
-  total++;if same {equal++}
- }}
- t.Logf("%s equal-bit rows %d/%d",suffix,equal,total)
+
+func agreement[T interp.Float](t *testing.T, suffix string, eps float64) {
+	t.Helper()
+	equal, total := 0, 0
+	for _, file := range []string{"points", "slopes", "integrals", "grid2d"} {
+		for _, r := range rows(t, file+suffix) {
+			a, ea := replayRow[T](r, file, true)
+			b, eb := replayRow[T](r, file, false)
+			if errorCode(ea) != r["error"] || errorCode(eb) != r["error"] {
+				t.Errorf("%s %s %s: errors %v / %v want %s", file, r["item"], r["case"], ea, eb, r["error"])
+				continue
+			}
+			if ea != nil {
+				continue
+			}
+			values, scales := []string{"value", "d1", "d2"}, []string{"s0", "s1", "s2"}
+			switch file {
+			case "integrals":
+				values, scales = []string{"integral"}, []string{"scale"}
+			case "grid2d":
+				values, scales = []string{"value", "dx", "dy"}, []string{"s0", "sx", "sy"}
+			case "slopes":
+				values, scales = []string{"slopes"}, []string{"scale"}
+			}
+			same := true
+			for j, v := range a {
+				column := min(j, len(values)-1)
+				oracle := list[T](r, values[column])
+				want := float64(oracle[min(j, len(oracle)-1)])
+				bound := float64(number[T](r, "k")) * eps * float64(number[T](r, scales[column]))
+				av, bv := float64(v), float64(b[j])
+				if math.IsNaN(av) || math.IsInf(av, 0) || math.Abs(av-want) > bound || math.Abs(bv-want) > bound || math.Abs(av-bv) > 2*bound {
+					t.Errorf("%s %s %s [%d]: %g / %g want %g bound %g", file, r["item"], r["case"], j, av, bv, want, bound)
+				}
+				same = same && math.Float64bits(av) == math.Float64bits(bv)
+			}
+			total++
+			if same {
+				equal++
+			}
+		}
+	}
+	t.Logf("%s equal-bit rows %d/%d", suffix, equal, total)
 }
-func TestAgreement(t *testing.T) {agreement[float64](t,"",0x1p-52);agreement[float32](t,"_f32",0x1p-23)}
+
+func TestAgreement(t *testing.T) {
+	agreement[float64](t, "", 0x1p-52)
+	agreement[float32](t, "_f32", 0x1p-23)
+}
+
 func TestConcurrentErrors(t *testing.T) {
- var wg sync.WaitGroup
- for i:=range 8 {wg.Add(1);go func(){defer wg.Done();x:=[]float64{0,1,float64(i+2)};if i%2==0 {x[2]=0};for range 20 {got:=CheckGrid("axis",x,2);want:=interp.CheckGrid("axis",x,2);if !reflect.DeepEqual(got,want){t.Errorf("%d: %v / %v",i,got,want)};if i%2==0 {var e *interp.NotIncreasingError;if !errors.As(got,&e)||e.Name!="axis"||e.Index!=2 {t.Errorf("typed error: %v",got)}}}}()};wg.Wait()
+	var wg sync.WaitGroup
+	for i := range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			x := []float64{0, 1, float64(i + 2)}
+			if i%2 == 0 {
+				x[2] = 0
+			}
+			for range 20 {
+				got := CheckGrid("axis", x, 2)
+				want := interp.CheckGrid("axis", x, 2)
+				if !reflect.DeepEqual(got, want) {
+					t.Errorf("%d: %v / %v", i, got, want)
+				}
+				if i%2 == 0 {
+					var e *interp.NotIncreasingError
+					if !errors.As(got, &e) || e.Name != "axis" || e.Index != 2 {
+						t.Errorf("typed error: %v", got)
+					}
+				}
+			}
+		}()
+	}
+	wg.Wait()
 }
-func benchmarkGrid(b *testing.B,c bool) {r:=rows(b,"points")[0];x:=list[float64](r,"x");b.ResetTimer();for range b.N {var err error;if c {err=CheckGrid("x",x,2)}else{err=interp.CheckGrid("x",x,2)};if err!=nil {b.Fatal(err)}}}
-func benchmarkSlopes(b *testing.B,c bool) {var r row;for _,v:=range rows(b,"grid2d"){if v["item"]=="bicubic"&&v["error"]=="-" {r=v;break}};x,y,z:=list[float64](r,"x"),list[float64](r,"y"),list[float64](r,"z");w,s:=make([]float64,3*max(len(x),len(y))),make([]float64,3*len(x)*len(y));b.ResetTimer();for range b.N {var err error;if c {err=BicubicSlopes(x,y,z,w,s)}else{err=interp.BicubicSlopes(x,y,z,w,s)};if err!=nil {b.Fatal(err)}}}
-func BenchmarkCheckGridGo(b *testing.B){benchmarkGrid(b,false)}
-func BenchmarkCheckGridCgo(b *testing.B){benchmarkGrid(b,true)}
-func BenchmarkBicubicSlopesGo(b *testing.B){benchmarkSlopes(b,false)}
-func BenchmarkBicubicSlopesCgo(b *testing.B){benchmarkSlopes(b,true)}
+
+func benchmarkGrid(b *testing.B, c bool) {
+	r := rows(b, "points")[0]
+	x := list[float64](r, "x")
+	b.ResetTimer()
+	for range b.N {
+		var err error
+		if c {
+			err = CheckGrid("x", x, 2)
+		} else {
+			err = interp.CheckGrid("x", x, 2)
+		}
+		if err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func benchmarkSlopes(b *testing.B, c bool) {
+	var r row
+	for _, v := range rows(b, "grid2d") {
+		if v["item"] == "bicubic" && v["error"] == "-" {
+			r = v
+			break
+		}
+	}
+	x, y, z := list[float64](r, "x"), list[float64](r, "y"), list[float64](r, "z")
+	w, s := make([]float64, 3*max(len(x), len(y))), make([]float64, 3*len(x)*len(y))
+	b.ResetTimer()
+	for range b.N {
+		var err error
+		if c {
+			err = BicubicSlopes(x, y, z, w, s)
+		} else {
+			err = interp.BicubicSlopes(x, y, z, w, s)
+		}
+		if err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+func BenchmarkCheckGridGo(b *testing.B)      { benchmarkGrid(b, false) }
+func BenchmarkCheckGridCgo(b *testing.B)     { benchmarkGrid(b, true) }
+func BenchmarkBicubicSlopesGo(b *testing.B)  { benchmarkSlopes(b, false) }
+func BenchmarkBicubicSlopesCgo(b *testing.B) { benchmarkSlopes(b, true) }
