@@ -1,0 +1,7 @@
+INTERP-PERL-3-FIXTURE-REPLAY-WITH-EQUAL-BITS: replay test and helper module
+
+Add perl/t/10-replay.t and perl/t/lib/Replay.pm and list both in perl/MANIFEST.
+The trace has 14059 lines (END 14059). The Perl test run was refused by the
+permission layer here, so the test is written but not run.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
