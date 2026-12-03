@@ -1,6 +1,7 @@
 package Math::RiceMath::Interp::Error;
 use strict;
 use warnings;
+use Carp qw(croak);
 use overload q{""} => sub { return $_[0]->{message} }, fallback => 1;
 our @KINDS = qw(Ok TooFewPoints NotIncreasing NotFinite LengthMismatch BufferTooShort
     InvalidInput OutsideGrid OutOfRange NullPointer Panic UnknownError LibraryNotFound);
@@ -17,7 +18,7 @@ for my $field (qw(status kind kind_name field reason position expected found ind
 sub throw {
     my ( $class, %fields ) = @_;
     $fields{message} //= join q{: }, map { $fields{$_} // q{} } qw(kind_name field reason);
-    die bless \%fields, $class;
+    croak bless \%fields, $class;
 }
 1;
 __END__
