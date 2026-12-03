@@ -1,5 +1,4 @@
 //! Regression tests for integral signs, periodic scratch data, and spline origins.
-#[expect(dead_code, reason = "Shared fixture helpers cover other methods too")]
 mod common;
 
 use ricemath_interp::grid::Extrapolate;
