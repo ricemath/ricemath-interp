@@ -1,4 +1,23 @@
-package Math::RiceMath::Interp::FFI;
+package Math::RiceMath::Interp::FFI::Detail;    ## no critic (Modules::ProhibitMultiplePackages) -- ABI records require separate layout classes.
+use FFI::Platypus::Record;
+record_layout_1(
+    qw(sint32 code uint32 set uint64 expected uint64 found uint64 index
+        double expected_value double found_value string(32) field string(128) reason)
+);
+
+package Math::RiceMath::Interp::FFI::End;       ## no critic (Modules::ProhibitMultiplePackages) -- ABI records require separate layout classes.
+use FFI::Platypus::Record;
+record_layout_1(qw(sint32 kind double left double right));
+
+package Math::RiceMath::Interp::FFI::End32;     ## no critic (Modules::ProhibitMultiplePackages) -- ABI records require separate layout classes.
+use FFI::Platypus::Record;
+record_layout_1(qw(sint32 kind float left float right));
+
+package Math::RiceMath::Interp::FFI::Grid;      ## no critic (Modules::ProhibitMultiplePackages) -- ABI records require separate layout classes.
+use FFI::Platypus::Record;
+record_layout_1(qw(opaque x size_t nx opaque y size_t ny opaque z));
+
+package Math::RiceMath::Interp::FFI;            ## no critic (Modules::ProhibitMultiplePackages) -- Public internal package follows ABI records.
 use strict;
 use warnings;
 use FFI::Platypus 2.00;
@@ -6,33 +25,6 @@ use FFI::Platypus::Buffer qw(scalar_to_buffer);
 use File::Basename        qw(dirname);
 use File::Spec;
 use Math::RiceMath::Interp::Error;
-{
-
-    package Math::RiceMath::Interp::FFI::Detail;    ## no critic (Modules::ProhibitMultiplePackages) -- ABI records require separate layout classes.
-    use FFI::Platypus::Record;
-    record_layout_1(
-        qw(sint32 code uint32 set uint64 expected uint64 found uint64 index
-            double expected_value double found_value string(32) field string(128) reason)
-    );
-}
-{
-
-    package Math::RiceMath::Interp::FFI::End;       ## no critic (Modules::ProhibitMultiplePackages) -- ABI records require separate layout classes.
-    use FFI::Platypus::Record;
-    record_layout_1(qw(sint32 kind double left double right));
-}
-{
-
-    package Math::RiceMath::Interp::FFI::End32;     ## no critic (Modules::ProhibitMultiplePackages) -- ABI records require separate layout classes.
-    use FFI::Platypus::Record;
-    record_layout_1(qw(sint32 kind float left float right));
-}
-{
-
-    package Math::RiceMath::Interp::FFI::Grid;      ## no critic (Modules::ProhibitMultiplePackages) -- ABI records require separate layout classes.
-    use FFI::Platypus::Record;
-    record_layout_1(qw(opaque x size_t nx opaque y size_t ny opaque z));
-}
 my ( $ffi, %functions );
 
 sub library {
@@ -114,14 +106,14 @@ sub array_argument {
             :                                     $n;
     }
     length_check( $v->{$arg}, $needed, $arg, scalar @{ $state->{call} }, $arg eq 'work' );
-    my ($type, $value) = ($state->{real} . '[]', @{$v->{$arg}} ? $v->{$arg} : [0]);
-    if ($grid && $arg =~ /\A[xyz]\z/msx) {
-        push @{$state->{buffers}}, pack $state->{pack}, @{$value};
-        ($value) = scalar_to_buffer($state->{buffers}[-1]);
+    my ( $type, $value ) = ( $state->{real} . '[]', @{ $v->{$arg} } ? $v->{$arg} : [0] );
+    if ( $grid && $arg =~ /\A[xyz]\z/msx ) {
+        push @{ $state->{buffers} }, pack $state->{pack}, @{$value};
+        ($value) = scalar_to_buffer( $state->{buffers}[-1] );
         $type = 'opaque';
     }
-    push @{$state->{types}}, $type;
-    push @{$state->{call}}, $value;
+    push @{ $state->{types} }, $type;
+    push @{ $state->{call} },  $value;
     if ( !$grid && ( $arg eq 'y' || ( $arg eq 'x' && $name !~ /slopes/msx ) || $arg eq 'v' ) ) {
         push @{ $state->{types} }, 'size_t';
         push @{ $state->{call} },  $n;
@@ -197,11 +189,11 @@ sub invoke {
     my $f      = library();
     my $s      = prepare( $row, $single, \@values );
     my $name   = $s->{name};
-    my $index = 0;
-    my $output = $name eq 'find_interval' ? \$index : [0, 0, 0];
-    if ($name eq 'find_interval' || $name eq 'bilinear' || $name eq 'bicubic') {
-        push @{$s->{call}}, $output;
-        push @{$s->{types}}, $name eq 'find_interval' ? 'size_t*' : $s->{real} . '[3]';
+    my $index  = 0;
+    my $output = $name eq 'find_interval' ? \$index : [ 0, 0, 0 ];
+    if ( $name eq 'find_interval' || $name eq 'bilinear' || $name eq 'bicubic' ) {
+        push @{ $s->{call} },  $output;
+        push @{ $s->{types} }, $name eq 'find_interval' ? 'size_t*' : $s->{real} . '[3]';
     }
     my $detail = Math::RiceMath::Interp::FFI::Detail->new;
     my $symbol = $row->[1] . ( $single ? '_f32' : q{} );
@@ -211,7 +203,8 @@ sub invoke {
     $detail->field( $s->{v}{name} ) if $detail->code && exists $s->{v}{name};
     failure($detail);
     return $index if $name eq 'find_interval';
-    if ($name eq 'bilinear' || $name eq 'bicubic') {
+
+    if ( $name eq 'bilinear' || $name eq 'bicubic' ) {
         my %result;
         @result{qw(value dx dy)} = @{$output};
         return \%result;
@@ -226,8 +219,7 @@ Math::RiceMath::Interp::FFI - Internal C ABI loader and records
 
 =head1 DESCRIPTION
 
-Uses RICEMATH_INTERP_LIB when set, otherwise the repository release library.
-Owns each call's buffers, descriptors and error detail. This module is internal.
+Per-call C ABI records, buffers and library loading.
 
 =head1 LICENSE
 
