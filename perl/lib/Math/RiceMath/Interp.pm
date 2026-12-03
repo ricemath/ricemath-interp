@@ -48,49 +48,27 @@ End conditions are hashes with kind (0 not-a-knot, 1 natural, 2 clamped,
 3 second derivative), left and right. Points are [x, y]; extrapolate is 0
 (error) or 1 (end piece). Two-dimensional z arrays are row-major.
 
-=head2 check_grid / check_grid_f32
+=head2 check_grid / check_grid_f32 ($name, $x, $min_points)
 
-    check_grid($name, $x, $min_points)
+=head2 check_values / check_values_f32 ($name, $v, $len)
 
-=head2 check_values / check_values_f32
+=head2 find_interval / find_interval_f32 ($x, $t)
 
-    check_values($name, $v, $len)
+=head2 akima_slopes / akima_slopes_f32 ($x, $y, $d)
 
-=head2 find_interval / find_interval_f32
+=head2 makima_slopes / makima_slopes_f32 ($x, $y, $d)
 
-    find_interval($x, $t)
+=head2 pchip_slopes / pchip_slopes_f32 ($x, $y, $d)
 
-=head2 akima_slopes / akima_slopes_f32
+=head2 periodic_spline_slopes / periodic_spline_slopes_f32 ($x, $y, $work, $d)
 
-    akima_slopes($x, $y, $d)
+=head2 cubic_spline_slopes / cubic_spline_slopes_f32 ($x, $y, $end, $work, $d)
 
-=head2 makima_slopes / makima_slopes_f32
+=head2 bilinear / bilinear_f32 ($x, $y, $z, $p, $extrapolate)
 
-    makima_slopes($x, $y, $d)
+=head2 bicubic_slopes / bicubic_slopes_f32 ($x, $y, $z, $work, $slopes)
 
-=head2 pchip_slopes / pchip_slopes_f32
-
-    pchip_slopes($x, $y, $d)
-
-=head2 periodic_spline_slopes / periodic_spline_slopes_f32
-
-    periodic_spline_slopes($x, $y, $work, $d)
-
-=head2 cubic_spline_slopes / cubic_spline_slopes_f32
-
-    cubic_spline_slopes($x, $y, $end, $work, $d)
-
-=head2 bilinear / bilinear_f32
-
-    bilinear($x, $y, $z, $p, $extrapolate)
-
-=head2 bicubic_slopes / bicubic_slopes_f32
-
-    bicubic_slopes($x, $y, $z, $work, $slopes)
-
-=head2 bicubic / bicubic_f32
-
-    bicubic($x, $y, $z, $slopes, $p, $extrapolate)
+=head2 bicubic / bicubic_f32 ($x, $y, $z, $slopes, $p, $extrapolate)
 
 Grid checks validate the named array; find_interval returns its zero-based
 interval. One-dimensional d arrays have length n; cubic work needs n elements,

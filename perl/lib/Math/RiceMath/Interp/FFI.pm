@@ -66,24 +66,25 @@ sub failure {
     my ($detail) = @_;
     my $code = $detail->code;
     return if !$code;
-    my $kind   = $code & 255;
-    my %fields = (
-        status   => $code,
-        kind     => $kind,
-        position => ( $code >> 8 ) - 1,
-        field    => clean_text( $detail->field ),
-        reason   => clean_text( $detail->reason )
+    my $kind = $code & 255;
+    my %fields;
+    @fields{qw(status kind position field reason)} = (
+        $code, $kind,
+        ( $code >> 8 ) - 1,
+        clean_text( $detail->field ),
+        clean_text( $detail->reason )
     );
     $fields{kind_name}
         = library()->function( 'rm_interp_error_kind_name', ['sint32'], 'string' )->call($code);
     my $bit = 1;
+
     for my $key (qw(expected found index expected_value found_value)) {
         $fields{$key} = $detail->$key if $detail->set & $bit;
         $bit *= 2;
     }
-    my $class = $Math::RiceMath::Interp::Error::KINDS[$kind] // 'UnknownError';
-    Math::RiceMath::Interp::Error->can('throw')
-        ->( "Math::RiceMath::Interp::Error::$class", %fields );
+    my $class     = $Math::RiceMath::Interp::Error::KINDS[$kind] // 'UnknownError';
+    my $exception = "Math::RiceMath::Interp::Error::$class";
+    $exception->throw(%fields);
     return;
 }
 
@@ -91,14 +92,10 @@ sub length_check {
     my ( $array, $needed, $field, $position, $minimum ) = @_;
     my $found = ref $array eq 'ARRAY' ? scalar @{$array} : 0;
     return if ref $array eq 'ARRAY' && ( $minimum ? $found >= $needed : $found == $needed );
-    my $detail = Math::RiceMath::Interp::FFI::Detail->new(
-        code     => ( $minimum ? 5 : 4 ) + 256 * ( $position + 1 ),
-        set      => 3,
-        expected => $needed,
-        found    => $found,
-        field    => $field,
-        reason   => q{}
-    );
+    my %fields;
+    @fields{qw(code set expected found field reason)}
+        = ( ( $minimum ? 5 : 4 ) + 256 * ( $position + 1 ), 3, $needed, $found, $field, q{} );
+    my $detail = Math::RiceMath::Interp::FFI::Detail->new(%fields);
     failure($detail);
     return;
 }
@@ -154,56 +151,39 @@ sub argument {
     return;
 }
 
+sub invalid {
+    my ( $field, $reason ) = @_;
+    my %fields;
+    @fields{qw(kind status kind_name field position reason)}
+        = ( 6, 6, 'invalid_input', $field, -1, $reason );
+    Math::RiceMath::Interp::Error::InvalidInput->throw(%fields);
+    return;
+}
+
 sub prepare {
     my ( $row,  $single, $values ) = @_;
     my ( $name, $cname,  $args )   = @{$row};
     my @names = split /\s+/msx, $args;
-    Math::RiceMath::Interp::Error::InvalidInput->throw(
-        kind      => 6,
-        status    => 6,
-        kind_name => 'invalid_input',
-        field     => 'arguments',
-        position  => -1,
-        reason    => 'wrong argument count'
-    ) if @names != @{$values};
+    invalid( 'arguments', 'wrong argument count' ) if @names != @{$values};
     my %v;
     @v{@names} = @{$values};
-    my $s = {
-        v       => \%v,
-        name    => $name,
-        single  => $single,
-        pack    => $single ? 'f*'    : 'd*',
-        real    => $single ? 'float' : 'double',
-        grid    => exists $v{z},
-        types   => [],
-        call    => [],
-        buffers => [],
-        copy    => []
-    };
+    my $s = { v => \%v, name => $name, single => $single, grid => exists $v{z} };
+    @{$s}{qw(pack real)} = $single ? ( 'f*', 'float' ) : ( 'd*', 'double' );
+    $s->{$_} = [] for qw(types call buffers copy);
+
     for my $arg ( grep {/\A(?:x|y|v|z|work|d|slopes)\z/msx} @names ) {
-        Math::RiceMath::Interp::Error::InvalidInput->throw(
-            kind      => 6,
-            status    => 6,
-            kind_name => 'invalid_input',
-            field     => $arg,
-            position  => -1,
-            reason    => 'expected an array reference'
-        ) if ref $v{$arg} ne 'ARRAY';
+        invalid( $arg, 'expected an array reference' ) if ref $v{$arg} ne 'ARRAY';
     }
+    invalid( 'end', 'expected an end-condition hash' ) if exists $v{end} && ref $v{end} ne 'HASH';
     $s->{n}  = scalar @{ $v{x} // $v{v} };
     $s->{ny} = scalar @{ $v{y} // [] };
     argument( $s, $_ ) for grep { $_ ne 'name' && $_ ne 'len' } @names;
     if ( $s->{grid} ) {
         my @pointers = splice @{ $s->{call} }, 0, 3;
         splice @{ $s->{types} }, 0, 3;
-        unshift @{ $s->{call} },
-            Math::RiceMath::Interp::FFI::Grid->new(
-            x  => $pointers[0],
-            nx => $s->{n},
-            y  => $pointers[1],
-            ny => $s->{ny},
-            z  => $pointers[2]
-            );
+        my %grid;
+        @grid{qw(x nx y ny z)} = ( $pointers[0], $s->{n}, $pointers[1], $s->{ny}, $pointers[2] );
+        unshift @{ $s->{call} },  Math::RiceMath::Interp::FFI::Grid->new(%grid);
         unshift @{ $s->{types} }, 'grid';
     }
     length_check( $v{v}, $v{len}, 'y', 0, 0 ) if $name eq 'check_values';
