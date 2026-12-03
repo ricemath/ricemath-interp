@@ -18,7 +18,7 @@ def main() -> int:
     out = sys.stdout.write
 
     d = rm.cubic_spline_slopes(x, y, (rm.EndKind.NOT_A_KNOT, 0.0, 0.0))
-    def num(values: Iterable[float], spec: str = ".15g") -> str:
+    def num(values: list[float] | tuple[float, ...], spec: str = ".15g") -> str:
         return " ".join(format(v, spec) for v in values)
 
     d = rm.cubic_spline_slopes(x, y, (rm.EndKind.NOT_A_KNOT, 0.0, 0.0))
@@ -33,7 +33,8 @@ def main() -> int:
         rm.cubic_eval(x, y, d, 5.0)
     except rm.InterpError as error:
         position = -1 if error.position is None else error.position
-        out(f"outside: code={error.status} kind={error.kind} {error.kind_name} position={position}\n")
+        head = f"code={error.status} kind={error.kind} {error.kind_name}"
+        out(f"outside: {head} position={position}\n")
         out(f"outside detail: code={error.kind} field={error.name} reason={error.reason}\n")
         return 0
     return 1
