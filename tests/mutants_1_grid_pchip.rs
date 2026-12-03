@@ -1,8 +1,9 @@
 //! Tests that kill mutants of the grid, PCHIP, cubic, Akima, bicubic and bilinear code.
 
+mod common;
+
 use ricemath_interp::{
-    Error, Extrapolate, PiecewiseCubic, akima_slopes, bicubic, bilinear, makima_slopes,
-    pchip_slopes,
+    Error, Extrapolate, PiecewiseCubic, akima_slopes, bicubic, bilinear, makima_slopes, pchip_slopes,
 };
 
 #[test]
