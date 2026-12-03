@@ -17,20 +17,15 @@ macro_rules! regressions {
                 // Given equal finite limits, when integrated, then the zero has no sign bit.
                 let x: [$float; 3] = [0.0, 1.0, 2.0];
                 let y = [1.0, -1.0, 2.0];
+                let zero: $float = 0.0;
                 for rule in [Extrapolate::Error, Extrapolate::EndPiece] {
                     let line = Linear::new(&x, &y, rule).unwrap();
                     for t in [-0.0, 0.0, 0.5, 1.0, 2.0] {
-                        assert_eq!(
-                            line.integral(t, t).unwrap().to_bits(),
-                            (0.0 as $float).to_bits()
-                        );
+                        assert_eq!(line.integral(t, t).unwrap().to_bits(), zero.to_bits());
                     }
                     if rule == Extrapolate::EndPiece {
                         for t in [-1.0, 3.0] {
-                            assert_eq!(
-                                line.integral(t, t).unwrap().to_bits(),
-                                (0.0 as $float).to_bits()
-                            );
+                            assert_eq!(line.integral(t, t).unwrap().to_bits(), zero.to_bits());
                         }
                     }
                 }
