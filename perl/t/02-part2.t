@@ -5,6 +5,7 @@ use Test2::V0;
 use Carp                   qw(croak);
 use FindBin                qw($Bin);
 use Math::RiceMath::Interp ();
+
 # Replay the gate's native Rust fixture_results run; pack f restores f32 bits.
 my $path = $ENV{RICEMATH_INTERP_RESULTS} // "$Bin/../../target/perl/fixture_results.tsv";
 open my $fh, '<', $path or croak "$path: $!";
@@ -13,13 +14,11 @@ close $fh or croak "$path: $!";
 my %seen;
 
 sub decode {
-    my ($text) = @_;
-    return [ map { unpack 'd>', pack 'H*', $_ } split /,/msx, $text ];
+    return [ unpack 'd>*', pack 'H*', join q{}, split /,/msx, $_[0] ];
 }
 
 sub call_public {
-    my ( $name, @args ) = @_;
-    return Math::RiceMath::Interp->can($name)->(@args);
+    return Math::RiceMath::Interp->can( $_[0] )->( @_[ 1 .. $#_ ] );
 }
 
 sub replay {
@@ -115,3 +114,4 @@ for my $name (@Math::RiceMath::Interp::EXPORT_OK) {
     is( $seen{$name}, 2, "$name has two native cases" ) if $name !~ /check_/msx;
 }
 done_testing;
+1;
