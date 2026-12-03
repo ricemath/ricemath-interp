@@ -1258,11 +1258,15 @@ macro_rules! grid_batch_exports {
         /// stated writable aligned counts. Each writable array overlaps no other array.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $slopes(grid: *const RmInterpGrid2<$t>, work: *mut $t, slopes: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
+            let body = |[x,y,z]: [&[$t]; 3], [ns,nw]: [usize; 2], _| {
+                // SAFETY: grid_run checked nw; caller supplies disjoint writable work storage.
+                let work = unsafe { slice_mut(work,nw) };
+                // SAFETY: grid_run checked ns; caller supplies disjoint writable slope storage.
+                let slopes = unsafe { slice_mut(slopes,ns) };
+                ricemath_interp::bicubic::bicubic_slopes(x,y,z,work,slopes)
+            };
             // SAFETY: caller supplies descriptor and disjoint writable arrays with the documented lengths.
-            let result = unsafe { grid_run(&["grid","work","slopes"], grid, [(work.cast_const(), "work"), (slopes.cast_const(), "slopes")],
-                &mut (), 0, true, |[x,y,z], [ns,nw], _| {
-                    ricemath_interp::bicubic::bicubic_slopes(x,y,z,slice_mut(work,nw),slice_mut(slopes,ns))
-                }) };
+            let result = unsafe { grid_run(&["grid","work","slopes"], grid, [(work.cast_const(), "work"), (slopes.cast_const(), "slopes")], &mut (), 0, true, body) };
             // SAFETY: detail is null or meets the documented exclusive write contract.
             unsafe { finish(result, detail) }
         }
@@ -1280,11 +1284,13 @@ macro_rules! grid_batch_exports {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $bicubic(grid: *const RmInterpGrid2<$t>, slopes: *const $t,
             px: $t, py: $t, extrapolate: i32, out: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
+            let body = |[x,y,z]: [&[$t]; 3], [ns,_]: [usize; 2], ext| {
+                // SAFETY: grid_run checked ns; caller supplies live readable slope storage.
+                let slopes = unsafe { core::slice::from_raw_parts(slopes,ns) };
+                ricemath_interp::bicubic::bicubic(x,y,z,slopes,[px,py],ext)
+            };
             // SAFETY: caller supplies descriptor, readable grid/slopes and disjoint output storage.
-            let result = unsafe { grid_run(&["grid","slopes", if px.is_finite() { "px" } else { "p" }, if px.is_finite() { "p" } else { "py" }, "extrapolate", "out"], grid, [(slopes,"slopes")], out.cast::<[$t;3]>(), extrapolate, true,
-                |[x,y,z], [ns,_], ext| {
-                    ricemath_interp::bicubic::bicubic(x,y,z,core::slice::from_raw_parts(slopes,ns),[px,py],ext)
-                }) };
+            let result = unsafe { grid_run(&["grid","slopes", if px.is_finite() { "px" } else { "p" }, if px.is_finite() { "p" } else { "py" }, "extrapolate", "out"], grid, [(slopes,"slopes")], out.cast::<[$t;3]>(), extrapolate, true, body) };
             // SAFETY: detail is null or meets the documented exclusive write contract.
             unsafe { finish(result, detail) }
         }
