@@ -53,10 +53,10 @@ sub read_results {
     for my $line (@text) {
         chomp $line;
         croak 'END is not the last line' if defined $end;
-        if ( $line =~ /\AEND (\d+)\z/msx ) { $end = $1; next }
+        if ( $line =~ /\AEND[ ](\d+)\z/msx ) { $end = $1; next }
         my %row;
         @row{qw(tag precision file case name rule args status result field)} = split /\t/msx, $line;
-        croak "bad line: $line" if $row{tag} ne 'C';
+        croak "bad line: $line" if $row{tag} ne 'C' && $row{tag} ne 'R';
         push @lines, \%row;
     }
     return ( \@lines, $end );
