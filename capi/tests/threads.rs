@@ -83,7 +83,7 @@ fn pchip(c: &Case) -> Seen {
     let mut seen = Seen::default();
     let mut d = vec![0.0; n];
     // SAFETY: x/y/d have n live aligned elements; d is exclusive writable storage.
-    let status = unsafe { rm_interp_pchip_slopes(c.x.as_ptr(), c.y.as_ptr(), n, d.as_mut_ptr()) };
+    let status = unsafe { rm_interp_pchip_slopes(c.x.as_ptr(), c.y.as_ptr(), n, d.as_mut_ptr(), core::ptr::null_mut()) };
     seen.note(status);
     seen.bits.extend(d.iter().map(|v| v.to_bits()));
     if status == 0 {
@@ -96,7 +96,7 @@ fn pchip(c: &Case) -> Seen {
         };
         let mut out = [0.0; 3];
         // SAFETY: descriptor arrays are live; out has three exclusive writable elements.
-        let status = unsafe { rm_interp_cubic_eval(&curve, c.point[0], out.as_mut_ptr()) };
+        let status = unsafe { rm_interp_cubic_eval(&curve, c.point[0], out.as_mut_ptr(), core::ptr::null_mut()) };
         seen.note(status);
         seen.bits.extend(out.map(f64::to_bits));
     }
@@ -115,7 +115,7 @@ fn bilinear(c: &Case) -> Seen {
     let mut out = [0.0; 3];
     let [px, py] = c.point;
     // SAFETY: grid arrays are live with the stated lengths; out has three writable elements.
-    let status = unsafe { rm_interp_bilinear(&grid, px, py, c.extrapolate, out.as_mut_ptr()) };
+    let status = unsafe { rm_interp_bilinear(&grid, px, py, c.extrapolate, out.as_mut_ptr(), core::ptr::null_mut()) };
     seen.note(status);
     seen.bits.extend(out.map(f64::to_bits));
     seen
@@ -162,11 +162,11 @@ fn four_threads_match_one_thread() {
 fn code_moves_between_threads() {
     let code = std::thread::spawn(|| {
         // SAFETY: the two input values are live and readable.
-        unsafe { rm_interp_check_grid([0., 0.].as_ptr(), 2, 2) }
+        unsafe { rm_interp_check_grid([0., 0.].as_ptr(), 2, 2, core::ptr::null_mut()) }
     }).join().expect("thread completes");
     std::thread::spawn(move || {
         // SAFETY: the input value is live and readable.
-        let other = unsafe { rm_interp_check_values([f64::NAN].as_ptr(), 1) };
+        let other = unsafe { rm_interp_check_values([f64::NAN].as_ptr(), 1, core::ptr::null_mut()) };
         assert_eq!(other, 259); assert_eq!(rm_interp_error_kind(code), 2);
         // SAFETY: the name is a static NUL-terminated string.
         let name = unsafe { core::ffi::CStr::from_ptr(rm_interp_error_kind_name(code)) };

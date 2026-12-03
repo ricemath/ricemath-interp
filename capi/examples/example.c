@@ -7,7 +7,7 @@
 static int report_outside(const rm_interp_curve *curve)
 {
     double out[3];
-    int32_t status = rm_interp_cubic_eval(curve, 5, out);
+    int32_t status = rm_interp_cubic_eval(curve, 5, out, NULL);
     printf("outside: code=%d kind=%d %s position=%d\n", (int)status,
            (int)rm_interp_error_kind(status), rm_interp_error_kind_name(status),
            (int)((status >> 8) - 1));
@@ -33,17 +33,17 @@ int main(void)
     rm_interp_curve curve = {x, y, d, 4, RM_INTERP_EXT_ERROR};
     rm_interp_grid2 grid = {gx, 2, gy, 2, z};
 
-    OK(rm_interp_cubic_spline_slopes(x, y, 4, end, work, d));
+    OK(rm_interp_cubic_spline_slopes(x, y, 4, end, work, d, NULL));
     printf("spline slopes: %.15g %.15g %.15g %.15g\n", d[0], d[1], d[2], d[3]);
-    OK(rm_interp_cubic_eval(&curve, 3, out));
+    OK(rm_interp_cubic_eval(&curve, 3, out, NULL));
     printf("cubic value, d1, d2: %.15g %.15g %.15g\n", out[0], out[1], out[2]);
-    OK(rm_interp_cubic_integral(&curve, 0, 4, &integral));
+    OK(rm_interp_cubic_integral(&curve, 0, 4, &integral, NULL));
     printf("cubic integral: %.15g\n", integral);
-    OK(rm_interp_pchip_slopes_f32(xf, yf, 4, df));
+    OK(rm_interp_pchip_slopes_f32(xf, yf, 4, df, NULL));
     printf("pchip f32 slopes: %.6g %.6g %.6g %.6g\n", (double)df[0], (double)df[1], (double)df[2], (double)df[3]);
-    OK(rm_interp_linear_values_sorted(&curve, t, 3, out));
+    OK(rm_interp_linear_values_sorted(&curve, t, 3, out, NULL));
     printf("linear values: %.15g %.15g %.15g\n", out[0], out[1], out[2]);
-    OK(rm_interp_bilinear(&grid, 0.5, 1, RM_INTERP_EXT_ERROR, out));
+    OK(rm_interp_bilinear(&grid, 0.5, 1, RM_INTERP_EXT_ERROR, out, NULL));
     printf("bilinear value, dx, dy: %.15g %.15g %.15g\n", out[0], out[1], out[2]);
     return report_outside(&curve);
 }
