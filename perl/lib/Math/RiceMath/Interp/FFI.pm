@@ -7,23 +7,23 @@ use File::Basename qw(dirname);
 use File::Spec;
 use Math::RiceMath::Interp::Error;
 {
-    package Math::RiceMath::Interp::FFI::Detail;
+    package Math::RiceMath::Interp::FFI::Detail; ## no critic (Modules::ProhibitMultiplePackages) -- ABI records require separate layout classes.
     use FFI::Platypus::Record;
     record_layout_1(qw(sint32 code uint32 set uint64 expected uint64 found uint64 index
         double expected_value double found_value string(32) field string(128) reason));
 }
 {
-    package Math::RiceMath::Interp::FFI::End;
+    package Math::RiceMath::Interp::FFI::End; ## no critic (Modules::ProhibitMultiplePackages) -- ABI records require separate layout classes.
     use FFI::Platypus::Record;
     record_layout_1(qw(sint32 kind double left double right));
 }
 {
-    package Math::RiceMath::Interp::FFI::End32;
+    package Math::RiceMath::Interp::FFI::End32; ## no critic (Modules::ProhibitMultiplePackages) -- ABI records require separate layout classes.
     use FFI::Platypus::Record;
     record_layout_1(qw(sint32 kind float left float right));
 }
 {
-    package Math::RiceMath::Interp::FFI::Grid;
+    package Math::RiceMath::Interp::FFI::Grid; ## no critic (Modules::ProhibitMultiplePackages) -- ABI records require separate layout classes.
     use FFI::Platypus::Record;
     record_layout_1(qw(opaque x size_t nx opaque y size_t ny opaque z));
 }
@@ -74,65 +74,91 @@ sub length_check {
     failure($detail);
     return;
 }
-sub invoke {
-    my ($row, $single, @values) = @_;
-    my ($name, $cname, $args) = @{$row};
-    my %v; @v{split /\s+/msx, $args} = @values;
-    my $f = library();
-    my $pack = $single ? 'f*' : 'd*';
-    my $real = $single ? 'float' : 'double';
-    my (@types, @call, @buffers, @copy);
-    my $n = scalar @{ $v{x} // $v{v} // [] };
-    my $ny = scalar @{ $v{y} // [] };
-    my $grid = exists $v{z};
-    my @cnames = split /\s+/msx, $args;
-    @cnames = grep { $_ ne 'name' && $_ ne 'len' } @cnames;
-    for my $arg (@cnames) {
-        if ($arg eq 'p') {
-            push @types, $real, $real; push @call, @{$v{p}}; next;
-        }
-        if ($arg eq 'end') {
-            my $class = __PACKAGE__ . ($single ? '::End32' : '::End');
-            push @types, $single ? 'end32' : 'end';
-            push @call, $class->new(%{$v{end}}); next;
-        }
-        if (ref $v{$arg} eq 'ARRAY') {
-            my $needed = $arg eq 'z' ? $n * $ny : $arg eq 'slopes' ? 3 * $n * $ny : $n;
-            $needed = $grid ? 3 * ($n > $ny ? $n : $ny) : $name eq 'periodic_spline_slopes' ? 2 * $n : $n if $arg eq 'work';
-            $needed = $ny if $grid && $arg eq 'y';
-            length_check($v{$arg}, $needed, $arg, scalar @call, $arg eq 'work');
-            push @buffers, pack $pack, @{$v{$arg}};
-            my ($ptr) = scalar_to_buffer($buffers[-1]);
-            push @types, 'opaque'; push @call, $ptr;
-            push @copy, [$arg, $#buffers] if $arg =~ /\A(?:d|work|slopes)\z/msx;
-            if (!$grid && ($arg eq 'y' || ($arg eq 'x' && $name !~ /slopes/msx) || $arg eq 'v')) {
-                push @types, 'size_t'; push @call, $n;
-            }
-            next;
-        }
-        push @types, $arg eq 't' ? $real : $arg eq 'min_points' ? 'size_t' : 'sint32';
-        push @call, $v{$arg};
+sub array_argument {
+    my ($state, $arg) = @_;
+    my ($v, $name, $n, $ny, $grid) = @{$state}{qw(v name n ny grid)};
+    my $needed = $n;
+    $needed = $n * $ny if $arg eq 'z';
+    $needed = 3 * $n * $ny if $arg eq 'slopes';
+    $needed = $ny if $grid && $arg eq 'y';
+    if ($arg eq 'work') {
+        $needed = $grid ? 3 * ($n > $ny ? $n : $ny)
+            : $name eq 'periodic_spline_slopes' ? 2 * $n : $n;
     }
-    if ($grid) {
-        my @pointers = splice @call, 0, 3; splice @types, 0, 3;
-        unshift @call, Math::RiceMath::Interp::FFI::Grid->new(x => $pointers[0], nx => $n,
-            y => $pointers[1], ny => $ny, z => $pointers[2]); unshift @types, 'grid';
+    length_check($v->{$arg}, $needed, $arg, scalar @{$state->{call}}, $arg eq 'work');
+    push @{$state->{buffers}}, pack $state->{pack}, @{$v->{$arg}};
+    my ($ptr) = scalar_to_buffer($state->{buffers}[-1]);
+    push @{$state->{types}}, 'opaque'; push @{$state->{call}}, $ptr;
+    push @{$state->{copy}}, [$arg, $#{$state->{buffers}}] if $arg =~ /\A(?:d|work|slopes)\z/msx;
+    if (!$grid && ($arg eq 'y' || ($arg eq 'x' && $name !~ /slopes/msx) || $arg eq 'v')) {
+        push @{$state->{types}}, 'size_t'; push @{$state->{call}}, $n;
+    }
+    return;
+}
+sub argument {
+    my ($state, $arg) = @_;
+    my $v = $state->{v};
+    if ($arg eq 'p') {
+        length_check($v->{p}, 2, 'p', 1, 0);
+        push @{$state->{types}}, ($state->{real}) x 2; push @{$state->{call}}, @{$v->{p}};
+    } elsif ($arg eq 'end') {
+        my $class = __PACKAGE__ . ($state->{single} ? '::End32' : '::End');
+        push @{$state->{types}}, $state->{single} ? 'end32' : 'end';
+        push @{$state->{call}}, $class->new(%{$v->{end}});
+    } elsif ($arg =~ /\A(?:x|y|v|z|work|d|slopes)\z/msx) {
+        array_argument($state, $arg);
+    } else {
+        push @{$state->{types}}, $arg eq 't' ? $state->{real} : $arg eq 'min_points' ? 'size_t' : 'sint32';
+        push @{$state->{call}}, $v->{$arg};
+    }
+    return;
+}
+sub prepare {
+    my ($row, $single, $values) = @_;
+    my ($name, $cname, $args) = @{$row};
+    my @names = split /\s+/msx, $args;
+    Math::RiceMath::Interp::Error::InvalidInput->throw(kind => 6, status => 6,
+        kind_name => 'invalid_input', field => 'arguments', position => -1,
+        reason => 'wrong argument count') if @names != @{$values};
+    my %v; @v{@names} = @{$values};
+    my $s = {v => \%v, name => $name, single => $single, pack => $single ? 'f*' : 'd*',
+        real => $single ? 'float' : 'double', grid => exists $v{z},
+        types => [], call => [], buffers => [], copy => []};
+    for my $arg (grep { /\A(?:x|y|v|z|work|d|slopes)\z/msx } @names) {
+        Math::RiceMath::Interp::Error::InvalidInput->throw(kind => 6, status => 6,
+            kind_name => 'invalid_input', field => $arg, position => -1,
+            reason => 'expected an array reference') if ref $v{$arg} ne 'ARRAY';
+    }
+    $s->{n} = scalar @{$v{x} // $v{v}};
+    $s->{ny} = scalar @{$v{y} // []};
+    argument($s, $_) for grep { $_ ne 'name' && $_ ne 'len' } @names;
+    if ($s->{grid}) {
+        my @pointers = splice @{$s->{call}}, 0, 3; splice @{$s->{types}}, 0, 3;
+        unshift @{$s->{call}}, Math::RiceMath::Interp::FFI::Grid->new(x => $pointers[0], nx => $s->{n},
+            y => $pointers[1], ny => $s->{ny}, z => $pointers[2]); unshift @{$s->{types}}, 'grid';
     }
     length_check($v{v}, $v{len}, 'y', 0, 0) if $name eq 'check_values';
-    my $output = $name eq 'find_interval' ? pack('J', 0) : pack($pack, 0, 0, 0);
+    return $s;
+}
+sub invoke {
+    my ($row, $single, @values) = @_;
+    my $f = library();
+    my $s = prepare($row, $single, \@values);
+    my $name = $s->{name};
+    my $output = $name eq 'find_interval' ? pack('J', 0) : pack($s->{pack}, 0, 0, 0);
     if ($name eq 'find_interval' || $name eq 'bilinear' || $name eq 'bicubic') {
-        my ($ptr) = scalar_to_buffer($output); push @call, $ptr; push @types, 'opaque';
+        my ($ptr) = scalar_to_buffer($output); push @{$s->{call}}, $ptr; push @{$s->{types}}, 'opaque';
     }
     my $detail = Math::RiceMath::Interp::FFI::Detail->new;
-    my $symbol = $cname . ($single ? '_f32' : q{});
-    my $fn = $functions{$symbol} //= $f->function($symbol, [@types, 'detail'], 'sint32');
-    $fn->call(@call, $detail);
-    $detail->field($v{name}) if $detail->code && exists $v{name};
+    my $symbol = $row->[1] . ($single ? '_f32' : q{});
+    my $fn = $functions{$symbol} //= $f->function($symbol, [@{$s->{types}}, 'detail'], 'sint32');
+    $fn->call(@{$s->{call}}, $detail);
+    $detail->field($s->{v}{name}) if $detail->code && exists $s->{v}{name};
     failure($detail);
-    for my $copy (@copy) { @{$v{$copy->[0]}} = unpack $pack, $buffers[$copy->[1]]; }
+    for my $copy (@{$s->{copy}}) { @{$s->{v}{$copy->[0]}} = unpack $s->{pack}, $s->{buffers}[$copy->[1]]; }
     return unpack 'J', $output if $name eq 'find_interval';
     if ($name eq 'bilinear' || $name eq 'bicubic') {
-        my @out = unpack $pack, $output; my %result; @result{qw(value dx dy)} = @out; return \%result;
+        my @out = unpack $s->{pack}, $output; my %result; @result{qw(value dx dy)} = @out; return \%result;
     }
     return;
 }
