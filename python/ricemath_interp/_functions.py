@@ -9,7 +9,7 @@ import inspect
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, NamedTuple
 
-from ._errors import check
+from ._errors import LengthMismatchError, check
 from ._native import LIB, SCALARS, STRUCTS, Detail
 
 if TYPE_CHECKING:
@@ -56,19 +56,29 @@ class _Ctx(NamedTuple):
     def grid(self, a: dict) -> ctypes.Structure:
         """Build the grid descriptor from the arguments x, y and z."""
         x, y = a["x"], a["y"]
+        _expect("z", len(x) * len(y), len(a["z"]))
         grid = STRUCTS[self.suffix]["grid"]
         return grid(self.arr(x), len(x), self.arr(y), len(y), self.arr(a["z"]))
+
+
+def _expect(name: str, expected: int, found: int) -> None:
+    """Raise `LengthMismatchError` for a short or long input, as the Rust core does."""
+    if expected != found:
+        detail = Detail(code=4, set=3, expected=expected, found=found, field=name.encode())
+        raise LengthMismatchError(4, detail)
 
 
 # A plan turns the bound arguments into the C arguments before `detail`, and a result function.
 def _slopes(c: _Ctx, a: dict) -> tuple:
     n = len(a["x"])
+    _expect("y", n, len(a["y"]))
     d = c.arr(n)
     return [c.arr(a["x"]), c.arr(a["y"]), n, d], lambda: list(d)
 
 
 def _periodic(c: _Ctx, a: dict) -> tuple:
     n = len(a["x"])
+    _expect("y", n, len(a["y"]))
     d = c.arr(n)
     return [c.arr(a["x"]), c.arr(a["y"]), n, c.arr(2 * n), d], lambda: list(d)
 
@@ -77,9 +87,64 @@ def _cubic(c: _Ctx, a: dict) -> tuple:
     end = a["end"]
     kind, left, right = (end, 0.0, 0.0) if isinstance(end, int) else end
     n = len(a["x"])
+    _expect("y", n, len(a["y"]))
     d = c.arr(n)
     c_end = STRUCTS[c.suffix]["end"](int(kind), left, right)
     return [c.arr(a["x"]), c.arr(a["y"]), n, c_end, c.arr(n), d], lambda: list(d)
+
+
+def _curve(c: _Ctx, a: dict, *, cubic: bool) -> tuple:
+    """Build the curve descriptor of x, y, optional d and the extrapolation rule."""
+    x, y = a["x"], a["y"]
+    _expect("y", len(x), len(y))
+    if cubic:
+        _expect("d", len(x), len(a["d"]))
+    d = c.arr(a["d"]) if cubic else c.arr(len(x))
+    curve = STRUCTS[c.suffix]["curve"](c.arr(x), c.arr(y), d, len(x), int(a["extrapolate"]))
+    return curve, d
+
+
+def _curve_eval(c: _Ctx, a: dict, *, cubic: bool) -> tuple:
+    curve, _ = _curve(c, a, cubic=cubic)
+    out = c.arr(3 if cubic else 2)
+    return [ctypes.byref(curve), a["t"], out], lambda: tuple(out)
+
+
+def _curve_integral(c: _Ctx, a: dict, *, cubic: bool) -> tuple:
+    curve, _ = _curve(c, a, cubic=cubic)
+    out = c.arr(1)
+    return [ctypes.byref(curve), a["a"], a["b"], out], lambda: out[0]
+
+
+def _curve_values(c: _Ctx, a: dict, *, cubic: bool) -> tuple:
+    curve, _ = _curve(c, a, cubic=cubic)
+    m = len(a["t"])
+    out = c.arr(m)
+    return [ctypes.byref(curve), c.arr(a["t"]), m, out], lambda: list(out)
+
+
+def _linear_eval(c: _Ctx, a: dict) -> tuple:
+    return _curve_eval(c, a, cubic=False)
+
+
+def _cubic_eval(c: _Ctx, a: dict) -> tuple:
+    return _curve_eval(c, a, cubic=True)
+
+
+def _linear_integral(c: _Ctx, a: dict) -> tuple:
+    return _curve_integral(c, a, cubic=False)
+
+
+def _cubic_integral(c: _Ctx, a: dict) -> tuple:
+    return _curve_integral(c, a, cubic=True)
+
+
+def _linear_values(c: _Ctx, a: dict) -> tuple:
+    return _curve_values(c, a, cubic=False)
+
+
+def _cubic_values(c: _Ctx, a: dict) -> tuple:
+    return _curve_values(c, a, cubic=True)
 
 
 def _bilinear(c: _Ctx, a: dict) -> tuple:
@@ -90,6 +155,7 @@ def _bilinear(c: _Ctx, a: dict) -> tuple:
 
 def _bicubic_slopes(c: _Ctx, a: dict) -> tuple:
     nx, ny = len(a["x"]), len(a["y"])
+    _expect("z", nx * ny, len(a["z"]))
     slopes = c.arr(3 * nx * ny)
     return [c.grid(a), c.arr(3 * max(nx, ny)), slopes], lambda: list(slopes)
 
@@ -97,6 +163,7 @@ def _bicubic_slopes(c: _Ctx, a: dict) -> tuple:
 def _bicubic(c: _Ctx, a: dict) -> tuple:
     px, py = a["p"]
     out = c.arr(3)
+    _expect("slopes", 3 * len(a["x"]) * len(a["y"]), len(a["slopes"]))
     args = [c.grid(a), c.arr(a["slopes"]), px, py, int(a["extrapolate"]), out]
     return args, lambda: Gradient(*out)
 
@@ -125,6 +192,36 @@ _TABLE: dict[str, tuple[tuple[str, ...], Callable[[_Ctx, dict], tuple], str]] = 
     "pchip_slopes": (("x", "y"), _slopes, "Return the PCHIP slopes."),
     "periodic_spline_slopes": (("x", "y"), _periodic, "Return periodic cubic spline slopes."),
     "cubic_spline_slopes": (("x", "y", "end"), _cubic, "Return cubic spline slopes."),
+    "linear_eval": (
+        ("x", "y", "t", "extrapolate"),
+        _linear_eval,
+        "Return the value and slope of a linear interpolant at `t`.",
+    ),
+    "linear_integral": (
+        ("x", "y", "a", "b", "extrapolate"),
+        _linear_integral,
+        "Return the integral of a linear interpolant from `a` to `b`.",
+    ),
+    "cubic_eval": (
+        ("x", "y", "d", "t", "extrapolate"),
+        _cubic_eval,
+        "Return the value and first two derivatives of a cubic Hermite curve at `t`.",
+    ),
+    "cubic_integral": (
+        ("x", "y", "d", "a", "b", "extrapolate"),
+        _cubic_integral,
+        "Return the integral of a cubic Hermite curve from `a` to `b`.",
+    ),
+    "linear_values_sorted": (
+        ("x", "y", "t", "extrapolate"),
+        _linear_values,
+        "Evaluate a linear interpolant at sorted `t`.",
+    ),
+    "cubic_values_sorted": (
+        ("x", "y", "d", "t", "extrapolate"),
+        _cubic_values,
+        "Evaluate a cubic Hermite curve at sorted `t`.",
+    ),
     "bilinear": (
         ("x", "y", "z", "p", "extrapolate"),
         _bilinear,
