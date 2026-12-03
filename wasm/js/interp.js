@@ -8,7 +8,7 @@ export const STATUS = Object.freeze({
 
 /** An interpolation failure, including the module's error record. */
 export class InterpError extends Error {
-  /** @type {string} */
+  /** @override @type {string} */
   name = "InterpError";
 
   /**
@@ -40,6 +40,22 @@ export class InterpError extends Error {
 /** @typedef {ArrayLike<number>} Numbers */
 /** @typedef {"error" | "endPiece" | 0 | 1} Extrapolate */
 /** @typedef {"notAKnot" | "natural" | {kind: "clamped" | "secondDerivative", left: number, right: number}} End */
+/**
+ * Raw exports of the interpolation module's numeric ABI.
+ * @typedef {WebAssembly.Exports & {
+ *   memory: WebAssembly.Memory,
+ *   rm_interp_wasm_function_count: () => number,
+ *   rm_interp_wasm_function_name: (index: number) => number,
+ *   rm_interp_wasm_version: () => number,
+ *   rm_interp_wasm_status_name: (status: number) => number,
+ *   rm_interp_wasm_args: (length: number) => number,
+ *   rm_interp_wasm_call_f32: (index: number, code: number) => number,
+ *   rm_interp_wasm_call: (index: number, code: number) => number,
+ *   rm_interp_wasm_error_ptr: () => number,
+ *   rm_interp_wasm_result_len: () => number,
+ *   rm_interp_wasm_result_ptr: () => number
+ * }} InterpExports
+ */
 
 /**
  * Instantiate caller-supplied bytes or a compiled module, with no imports.
@@ -47,9 +63,12 @@ export class InterpError extends Error {
  * @returns {Promise<{version: string, exports: WebAssembly.Exports, functionNames: readonly string[], f64: ReturnType<typeof functions>, f32: ReturnType<typeof functions>}>} Named calls and raw exports.
  */
 export async function load(source) {
-  const result = await WebAssembly.instantiate(source, {});
+  const result = /** @type {WebAssembly.Instance | WebAssembly.WebAssemblyInstantiatedSource} */ (
+    await WebAssembly.instantiate(source, {})
+  );
   const instance = result instanceof WebAssembly.Instance ? result : result.instance;
-  const e = instance.exports;
+  const e = /** @type {InterpExports} */ (instance.exports);
+  /** @param {number} address @param {number} [limit] @returns {string} */
   const text = (address, limit) => {
     const bytes = new Uint8Array(e.memory.buffer, address, limit);
     const end = bytes.indexOf(0);
@@ -67,6 +86,7 @@ export async function load(source) {
 }
 
 // Concatenate without spreading input elements onto the JavaScript call stack.
+/** @param {...Numbers} parts @returns {Float64Array} */
 function pack(...parts) {
   const out = new Float64Array(parts.reduce((n, part) => n + part.length, 0));
   let offset = 0;
@@ -74,10 +94,18 @@ function pack(...parts) {
   return out;
 }
 
+/**
+ * @param {InterpExports} e
+ * @param {readonly string[]} names
+ * @param {(address: number, limit?: number) => string} text
+ * @param {boolean} single
+ */
 function functions(e, names, text, single) {
+  /** @param {string} reason @returns {never} */
   const bad = (reason) => {
     throw new InterpError(STATUS.BAD_CALL, text(e.rm_interp_wasm_status_name(STATUS.BAD_CALL)), { reason });
   };
+  /** @param {Extrapolate} [value] @returns {number} */
   const outside = (value = "error") => {
     if (value === "error" || value === 0) return 0;
     if (value === "endPiece" || value === 1) return 1;
