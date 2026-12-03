@@ -20,6 +20,43 @@ use ricemath_interp::{
 use ricemath_interp_capi::*;
 use std::collections::BTreeMap;
 
+fn poisoned_detail() -> RmInterpErrorDetail {
+    RmInterpErrorDetail {
+        code: i32::from_ne_bytes([0xA5; 4]),
+        set: u32::from_ne_bytes([0xA5; 4]),
+        expected: u64::from_ne_bytes([0xA5; 8]),
+        found: u64::from_ne_bytes([0xA5; 8]),
+        index: u64::from_ne_bytes([0xA5; 8]),
+        expected_value: f64::from_bits(u64::from_ne_bytes([0xA5; 8])),
+        found_value: f64::from_bits(u64::from_ne_bytes([0xA5; 8])),
+        field: [core::ffi::c_char::from_ne_bytes([0xA5]); 32],
+        reason: [core::ffi::c_char::from_ne_bytes([0xA5]); 128],
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Call {
+    code: i32,
+    detail: RmInterpErrorDetail,
+    without_detail: i32,
+}
+
+// Expand within the caller's documented unsafe block, with disjoint local detail storage.
+macro_rules! with_detail {
+    ($detail:ident, $call:expr) => {{
+        let mut storage = poisoned_detail();
+        let $detail = &raw mut storage;
+        let code = $call;
+        let without_detail = if code == 0 {
+            0
+        } else {
+            let $detail = core::ptr::null_mut();
+            $call
+        };
+        Call { code, detail: storage, without_detail }
+    }};
+}
+
 struct Row<'a> {
     columns: &'a [&'a str],
     cells: Vec<&'a str>,
@@ -163,12 +200,29 @@ macro_rules! precision {
 
             fn compare(
                 expected: Result<Vec<$t>, Error>,
-                status: i32,
+                call: Call,
                 out: &[$t],
                 args: &[&str],
                 px_finite: bool,
             ) -> (bool, Vec<String>) {
                 let mut differences = Vec::new();
+                let status = call.code;
+                let wanted_detail = expected.as_ref().err().map_or_else(
+                    || fault_of(&Error::OutsideGrid, 0).detail(),
+                    |e| fault_of(e, expected_code(e, args, px_finite)).detail(),
+                );
+                if call.detail != wanted_detail {
+                    differences.push(format!("detail {:?} != {wanted_detail:?}", call.detail));
+                }
+                // Compare float bits as well, so success must clear negative zero too.
+                if call.detail.expected_value.to_bits() != wanted_detail.expected_value.to_bits()
+                    || call.detail.found_value.to_bits() != wanted_detail.found_value.to_bits()
+                {
+                    differences.push("detail floating-point bits differ".to_owned());
+                }
+                if call.without_detail != status {
+                    differences.push(format!("null detail code {} != {status}", call.without_detail));
+                }
                 let error = expected.is_err();
                 match expected {
                     Err(e) => {
@@ -234,56 +288,56 @@ macro_rules! precision {
                                     &mut work,
                                     &mut d,
                                 );
-                                status = $cs(
+                                status = with_detail!(detail, $cs(
                                     x.as_ptr(),
                                     y.as_ptr(),
                                     n,
                                     RmInterpEnd { kind, left, right },
                                     cwork.as_mut_ptr(),
                                     cd.as_mut_ptr(),
-                                    core::ptr::null_mut(),
-                                );
+                                    detail,
+                                ));
                             }
                             "spline_periodic" => {
                                 core = periodic::periodic_spline_slopes(&x, &y, &mut work, &mut d);
-                                status = $ps(
+                                status = with_detail!(detail, $ps(
                                     x.as_ptr(),
                                     y.as_ptr(),
                                     n,
                                     cwork.as_mut_ptr(),
                                     cd.as_mut_ptr(),
-                                    core::ptr::null_mut(),
-                                );
+                                    detail,
+                                ));
                             }
                             "pchip" => {
                                 core = pchip::pchip_slopes(&x, &y, &mut d);
-                                status = $pc(
+                                status = with_detail!(detail, $pc(
                                     x.as_ptr(),
                                     y.as_ptr(),
                                     n,
                                     cd.as_mut_ptr(),
-                                    core::ptr::null_mut(),
-                                );
+                                    detail,
+                                ));
                             }
                             "akima" => {
                                 core = akima::akima_slopes(&x, &y, &mut d);
-                                status = $ak(
+                                status = with_detail!(detail, $ak(
                                     x.as_ptr(),
                                     y.as_ptr(),
                                     n,
                                     cd.as_mut_ptr(),
-                                    core::ptr::null_mut(),
-                                );
+                                    detail,
+                                ));
                             }
                             "makima" => {
                                 core = akima::makima_slopes(&x, &y, &mut d);
-                                status = $mk(
+                                status = with_detail!(detail, $mk(
                                     x.as_ptr(),
                                     y.as_ptr(),
                                     n,
                                     cd.as_mut_ptr(),
-                                    core::ptr::null_mut(),
-                                );
+                                    detail,
+                                ));
                             }
                             _ => panic!("unknown item {item}"),
                         }
@@ -333,22 +387,22 @@ macro_rules! precision {
                         let line = Linear::new(&x, &y, ext);
                         if integral {
                             core = line.and_then(|c| c.integral(a, b)).map(|v| vec![v]);
-                            status = $li(&curve, a, b, out.as_mut_ptr(), core::ptr::null_mut());
+                            status = with_detail!(detail, $li(&curve, a, b, out.as_mut_ptr(), detail));
                             len = 1;
                         } else {
                             core = line.and_then(|c| c.eval(t)).map(|v| v.to_vec());
-                            status = $le(&curve, t, out.as_mut_ptr(), core::ptr::null_mut());
+                            status = with_detail!(detail, $le(&curve, t, out.as_mut_ptr(), detail));
                             len = 2;
                         }
                     } else {
                         let cubic = PiecewiseCubic::new(&x, &y, &d, ext);
                         if integral {
                             core = cubic.and_then(|c| c.integral(a, b)).map(|v| vec![v]);
-                            status = $ci(&curve, a, b, out.as_mut_ptr(), core::ptr::null_mut());
+                            status = with_detail!(detail, $ci(&curve, a, b, out.as_mut_ptr(), detail));
                             len = 1;
                         } else {
                             core = cubic.and_then(|c| c.eval(t)).map(|v| v.to_vec());
-                            status = $ce(&curve, t, out.as_mut_ptr(), core::ptr::null_mut());
+                            status = with_detail!(detail, $ce(&curve, t, out.as_mut_ptr(), detail));
                             len = 3;
                         }
                     }
@@ -399,7 +453,7 @@ macro_rules! precision {
                     let core = bilinear::bilinear(&x, &y, &z, [px, py], ext).map(|v| v.to_vec());
                     // SAFETY: grid arrays are live with the stated lengths; out has three elements.
                     let status = unsafe {
-                        $bl(&grid, px, py, code, out.as_mut_ptr(), core::ptr::null_mut())
+                        with_detail!(detail, $bl(&grid, px, py, code, out.as_mut_ptr(), detail))
                     };
                     let args = &["grid", "px", "py", "extrapolate", "out"];
                     return compare(core, status, &out, args, px.is_finite());
@@ -412,31 +466,31 @@ macro_rules! precision {
                 let core = bicubic::bicubic_slopes(&x, &y, &z, &mut work, &mut slopes);
                 // SAFETY: grid arrays are live; cwork/cslopes are disjoint with the documented lengths.
                 let status = unsafe {
-                    $bs(
+                    with_detail!(detail, $bs(
                         &grid,
                         cwork.as_mut_ptr(),
                         cslopes.as_mut_ptr(),
-                        core::ptr::null_mut(),
-                    )
+                        detail,
+                    ))
                 };
                 let args = &["grid", "work", "slopes"];
                 let (error, mut differences) =
                     compare(core.map(|()| slopes.clone()), status, &cslopes, args, true);
-                if error || status != 0 {
+                if error || status.code != 0 {
                     return (error, differences);
                 }
                 let core = bicubic::bicubic(&x, &y, &z, &slopes, [px, py], ext).map(|v| v.to_vec());
                 // SAFETY: grid and C-computed slopes are live; out has three writable elements.
                 let status = unsafe {
-                    $bc(
+                    with_detail!(detail, $bc(
                         &grid,
                         cslopes.as_ptr(),
                         px,
                         py,
                         code,
                         out.as_mut_ptr(),
-                        core::ptr::null_mut(),
-                    )
+                        detail,
+                    ))
                 };
                 let args = &["grid", "slopes", "px", "py", "extrapolate", "out"];
                 let (error, diff) = compare(core, status, &out, args, px.is_finite());
@@ -524,13 +578,13 @@ macro_rules! precision {
                     let mut cout = vec![99.0 as $t; t.len()];
                     // SAFETY: curve arrays and t are live; cout has t.len() disjoint writable elements.
                     let status = unsafe {
-                        call(
+                        with_detail!(detail, call(
                             &curve,
                             t.as_ptr(),
                             t.len(),
                             cout.as_mut_ptr(),
-                            core::ptr::null_mut(),
-                        )
+                            detail,
+                        ))
                     };
                     let args = &["curve", "t", "m", "out"];
                     let (error, mut differences) =
