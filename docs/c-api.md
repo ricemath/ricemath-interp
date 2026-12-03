@@ -36,6 +36,8 @@ The name rule is `rm_interp_<function>` for f64 (`double`), with the ending
 `_f32` for f32 (`float`). All 17 computational functions below return `int32_t`
 status. The table gives the C arguments in declaration order for f64; f32
 replaces `double` with `float` and descriptor types with their `_f32` forms.
+Each function also takes a final `rm_interp_error_detail *detail`, omitted
+from the tables below; pass `NULL` to omit details.
 Rust item paths are relative to `ricemath_interp`.
 
 | Group | C function | C arguments | Rust item called |
@@ -192,6 +194,59 @@ not made safe by panic handling.
 Threads share no mutable library state;
 callers must synchronize shared arrays, and each call's writable arrays must
 be exclusive for the call.
+
+## Error details
+
+All 34 fallible functions take `rm_interp_error_detail *detail` as their last
+argument. It may be `NULL`. `rm_interp_status_name`, `rm_interp_error_kind`,
+`rm_interp_error_kind_name` and `rm_interp_version` have no detail argument.
+The same C layout serves both precisions and has size **208 bytes**:
+
+| C member | Offset in bytes |
+|---|---|
+| `int32_t code` | 0 |
+| `uint32_t set` | 4 |
+| `uint64_t expected` | 8 |
+| `uint64_t found` | 16 |
+| `uint64_t index` | 24 |
+| `double expected_value` | 32 |
+| `double found_value` | 40 |
+| `char field[32]` | 48 |
+| `char reason[128]` | 80 |
+
+`code` is the complete returned code. `set` is a mask of valid numeric fields:
+
+| Bit macro (`RM_INTERP_DETAIL_` prefix) | Value | Member |
+|---|---|---|
+| `EXPECTED` | 1 | `expected` |
+| `FOUND` | 2 | `found` |
+| `INDEX` | 4 | `index` |
+| `EXPECTED_VALUE` | 8 | `expected_value` |
+| `FOUND_VALUE` | 16 | `found_value` |
+
+For core interpolation errors, `TooFewPoints` and `BufferTooShort` set
+`expected` to `needed` and `found` to the supplied count. `LengthMismatch`
+sets `expected` to the required count and `found` to `got`. `NotIncreasing`
+and `NotFinite` set `index` to the first bad element, including index 0:
+check the bit rather than treating zero as absent. Counts that cannot fit in
+`uint64_t` are omitted. Interpolation errors never set the two value bits;
+the corresponding doubles stay zero. Unset numeric fields are zero.
+
+The code identifies the C argument, while `field` preserves the core name
+before aliasing: for example, `x` for a bad grid in `*curve`, `p` for a bad
+`px` or `py`, and the result name (`d`, `slopes` or `value`) for
+`out_of_range`. `check_values` reports core field `y` for C argument `v`.
+`InvalidInput` also supplies its core `reason`. `OutsideGrid` has empty
+field and reason text. Both strings are NUL-terminated UTF-8, truncated only
+at character boundaries to 31 and 127 bytes respectively, then zero-filled.
+
+Each call writes the whole struct once on every outcome without reading its
+previous contents. Success clears every byte to zero. Validation and computation
+precede successful output writes; detail is written last before returning the code.
+Supply aligned writable storage that overlaps no argument, array or descriptor.
+Use one struct per call in progress, including concurrent calls, and read it
+after the call returns. The library keeps no stored error or mutable state;
+the caller owns the result and may pass it between threads.
 
 ## Example
 
