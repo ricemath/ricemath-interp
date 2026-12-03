@@ -18,13 +18,7 @@ fn given_repository_when_lint_self_test_runs_then_policy_and_mutations_pass() {
     assert!(String::from_utf8_lossy(&output.stdout).contains("lint standard v1: ok,"));
 }
 
-#[test]
-fn given_oracle_inputs_when_methods_run_then_exact_properties_and_callers_hold() {
-    let output = std::process::Command::new("python3")
-        .args([
-            "-I",
-            "-c",
-            r#"
+const ORACLE_PROPERTIES: &str = r"
 import ast
 import inspect
 import itertools
@@ -105,9 +99,12 @@ for a, b in ((F(1, 2), F(2)), (F(-1), F(4)), (F(4), F(3))):
     assert ns['bilinear'](x, y, z, a, b) == expected
     assert ns['bicubic_eval']((x, y), z, derivatives, point=(a, b), T=F) == expected
 print('oracle properties and caller signatures: ok')
-"#,
-            "tools/oracle/methods.py",
-        ])
+";
+
+#[test]
+fn given_oracle_inputs_when_methods_run_then_exact_properties_and_callers_hold() {
+    let output = std::process::Command::new("python3")
+        .args(["-I", "-c", ORACLE_PROPERTIES, "tools/oracle/methods.py"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .unwrap();
