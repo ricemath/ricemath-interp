@@ -640,7 +640,12 @@ def queries(x: Sequence[float]) -> tuple[list[Fraction], list[Fraction]]:
     ts += [(X[i] + X[i + 1]) / 2 for i in range(n - 1)]
     ts += [X[0] + (X[1] - X[0]) / 4, X[n - 1] - (X[n - 1] - X[n - 2]) / 4]
     span = X[n - 1] - X[0]
-    ts_out = [X[0]-(X[1]-X[0])/2, X[n-1]+(X[n-1]-X[n-2])/2, X[0]-2*span, X[n-1]+2*span]
+    ts_out = [
+        X[0] - (X[1] - X[0]) / 2,
+        X[n - 1] + (X[n - 1] - X[n - 2]) / 2,
+        X[0] - 2 * span,
+        X[n - 1] + 2 * span,
+    ]
     return ts, ts_out
 
 
@@ -660,8 +665,18 @@ class _OneDCase:
         if ext == "error":
             self.integral_rows.append(
                 [
-                    self.item, self.c["case"], self.xs, self.ys, self.es, ext, fmt(av),
-                    fmt(bv), "OutsideGrid", "-", "-", "-",
+                    self.item,
+                    self.c["case"],
+                    self.xs,
+                    self.ys,
+                    self.es,
+                    ext,
+                    fmt(av),
+                    fmt(bv),
+                    "OutsideGrid",
+                    "-",
+                    "-",
+                    "-",
                 ]
             )
             return
@@ -676,9 +691,15 @@ class _OneDCase:
             )[0]
         else:
             val = methods.hermite_integral((self.X, self.Y, self.d_exact), A, B, T=Fraction)
-            sval = methods.integral_quad_mp(self.x, self.y, [mpf_of(q) for q in self.d_exact], (av, bv))
-            va = methods.hermite_local((self.X, self.Y, self.d_exact), methods.find_interval(self.X, A), A, T=Fraction)[0]
-            vb = methods.hermite_local((self.X, self.Y, self.d_exact), methods.find_interval(self.X, B), B, T=Fraction)[0]
+            sval = methods.integral_quad_mp(
+                self.x, self.y, [mpf_of(q) for q in self.d_exact], (av, bv)
+            )
+            va = methods.hermite_local(
+                (self.X, self.Y, self.d_exact), methods.find_interval(self.X, A), A, T=Fraction
+            )[0]
+            vb = methods.hermite_local(
+                (self.X, self.Y, self.d_exact), methods.find_interval(self.X, B), B, T=Fraction
+            )[0]
         scale = max(abs(val), abs(B - A) * max(self.ymax, abs(va), abs(vb)))
         check_s(val, sval, scale, f"{self.item} {self.c['case']} integral {av} {bv}")
         if self.tmax / 100 < scale and abs(val) < self.tmax * 100:
@@ -687,8 +708,18 @@ class _OneDCase:
         if abs(val) > self.tmax:
             self.integral_rows.append(
                 [
-                    self.item, self.c["case"], self.xs, self.ys, self.es, ext, fmt(av),
-                    fmt(bv), "OutOfRange:value", "-", "-", "-",
+                    self.item,
+                    self.c["case"],
+                    self.xs,
+                    self.ys,
+                    self.es,
+                    ext,
+                    fmt(av),
+                    fmt(bv),
+                    "OutOfRange:value",
+                    "-",
+                    "-",
+                    "-",
                 ]
             )
             return
@@ -697,15 +728,27 @@ class _OneDCase:
             if self.item == "linear":
                 fval = methods.linear_integral(Xt, Yt, self.T(av), self.T(bv), self.T)
             else:
-                fval = methods.hermite_integral((Xt, Yt, self.d_f), self.T(av), self.T(bv), T=self.T)
+                fval = methods.hermite_integral(
+                    (Xt, Yt, self.d_f), self.T(av), self.T(bv), T=self.T
+                )
         k = k_of(ratio_of(fval, val, scale, self.eps))
         self.stats.k(self.item, self.tname, k)
         if self.sp is not None:
             self.stats.x(self.item, x_close(self.sp.integrate(av, bv), val, scale))
         self.integral_rows.append(
             [
-                self.item, self.c["case"], self.xs, self.ys, self.es, ext, fmt(av), fmt(bv),
-                "-", fmt(float(val)), fmt(float(scale)), str(k),
+                self.item,
+                self.c["case"],
+                self.xs,
+                self.ys,
+                self.es,
+                ext,
+                fmt(av),
+                fmt(bv),
+                "-",
+                fmt(float(val)),
+                fmt(float(scale)),
+                str(k),
             ]
         )
 
@@ -715,7 +758,13 @@ class _OneDCase:
         if self.over:  # the slope method fails before the point is looked at
             self.point_rows.append(
                 [
-                    self.item, self.c["case"], self.xs, self.ys, self.es, ext, fmt(tv),
+                    self.item,
+                    self.c["case"],
+                    self.xs,
+                    self.ys,
+                    self.es,
+                    ext,
+                    fmt(tv),
                     "OutOfRange:d",
                 ]
                 + ["-"] * 7
@@ -724,7 +773,13 @@ class _OneDCase:
         if ext == "error" and (tf < self.X[0] or tf > self.X[-1]):
             self.point_rows.append(
                 [
-                    self.item, self.c["case"], self.xs, self.ys, self.es, ext, fmt(tv),
+                    self.item,
+                    self.c["case"],
+                    self.xs,
+                    self.ys,
+                    self.es,
+                    ext,
+                    fmt(tv),
                     "OutsideGrid",
                 ]
                 + ["-"] * 7
@@ -763,7 +818,13 @@ class _OneDCase:
         if big > self.tmax:
             self.point_rows.append(
                 [
-                    self.item, self.c["case"], self.xs, self.ys, self.es, ext, fmt(tv),
+                    self.item,
+                    self.c["case"],
+                    self.xs,
+                    self.ys,
+                    self.es,
+                    ext,
+                    fmt(tv),
                     "OutOfRange:value",
                 ]
                 + ["-"] * 7
@@ -784,7 +845,8 @@ class _OneDCase:
             else:
                 fv, f1, f2 = methods.hermite_local((Xt, Yt, self.d_f), i, self.T(tv), T=self.T)
                 ratios = [
-                    ratio_of(fv, v, s0, self.eps), ratio_of(f1, v1, s1v, self.eps),
+                    ratio_of(fv, v, s0, self.eps),
+                    ratio_of(f1, v1, s1v, self.eps),
                     ratio_of(f2, v2, s2v, self.eps),
                 ]
         if not max(ratios) < 2.0**40:
@@ -798,9 +860,20 @@ class _OneDCase:
         self._check_point(i, tv, (v, v1, v2), (s0, s1v, s2v, k, tf))
         self.point_rows.append(
             [
-                self.item, self.c["case"], self.xs, self.ys, self.es, ext, fmt(tv), "-",
-                fmt(float(v)), fmt(float(v1)), fmt(None if v2 is None else float(v2)),
-                fmt(float(s0)), fmt(float(s1v)), fmt(None if s2v is None else float(s2v)),
+                self.item,
+                self.c["case"],
+                self.xs,
+                self.ys,
+                self.es,
+                ext,
+                fmt(tv),
+                "-",
+                fmt(float(v)),
+                fmt(float(v1)),
+                fmt(None if v2 is None else float(v2)),
+                fmt(float(s0)),
+                fmt(float(s1v)),
+                fmt(None if s2v is None else float(s2v)),
                 str(k),
             ]
         )
@@ -830,8 +903,15 @@ class _OneDCase:
             if self.over:
                 self.slopes_rows.append(
                     [
-                        self.item, self.c["case"], self.xs, self.ys, self.es, "OutOfRange:d",
-                        "-", "-", "-",
+                        self.item,
+                        self.c["case"],
+                        self.xs,
+                        self.ys,
+                        self.es,
+                        "OutOfRange:d",
+                        "-",
+                        "-",
+                        "-",
                     ]
                 )
             else:
@@ -850,8 +930,14 @@ class _OneDCase:
                 self.stats.k(self.item, self.tname, k)
                 self.slopes_rows.append(
                     [
-                        self.item, self.c["case"], self.xs, self.ys, self.es, "-",
-                        fmt_list(float(v)for v in self.d_exact), fmt(float(self.dscale)),
+                        self.item,
+                        self.c["case"],
+                        self.xs,
+                        self.ys,
+                        self.es,
+                        "-",
+                        fmt_list(float(v) for v in self.d_exact),
+                        fmt(float(self.dscale)),
                         str(k),
                     ]
                 )
@@ -909,8 +995,14 @@ class _OneDCase:
         else:
             self.point_rows.append(
                 [
-                    self.item, self.c["case"], self.xs, self.ys, self.es, "end",
-                    fmt(self.x[0]if self.x else 0.0), err,
+                    self.item,
+                    self.c["case"],
+                    self.xs,
+                    self.ys,
+                    self.es,
+                    "end",
+                    fmt(self.x[0] if self.x else 0.0),
+                    err,
                 ]
                 + ["-"] * 7
             )
@@ -944,7 +1036,13 @@ class _OneDCase:
             if ext == "end" and self.c["case"].startswith("01"):
                 self.point_rows.append(
                     [
-                        self.item, self.c["case"], self.xs, self.ys, self.es, ext, "nan",
+                        self.item,
+                        self.c["case"],
+                        self.xs,
+                        self.ys,
+                        self.es,
+                        ext,
+                        "nan",
                         "InvalidInput:t",
                     ]
                     + ["-"] * 7
@@ -952,16 +1050,27 @@ class _OneDCase:
         if self.over:
             self.integral_rows.append(
                 [
-                    self.item, self.c["case"], self.xs, self.ys, self.es, "end",
-                    fmt(self.x[0]), fmt(self.x[-1]), "OutOfRange:d", "-", "-", "-",
+                    self.item,
+                    self.c["case"],
+                    self.xs,
+                    self.ys,
+                    self.es,
+                    "end",
+                    fmt(self.x[0]),
+                    fmt(self.x[-1]),
+                    "OutOfRange:d",
+                    "-",
+                    "-",
+                    "-",
                 ]
             )
             return (self.slopes_rows, self.point_rows, self.integral_rows, self.naive_misses)
         pairs = [
-            (self.X[0], self.X[-1]), ((self.X[0]+self.X[1])/2, (self.X[-2]+self.X[-1])/2),
-            (self.X[0]+(self.X[1]-self.X[0])/4, (self.X[0]+self.X[1])/2),
+            (self.X[0], self.X[-1]),
+            ((self.X[0] + self.X[1]) / 2, (self.X[-2] + self.X[-1]) / 2),
+            (self.X[0] + (self.X[1] - self.X[0]) / 4, (self.X[0] + self.X[1]) / 2),
             (self.X[-1], self.X[0]),
-            (self.X[0]-(self.X[1]-self.X[0]), self.X[-1]+(self.X[-1]-self.X[-2])),
+            (self.X[0] - (self.X[1] - self.X[0]), self.X[-1] + (self.X[-1] - self.X[-2])),
         ]
         for ext, plist in (("end", pairs), ("error", pairs[4:])):
             for a, b in plist:
@@ -1044,8 +1153,15 @@ class _TwoDCase:
         if ext == "error":
             self.rows.append(
                 [
-                    self.item, self.c["case"], self.xs, self.ys, self.zs, ext, fmt(pa),
-                    fmt(pb), "OutsideGrid",
+                    self.item,
+                    self.c["case"],
+                    self.xs,
+                    self.ys,
+                    self.zs,
+                    ext,
+                    fmt(pa),
+                    fmt(pb),
+                    "OutsideGrid",
                 ]
                 + ["-"] * 7
             )
@@ -1054,7 +1170,9 @@ class _TwoDCase:
             v, vx, vy = methods.bilinear(self.X, self.Y, self.Z, A, B)
             sv = methods.bilinear_mp(self.x, self.y, self.z, pa, pb)
         else:
-            v, vx, vy = methods.bicubic_eval((self.X, self.Y), self.Z, (self.zx, self.zy, self.zxy), (A, B), T=Fraction)
+            v, vx, vy = methods.bicubic_eval(
+                (self.X, self.Y), self.Z, (self.zx, self.zy, self.zxy), (A, B), T=Fraction
+            )
             sv = methods.bicubic_nested_mp(self.x, self.y, self.z, pa, pb)
         s0, sx, sy = max(abs(v), self.zmax), max(abs(vx), self.sxm), max(abs(vy), self.sym)
         check_s(v, sv[0], s0, f"{self.item} {self.c['case']} value")
@@ -1066,8 +1184,15 @@ class _TwoDCase:
         if max(s0, sx, sy) > self.tmax:
             self.rows.append(
                 [
-                    self.item, self.c["case"], self.xs, self.ys, self.zs, ext, fmt(pa),
-                    fmt(pb), "OutOfRange:value",
+                    self.item,
+                    self.c["case"],
+                    self.xs,
+                    self.ys,
+                    self.zs,
+                    ext,
+                    fmt(pa),
+                    fmt(pb),
+                    "OutOfRange:value",
                 ]
                 + ["-"] * 7
             )
@@ -1081,7 +1206,13 @@ class _TwoDCase:
             if self.item == "bilinear":
                 f = methods.bilinear(self.Xt, self.Yt, self.Zt, self.T(pa), self.T(pb))
             else:
-                f = methods.bicubic_eval((self.Xt, self.Yt), self.Zt, (self.fzx, self.fzy, self.fzxy), (self.T(pa), self.T(pb)), T=self.T)
+                f = methods.bicubic_eval(
+                    (self.Xt, self.Yt),
+                    self.Zt,
+                    (self.fzx, self.fzy, self.fzxy),
+                    (self.T(pa), self.T(pb)),
+                    T=self.T,
+                )
         k = k_of(
             max(
                 ratio_of(f[0], v, s0, self.eps),
@@ -1097,9 +1228,22 @@ class _TwoDCase:
             self.stats.x(self.item, x_close(self.sp(pa, pb), v, s0))
         self.rows.append(
             [
-                self.item, self.c["case"], self.xs, self.ys, self.zs, ext, fmt(pa), fmt(pb),
-                "-", fmt(float(v)), fmt(float(vx)), fmt(float(vy)), fmt(float(s0)),
-                fmt(float(sx)), fmt(float(sy)), str(k),
+                self.item,
+                self.c["case"],
+                self.xs,
+                self.ys,
+                self.zs,
+                ext,
+                fmt(pa),
+                fmt(pb),
+                "-",
+                fmt(float(v)),
+                fmt(float(vx)),
+                fmt(float(vy)),
+                fmt(float(s0)),
+                fmt(float(sx)),
+                fmt(float(sy)),
+                str(k),
             ]
         )
 
@@ -1218,7 +1362,14 @@ class _TwoDCase:
         if self.c["case"].startswith("01"):
             self.rows.append(
                 [
-                    self.item, self.c["case"], self.xs, self.ys, self.zs, "end", "nan", "0.0",
+                    self.item,
+                    self.c["case"],
+                    self.xs,
+                    self.ys,
+                    self.zs,
+                    "end",
+                    "nan",
+                    "0.0",
                     "InvalidInput:p",
                 ]
                 + ["-"] * 7
@@ -1246,15 +1397,53 @@ def two_d(tname: str, stats: Stats) -> Rows:
 COLUMNS = {
     "slopes": ["item", "case", "x", "y", "extra", "error", "slopes", "scale", "k"],
     "points": [
-        "item", "case", "x", "y", "extra", "ext", "t", "error", "value", "d1", "d2", "s0",
-        "s1", "s2", "k",
+        "item",
+        "case",
+        "x",
+        "y",
+        "extra",
+        "ext",
+        "t",
+        "error",
+        "value",
+        "d1",
+        "d2",
+        "s0",
+        "s1",
+        "s2",
+        "k",
     ],
     "integrals": [
-        "item", "case", "x", "y", "extra", "ext", "a", "b", "error", "integral", "scale", "k",
+        "item",
+        "case",
+        "x",
+        "y",
+        "extra",
+        "ext",
+        "a",
+        "b",
+        "error",
+        "integral",
+        "scale",
+        "k",
     ],
     "grid2d": [
-        "item", "case", "x", "y", "z", "ext", "px", "py", "error", "value", "dx", "dy", "s0",
-        "sx", "sy", "k",
+        "item",
+        "case",
+        "x",
+        "y",
+        "z",
+        "ext",
+        "px",
+        "py",
+        "error",
+        "value",
+        "dx",
+        "dy",
+        "s0",
+        "sx",
+        "sy",
+        "k",
     ],
 }
 
