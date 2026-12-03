@@ -154,6 +154,8 @@ The JavaScript wrapper is not published; see [docs/wasm.md](docs/wasm.md).
 The package `ricemath_interp` in `python/` calls the C library through `ctypes` (standard library only).
 It is not published; see [docs/python.md](docs/python.md).
 
+The dist `Math::RiceMath::Interp` in `perl/` calls the C library through `FFI::Platypus`; it is not on CPAN, see [docs/perl.md](docs/perl.md).
+
 ## Citations and licence
 
 The [item specs](spec/) record the sources below with `read: none` and

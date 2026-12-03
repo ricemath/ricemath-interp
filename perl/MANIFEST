@@ -1,5 +1,6 @@
 .perlcriticrc
 .perltidyrc
+examples/example.pl
 lib/Math/RiceMath/Interp.pm
 Makefile.PL
 MANIFEST
@@ -8,4 +9,6 @@ lib/Math/RiceMath/Interp/FFI.pm
 lib/Math/RiceMath/Interp/Error.pm
 t/02-part2.t
 t/10-replay.t
+t/20-docs.t
+t/21-dist.t
 t/lib/Replay.pm
