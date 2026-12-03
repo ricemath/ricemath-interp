@@ -66,32 +66,47 @@ def _cubic(scalar: type, suffix: str, x: Sequence[float], y: Sequence[float], en
     return args, lambda: list(d)
 
 
-def _grid(scalar: type, suffix: str, x: Sequence[float], y: Sequence[float],
-          z: Sequence[float]) -> ctypes.Structure:
+def _grid(
+    scalar: type, suffix: str, x: Sequence[float], y: Sequence[float], z: Sequence[float]
+) -> ctypes.Structure:
     grid = STRUCTS[suffix]["grid"]
     return grid(_arr(scalar, x), len(x), _arr(scalar, y), len(y), _arr(scalar, z))
 
 
-def _bilinear(scalar: type, suffix: str, x: Sequence[float], y: Sequence[float],
-              z: Sequence[float], p: Sequence[float], extrapolate: int) -> tuple:
+def _bilinear(
+    scalar: type,
+    suffix: str,
+    x: Sequence[float],
+    y: Sequence[float],
+    z: Sequence[float],
+    p: Sequence[float],
+    extrapolate: int,
+) -> tuple:
     out = _arr(scalar, 3)
     args = [_grid(scalar, suffix, x, y, z), p[0], p[1], int(extrapolate), out]
     return args, lambda: Gradient(*out)
 
 
-def _bicubic_slopes(scalar: type, suffix: str, x: Sequence[float], y: Sequence[float],
-                    z: Sequence[float]) -> tuple:
+def _bicubic_slopes(
+    scalar: type, suffix: str, x: Sequence[float], y: Sequence[float], z: Sequence[float]
+) -> tuple:
     slopes = _arr(scalar, 3 * len(x) * len(y))
     args = [_grid(scalar, suffix, x, y, z), _arr(scalar, 3 * max(len(x), len(y))), slopes]
     return args, lambda: list(slopes)
 
 
-def _bicubic(scalar: type, suffix: str, x: Sequence[float], y: Sequence[float],
-             z: Sequence[float], slopes: Sequence[float], p: Sequence[float],
-             extrapolate: int) -> tuple:
+def _bicubic(
+    scalar: type,
+    suffix: str,
+    x: Sequence[float],
+    y: Sequence[float],
+    z: Sequence[float],
+    slopes: Sequence[float],
+    p: Sequence[float],
+    extrapolate: int,
+) -> tuple:
     out = _arr(scalar, 3)
-    args = [_grid(scalar, suffix, x, y, z), _arr(scalar, slopes), p[0], p[1],
-            int(extrapolate), out]
+    args = [_grid(scalar, suffix, x, y, z), _arr(scalar, slopes), p[0], p[1], int(extrapolate), out]
     return args, lambda: Gradient(*out)
 
 
@@ -119,12 +134,21 @@ _TABLE: dict[str, tuple[tuple[str, ...], Callable[..., tuple], str]] = {
     "pchip_slopes": (("x", "y"), _slopes, "Return the PCHIP slopes."),
     "periodic_spline_slopes": (("x", "y"), _periodic, "Return periodic cubic spline slopes."),
     "cubic_spline_slopes": (("x", "y", "end"), _cubic, "Return cubic spline slopes."),
-    "bilinear": (("x", "y", "z", "p", "extrapolate"), _bilinear,
-                 "Evaluate a bilinear surface at `p` and return a `Gradient`."),
-    "bicubic_slopes": (("x", "y", "z"), _bicubic_slopes,
-                       "Return the zx, zy and zxy blocks of a bicubic surface."),
-    "bicubic": (("x", "y", "z", "slopes", "p", "extrapolate"), _bicubic,
-                "Evaluate a bicubic surface at `p` and return a `Gradient`."),
+    "bilinear": (
+        ("x", "y", "z", "p", "extrapolate"),
+        _bilinear,
+        "Evaluate a bilinear surface at `p` and return a `Gradient`.",
+    ),
+    "bicubic_slopes": (
+        ("x", "y", "z"),
+        _bicubic_slopes,
+        "Return the zx, zy and zxy blocks of a bicubic surface.",
+    ),
+    "bicubic": (
+        ("x", "y", "z", "slopes", "p", "extrapolate"),
+        _bicubic,
+        "Evaluate a bicubic surface at `p` and return a `Gradient`.",
+    ),
 }
 _DEFAULTS = {"extrapolate": Extrapolate.ERROR}
 
@@ -134,11 +158,16 @@ def _make(base: str, suffix: str) -> Callable[..., object]:
     names, plan, summary = _TABLE[base]
     scalar = SCALARS[suffix]
     cfunc = getattr(LIB, f"rm_interp_{base}{suffix}")
-    signature = inspect.Signature([
-        inspect.Parameter(n, inspect.Parameter.POSITIONAL_OR_KEYWORD,
-                          default=_DEFAULTS.get(n, inspect.Parameter.empty))
-        for n in names
-    ])
+    signature = inspect.Signature(
+        [
+            inspect.Parameter(
+                n,
+                inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                default=_DEFAULTS.get(n, inspect.Parameter.empty),
+            )
+            for n in names
+        ]
+    )
 
     def function(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs)
