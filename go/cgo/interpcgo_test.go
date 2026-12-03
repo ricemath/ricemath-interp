@@ -214,11 +214,25 @@ func replayCurve[T interp.Float](r row, file string, c bool, x, y, d []T, ext in
 	return v[:], e
 }
 
+func checkPrimitives[T interp.Float](t *testing.T, r row) {
+	t.Helper()
+	x, y := list[T](r, "x"), list[T](r, "y")
+	grid := choose[T, func(string, []T, int) error](CheckGrid, CheckGridF32)
+	values := choose[T, func(string, []T, int) error](CheckValues, CheckValuesF32)
+	interval := choose[T, func([]T, T) int](FindInterval, FindIntervalF32)
+	if !reflect.DeepEqual(grid("x", x, 2), interp.CheckGrid("x", x, 2)) || !reflect.DeepEqual(values("y", y, len(x)), interp.CheckValues("y", y, len(x))) || interval(x, number[T](r, "t")) != interp.FindInterval(x, number[T](r, "t")) {
+		t.Errorf("grid primitives: %s", r["case"])
+	}
+}
+
 func agreement[T interp.Float](t *testing.T, suffix string, eps float64) {
 	t.Helper()
 	equal, total := 0, 0
 	for _, file := range []string{"points", "slopes", "integrals", "grid2d"} {
 		for _, r := range rows(t, file+suffix) {
+			if file == "points" {
+				checkPrimitives[T](t, r)
+			}
 			a, ea := replayRow[T](r, file, true)
 			b, eb := replayRow[T](r, file, false)
 			if errorCode(ea) != r["error"] || errorCode(eb) != r["error"] {
@@ -265,36 +279,24 @@ func TestAgreement(t *testing.T) {
 
 func TestConcurrentErrors(t *testing.T) {
 	x, y := []float64{0, 1}, []float64{2, 3}
+	point := func(q float64) error {
+		c, e := NewLinear(x, y, interp.ExtrapolateError)
+		if e != nil {
+			return e
+		}
+		v, e := c.Eval(q)
+		if e == nil && v[0] != 2+q {
+			t.Errorf("value %v at %v", v, q)
+		}
+		return e
+	}
 	calls := []func() error{
 		func() error { return CheckGrid("axis", nil, 2) },
 		func() error { return CheckGrid("axis", []float64{0, 0}, 2) },
 		func() error { return CheckValues("values", []float64{math.NaN()}, 1) },
 		func() error { return CheckValues("values", nil, 2) },
 		func() error { return CubicSplineSlopes(x, y, interp.Natural[float64](), nil, make([]float64, 2)) },
-		func() error {
-			c, e := NewLinear(x, y, interp.ExtrapolateError)
-			if e == nil {
-				_, e = c.Eval(math.NaN())
-			}
-			return e
-		},
-		func() error {
-			c, e := NewLinear(x, y, interp.ExtrapolateError)
-			if e == nil {
-				_, e = c.Eval(2)
-			}
-			return e
-		},
-		func() error {
-			c, e := NewLinear(x, y, interp.ExtrapolateError)
-			if e == nil {
-				v, e := c.Value(0.5)
-				if e != nil || v != 2.5 {
-					t.Errorf("value %v, error %v", v, e)
-				}
-			}
-			return e
-		},
+		func() error { return point(math.NaN()) }, func() error { return point(2) }, func() error { return point(0.5) },
 	}
 	want := []error{interp.CheckGrid[float64]("axis", nil, 2), interp.CheckGrid("axis", []float64{0, 0}, 2), interp.CheckValues("values", []float64{math.NaN()}, 1), interp.CheckValues[float64]("values", nil, 2), interp.CubicSplineSlopes(x, y, interp.Natural[float64](), nil, make([]float64, 2)), &interp.InvalidInputError{Name: "t", Reason: "must be finite"}, &interp.OutsideGridError{}, nil}
 	var wg sync.WaitGroup
