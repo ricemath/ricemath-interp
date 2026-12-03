@@ -146,7 +146,7 @@ def hermite_integral(
 def linear_local(
     x: Sequence[Scalar], y: Sequence[Scalar], i: int, t: Scalar, T: Constructor
 ) -> tuple[Scalar, Scalar]:
-    """Linear: value = y_i + s (y_(i+1) - y_i) with s = (t - x_i)/h; derivative (y_(i+1) - y_i)/h."""
+    """Evaluate y_i + s (y_(i+1) - y_i) and its derivative, with s = (t - x_i)/h."""
     del T  # This formula needs no typed constants.
     h = x[i + 1] - x[i]
     dy = y[i + 1] - y[i]
@@ -246,7 +246,7 @@ def akima(
     lo2 = T(2) * lo1 - s[0]
     hi1 = T(2) * s[n - 2] - s[n - 3]
     hi2 = T(2) * hi1 - s[n - 2]
-    m = [lo2, lo1] + list(s) + [hi1, hi2]  # m[j + 2] = m_j
+    m = [lo2, lo1, *s, hi1, hi2]  # m[j + 2] = m_j
     d = []
     for i in range(n):
         mm2, mm1, m0, mp1 = m[i], m[i + 1], m[i + 2], m[i + 3]
@@ -275,7 +275,8 @@ def spline_rows(
     """Build the tridiagonal slope system for the chosen end conditions.
 
     Build the tridiagonal system of the slopes (sub a, diagonal b, super c, right side r) for the
-    end conditions natural, clamped, second and not-a-knot (n >= 4). See spec/cubic_spline_slopes.yaml.
+    end conditions natural, clamped, second and not-a-knot (n >= 4).
+    See spec/cubic_spline_slopes.yaml.
     """
     n = len(x)
     h = [x[i + 1] - x[i] for i in range(n - 1)]
@@ -756,10 +757,8 @@ def bicubic_slopes(
 def bicubic_eval(
     grid: tuple[Sequence[Scalar], Sequence[Scalar]],
     z: Sequence[Scalar],
-    zx: Sequence[Scalar],
-    zy: Sequence[Scalar],
+    slopes: tuple[Sequence[Scalar], Sequence[Scalar], Sequence[Scalar]],
     *,
-    zxy: Sequence[Scalar],
     point: tuple[Scalar, Scalar],
     T: Constructor,
 ) -> tuple[Scalar, Scalar, Scalar]:
