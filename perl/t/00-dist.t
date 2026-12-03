@@ -1,11 +1,28 @@
+package main;
+
 use strict;
 use warnings;
 use Test2::V0;
+use Carp qw(croak);
 use File::Find;
 use File::Spec;
 use FindBin qw($Bin);
 
 my $root = File::Spec->catdir( $Bin, File::Spec->updir );
+
+sub read_lines {
+    my ($path) = @_;
+    open my $fh, '<', $path or croak "$path: $!";
+    my @lines = <$fh>;
+    close $fh or croak "$path: $!";
+    return @lines;
+}
+
+sub clean_line {
+    my ($line) = @_;
+    $line =~ s/\s+\z//msx;
+    return $line;
+}
 
 my %on_disk;
 find(
@@ -15,14 +32,13 @@ find(
             my $rel = File::Spec->abs2rel( $File::Find::name, $root );
             $rel =~ s{\\}{/}gmsx;
             $on_disk{$rel} = 1;
+            return;
         },
     },
     $root
 );
 
-open my $fh, '<', File::Spec->catfile( $root, 'MANIFEST' ) or die "MANIFEST: $!";
-my %listed = map { s/\s+\z//msx; $_ => 1 } grep { /\S/msx } <$fh>;
-close $fh;
+my %listed = map { ( clean_line($_) => 1 ) } grep { /\S/msx } read_lines( File::Spec->catfile( $root, 'MANIFEST' ) );
 
 for my $f ( sort keys %on_disk ) {
     ok( $listed{$f}, "on disk and in MANIFEST: $f" );
@@ -31,10 +47,8 @@ for my $f ( sort keys %listed ) {
     ok( -f File::Spec->catfile( $root, split m{/}msx, $f ), "in MANIFEST and on disk: $f" );
 }
 
-my $cargo = File::Spec->catfile( $root, File::Spec->updir, 'Cargo.toml' );
-open my $cfh, '<', $cargo or die "Cargo.toml: $!";
-my ($version) = map { /^version\s*=\s*"([^"]+)"/msx ? $1 : () } <$cfh>;
-close $cfh;
+my ($version) = map { /^version\s*=\s*"([^"]+)"/msx ? ($1) : () }
+    read_lines( File::Spec->catfile( $root, File::Spec->updir, 'Cargo.toml' ) );
 
 require_ok('Math::RiceMath::Interp');
 is( $Math::RiceMath::Interp::VERSION, $version, 'VERSION equals Cargo.toml' );
