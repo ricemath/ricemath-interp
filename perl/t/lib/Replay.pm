@@ -46,8 +46,10 @@ sub encode {
 sub read_results {
     my ($path) = @_;
     open my $fh, '<', $path or croak "$path: $!";
+    my @text = <$fh>;
+    close $fh or croak "$path: $!";
     my ( @lines, $end );
-    while ( my $line = <$fh> ) {
+    for my $line (@text) {
         chomp $line;
         croak 'END is not the last line' if defined $end;
         if ( $line =~ /\AEND (\d+)\z/msx ) { $end = $1; next }
@@ -57,7 +59,6 @@ sub read_results {
         croak "bad line: $line" if $row{tag} ne 'C';
         push @lines, \%row;
     }
-    close $fh or croak "$path: $!";
     return ( \@lines, $end );
 }
 
