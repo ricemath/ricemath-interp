@@ -10,7 +10,6 @@ from typing import NamedTuple
 
 import ricemath_interp as rm
 
-
 # Trace function -> (package function, positions of integer arguments in the packed input).
 FUNCTIONS = {
     "check_grid": ("check_grid", (0,)),
@@ -67,7 +66,13 @@ def decode_line(line: str) -> Row:
     assert precision in {"f64", "f32"}, "invalid precision"
     decode_bits(results)
     return Row(
-        precision, file, case, name, int(rule), decode_bits(args), int(status),
+        precision,
+        file,
+        case,
+        name,
+        int(rule),
+        decode_bits(args),
+        int(status),
         () if results == "-" else tuple(results.split(",")),
         "" if field == "-" else field,
     )
@@ -96,11 +101,40 @@ def package_name(row: Row) -> str:
     return FUNCTIONS[row.name][0] + ("_f32" if row.precision == "f32" else "")
 
 
+def grid_arguments(row: Row, head: list, x: list, rest: list) -> tuple:
+    """Split a 2-D grid's remaining axes, values and optional slopes."""
+    ny = head[-1]
+    y, rest = rest[:ny], rest[ny:]
+    if row.name == "bicubic_slopes":
+        return x, y, rest
+    if row.name == "bilinear":
+        return x, y, rest, head[:2], row.rule
+    nodes = len(x) * ny
+    return x, y, rest[:nodes], rest[nodes:], head[:2], row.rule
+
+
+def curve_arguments(row: Row, head: list, x: list, rest: list) -> tuple:
+    """Split a 1-D curve and its evaluation or integration arguments."""
+    nx = len(x)
+    y, rest = rest[:nx], rest[nx:]
+    prefix = (x, y)
+    if row.name.startswith("cubic"):
+        prefix += (rest[:nx],)
+        rest = rest[nx:]
+    if row.name.endswith("values_sorted"):
+        return (*prefix, rest, row.rule)
+    if row.name.endswith("integral"):
+        return (*prefix, head[0], head[1], row.rule)
+    return (*prefix, head[0], row.rule)
+
+
 def arguments(row: Row) -> tuple:
     """Unpack the native ABI's flat arrays into the public Python arguments."""
     name, a, rule = row.name, list(row.args), row.rule
-    for pos in FUNCTIONS[name][1]:
-        assert a[pos] >= 0 and a[pos].is_integer(), "invalid integer argument"
+    positions = FUNCTIONS[name][1]
+    for pos in positions:
+        assert a[pos] >= 0, "negative integer argument"
+        assert a[pos].is_integer(), "fractional integer argument"
         a[pos] = int(a[pos])
     if name == "check_grid":
         return a[1:], a[0]
@@ -108,55 +142,39 @@ def arguments(row: Row) -> tuple:
         return (a,)
     if name == "find_interval":
         return a[1:], a[0]
-    positions = FUNCTIONS[name][1]
     fixed = positions[-1] + 1
     head, tail = a[:fixed], a[fixed:]
     nx = head[positions[0]]
     x, rest = tail[:nx], tail[nx:]
     if name in {"bilinear", "bicubic", "bicubic_slopes"}:
-        ny = head[positions[1]]
-        y, rest = rest[:ny], rest[ny:]
-        if name == "bicubic_slopes":
-            return x, y, rest
-        if name == "bilinear":
-            return x, y, rest, head[:2], rule
-        nodes = nx * ny
-        return x, y, rest[:nodes], rest[nodes:], head[:2], rule
-    if name == "cubic_spline_slopes":
-        return x, rest, (rule, head[0], head[1])
+        return grid_arguments(row, head, x, rest)
     if name.endswith("slopes"):
-        return x, rest
-    y, rest = rest[:nx], rest[nx:]
-    prefix = (x, y)
-    if name.startswith("cubic"):
-        prefix += (rest[:nx],)
-        rest = rest[nx:]
-    if name.endswith("values_sorted"):
-        return (*prefix, rest, rule)
-    if name.endswith("integral"):
-        return (*prefix, head[0], head[1], rule)
-    return (*prefix, head[0], rule)
+        return (x, rest, (rule, head[0], head[1])) if name == "cubic_spline_slopes" else (x, rest)
+    return curve_arguments(row, head, x, rest)
 
 
 def compare_call(row: Row) -> None:
     """Check one public call's status, result bits and error detail field."""
     function = getattr(rm, package_name(row))
+    error = None
     try:
         output = function(*arguments(row))
-    except rm.InterpError as error:
+    except rm.InterpError as caught:
+        error = caught
+    if error is not None:
         assert (error.status, error.name) == (row.status, row.field), "error status/detail"
         assert not row.results, "error row has results"
-    else:
-        assert row.status == 0, f"expected error status {row.status}"
-        assert not row.field, "success row has error detail"
-        if isinstance(output, rm.Gradient):
-            output = (output.value, output.dx, output.dy)
-        elif output is None:
-            output = ()
-        elif isinstance(output, (int, float)):
-            output = (output,)
-        actual = tuple(struct.pack(">d", float(value)).hex() for value in output)
-        assert actual == row.results, f"result bits {actual} != {row.results}"
+        return
+    assert row.status == 0, f"expected error status {row.status}"
+    assert not row.field, "success row has error detail"
+    if isinstance(output, rm.Gradient):
+        output = (output.value, output.dx, output.dy)
+    elif output is None:
+        output = ()
+    elif isinstance(output, (int, float)):
+        output = (output,)
+    actual = tuple(struct.pack(">d", float(value)).hex() for value in output)
+    assert actual == row.results, f"result bits {actual} != {row.results}"
 
 
 def check_coverage(rows: list[Row], end: int) -> None:
@@ -164,7 +182,9 @@ def check_coverage(rows: list[Row], end: int) -> None:
     assert len(rows) == end, f"call count {len(rows)} != END {end}"
     unknown = {row.name for row in rows} - FUNCTIONS.keys()
     assert not unknown, f"unmapped trace functions: {sorted(unknown)}"
-    missing = {package_name(row) for row in rows if not callable(getattr(rm, package_name(row), None))}
+    missing = {
+        package_name(row) for row in rows if not callable(getattr(rm, package_name(row), None))
+    }
     assert not missing, f"missing Python package functions: {sorted(missing)}"
 
 
