@@ -59,6 +59,7 @@ func value(r row, key string) string {
 	}
 	return r[key]
 }
+
 func errorCode(err error) string {
 	if err == nil {
 		return "-"
