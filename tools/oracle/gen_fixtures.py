@@ -640,12 +640,7 @@ def queries(x: Sequence[float]) -> tuple[list[Fraction], list[Fraction]]:
     ts += [(X[i] + X[i + 1]) / 2 for i in range(n - 1)]
     ts += [X[0] + (X[1] - X[0]) / 4, X[n - 1] - (X[n - 1] - X[n - 2]) / 4]
     span = X[n - 1] - X[0]
-    ts_out = [
-        X[0] - (X[1] - X[0]) / 2,
-        X[n - 1] + (X[n - 1] - X[n - 2]) / 2,
-        X[0] - 2 * span,
-        X[n - 1] + 2 * span,
-    ]
+    ts_out = [X[0]-(X[1]-X[0])/2, X[n-1]+(X[n-1]-X[n-2])/2, X[0]-2*span, X[n-1]+2*span]
     return ts, ts_out
 
 
@@ -665,18 +660,8 @@ class _OneDCase:
         if ext == "error":
             self.integral_rows.append(
                 [
-                    self.item,
-                    self.c["case"],
-                    self.xs,
-                    self.ys,
-                    self.es,
-                    ext,
-                    fmt(av),
-                    fmt(bv),
-                    "OutsideGrid",
-                    "-",
-                    "-",
-                    "-",
+                    self.item, self.c["case"], self.xs, self.ys, self.es, ext, fmt(av),
+                    fmt(bv), "OutsideGrid", "-", "-", "-",
                 ]
             )
             return
@@ -708,18 +693,8 @@ class _OneDCase:
         if abs(val) > self.tmax:
             self.integral_rows.append(
                 [
-                    self.item,
-                    self.c["case"],
-                    self.xs,
-                    self.ys,
-                    self.es,
-                    ext,
-                    fmt(av),
-                    fmt(bv),
-                    "OutOfRange:value",
-                    "-",
-                    "-",
-                    "-",
+                    self.item, self.c["case"], self.xs, self.ys, self.es, ext, fmt(av),
+                    fmt(bv), "OutOfRange:value", "-", "-", "-",
                 ]
             )
             return
@@ -735,18 +710,8 @@ class _OneDCase:
             self.stats.x(self.item, x_close(self.sp.integrate(av, bv), val, scale))
         self.integral_rows.append(
             [
-                self.item,
-                self.c["case"],
-                self.xs,
-                self.ys,
-                self.es,
-                ext,
-                fmt(av),
-                fmt(bv),
-                "-",
-                fmt(float(val)),
-                fmt(float(scale)),
-                str(k),
+                self.item, self.c["case"], self.xs, self.ys, self.es, ext, fmt(av), fmt(bv),
+                "-", fmt(float(val)), fmt(float(scale)), str(k),
             ]
         )
 
@@ -756,13 +721,7 @@ class _OneDCase:
         if self.over:  # the slope method fails before the point is looked at
             self.point_rows.append(
                 [
-                    self.item,
-                    self.c["case"],
-                    self.xs,
-                    self.ys,
-                    self.es,
-                    ext,
-                    fmt(tv),
+                    self.item, self.c["case"], self.xs, self.ys, self.es, ext, fmt(tv),
                     "OutOfRange:d",
                 ]
                 + ["-"] * 7
@@ -771,13 +730,7 @@ class _OneDCase:
         if ext == "error" and (tf < self.X[0] or tf > self.X[-1]):
             self.point_rows.append(
                 [
-                    self.item,
-                    self.c["case"],
-                    self.xs,
-                    self.ys,
-                    self.es,
-                    ext,
-                    fmt(tv),
+                    self.item, self.c["case"], self.xs, self.ys, self.es, ext, fmt(tv),
                     "OutsideGrid",
                 ]
                 + ["-"] * 7
@@ -816,13 +769,7 @@ class _OneDCase:
         if big > self.tmax:
             self.point_rows.append(
                 [
-                    self.item,
-                    self.c["case"],
-                    self.xs,
-                    self.ys,
-                    self.es,
-                    ext,
-                    fmt(tv),
+                    self.item, self.c["case"], self.xs, self.ys, self.es, ext, fmt(tv),
                     "OutOfRange:value",
                 ]
                 + ["-"] * 7
@@ -843,8 +790,7 @@ class _OneDCase:
             else:
                 fv, f1, f2 = methods.hermite_local(Xt, Yt, self.d_f, i, self.T(tv), self.T)
                 ratios = [
-                    ratio_of(fv, v, s0, self.eps),
-                    ratio_of(f1, v1, s1v, self.eps),
+                    ratio_of(fv, v, s0, self.eps), ratio_of(f1, v1, s1v, self.eps),
                     ratio_of(f2, v2, s2v, self.eps),
                 ]
         if not max(ratios) < 2.0**40:
@@ -858,20 +804,9 @@ class _OneDCase:
         self._check_point(i, tv, (v, v1, v2), (s0, s1v, s2v, k, tf))
         self.point_rows.append(
             [
-                self.item,
-                self.c["case"],
-                self.xs,
-                self.ys,
-                self.es,
-                ext,
-                fmt(tv),
-                "-",
-                fmt(float(v)),
-                fmt(float(v1)),
-                fmt(None if v2 is None else float(v2)),
-                fmt(float(s0)),
-                fmt(float(s1v)),
-                fmt(None if s2v is None else float(s2v)),
+                self.item, self.c["case"], self.xs, self.ys, self.es, ext, fmt(tv), "-",
+                fmt(float(v)), fmt(float(v1)), fmt(None if v2 is None else float(v2)),
+                fmt(float(s0)), fmt(float(s1v)), fmt(None if s2v is None else float(s2v)),
                 str(k),
             ]
         )
@@ -901,15 +836,8 @@ class _OneDCase:
             if self.over:
                 self.slopes_rows.append(
                     [
-                        self.item,
-                        self.c["case"],
-                        self.xs,
-                        self.ys,
-                        self.es,
-                        "OutOfRange:d",
-                        "-",
-                        "-",
-                        "-",
+                        self.item, self.c["case"], self.xs, self.ys, self.es, "OutOfRange:d",
+                        "-", "-", "-",
                     ]
                 )
             else:
@@ -928,14 +856,8 @@ class _OneDCase:
                 self.stats.k(self.item, self.tname, k)
                 self.slopes_rows.append(
                     [
-                        self.item,
-                        self.c["case"],
-                        self.xs,
-                        self.ys,
-                        self.es,
-                        "-",
-                        fmt_list(float(v) for v in self.d_exact),
-                        fmt(float(self.dscale)),
+                        self.item, self.c["case"], self.xs, self.ys, self.es, "-",
+                        fmt_list(float(v)for v in self.d_exact), fmt(float(self.dscale)),
                         str(k),
                     ]
                 )
@@ -993,14 +915,8 @@ class _OneDCase:
         else:
             self.point_rows.append(
                 [
-                    self.item,
-                    self.c["case"],
-                    self.xs,
-                    self.ys,
-                    self.es,
-                    "end",
-                    fmt(self.x[0] if self.x else 0.0),
-                    err,
+                    self.item, self.c["case"], self.xs, self.ys, self.es, "end",
+                    fmt(self.x[0]if self.x else 0.0), err,
                 ]
                 + ["-"] * 7
             )
@@ -1034,13 +950,7 @@ class _OneDCase:
             if ext == "end" and self.c["case"].startswith("01"):
                 self.point_rows.append(
                     [
-                        self.item,
-                        self.c["case"],
-                        self.xs,
-                        self.ys,
-                        self.es,
-                        ext,
-                        "nan",
+                        self.item, self.c["case"], self.xs, self.ys, self.es, ext, "nan",
                         "InvalidInput:t",
                     ]
                     + ["-"] * 7
@@ -1048,27 +958,16 @@ class _OneDCase:
         if self.over:
             self.integral_rows.append(
                 [
-                    self.item,
-                    self.c["case"],
-                    self.xs,
-                    self.ys,
-                    self.es,
-                    "end",
-                    fmt(self.x[0]),
-                    fmt(self.x[-1]),
-                    "OutOfRange:d",
-                    "-",
-                    "-",
-                    "-",
+                    self.item, self.c["case"], self.xs, self.ys, self.es, "end",
+                    fmt(self.x[0]), fmt(self.x[-1]), "OutOfRange:d", "-", "-", "-",
                 ]
             )
             return (self.slopes_rows, self.point_rows, self.integral_rows, self.naive_misses)
         pairs = [
-            (self.X[0], self.X[-1]),
-            ((self.X[0] + self.X[1]) / 2, (self.X[-2] + self.X[-1]) / 2),
-            (self.X[0] + (self.X[1] - self.X[0]) / 4, (self.X[0] + self.X[1]) / 2),
+            (self.X[0], self.X[-1]), ((self.X[0]+self.X[1])/2, (self.X[-2]+self.X[-1])/2),
+            (self.X[0]+(self.X[1]-self.X[0])/4, (self.X[0]+self.X[1])/2),
             (self.X[-1], self.X[0]),
-            (self.X[0] - (self.X[1] - self.X[0]), self.X[-1] + (self.X[-1] - self.X[-2])),
+            (self.X[0]-(self.X[1]-self.X[0]), self.X[-1]+(self.X[-1]-self.X[-2])),
         ]
         for ext, plist in (("end", pairs), ("error", pairs[4:])):
             for a, b in plist:
@@ -1151,15 +1050,8 @@ class _TwoDCase:
         if ext == "error":
             self.rows.append(
                 [
-                    self.item,
-                    self.c["case"],
-                    self.xs,
-                    self.ys,
-                    self.zs,
-                    ext,
-                    fmt(pa),
-                    fmt(pb),
-                    "OutsideGrid",
+                    self.item, self.c["case"], self.xs, self.ys, self.zs, ext, fmt(pa),
+                    fmt(pb), "OutsideGrid",
                 ]
                 + ["-"] * 7
             )
@@ -1182,15 +1074,8 @@ class _TwoDCase:
         if max(s0, sx, sy) > self.tmax:
             self.rows.append(
                 [
-                    self.item,
-                    self.c["case"],
-                    self.xs,
-                    self.ys,
-                    self.zs,
-                    ext,
-                    fmt(pa),
-                    fmt(pb),
-                    "OutOfRange:value",
+                    self.item, self.c["case"], self.xs, self.ys, self.zs, ext, fmt(pa),
+                    fmt(pb), "OutOfRange:value",
                 ]
                 + ["-"] * 7
             )
@@ -1230,22 +1115,9 @@ class _TwoDCase:
             self.stats.x(self.item, x_close(self.sp(pa, pb), v, s0))
         self.rows.append(
             [
-                self.item,
-                self.c["case"],
-                self.xs,
-                self.ys,
-                self.zs,
-                ext,
-                fmt(pa),
-                fmt(pb),
-                "-",
-                fmt(float(v)),
-                fmt(float(vx)),
-                fmt(float(vy)),
-                fmt(float(s0)),
-                fmt(float(sx)),
-                fmt(float(sy)),
-                str(k),
+                self.item, self.c["case"], self.xs, self.ys, self.zs, ext, fmt(pa), fmt(pb),
+                "-", fmt(float(v)), fmt(float(vx)), fmt(float(vy)), fmt(float(s0)),
+                fmt(float(sx)), fmt(float(sy)), str(k),
             ]
         )
 
@@ -1364,14 +1236,7 @@ class _TwoDCase:
         if self.c["case"].startswith("01"):
             self.rows.append(
                 [
-                    self.item,
-                    self.c["case"],
-                    self.xs,
-                    self.ys,
-                    self.zs,
-                    "end",
-                    "nan",
-                    "0.0",
+                    self.item, self.c["case"], self.xs, self.ys, self.zs, "end", "nan", "0.0",
                     "InvalidInput:p",
                 ]
                 + ["-"] * 7
@@ -1399,111 +1264,36 @@ def two_d(tname: str, stats: Stats) -> Rows:
 COLUMNS = {
     "slopes": ["item", "case", "x", "y", "extra", "error", "slopes", "scale", "k"],
     "points": [
-        "item",
-        "case",
-        "x",
-        "y",
-        "extra",
-        "ext",
-        "t",
-        "error",
-        "value",
-        "d1",
-        "d2",
-        "s0",
-        "s1",
-        "s2",
-        "k",
+        "item", "case", "x", "y", "extra", "ext", "t", "error", "value", "d1", "d2", "s0",
+        "s1", "s2", "k",
     ],
     "integrals": [
-        "item",
-        "case",
-        "x",
-        "y",
-        "extra",
-        "ext",
-        "a",
-        "b",
-        "error",
-        "integral",
-        "scale",
-        "k",
+        "item", "case", "x", "y", "extra", "ext", "a", "b", "error", "integral", "scale", "k",
     ],
     "grid2d": [
-        "item",
-        "case",
-        "x",
-        "y",
-        "z",
-        "ext",
-        "px",
-        "py",
-        "error",
-        "value",
-        "dx",
-        "dy",
-        "s0",
-        "sx",
-        "sy",
-        "k",
+        "item", "case", "x", "y", "z", "ext", "px", "py", "error", "value", "dx", "dy", "s0",
+        "sx", "sy", "k",
     ],
 }
 
 ABOUT = {
     "slopes": [
-        (
-            "the slopes d_0..d_(n-1) of each slope method (route O) for the knots x and "
-            "values y; extra: the end values (clamped: left,right slopes; second: "
-            "left,right second derivatives)"
-        ),
-        (
-            "check (y computed, o fixture, eps = 2^-52 or 2^-23): every slope |d_j - "
-            "o_j| <= k eps scale; scale = the largest |secant slope| or |exact slope| "
-            "of the case"
-        ),
+        "the slopes d_0..d_(n-1) of each slope method (route O) for the knots x and ""values y; extra: the end values (clamped: left,right slopes; second: ""left,right second derivatives)",
+        "check (y computed, o fixture, eps = 2^-52 or 2^-23): every slope |d_j - ""o_j| <= k eps scale; scale = the largest |secant slope| or |exact slope| ""of the case",
     ],
     "points": [
-        (
-            "one row per method, case and point t; the method gives the slopes "
-            "(hermite: extra holds the given slopes), the evaluation is the piecewise "
-            "cubic (linear: the broken line, d2 '-')"
-        ),
-        (
-            "ext: 'end' = Extrapolate::EndPiece (the end piece continues outside the "
-            "knots), 'error' = Extrapolate::Error"
-        ),
-        (
-            "check: |value - o| <= k eps s0; |d1 - o| <= k eps s1; |d2 - o| <= k eps "
-            "s2; s0 = max(|o|, max|y|, max(h, |t - x_i|) max(|d_i|, |d_(i+1)|)) "
-            "(linear: the secant of the piece for d); s1 = max(|o|, the largest "
-            "|secant| or |exact slope|); s2 = max(|o|, s1 / h), h the width of the "
-            "piece of t"
-        ),
+        "one row per method, case and point t; the method gives the slopes ""(hermite: extra holds the given slopes), the evaluation is the piecewise ""cubic (linear: the broken line, d2 '-')",
+        "ext: 'end' = Extrapolate::EndPiece (the end piece continues outside the ""knots), 'error' = Extrapolate::Error",
+        "check: |value - o| <= k eps s0; |d1 - o| <= k eps s1; |d2 - o| <= k eps ""s2; s0 = max(|o|, max|y|, max(h, |t - x_i|) max(|d_i|, |d_(i+1)|)) ""(linear: the secant of the piece for d); s1 = max(|o|, the largest ""|secant| or |exact slope|); s2 = max(|o|, s1 / h), h the width of the ""piece of t",
     ],
     "integrals": [
-        (
-            "one row per method, case and (a, b): the integral of the interpolant from "
-            "a to b (b < a gives the negative)"
-        ),
-        (
-            "check: |I - o| <= k eps scale; scale = max(|o|, |b - a| max(max|y|, |value "
-            "at a|, |value at b|))"
-        ),
+        "one row per method, case and (a, b): the integral of the interpolant from ""a to b (b < a gives the negative)",
+        "check: |I - o| <= k eps scale; scale = max(|o|, |b - a| max(max|y|, |value ""at a|, |value at b|))",
     ],
     "grid2d": [
-        (
-            "z in row-major order, z[i * ny + j] = f(x_i, y_j); px, py the point; "
-            "value, dx = dz/dx, dy = dz/dy"
-        ),
-        (
-            "bicubic: the tensor product of the not-a-knot cubic spline (zx, zy, zxy at "
-            "the knots from 1-D splines)"
-        ),
-        (
-            "check: |value - o| <= k eps s0; |dx - o| <= k eps sx; |dy - o| <= k eps "
-            "sy; s0 = max(|o|, max|z|); sx, sy = max(|o|, the largest |secant| (and "
-            "bicubic: |exact node slope|) along that axis)"
-        ),
+        "z in row-major order, z[i * ny + j] = f(x_i, y_j); px, py the point; ""value, dx = dz/dx, dy = dz/dy",
+        "bicubic: the tensor product of the not-a-knot cubic spline (zx, zy, zxy at ""the knots from 1-D splines)",
+        "check: |value - o| <= k eps s0; |dx - o| <= k eps sx; |dy - o| <= k eps ""sy; s0 = max(|o|, max|z|); sx, sy = max(|o|, the largest |secant| (and ""bicubic: |exact node slope|) along that axis)",
     ],
 }
 
