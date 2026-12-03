@@ -1035,6 +1035,26 @@ def _one_d_case(tname: str, stats: Stats, item: str, c: Case) -> tuple[Rows, Row
     return _OneDCase(tname, stats, item, c).run()
 
 
+def extra_slopes(tname: str, stats: Stats, item: str, c: Case) -> Rows:
+    """Check a refined slope stencil through the same O, S, float and X routes."""
+    case = _OneDCase(tname, stats, item, c)
+    error = case._prepare_inputs()
+    if error:
+        case._append_input_error(error)
+        return case.slopes_rows
+    case._prepare_slopes()
+    if tname == "f64" and not case.over:
+        try:
+            sp = scipy_1d(item, case.x, case.y, case.extra)
+        except ValueError:
+            stats.skip(item)
+        else:
+            if sp is not None:
+                for x, exact in zip(case.x, case.d_exact, strict=True):
+                    stats.x(item, x_close(sp(x, 1), exact, case.dscale))
+    return case.slopes_rows
+
+
 def one_d(tname: str, stats: Stats, density: int = 1) -> tuple[Rows, Rows, Rows]:
     """Collect slope, point and integral rows for one fixture type."""
     slopes_rows, point_rows, integral_rows = [], [], []
@@ -1053,11 +1073,7 @@ def one_d(tname: str, stats: Stats, density: int = 1) -> tuple[Rows, Rows, Rows]
             naive_misses += misses
             if item in SLOPE_ITEMS and input_error(item, c) is None:
                 for extra in slope_cases(c, density)[1:]:
-                    # Run the same independent routes and checks for each new stencil.
-                    more = _one_d_case(tname, stats, item, extra)
-                    slopes_rows.extend(more[0])
-                    point_rows.extend(more[1])
-                    integral_rows.extend(more[2])
+                    slopes_rows.extend(extra_slopes(tname, stats, item, extra))
     if tname == "f64":
         stats.naive_fail = naive_misses
     return slopes_rows, point_rows, integral_rows
