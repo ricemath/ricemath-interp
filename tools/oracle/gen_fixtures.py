@@ -985,28 +985,31 @@ class _OneDCase:
         )
         return err
 
+    def _append_input_error(self, err: str) -> None:
+        if self.item in SLOPE_ITEMS:
+            self.slopes_rows.append(
+                [self.item, self.c["case"], self.xs, self.ys, self.es, err, "-", "-", "-"]
+            )
+        else:
+            self.point_rows.append(
+                [
+                    self.item,
+                    self.c["case"],
+                    self.xs,
+                    self.ys,
+                    self.es,
+                    "end",
+                    fmt(self.x[0] if self.x else 0.0),
+                    err,
+                ]
+                + ["-"] * 7
+            )
+
     def run(self) -> tuple[Rows, Rows, Rows, int]:
         """Collect the rows of this case in their original order."""
         err = self._prepare_inputs()
         if err:
-            if self.item in SLOPE_ITEMS:
-                self.slopes_rows.append(
-                    [self.item, self.c["case"], self.xs, self.ys, self.es, err, "-", "-", "-"]
-                )
-            else:
-                self.point_rows.append(
-                    [
-                        self.item,
-                        self.c["case"],
-                        self.xs,
-                        self.ys,
-                        self.es,
-                        "end",
-                        fmt(self.x[0] if self.x else 0.0),
-                        err,
-                    ]
-                    + ["-"] * 7
-                )
+            self._append_input_error(err)
             return (self.slopes_rows, self.point_rows, self.integral_rows, self.naive_misses)
         self._prepare_slopes()
         ts, ts_out = queries(self.x)
@@ -1522,7 +1525,8 @@ def write(name: str, tname: str, rows: Rows, date: str) -> tuple[pathlib.Path, i
             (
                 f"# generator: tools/oracle/gen_fixtures.py {VERSION}; "
                 f"python {sys.version.split()[0]}; mpmath {mpmath.__version__}; "
-                f"numpy {np.__version__}; scipy {scipy.__version__}; date {date}; precision 60 digits"
+                f"numpy {np.__version__}; scipy {scipy.__version__}; "
+                f"date {date}; precision 60 digits"
             ),
             (
                 f"# file: {tname} {name}; {len(rows)} rows; inputs are the nearest "
