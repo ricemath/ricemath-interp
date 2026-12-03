@@ -39,15 +39,25 @@ def _structs(scalar: type) -> dict[str, type[ctypes.Structure]]:
     ptr = ctypes.POINTER(scalar)
 
     class Curve(ctypes.Structure):
-        _fields_ = (("x", ptr), ("y", ptr), ("d", ptr), ("n", ctypes.c_size_t),
-                    ("extrapolate", ctypes.c_int32))
+        _fields_ = (
+            ("x", ptr),
+            ("y", ptr),
+            ("d", ptr),
+            ("n", ctypes.c_size_t),
+            ("extrapolate", ctypes.c_int32),
+        )
 
     class End(ctypes.Structure):
         _fields_ = (("kind", ctypes.c_int32), ("left", scalar), ("right", scalar))
 
     class Grid2(ctypes.Structure):
-        _fields_ = (("x", ptr), ("nx", ctypes.c_size_t), ("y", ptr), ("ny", ctypes.c_size_t),
-                    ("z", ptr))
+        _fields_ = (
+            ("x", ptr),
+            ("nx", ctypes.c_size_t),
+            ("y", ptr),
+            ("ny", ctypes.c_size_t),
+            ("z", ptr),
+        )
 
     return {"curve": Curve, "end": End, "grid": Grid2}
 
@@ -87,9 +97,14 @@ FIXED = {
 
 def _ctype(kind: str, suffix: str) -> type:
     scalar = SCALARS[suffix]
-    simple = {"ptr": ctypes.POINTER(scalar), "size": ctypes.c_size_t, "T": scalar,
-              "i32": ctypes.c_int32, "size_out": ctypes.POINTER(ctypes.c_size_t),
-              "detail": ctypes.POINTER(Detail)}
+    simple = {
+        "ptr": ctypes.POINTER(scalar),
+        "size": ctypes.c_size_t,
+        "T": scalar,
+        "i32": ctypes.c_int32,
+        "size_out": ctypes.POINTER(ctypes.c_size_t),
+        "detail": ctypes.POINTER(Detail),
+    }
     if kind in simple:
         return simple[kind]
     struct = STRUCTS[suffix][kind]
