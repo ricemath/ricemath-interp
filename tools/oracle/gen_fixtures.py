@@ -32,6 +32,7 @@ import math
 import pathlib
 import sys
 from fractions import Fraction
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -629,7 +630,67 @@ def x_close(xv: Scalar, o: Scalar, scale: Scalar) -> bool:
 # ---------------------------------------------------------------------------------------------
 
 
-def queries(x: Sequence[float]) -> tuple[list[Fraction], list[Fraction]]:
+def densify(points: Sequence[tuple[Fraction, ...]], density: int) -> list[tuple[Fraction, ...]]:
+    """Keep samples and insert density - 1 exact samples along each adjacent segment."""
+    out = list(points)
+    for left, right in pairwise(points):
+        out.extend(
+            tuple(a + (b - a) * Fraction(j, density) for a, b in zip(left, right, strict=True))
+            for j in range(1, density)
+        )
+    return out
+
+
+def integral_samples(
+    pairs: Sequence[tuple[Fraction, Fraction]], density: int
+) -> list[tuple[Fraction, Fraction]]:
+    """Keep each interval and sample shorter intervals with the same starting point."""
+    return list(pairs) + [
+        (a, a + (b - a) * Fraction(j, density))
+        for a, b in pairs
+        for j in range(1, density)
+    ]
+
+
+def slope_cases(c: Case, density: int) -> list[Case]:
+    """Sample intermediate input stencils without increasing the size of each solve.
+
+    Stencils share the original knots and add intermediate knots and sampled values.
+    Their union subdivides every original piece density ways.
+    Invalid inputs are retained once, rather than interpolating their error data.
+    """
+    if grid_error("x", c["x"], 2) or values_error("y", c["y"], len(c["x"])):
+        return [c]
+    out = [c]
+    for j in range(1, density):
+        weight = Fraction(j, density)
+
+        def sample(values: Sequence[float], weight: Fraction = weight) -> list[float]:
+            return [v for a, b in pairwise(values)
+                    for v in (a, float(fr(a) + (fr(b) - fr(a)) * weight))] + [values[-1]]
+
+        values = stencil_values(c, weight)
+        out.append({**c, "case": f"{c['case']}-density-{j}", "x": sample(c["x"]),
+                    "y": values, "d": None if c["d"] is None else sample(c["d"])})
+    return out
+
+
+def stencil_values(c: Case, weight: Fraction) -> list[float]:
+    """Sample Hermite data, or curved segments when no derivatives were supplied."""
+    x, y = [fr(v) for v in c["x"]], [fr(v) for v in c["y"]]
+    d = None if c["d"] is None else [fr(v) for v in c["d"]]
+    values = []
+    for i, (a, b) in enumerate(pairwise(y)):
+        if d is None:
+            value = a + (b - a) * weight * (1 + (1 - weight) / 4)
+        else:
+            point = x[i] + (x[i + 1] - x[i]) * weight
+            value = methods.hermite_local((x, y, d), i, point, T=Fraction)[0]
+        values.extend((float(a), float(value)))
+    return [*values, float(y[-1])]
+
+
+def queries(x: Sequence[float], density: int = 1) -> tuple[list[Fraction], list[Fraction]]:
     """Return knots, piece midpoints, quarter points and outside queries.
 
     Outside queries lie half a piece and two spans beyond each side.
@@ -641,18 +702,24 @@ def queries(x: Sequence[float]) -> tuple[list[Fraction], list[Fraction]]:
     ts += [X[0] + (X[1] - X[0]) / 4, X[n - 1] - (X[n - 1] - X[n - 2]) / 4]
     span = X[n - 1] - X[0]
     ts_out = [X[0]-(X[1]-X[0])/2, X[n-1]+(X[n-1]-X[n-2])/2, X[0]-2*span, X[n-1]+2*span]
+    if density > 1:
+        ts += [p[0] for p in densify([(q,) for q in sorted(set(ts))], density)
+               if p[0] not in ts]
+        ts_out += [p[0] for p in densify([(q,) for q in sorted(ts_out)], density)
+                   if p[0] not in ts_out]
     return ts, ts_out
 
 
 class _OneDCase:
     """Evaluate one case with shared inputs and independent row stages."""
 
-    def __init__(self, tname: str, stats: Stats, item: str, c: Case) -> None:
+    def __init__(self, tname: str, stats: Stats, item: str, c: Case, density: int = 1) -> None:
         """Bind the case inputs and diagnostics."""
         self.tname = tname
         self.stats = stats
         self.item = item
         self.c = c
+        self.density = density
 
     def _append_integral(self, ext: str, a: Fraction, b: Fraction) -> None:
         av, bv = rnd(float(a), self.tname), rnd(float(b), self.tname)
@@ -923,6 +990,24 @@ class _OneDCase:
                 + ["-"] * 7
             )
 
+    def run_slopes(self) -> Rows:
+        """Check a refined slope stencil through the O, S, float and X routes."""
+        error = self._prepare_inputs()
+        if error:
+            self._append_input_error(error)
+            return self.slopes_rows
+        self._prepare_slopes()
+        if self.tname == "f64" and not self.over and self.d_exact is not None:
+            try:
+                sp = scipy_1d(self.item, self.x, self.y, self.extra)
+            except ValueError:
+                self.stats.skip(self.item)
+            else:
+                if sp is not None:
+                    for x, exact in zip(self.x, self.d_exact, strict=True):
+                        self.stats.x(self.item, x_close(sp(x, 1), exact, self.dscale))
+        return self.slopes_rows
+
     def run(self) -> tuple[Rows, Rows, Rows, int]:
         """Collect the rows of this case in their original order."""
         err = self._prepare_inputs()
@@ -930,7 +1015,7 @@ class _OneDCase:
             self._append_input_error(err)
             return (self.slopes_rows, self.point_rows, self.integral_rows, self.naive_misses)
         self._prepare_slopes()
-        ts, ts_out = queries(self.x)
+        ts, ts_out = queries(self.x, self.density)
         self.sp = None
         if self.tname == "f64" and not self.over:
             try:
@@ -971,17 +1056,15 @@ class _OneDCase:
             (self.X[-1], self.X[0]),
             (self.X[0]-(self.X[1]-self.X[0]), self.X[-1]+(self.X[-1]-self.X[-2])),
         ]
-        for ext, plist in (("end", pairs), ("error", pairs[4:])):
+        outside_pairs = integral_samples(pairs[4:], self.density)
+        pairs = integral_samples(pairs, self.density)
+        for ext, plist in (("end", pairs), ("error", outside_pairs)):
             for a, b in plist:
                 self._append_integral(ext, a, b)
         return (self.slopes_rows, self.point_rows, self.integral_rows, self.naive_misses)
 
 
-def _one_d_case(tname: str, stats: Stats, item: str, c: Case) -> tuple[Rows, Rows, Rows, int]:
-    return _OneDCase(tname, stats, item, c).run()
-
-
-def one_d(tname: str, stats: Stats) -> tuple[Rows, Rows, Rows]:
+def one_d(tname: str, stats: Stats, density: int = 1) -> tuple[Rows, Rows, Rows]:
     """Collect slope, point and integral rows for one fixture type."""
     slopes_rows, point_rows, integral_rows = [], [], []
     naive_misses = 0
@@ -992,11 +1075,14 @@ def one_d(tname: str, stats: Stats) -> tuple[Rows, Rows, Rows]:
             cases = [c for c in cases if c["case"] != "11-overflow-f32"]
         cases = cases + error_cases(item)
         for c in cases:
-            slopes, points, integrals, misses = _one_d_case(tname, stats, item, c)
+            slopes, points, integrals, misses = _OneDCase(tname, stats, item, c, density).run()
             slopes_rows.extend(slopes)
             point_rows.extend(points)
             integral_rows.extend(integrals)
             naive_misses += misses
+            if item in SLOPE_ITEMS and input_error(item, c) is None:
+                for extra in slope_cases(c, density)[1:]:
+                    slopes_rows.extend(_OneDCase(tname, stats, item, extra).run_slopes())
     if tname == "f64":
         stats.naive_fail = naive_misses
     return slopes_rows, point_rows, integral_rows
@@ -1039,12 +1125,13 @@ def grid_input_error(c: GridCase) -> str | None:
 class _TwoDCase:
     """Evaluate one case with shared inputs and independent row stages."""
 
-    def __init__(self, tname: str, stats: Stats, item: str, c: GridCase) -> None:
+    def __init__(self, tname: str, stats: Stats, item: str, c: GridCase, density: int = 1) -> None:
         """Bind the case inputs and diagnostics."""
         self.tname = tname
         self.stats = stats
         self.item = item
         self.c = c
+        self.density = density
 
     def _append_point(self, ext: str, a: Fraction, b: Fraction) -> None:
         pa, pb = rnd(float(a), self.tname), rnd(float(b), self.tname)
@@ -1228,7 +1315,9 @@ class _TwoDCase:
             )
         pts.append((self.X[0] - (self.X[1] - self.X[0]) / 2, (self.Y[0] + self.Y[1]) / 2))
         pts.append((self.X[-1], self.Y[-1] + (self.Y[-1] - self.Y[-2]) / 4))
-        for ext, plist in (("end", pts), ("error", pts[-2:])):
+        outside = pts[-2:]
+        pts, outside = self._sample_points(pts, outside)
+        for ext, plist in (("end", pts), ("error", outside)):
             for a, b in plist:
                 self._append_point(ext, a, b)
         if self.c["case"].startswith("01"):
@@ -1241,17 +1330,23 @@ class _TwoDCase:
             )
         return self.rows
 
+    def _sample_points(self, pts: list, outside: list) -> tuple[list, list]:
+        """Refine queries while keeping error queries outside the grid."""
+        if self.density == 1:
+            return pts, outside
+        return densify(pts, self.density), [
+            (a + (a - self.X[0]) * Fraction(j, self.density),
+             b + (b - self.Y[0]) * Fraction(j, self.density))
+            for a, b in outside for j in range(self.density)
+        ]
 
-def _two_d_case(tname: str, stats: Stats, item: str, c: GridCase) -> Rows:
-    return _TwoDCase(tname, stats, item, c).run()
 
-
-def two_d(tname: str, stats: Stats) -> Rows:
+def two_d(tname: str, stats: Stats, density: int = 1) -> Rows:
     """Collect rectilinear interpolation rows for one fixture type."""
     rows = []
     for item in ITEMS_2D:
         for c in grid_cases() + grid_error_cases():
-            rows.extend(_two_d_case(tname, stats, item, c))
+            rows.extend(_TwoDCase(tname, stats, item, c, density).run())
     return rows
 
 
@@ -1336,9 +1431,12 @@ ABOUT = {
 SCALE_COLUMNS = {"slopes": [7], "points": [11, 12, 13], "integrals": [10], "grid2d": [12, 13, 14]}
 
 
-def write(name: str, tname: str, rows: Rows, date: str) -> tuple[pathlib.Path, int]:
+def write(
+    name: str, tname: str, rows: Rows, date: str, *, output: tuple[pathlib.Path, int] = (FIX, 1)
+) -> tuple[pathlib.Path, int]:
     """Write one fixture table with provenance and tolerance headers."""
-    path = FIX / f"{name}{TYPES[tname]['suffix']}.tsv"
+    out, density = output
+    path = out / f"{name}{TYPES[tname]['suffix']}.tsv"
     tiny = float(np.finfo(TYPES[tname]["np"]).tiny) * 1024
     for r in rows:
         for c in SCALE_COLUMNS[name]:
@@ -1372,24 +1470,49 @@ def write(name: str, tname: str, rows: Rows, date: str) -> tuple[pathlib.Path, i
             ),
         ]
     )
+    if density > 1:
+        head.append(f"# density: {density}")
     body = ["\t".join(COLUMNS[name])] + ["\t".join(r) for r in rows]
     path.write_text("\n".join(head + body) + "\n", encoding="utf-8")
     return path, len(rows)
+
+
+def output_directory(
+    parser: argparse.ArgumentParser, density: int, out: pathlib.Path | None
+) -> pathlib.Path:
+    """Validate the density and keep dense output outside the canonical fixtures."""
+    if density < 1:
+        parser.error("--density must be a positive integer")
+    if density > 1 and out is None:
+        parser.error("--out is required when --density is greater than 1")
+    target = FIX if out is None else out.resolve()
+    if density > 1 and (target == FIX or FIX in target.parents or target in FIX.parents):
+        parser.error("dense output must be separate from tests/fixtures")
+    return target
+
+
+def display_path(path: pathlib.Path) -> str:
+    """Use repository-relative paths when available, including in default manifests."""
+    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
 
 
 def main() -> None:
     """Generate fixture tables and the source and fixture manifest."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", required=True)
-    date = ap.parse_args().date
-    FIX.mkdir(parents=True, exist_ok=True)
+    ap.add_argument("--density", type=int, default=1)
+    ap.add_argument("--out", type=pathlib.Path)
+    args = ap.parse_args()
+    out = output_directory(ap, args.density, args.out)
+    date = args.date
+    out.mkdir(parents=True, exist_ok=True)
     stats = Stats()
     written = []
     for tname in ("f64", "f32"):
-        s, p, i = one_d(tname, stats)
-        g = two_d(tname, stats)
+        s, p, i = one_d(tname, stats, args.density)
+        g = two_d(tname, stats, args.density)
         for name, rows in (("slopes", s), ("points", p), ("integrals", i), ("grid2d", g)):
-            written.append(write(name, tname, rows, date))
+            written.append(write(name, tname, rows, date, output=(out, args.density)))
     if stats.x_differ:
         msg = f"route X differs: {stats.x_differ}"
         raise SystemExit(msg)
@@ -1405,14 +1528,14 @@ def main() -> None:
     ]
     for path, n in sorted(written):
         lines.append(
-            f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {n}  {path.relative_to(ROOT)}"
+            f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {n}  {display_path(path)}"
         )
     for src in ("methods.py", "gen_fixtures.py"):
         p = HERE / src
         lines.append(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  0  {p.relative_to(ROOT)}")
-    (FIX / "MANIFEST").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (out / "MANIFEST").write_text("\n".join(lines) + "\n", encoding="utf-8")
     for path, n in sorted(written):
-        print(f"{path.relative_to(ROOT)}: {n} rows")
+        print(f"{display_path(path)}: {n} rows")
     print("route X agree:", dict(sorted(stats.x_checked.items())))
     print("route X differ:", dict(sorted(stats.x_differ.items())))
     print(
