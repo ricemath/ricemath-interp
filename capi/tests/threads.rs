@@ -19,16 +19,18 @@ struct Case {
     extrapolate: i32,
 }
 
-/// Codes and output bits of the calls of one row.
+/// Codes, details and output bits of the calls of one row.
 #[derive(Debug, Default, PartialEq)]
 struct Seen {
     statuses: Vec<i32>,
+    details: Vec<RmInterpErrorDetail>,
     bits: Vec<u64>,
 }
 
 impl Seen {
-    fn note(&mut self, status: i32) {
+    fn note(&mut self, status: i32, detail: RmInterpErrorDetail) {
         self.statuses.push(status);
+        self.details.push(detail);
     }
 }
 
@@ -81,6 +83,7 @@ fn cases(text: &str, item: &str) -> Vec<Case> {
 fn pchip(c: &Case) -> Seen {
     let n = c.x.len();
     let mut seen = Seen::default();
+    let mut detail = fault_of(&ricemath_interp::Error::OutsideGrid, 7).detail();
     let mut d = vec![0.0; n];
     // SAFETY: x/y/d have n live aligned elements; d is exclusive writable storage.
     let status = unsafe {
@@ -89,10 +92,10 @@ fn pchip(c: &Case) -> Seen {
             c.y.as_ptr(),
             n,
             d.as_mut_ptr(),
-            core::ptr::null_mut(),
+            &raw mut detail,
         )
     };
-    seen.note(status);
+    seen.note(status, detail);
     seen.bits.extend(d.iter().map(|v| v.to_bits()));
     if status == 0 {
         let curve = RmInterpCurve {
@@ -104,10 +107,9 @@ fn pchip(c: &Case) -> Seen {
         };
         let mut out = [0.0; 3];
         // SAFETY: descriptor arrays are live; out has three exclusive writable elements.
-        let status = unsafe {
-            rm_interp_cubic_eval(&curve, c.point[0], out.as_mut_ptr(), core::ptr::null_mut())
-        };
-        seen.note(status);
+        let status =
+            unsafe { rm_interp_cubic_eval(&curve, c.point[0], out.as_mut_ptr(), &raw mut detail) };
+        seen.note(status, detail);
         seen.bits.extend(out.map(f64::to_bits));
     }
     seen
@@ -122,6 +124,7 @@ fn bilinear(c: &Case) -> Seen {
         z: c.z.as_ptr(),
     };
     let mut seen = Seen::default();
+    let mut detail = fault_of(&ricemath_interp::Error::OutsideGrid, 7).detail();
     let mut out = [0.0; 3];
     let [px, py] = c.point;
     // SAFETY: grid arrays are live with the stated lengths; out has three writable elements.
@@ -132,10 +135,10 @@ fn bilinear(c: &Case) -> Seen {
             py,
             c.extrapolate,
             out.as_mut_ptr(),
-            core::ptr::null_mut(),
+            &raw mut detail,
         )
     };
-    seen.note(status);
+    seen.note(status, detail);
     seen.bits.extend(out.map(f64::to_bits));
     seen
 }
