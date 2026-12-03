@@ -18,7 +18,8 @@ my ( %per_function, %per_precision, @diffs, $replayed );
 
 sub key_of {
     my ( $precision, $values ) = @_;
-    return join q{,}, map { $precision eq 'f32' ? Replay::float_bits($_) : Replay::double_to_bits($_) }
+    return join q{,},
+        map { $precision eq 'f32' ? Replay::float_bits($_) : Replay::double_to_bits($_) }
         @{$values};
 }
 
@@ -28,7 +29,7 @@ for my $row ( @{$lines} ) {
     my ( $status, $got, $field ) = Replay::run_line($row);
     my $want = Replay::decode( $row->{result} );
     my @cmp  = (
-        [ $status, $row->{status} ],
+        [ $status,                                          $row->{status} ],
         [ key_of( $row->{precision}, $status ? [] : $got ), key_of( $row->{precision}, $want ) ],
     );
     push @cmp, [ $field, $row->{field} ] if $status;
@@ -39,9 +40,11 @@ for my $row ( @{$lines} ) {
 }
 is( \@diffs, [], 'same status, bits and detail field as the Rust core' )
     or diag( join "\n", @diffs[ 0 .. ( $#diffs < 9 ? $#diffs : 9 ) ] );
-note( "replayed $replayed lines; f32 " . ( $per_precision{f32} // 0 ) . ' f64 ' . ( $per_precision{f64} // 0 ) );
+note(     "replayed $replayed lines; f32 "
+        . ( $per_precision{f32} // 0 ) . ' f64 '
+        . ( $per_precision{f64} // 0 ) );
 note( 'differences: ' . scalar @diffs );
-ok( $replayed > 0, 'some lines replayed' );
+ok( $replayed > 0,     'some lines replayed' );
 ok( $per_function{$_}, "function $_ has a line" ) for sort keys %known;
 done_testing;
 1;
