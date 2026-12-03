@@ -604,7 +604,7 @@ class Stats:
         self.naive_fail = 0
         self.left_out = 0
 
-    def x(self, item: str, ok: np.bool_ | bool) -> None:
+    def x(self, item: str, ok: object) -> None:
         """Record a route X agreement or difference for a method."""
         key = "x_checked" if ok else "x_differ"
         getattr(self, key)[item] = getattr(self, key).get(item, 0) + 1
@@ -958,8 +958,7 @@ class _OneDCase:
         elif self.item == "linear" and self.tname == "f64" and self.X[0] <= tf <= self.X[-1]:
             self.stats.x(self.item, x_close(np.interp(tv, self.x, self.y), v, s0))
 
-    def run(self) -> tuple[Rows, Rows, Rows, int]:
-        """Collect the rows of this case in their original order."""
+    def _prepare_inputs(self) -> str | None:
         t = TYPES[self.tname]
         self.T, self.eps, self.tmax = t["np"], t["eps"], t["max"]
         self.slopes_rows, self.point_rows, self.integral_rows = [], [], []
@@ -984,6 +983,11 @@ class _OneDCase:
             if self.extra is None or self.item not in ("hermite", "spline_clamped", "spline_second")
             else fmt_list(self.extra)
         )
+        return err
+
+    def run(self) -> tuple[Rows, Rows, Rows, int]:
+        """Collect the rows of this case in their original order."""
+        err = self._prepare_inputs()
         if err:
             if self.item in SLOPE_ITEMS:
                 self.slopes_rows.append(
