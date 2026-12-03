@@ -5,7 +5,6 @@ use Test2::V0;
 use Carp                   qw(croak);
 use FindBin                qw($Bin);
 use Math::RiceMath::Interp ();
-use Math::RiceMath::Interp::Error;
 
 # Read the native Rust function run produced by the gate's fixture_results
 # example. Its f32 results are promoted to f64; pack f rounds them back.
@@ -106,8 +105,7 @@ sub errors {
             push @args, { kind => 0, left => 0, right => 0 } if $name eq 'cubic_spline_slopes';
             push @args, [ 0, 0, 0 ] if $name =~ /spline|bicubic_slopes/msx;
             push @args, [ 0, 0, 0 ] if $name eq 'bicubic';
-            push @args,
-                $name =~ /slopes/msx
+            push @args, $name =~ /slopes/msx
                 ? ( $name eq 'bicubic_slopes' ? [ 0, 0, 0 ] : [0] )
                 : ( [ 1, 1 ], 0 );
             my $error = dies { call_public( "$name$suffix", @args ) };

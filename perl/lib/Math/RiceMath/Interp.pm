@@ -33,20 +33,12 @@ __END__
 
 Math::RiceMath::Interp - Perl bindings of the ricemath-interp C library
 
-=head1 SYNOPSIS
-
-    use Math::RiceMath::Interp qw(pchip_slopes);
-    my $d = [0, 0];
-    pchip_slopes([0, 1], [0, 2], $d);
-
 =head1 FUNCTIONS
 
-Arrays are array references. Work and output arrays must be sized by the caller;
-outputs are updated on success. All functions have an _f32 twin that rounds
-inputs and computes in single precision. Checks and slope calls return undef.
-End conditions are hashes with kind (0 not-a-knot, 1 natural, 2 clamped,
-3 second derivative), left and right. Points are [x, y]; extrapolate is 0
-(error) or 1 (end piece). Two-dimensional z arrays are row-major.
+Use C<qw(function_name)> to import functions. Arrays and points are array
+references; end is a hash of kind (0 not-a-knot, 1 natural, 2 clamped, 3 second
+derivative), left and right. Extrapolate is 0 (error) or 1 (end piece).
+Each _f32 twin rounds inputs and computes in single precision.
 
 =head2 check_grid / check_grid_f32 ($name, $x, $min_points)
 

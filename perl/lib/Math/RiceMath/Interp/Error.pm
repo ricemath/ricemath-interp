@@ -32,12 +32,9 @@ Math::RiceMath::Interp::Error - Structured interpolation exceptions
 
 =head1 DESCRIPTION
 
-Exceptions stringify to their message. Accessors expose status (the complete C
-code), kind, kind_name, field, reason and position (-1 if absent). Numeric
-accessors expected, found, index, expected_value and found_value return undef
-unless the corresponding C detail bit is set. Each C kind has a subclass with
-its CamelCase name; LibraryNotFound reports both library search locations.
-The throw class method accepts named fields and throws an exception object.
+Stringifies to message. Read-only accessors expose C status, kind, kind_name,
+field, reason and position; unset numeric fields return undef. C kinds use
+CamelCase subclasses. The throw class method accepts named fields.
 
 =head1 LICENSE
 
