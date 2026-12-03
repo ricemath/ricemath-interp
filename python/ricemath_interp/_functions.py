@@ -64,10 +64,7 @@ class _Ctx(NamedTuple):
 def _expect(name: str, expected: int, found: int) -> None:
     """Raise `LengthMismatchError` for a short or long input, as the Rust core does."""
     if expected != found:
-        detail = Detail()
-        detail.code, detail.set = 4, 3
-        detail.expected, detail.found = expected, found
-        detail.field = name.encode()
+        detail = Detail(code=4, set=3, expected=expected, found=found, field=name.encode())
         raise LengthMismatchError(4, detail)
 
 
@@ -96,7 +93,7 @@ def _cubic(c: _Ctx, a: dict) -> tuple:
     return [c.arr(a["x"]), c.arr(a["y"]), n, c_end, c.arr(n), d], lambda: list(d)
 
 
-def _curve(c: _Ctx, a: dict, *, cubic: bool) -> object:
+def _curve(c: _Ctx, a: dict, *, cubic: bool) -> tuple:
     """Build the curve descriptor of x, y, optional d and the extrapolation rule."""
     x, y = a["x"], a["y"]
     _expect("y", len(x), len(y))
