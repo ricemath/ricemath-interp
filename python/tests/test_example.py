@@ -25,7 +25,7 @@ def block_after(path: Path, name: str) -> str:
 
 def test_example_output_equals_document() -> None:
     """Given the example, when run, then its output equals the block of docs/python.md."""
-    env = dict(os.environ)
+    env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "python") + os.pathsep + env.get("PYTHONPATH", "")
     run = subprocess.run(
         [sys.executable, str(EXAMPLE)],
@@ -50,5 +50,6 @@ def test_document_block_equals_c_block() -> None:
 def test_table_names_every_public_name() -> None:
     """Given the API table, when read, then every name of `__all__` is in it."""
     text = (ROOT / "docs" / "python.md").read_text(encoding="utf-8")
-    missing = [name for name in rm.__all__ if f"`{name}`" not in text]
+    names: list[str] = vars(rm)["__all__"]
+    missing = [name for name in names if f"`{name}`" not in text]
     assert not missing, f"names missing from docs/python.md: {missing}"

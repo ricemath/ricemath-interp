@@ -6,7 +6,7 @@ import struct
 from concurrent.futures import ThreadPoolExecutor
 
 import ricemath_interp as rm
-from test_replay import arguments, package_name, read_rows
+from test_replay import Row, arguments, package_name, read_rows
 
 # The C library has no state, each call makes its own detail struct, and ctypes releases the
 # interpreter lock during a foreign call, so the calls really run at the same time.
@@ -25,7 +25,7 @@ def bits(value: object) -> object:
     return value
 
 
-def call(row: object) -> tuple:
+def call(row: Row) -> tuple:
     """Run one row and return its result bits or the class, status and name of its error."""
     try:
         return ("ok", bits(getattr(rm, package_name(row))(*arguments(row))))

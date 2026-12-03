@@ -18,24 +18,23 @@ def main() -> int:
     out = sys.stdout.write
 
     d = rm.cubic_spline_slopes(x, y, (rm.EndKind.NOT_A_KNOT, 0.0, 0.0))
-    out("spline slopes: %.15g %.15g %.15g %.15g\n" % tuple(d))
-    value = rm.cubic_eval(x, y, d, 3.0)
-    out("cubic value, d1, d2: %.15g %.15g %.15g\n" % value)
-    out("cubic integral: %.15g\n" % rm.cubic_integral(x, y, d, 0.0, 4.0))
-    slopes = rm.pchip_slopes_f32(x, y)
-    out("pchip f32 slopes: %.6g %.6g %.6g %.6g\n" % tuple(slopes))
-    out("linear values: %.15g %.15g %.15g\n" % tuple(rm.linear_values_sorted(x, y, t)))
+    def num(values: Iterable[float], spec: str = ".15g") -> str:
+        return " ".join(format(v, spec) for v in values)
+
+    d = rm.cubic_spline_slopes(x, y, (rm.EndKind.NOT_A_KNOT, 0.0, 0.0))
+    out(f"spline slopes: {num(d)}\n")
+    out(f"cubic value, d1, d2: {num(rm.cubic_eval(x, y, d, 3.0))}\n")
+    out(f"cubic integral: {rm.cubic_integral(x, y, d, 0.0, 4.0):.15g}\n")
+    out(f"pchip f32 slopes: {num(rm.pchip_slopes_f32(x, y), '.6g')}\n")
+    out(f"linear values: {num(rm.linear_values_sorted(x, y, t))}\n")
     g = rm.bilinear(grid_x, grid_y, z, (0.5, 1.0))
-    out("bilinear value, dx, dy: %.15g %.15g %.15g\n" % (g.value, g.dx, g.dy))
+    out(f"bilinear value, dx, dy: {num((g.value, g.dx, g.dy))}\n")
     try:
         rm.cubic_eval(x, y, d, 5.0)
     except rm.InterpError as error:
         position = -1 if error.position is None else error.position
-        out(
-            "outside: code=%d kind=%d %s position=%d\n"
-            % (error.status, error.kind, error.kind_name, position),
-        )
-        out("outside detail: code=%d field=%s reason=%s\n" % (error.kind, error.name, error.reason))
+        out(f"outside: code={error.status} kind={error.kind} {error.kind_name} position={position}\n")
+        out(f"outside detail: code={error.kind} field={error.name} reason={error.reason}\n")
         return 0
     return 1
 
