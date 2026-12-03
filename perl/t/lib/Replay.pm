@@ -27,7 +27,7 @@ sub functions { return @REPLAYED }
 sub integer_args { my ($name) = @_; return @{ $INTEGER_ARGS{$name} // [] } }
 
 # Bit helpers: 64-bit hex words to doubles and back; f32 values are held as doubles.
-sub bits_to_double { my ($hex) = @_; return unpack 'd<', pack 'Q<', hex $hex }
+sub bits_to_double { my ($hex) = @_; return unpack 'd<', scalar reverse pack 'H16', $hex }
 sub double_to_bits { my ($v)   = @_; return sprintf '%016x', unpack 'Q<', pack 'd<', $v }
 sub float_bits     { my ($v)   = @_; return sprintf '%08x',  unpack 'L<', pack 'f<', $v }
 
@@ -79,7 +79,7 @@ sub run_line {
     if ( !$ok ) {
         my $e = $@;
         croak $e if !blessed($e) || !$e->can('status');
-        return ( $e->status, [], $e->field // q{-} );
+        return ( $e->status & 255, [], $e->field // q{-} );
     }
     return ( $status, \@out, $field );
 }
