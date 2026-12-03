@@ -185,7 +185,7 @@ sub invoke {
     return;
 }
 1;
-__END__
+
 =head1 NAME
 
 Math::RiceMath::Interp::FFI - Internal C ABI loader and records

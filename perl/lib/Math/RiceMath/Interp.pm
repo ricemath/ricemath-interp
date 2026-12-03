@@ -57,14 +57,12 @@ C<bicubic_slopes> / C<bicubic_slopes_f32> C<($x, $y, $z, $work, $slopes)>.
 C<bicubic> / C<bicubic_f32> C<($x, $y, $z, $slopes, $p, $extrapolate)>.
 
 Checks and slope calls return undef; find_interval returns an index. Size d to n,
-work to n (cubic), 2*n (periodic), or 3*max(nx,ny) (bicubic). Bicubic slopes use
-3*nx*ny entries in zx, zy, zxy blocks; z is row-major. Evaluation returns a hash
+work to n (cubic), 2*n (periodic), or 3*max(nx,ny) (bicubic). Bicubic slopes use 3*nx*ny entries in zx, zy, zxy blocks; z is row-major. Evaluation returns a hash
 of value, dx and dy. Each axis needs two knots; periodic needs three.
 
 =head1 ERRORS
 
-A nonzero C status throws the corresponding L<Math::RiceMath::Interp::Error>
-subclass with the per-call C detail. Invalid array lengths throw LengthMismatch
+A nonzero C status throws the corresponding L<Math::RiceMath::Interp::Error> subclass with the per-call C detail. Invalid array lengths throw LengthMismatch
 or BufferTooShort before entering C. No mutable error state is shared.
 Missing libraries throw Math::RiceMath::Interp::Error::LibraryNotFound.
 

@@ -25,7 +25,7 @@ sub throw {
     croak bless \%fields, $class;
 }
 1;
-__END__
+
 =head1 NAME
 
 Math::RiceMath::Interp::Error - Structured interpolation exceptions

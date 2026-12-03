@@ -14,11 +14,13 @@ close $fh or croak "$path: $!";
 my %seen;
 
 sub decode {
-    return [ unpack 'd>*', pack 'H*', join q{}, split /,/msx, $_[0] ];
+    my ($text) = @_;
+    return [ unpack 'd>*', pack 'H*', join q{}, split /,/msx, $text ];
 }
 
 sub call_public {
-    return Math::RiceMath::Interp->can( $_[0] )->( @_[ 1 .. $#_ ] );
+    my ( $name, @args ) = @_;
+    return Math::RiceMath::Interp->can($name)->(@args);
 }
 
 sub replay {
