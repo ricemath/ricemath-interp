@@ -63,3 +63,8 @@ are reported as missed.
 
 The eight regression tests pass in under one second together, including fixture
 replays. The endpoint signed-zero regression checks both f32 and f64.
+
+`tools/gate.sh` exits 0 with last line `GATE GREEN`. The run sets
+`XDG_CACHE_HOME` and `GOLANGCI_LINT_CACHE` to directories under `target/`
+because the default staticcheck cache is read-only in this checkout.
+No production source, fixture, dependency, or lint exception is changed.
