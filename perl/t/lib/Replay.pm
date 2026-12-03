@@ -115,3 +115,16 @@ sub _dispatch {
 }
 
 1;
+
+__END__
+
+=head1 NAME
+
+Replay - helpers for replaying the fixture results through Math::RiceMath::Interp
+
+=head1 DESCRIPTION
+
+Reads the results file, converts bit words, and maps each Rust function name to
+the public sub of the Perl dist. Used only by F<t/10-replay.t>.
+
+=cut
