@@ -676,9 +676,15 @@ class _OneDCase:
             )[0]
         else:
             val = methods.hermite_integral((self.X, self.Y, self.d_exact), A, B, T=Fraction)
-            sval = methods.integral_quad_mp(self.x, self.y, [mpf_of(q) for q in self.d_exact], (av, bv))
-            va = methods.hermite_local((self.X, self.Y, self.d_exact), methods.find_interval(self.X, A), A, T=Fraction)[0]
-            vb = methods.hermite_local((self.X, self.Y, self.d_exact), methods.find_interval(self.X, B), B, T=Fraction)[0]
+            sval = methods.integral_quad_mp(
+                self.x, self.y, [mpf_of(q) for q in self.d_exact], (av, bv)
+            )
+            va = methods.hermite_local(
+                (self.X, self.Y, self.d_exact), methods.find_interval(self.X, A), A, T=Fraction
+            )[0]
+            vb = methods.hermite_local(
+                (self.X, self.Y, self.d_exact), methods.find_interval(self.X, B), B, T=Fraction
+            )[0]
         scale = max(abs(val), abs(B - A) * max(self.ymax, abs(va), abs(vb)))
         check_s(val, sval, scale, f"{self.item} {self.c['case']} integral {av} {bv}")
         if self.tmax / 100 < scale and abs(val) < self.tmax * 100:
@@ -697,7 +703,9 @@ class _OneDCase:
             if self.item == "linear":
                 fval = methods.linear_integral(Xt, Yt, self.T(av), self.T(bv), self.T)
             else:
-                fval = methods.hermite_integral((Xt, Yt, self.d_f), self.T(av), self.T(bv), T=self.T)
+                fval = methods.hermite_integral(
+                    (Xt, Yt, self.d_f), self.T(av), self.T(bv), T=self.T
+                )
         k = k_of(ratio_of(fval, val, scale, self.eps))
         self.stats.k(self.item, self.tname, k)
         if self.sp is not None:
@@ -1054,7 +1062,9 @@ class _TwoDCase:
             v, vx, vy = methods.bilinear(self.X, self.Y, self.Z, A, B)
             sv = methods.bilinear_mp(self.x, self.y, self.z, pa, pb)
         else:
-            v, vx, vy = methods.bicubic_eval((self.X, self.Y), self.Z, (self.zx, self.zy, self.zxy), (A, B), T=Fraction)
+            v, vx, vy = methods.bicubic_eval(
+                (self.X, self.Y), self.Z, (self.zx, self.zy, self.zxy), (A, B), T=Fraction
+            )
             sv = methods.bicubic_nested_mp(self.x, self.y, self.z, pa, pb)
         s0, sx, sy = max(abs(v), self.zmax), max(abs(vx), self.sxm), max(abs(vy), self.sym)
         check_s(v, sv[0], s0, f"{self.item} {self.c['case']} value")
@@ -1081,7 +1091,13 @@ class _TwoDCase:
             if self.item == "bilinear":
                 f = methods.bilinear(self.Xt, self.Yt, self.Zt, self.T(pa), self.T(pb))
             else:
-                f = methods.bicubic_eval((self.Xt, self.Yt), self.Zt, (self.fzx, self.fzy, self.fzxy), (self.T(pa), self.T(pb)), T=self.T)
+                f = methods.bicubic_eval(
+                    (self.Xt, self.Yt),
+                    self.Zt,
+                    (self.fzx, self.fzy, self.fzxy),
+                    (self.T(pa), self.T(pb)),
+                    T=self.T,
+                )
         k = k_of(
             max(
                 ratio_of(f[0], v, s0, self.eps),
