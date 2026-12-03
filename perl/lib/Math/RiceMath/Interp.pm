@@ -62,11 +62,10 @@ Each _f32 twin rounds inputs and computes in single precision.
 
 =head2 bicubic / bicubic_f32 ($x, $y, $z, $slopes, $p, $extrapolate)
 
-Grid checks validate the named array; find_interval returns its zero-based
-interval. One-dimensional d arrays have length n; cubic work needs n elements,
-periodic work needs 2*n. Bicubic slopes use 3*nx*ny entries in zx, zy, zxy
-blocks; work needs 3*max(nx,ny). Bilinear and bicubic return hashes with value,
-dx and dy. Each axis needs at least two knots, periodic needs three.
+Checks and slope calls return undef; find_interval returns an index. Size d to n,
+work to n (cubic), 2*n (periodic), or 3*max(nx,ny) (bicubic). Bicubic slopes use
+3*nx*ny entries in zx, zy, zxy blocks; z is row-major. Evaluation returns a hash
+of value, dx and dy. Each axis needs two knots; periodic needs three.
 
 =head1 ERRORS
 

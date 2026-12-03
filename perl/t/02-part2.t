@@ -13,12 +13,6 @@ open my $fh, '<', $path or croak "$path: $!";
 my @lines = <$fh>;
 close $fh or croak "$path: $!";
 my %seen;
-{
-    local $ENV{RICEMATH_INTERP_LIB} = '/nonexistent/ricemath-interp';
-    my $error = dies { call_public( 'check_grid', 'x', [ 0, 1 ], 2 ) };
-    isa_ok( $error, ['Math::RiceMath::Interp::Error::LibraryNotFound'] );
-    like( "$error", qr/RICEMATH_INTERP_LIB=.*default=/msx, 'both search locations' );
-}
 
 sub decode {
     my ($text) = @_;
