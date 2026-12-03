@@ -1,3 +1,7 @@
+package Math::RiceMath::Interp::FFI;
+use strict;
+use warnings;
+
 package Math::RiceMath::Interp::FFI::Detail;    ## no critic (Modules::ProhibitMultiplePackages) -- ABI records require separate layout classes.
 use FFI::Platypus::Record;
 record_layout_1(
@@ -158,20 +162,16 @@ sub prepare {
     my ( $row,  $single, $values ) = @_;
     my ( $name, $cname,  $args )   = @{$row};
     my @names = split /\s+/msx, $args;
-    invalid( 'arguments', 'wrong argument count' ) if @names != @{$values};
     my %v;
     @v{@names} = @{$values};
+    invalid( 'x', 'expected an array reference' ) if ref( $v{x} // $v{v} ) ne 'ARRAY';
     my $s = { v => \%v, name => $name, single => $single, grid => exists $v{z} };
     @{$s}{qw(pack real)} = $single ? ( 'f*', 'float' ) : ( 'd*', 'double' );
     $s->{$_} = [] for qw(types call buffers);
-
-    for my $arg ( grep {/\A(?:x|y|v|z|work|d|slopes)\z/msx} @names ) {
-        invalid( $arg, 'expected an array reference' ) if ref $v{$arg} ne 'ARRAY';
-    }
-    invalid( 'end', 'expected an end-condition hash' ) if exists $v{end} && ref $v{end} ne 'HASH';
     $s->{n}  = scalar @{ $v{x} // $v{v} };
-    $s->{ny} = scalar @{ $v{y} // [] };
+    $s->{ny} = ref $v{y} eq 'ARRAY' ? scalar @{ $v{y} } : 0;
     argument( $s, $_ ) for grep { $_ ne 'name' && $_ ne 'len' } @names;
+
     if ( $s->{grid} ) {
         my @pointers = splice @{ $s->{call} }, 0, 3;
         splice @{ $s->{types} }, 0, 3;
