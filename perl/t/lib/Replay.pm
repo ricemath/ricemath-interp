@@ -9,6 +9,7 @@ our $VERSION = '0.1.0';
 # Public subs of the Perl dist for the Rust trace function names.
 my @REPLAYED = qw(find_interval akima_slopes makima_slopes pchip_slopes
     periodic_spline_slopes cubic_spline_slopes bilinear bicubic_slopes bicubic);
+
 # Positions (0-based, after the name) of integer arguments in each trace line.
 my %INTEGER_ARGS = (
     find_interval          => [],
@@ -28,7 +29,7 @@ sub integer_args { my ($name) = @_; return @{ $INTEGER_ARGS{$name} // [] } }
 # Bit helpers: 64-bit hex words to doubles and back; f32 values are held as doubles.
 sub bits_to_double { my ($hex) = @_; return unpack 'd<', pack 'Q<', hex $hex }
 sub double_to_bits { my ($v)   = @_; return sprintf '%016x', unpack 'Q<', pack 'd<', $v }
-sub float_bits     { my ($v)   = @_; return sprintf '%08x',   unpack 'L<', pack 'f<', $v }
+sub float_bits     { my ($v)   = @_; return sprintf '%08x',  unpack 'L<', pack 'f<', $v }
 
 sub decode {
     my ($text) = @_;
@@ -54,8 +55,7 @@ sub read_results {
         croak 'END is not the last line' if defined $end;
         if ( $line =~ /\AEND (\d+)\z/msx ) { $end = $1; next }
         my %row;
-        @row{qw(tag precision file case name rule args status result field)} = split /\t/msx,
-            $line;
+        @row{qw(tag precision file case name rule args status result field)} = split /\t/msx, $line;
         croak "bad line: $line" if $row{tag} ne 'C';
         push @lines, \%row;
     }
@@ -69,11 +69,11 @@ sub call_public {
 
 # Runs one line through the public sub. Returns ( status, \@result, $field ).
 sub run_line {
-    my ($row) = @_;
-    my $name = $row->{name};
+    my ($row)  = @_;
+    my $name   = $row->{name};
     my $suffix = $row->{precision} eq 'f32' ? '_f32' : q{};
-    my @a = @{ decode( $row->{args} ) };
-    my $rule = $row->{rule};
+    my @a      = @{ decode( $row->{args} ) };
+    my $rule   = $row->{rule};
     my ( $status, $field, @out ) = ( 0, q{-} );
     my $ok = eval { @out = _dispatch( $name . $suffix, $name, $rule, \@a ); 1 };
     if ( !$ok ) {
@@ -105,8 +105,8 @@ sub _dispatch {
         my $r = call_public( $public, @grid, \@p, $rule );
         return @{$r}{qw(value dx dy)};
     }
-    my @end = $name eq 'cubic_spline_slopes' ? splice @a, 0, 2 : ();
-    my $n   = shift @a;
+    my @end  = $name eq 'cubic_spline_slopes' ? splice @a, 0, 2 : ();
+    my $n    = shift @a;
     my @args = ( $take->($n), \@a );
     push @args, { kind => $rule, left => $end[0], right => $end[1] } if @end;
     push @args, [ (0) x ( 2 * $n ) ] if $name =~ /spline/msx;
