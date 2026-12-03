@@ -81,6 +81,100 @@ mod tests { use super::*; use core::ffi::CStr;
             assert_detail_text(detail.reason, CUT_REASON);
         }
     }
+    fn dirty_detail() -> RmInterpErrorDetail {
+        RmInterpErrorDetail { code: -1, set: u32::MAX, expected: 99, found: 99, index: 99,
+            expected_value: 99., found_value: 99., field: [1; 32], reason: [1; 128] }
+    }
+    macro_rules! detail_cases {
+        ($test:ident, $t:ty, $grid:ident, $values:ident, $cs:ident, $eval:ident, $bl:ident) => {
+            #[test] fn $test() {
+                let x: [$t; 4] = [0., 1., 2., 3.];
+                let mut work = [0.; 4]; let mut d = [99.; 4]; let mut out = [99.; 3];
+                let mut c = RmInterpCurve { x: x.as_ptr(), y: x.as_ptr(), d: x.as_ptr(), n: 4, extrapolate: 0 };
+                let g = RmInterpGrid2 { x: x.as_ptr(), nx: 2, y: x.as_ptr(), ny: 2, z: x.as_ptr() };
+                let end = RmInterpEnd { kind: 9, left: 0., right: 0. };
+                for case in 0..8 {
+                    let mut detail = dirty_detail();
+                    let (code, field, reason, index, set) = match case {
+                        0 => (258, "x", "", 1, 4), 1 => (259, "y", "", 0, 4),
+                        2 => (1030, "end", "kind must be 0 to 3", 0, 0),
+                        3 => (1289, "work", "the pointer is null", 0, 0),
+                        4 => (518, "t", "must be finite", 0, 0),
+                        5 => (262, "extrapolate", "must be 0 (error) or 1 (end piece)", 0, 0),
+                        6 => (7, "", "", 0, 0), _ => (774, "p", "must be finite", 0, 0),
+                    };
+                    for details in [core::ptr::from_mut(&mut detail), core::ptr::null_mut()] {
+                        c.extrapolate = if case == 5 { 5 } else { 0 };
+                        let got = match case {
+                            // SAFETY: input has two live elements; details is null or exclusive storage.
+                            0 => unsafe { $grid([0., 0.].as_ptr(), 2, 2, details) },
+                            // SAFETY: input has one live element; details is null or exclusive storage.
+                            1 => unsafe { $values([<$t>::NAN].as_ptr(), 1, details) },
+                            // SAFETY: arrays have four elements and writable storage is disjoint.
+                            2 => unsafe { $cs(x.as_ptr(), x.as_ptr(), 4, end, work.as_mut_ptr(), d.as_mut_ptr(), details) },
+                            // SAFETY: null work is rejected; other arrays and details meet their contracts.
+                            3 => unsafe { $cs(x.as_ptr(), x.as_ptr(), 4, end, core::ptr::null_mut(), d.as_mut_ptr(), details) },
+                            // SAFETY: descriptor is live and out has three disjoint writable elements.
+                            4 => unsafe { $eval(&c, <$t>::NAN, out.as_mut_ptr(), details) },
+                            // SAFETY: descriptor is live and out has three disjoint writable elements.
+                            5 => unsafe { $eval(&c, 0., out.as_mut_ptr(), details) },
+                            // SAFETY: descriptor is live and out has three disjoint writable elements.
+                            6 => unsafe { $eval(&c, -1., out.as_mut_ptr(), details) },
+                            // SAFETY: grid arrays are live; output and details are disjoint writable storage.
+                            _ => unsafe { $bl(&g, 0., <$t>::NAN, 0, out.as_mut_ptr(), details) },
+                        };
+                        assert_eq!(got, code); assert_eq!(out, [99.; 3]); assert_eq!(d, [99.; 4]);
+                    }
+                    assert_eq!((detail.code, detail.index, detail.set), (code, index, set));
+                    assert_eq!((detail.expected, detail.found), (0, 0));
+                    assert_eq!((detail.expected_value.to_bits(), detail.found_value.to_bits()), (0, 0));
+                    assert_detail_text(detail.field, field); assert_detail_text(detail.reason, reason);
+                    // SAFETY: x is live; detail is exclusive storage disjoint from x.
+                    assert_eq!(unsafe { $values(x.as_ptr(), 4, &mut detail) }, 0);
+                    assert_eq!(detail, fault_of(&Error::OutsideGrid, 0).detail());
+                }
+            }
+        };
+    }
+    detail_cases!(details_double, f64, rm_interp_check_grid, rm_interp_check_values, rm_interp_cubic_spline_slopes, rm_interp_cubic_eval, rm_interp_bilinear);
+    detail_cases!(details_single, f32, rm_interp_check_grid_f32, rm_interp_check_values_f32, rm_interp_cubic_spline_slopes_f32, rm_interp_cubic_eval_f32, rm_interp_bilinear_f32);
+    #[test] fn detail_panic() {
+        let mut detail = dirty_detail(); let mut out = 99.;
+        // SAFETY: no input arrays; output is live and disjoint.
+        let result = unsafe { run::<f64, f64, 0>(&[], 0, [], &mut out, 0, |_, _| panic!("test panic")) };
+        // SAFETY: detail points to exclusive writable storage.
+        assert_eq!(unsafe { finish(result, &mut detail) }, 10);
+        assert_eq!(out, 99.); assert_eq!(detail.code, 10);
+        assert_detail_text(detail.field, "");
+        assert_detail_text(detail.reason, "the library had an internal error");
+    }
+    #[test] fn detail_threads() {
+        let threads: Vec<_> = (0..4).map(|case| std::thread::spawn(move || {
+            let mut detail = dirty_detail();
+            let x = [0., 0.];
+            let (code, field) = match case {
+                0 => {
+                    // SAFETY: x has two elements and detail is exclusive writable storage.
+                    (unsafe { rm_interp_check_grid(x.as_ptr(), 2, 2, &mut detail) }, "x")
+                }
+                1 => {
+                    // SAFETY: input has one element and detail is exclusive writable storage.
+                    (unsafe { rm_interp_check_values([f64::NAN].as_ptr(), 1, &mut detail) }, "y")
+                }
+                2 => {
+                    // SAFETY: null input is rejected; detail is exclusive writable storage.
+                    (unsafe { rm_interp_check_grid_f32(core::ptr::null(), 0, 2, &mut detail) }, "x")
+                }
+                _ => {
+                    // SAFETY: null input is rejected; detail is exclusive writable storage.
+                    (unsafe { rm_interp_check_values_f32(core::ptr::null(), 0, &mut detail) }, "y")
+                }
+            };
+            assert_eq!(detail.code, code); assert_detail_text(detail.field, field); code
+        })).collect();
+        let codes: Vec<_> = threads.into_iter().map(|thread| thread.join().unwrap()).collect();
+        assert_eq!(codes, [258, 259, 265, 265]);
+    }
     macro_rules! code_cases {
         ($test:ident, $t:ty, $grid:ident, $values:ident, $cs:ident, $eval:ident, $bl:ident) => {
             #[test] fn $test() {
