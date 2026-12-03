@@ -122,18 +122,14 @@ func findInterval[T interp.Float](x []T, t T) int {
 }
 
 func goSlope[T interp.Float](op int, x, y []T, end interp.EndCondition[T], work, d []T) error {
-	switch op {
-	case 0:
-		return interp.CubicSplineSlopes(x, y, end, work, d)
-	case 1:
-		return interp.PeriodicSplineSlopes(x, y, work, d)
-	case 2:
-		return interp.PchipSlopes(x, y, d)
-	case 3:
-		return interp.AkimaSlopes(x, y, d)
-	default:
-		return interp.MakimaSlopes(x, y, d)
+	calls := [...]func() error{
+		func() error { return interp.CubicSplineSlopes(x, y, end, work, d) },
+		func() error { return interp.PeriodicSplineSlopes(x, y, work, d) },
+		func() error { return interp.PchipSlopes(x, y, d) },
+		func() error { return interp.AkimaSlopes(x, y, d) },
+		func() error { return interp.MakimaSlopes(x, y, d) },
 	}
+	return calls[op]()
 }
 
 func slope[T interp.Float](op int, x, y []T, end interp.EndCondition[T], work, d []T) error {
