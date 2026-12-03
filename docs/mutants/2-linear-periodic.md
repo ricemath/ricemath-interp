@@ -12,3 +12,5 @@ Locations below name the current source lines; the original report used lines 29
 No equivalent mutations among the three reported cases. Production code is unchanged.
 
 Additional poisoned-buffer fixture tests exercise clamped spline evaluation, integrals, and the spline solver through bicubic interpolation.
+
+Validation: cargo-mutants 27.1.0, filtered to the three mutations and the new test target, reported **3 caught, 0 missed**; the unmutated eight tests passed in 0.42 seconds.
