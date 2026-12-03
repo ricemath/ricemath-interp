@@ -141,12 +141,11 @@ sub argument {
 
 sub invoke {
     my ( $row, $single, @values ) = @_;
-    my $values = \@values;
-    my $f      = library();
+    my $f = library();
     my ( $name, $cname, $args ) = @{$row};
     my @names = split /\s+/msx, $args;
     my %v;
-    @v{@names} = @{$values};
+    @v{@names} = @values;
     length_check( $v{x} // $v{v}, 0, 'x', 0, 1 );
     my $s = { v => \%v, name => $name, single => $single, grid => exists $v{z} };
     @{$s}{qw(pack real)} = $single ? ( 'f*', 'float' ) : ( 'd*', 'double' );
