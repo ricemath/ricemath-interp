@@ -44,6 +44,7 @@ note(     "replayed $replayed lines; f32 "
         . ( $per_precision{f32} // 0 ) . ' f64 '
         . ( $per_precision{f64} // 0 ) );
 note( 'differences: ' . scalar @diffs );
+note( 'unmapped trace functions: ' . join q{, }, sort grep { !$known{$_} } keys %per_function );
 is( $replayed, $end, 'every call line replayed through a public sub' );
 ok( $per_function{$_}, "function $_ has a line" ) for sort keys %known;
 done_testing;
