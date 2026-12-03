@@ -1279,20 +1279,20 @@ COLUMNS = {
 ABOUT = {
     "slopes": [
         (
-            'the slopes d_0..d_(n-1) of each slope method (route O) for the knots x '
-            'and values y; extra: the end values (clamped: left,right slopes; '
-            'second: left,right second derivatives)'
+            "the slopes d_0..d_(n-1) of each slope method (route O) for the knots x "
+            "and values y; extra: the end values (clamped: left,right slopes; "
+            "second: left,right second derivatives)"
         ),
         (
-            'check (y computed, o fixture, eps = 2^-52 or 2^-23): every slope |d_j - '
-            'o_j| <= k eps scale; scale = the largest |secant slope| or |exact '
-            'slope| of the case'
+            "check (y computed, o fixture, eps = 2^-52 or 2^-23): every slope |d_j - "
+            "o_j| <= k eps scale; scale = the largest |secant slope| or |exact "
+            "slope| of the case"
         ),
     ],
     "points": [
         (
-            'one row per method, case and point t; the method gives the slopes '
-            '(hermite: extra holds the given slopes), the evaluation is the '
+            "one row per method, case and point t; the method gives the slopes "
+            "(hermite: extra holds the given slopes), the evaluation is the "
             "piecewise cubic (linear: the broken line, d2 '-')"
         ),
         (
@@ -1300,36 +1300,36 @@ ABOUT = {
             "knots), 'error' = Extrapolate::Error"
         ),
         (
-            'check: |value - o| <= k eps s0; |d1 - o| <= k eps s1; |d2 - o| <= k eps '
-            's2; s0 = max(|o|, max|y|, max(h, |t - x_i|) max(|d_i|, |d_(i+1)|)) '
-            '(linear: the secant of the piece for d); s1 = max(|o|, the largest '
-            '|secant| or |exact slope|); s2 = max(|o|, s1 / h), h the width of the '
-            'piece of t'
+            "check: |value - o| <= k eps s0; |d1 - o| <= k eps s1; |d2 - o| <= k eps "
+            "s2; s0 = max(|o|, max|y|, max(h, |t - x_i|) max(|d_i|, |d_(i+1)|)) "
+            "(linear: the secant of the piece for d); s1 = max(|o|, the largest "
+            "|secant| or |exact slope|); s2 = max(|o|, s1 / h), h the width of the "
+            "piece of t"
         ),
     ],
     "integrals": [
         (
-            'one row per method, case and (a, b): the integral of the interpolant '
-            'from a to b (b < a gives the negative)'
+            "one row per method, case and (a, b): the integral of the interpolant "
+            "from a to b (b < a gives the negative)"
         ),
         (
-            'check: |I - o| <= k eps scale; scale = max(|o|, |b - a| max(max|y|, '
-            '|value at a|, |value at b|))'
+            "check: |I - o| <= k eps scale; scale = max(|o|, |b - a| max(max|y|, "
+            "|value at a|, |value at b|))"
         ),
     ],
     "grid2d": [
         (
-            'z in row-major order, z[i * ny + j] = f(x_i, y_j); px, py the point; '
-            'value, dx = dz/dx, dy = dz/dy'
+            "z in row-major order, z[i * ny + j] = f(x_i, y_j); px, py the point; "
+            "value, dx = dz/dx, dy = dz/dy"
         ),
         (
-            'bicubic: the tensor product of the not-a-knot cubic spline (zx, zy, zxy '
-            'at the knots from 1-D splines)'
+            "bicubic: the tensor product of the not-a-knot cubic spline (zx, zy, zxy "
+            "at the knots from 1-D splines)"
         ),
         (
-            'check: |value - o| <= k eps s0; |dx - o| <= k eps sx; |dy - o| <= k eps '
-            'sy; s0 = max(|o|, max|z|); sx, sy = max(|o|, the largest |secant| (and '
-            'bicubic: |exact node slope|) along that axis)'
+            "check: |value - o| <= k eps s0; |dx - o| <= k eps sx; |dy - o| <= k eps "
+            "sy; s0 = max(|o|, max|z|); sx, sy = max(|o|, the largest |secant| (and "
+            "bicubic: |exact node slope|) along that axis)"
         ),
     ],
 }
