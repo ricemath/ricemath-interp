@@ -1,0 +1,6 @@
+INTERP-PERL-4: Perl document, checked example, docs and dist tests, README line
+
+Add docs/perl.md, perl/examples/example.pl, perl/t/20-docs.t and perl/t/21-dist.t,
+list them in perl/MANIFEST and add one README paragraph.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
