@@ -1,0 +1,6 @@
+INTERP-PERL-3: add POD to perl/t/lib/Replay.pm so the gate podchecker step passes
+
+Gate now ends with GATE GREEN. The Perl prove step is skipped here because
+FFI::Platypus is not installed, so no replayed line count is available.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
