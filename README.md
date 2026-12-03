@@ -149,6 +149,11 @@ A pure Go port of every function is in `go/` (package `interp`, standard library
 The WebAssembly module `wasm/` and the wrapper `wasm/js/` give the library to JavaScript.
 The JavaScript wrapper is not published; see [docs/wasm.md](docs/wasm.md).
 
+## Python
+
+The package `ricemath_interp` in `python/` calls the C library through `ctypes` (standard library only).
+It is not published; see [docs/python.md](docs/python.md).
+
 ## Citations and licence
 
 The [item specs](spec/) record the sources below with `read: none` and
