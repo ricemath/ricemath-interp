@@ -1,10 +1,10 @@
 function test_part1()
-%TEST_PART1 Tests of the part 1 gateway; run them with test('test_part1').
-%   Expected bits come from the Rust run in RICEMATH_INTERP_RESULTS (fixture_results
-%   example), never from values typed by hand.
-%
-%   Copyright (c) 2026 Kevin J. Rice
-  disp('run test(''test_part1'')');
+    % TEST_PART1 Tests of the part 1 gateway; run them with test('test_part1').
+    %   Expected bits come from the Rust run in RICEMATH_INTERP_RESULTS (fixture_results
+    %   example), never from values typed by hand.
+    %
+    %   Copyright (c) 2026 Kevin J. Rice
+    disp('run test(''test_part1'')');
 end
 
 %!function row = first_row(name)

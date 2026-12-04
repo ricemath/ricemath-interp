@@ -188,7 +188,7 @@ def files() -> dict:
     res = {"ricemath_interp_mex_table.h": table(), "miss_hit.cfg": "enable: false\n"}
     for name in bound:
         res[f"+ricemath/+interp/{name}.m"] = wrapper(name, SPEC[name])
-    res["+ricemath/+interp/version.m"] = (
+    res["+ricemath/+interp/version.m"] = mstyle(
         "function v = version()\n%VERSION Version of the C library.\n"
         "%   v = ricemath.interp.version()\n%\n%   " + COPY +
         "\n  v = ricemath_interp_call('version');\nend\n")
