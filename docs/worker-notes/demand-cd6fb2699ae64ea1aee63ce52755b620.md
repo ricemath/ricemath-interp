@@ -10,3 +10,4 @@ Tightened cargo stubs: tool, target, and Perl-module failures now reject every c
 C, JavaScript, Python, and shell lint passed; Rust workspace tests are passing so far. Reviewed all workflow jobs: every action is pinned and each Rust toolchain action explicitly selects 1.100.1.
 Workspace tests, doctests, and the validation-report comparison passed. Waiting for host no_std tests and remaining target/language checks; no failures so far.
 Host no_std tests, docs, microcontroller build, C smoke/header/examples, and WebAssembly checks passed (14,059 equal-bit replay calls). The gate has reached Go validation.
+The first full run stopped at staticcheck because its default cache is read-only in the sandbox. Rerunning unchanged checks with XDG_CACHE_HOME in /tmp so staticcheck can cache analysis.
