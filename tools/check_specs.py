@@ -55,7 +55,7 @@ def check_signature(top: dict[str, str], where: pathlib.Path, methods: list[str]
     name, kind = top["name"], top["kind"]
     sig = top["signature"].strip('"')
     if kind == "fn":
-        if not sig.startswith(f"pub fn {name}<") and not sig.startswith(f"pub fn {name}("):
+        if not sig.startswith((f"pub fn {name}<", f"pub fn {name}(")):
             errors.append(f"{where}: signature does not name pub fn {name}")
     elif kind == "struct":
         if sig != f"pub struct {name}<T>":
@@ -70,10 +70,16 @@ def check_signature(top: dict[str, str], where: pathlib.Path, methods: list[str]
     return errors
 
 
-def check_validation(
-    top: dict[str, str], text: str, where: pathlib.Path, fixture_names: set[str]
+def check_status(
+    top: dict[str, str],
+    text: str,
+    where: pathlib.Path,
+    source: str,
+    fixture_names: set[str],
+    *,
+    exists: bool,
 ) -> list[str]:
-    """Validate fixture references, citation metadata and validation routes."""
+    """Validate fixture routes, citations and implementation status."""
     errors = []
     names = [n.strip() for n in top["fixture"].strip('"').split(",")]
     errors.extend(
@@ -92,17 +98,8 @@ def check_validation(
     tests = re.findall(r"^\s+test:\s*(\S+)", text, re.MULTILINE)
     if sorted(routes) != ["O", "P", "S"] or len(tests) != 3:
         errors.append(f"{where}: needs the routes O, S and P, each with a test")
-    return errors
-
-
-def check_status(
-    top: dict[str, str], text: str, where: pathlib.Path, source: str, *, exists: bool
-) -> list[str]:
-    """Validate implementation status, test paths and method definitions."""
-    errors = []
     name, kind, mod, status = top["name"], top["kind"], top["module"], top["status"]
     methods = re.findall(r'^  - "pub fn (\w+)[<(]', text, re.MULTILINE)
-    tests = re.findall(r"^\s+test:\s*(\S+)", text, re.MULTILINE)
     if status not in ("planned", "implemented"):
         errors.append(f"{where}: status must be planned or implemented")
     elif exists != (status == "implemented"):
@@ -164,9 +161,10 @@ def main() -> None:
             continue
         methods = re.findall(r'^  - "pub fn (\w+)[<(]', text, re.MULTILINE)
         errors.extend(check_signature(top, where, methods))
-        errors.extend(check_validation(top, text, where, fixture_names))
         errors.extend(
-            check_status(top, text, where, sources[mod], exists=items.get(name) == (kind, mod))
+            check_status(
+                top, text, where, sources[mod], fixture_names, exists=items.get(name) == (kind, mod)
+            )
         )
     errors += [
         f"src/{mod}.rs: pub {kind} {n} has no spec/{snake(n)}.yaml"
