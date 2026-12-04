@@ -63,12 +63,10 @@ EXPECTED: dict[str, str] = {
     "bicubic_slopes#0": "sha256:d19df3b4380cdfbb262da049a4b3c0d6f4dcff56e87752ed9864db30fca7eee1",
     "bicubic_slopes#1": "sha256:afe4e27fef51715ff38628913168ba5c1e8de414cf06e54b7d61744a41a44c24",
     "bicubic_slopes_f32#0": (
-        "sha256:7a8ebb5940e3883273b269b19fb70d9529afbee4aaff278ae1b76048d"
-        "390870f"
+        "sha256:7a8ebb5940e3883273b269b19fb70d9529afbee4aaff278ae1b76048d390870f"
     ),
     "bicubic_slopes_f32#1": (
-        "sha256:5959d2ca41247e58a2a15f13025aba35df8982f0f602e5f7a77e2c3f2"
-        "1a6f420"
+        "sha256:5959d2ca41247e58a2a15f13025aba35df8982f0f602e5f7a77e2c3f21a6f420"
     ),
     "bilinear#0": "abaaaaaaaaea0440abaaaaaaaaaae2bf405555555555a5bf",
     "bilinear#1": "00000000000006c00000000000000000acaaaaaaaaaafabf",
@@ -222,7 +220,11 @@ def pack(value: object, *, single: bool) -> str:
     if value is None or isinstance(value, int):
         return str(value)
     text = "".join(struct.pack("<f" if single else "<d", v).hex() for v in value)
-    return text if len(text) <= 100 else "sha256:" + hashlib.sha256(bytes.fromhex(text)).hexdigest()
+    return (
+        text
+        if len(text) <= 100
+        else "sha256:" + hashlib.sha256(bytes.fromhex(text)).hexdigest()
+    )
 
 
 def arguments(name: str, index: int, args: tuple, suffix: str) -> tuple:
@@ -250,10 +252,13 @@ def test_bits_of_the_core(key: str, index: int, name: str, args: tuple) -> None:
     assert pack(result, single=name.endswith("_f32")) == EXPECTED[key]
 
 
-@pytest.mark.parametrize(("name", "args", "detail"), [
-    (name, args, (status, field, reason, position))
-    for name, args, status, field, reason, position in ERRORS
-])
+@pytest.mark.parametrize(
+    ("name", "args", "detail"),
+    [
+        (name, args, (status, field, reason, position))
+        for name, args, status, field, reason, position in ERRORS
+    ],
+)
 def test_error_carries_status_and_detail(
     name: str, args: tuple, detail: tuple[int, str, str, int | None]
 ) -> None:
@@ -284,7 +289,9 @@ def test_error_classes_follow_the_kind() -> None:
 def _stub_signatures() -> dict[str, list[str]]:
     tree = ast.parse((ROOT / "python/ricemath_interp/__init__.pyi").read_text())
     return {
-        n.name: [a.arg for a in n.args.args] for n in tree.body if isinstance(n, ast.FunctionDef)
+        n.name: [a.arg for a in n.args.args]
+        for n in tree.body
+        if isinstance(n, ast.FunctionDef)
     }
 
 
@@ -293,7 +300,9 @@ def test_stub_names_match(name: str) -> None:
     """Given __all__, then each name is in the stub, functions with the same parameter names."""
     stub = _stub_signatures()
     tree = ast.parse((ROOT / "python/ricemath_interp/__init__.pyi").read_text())
-    declared = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+    declared = {
+        n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))
+    }
     assert name in declared
     obj = getattr(rm, name)
     if inspect.isfunction(obj):

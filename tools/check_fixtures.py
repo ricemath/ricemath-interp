@@ -19,12 +19,12 @@ HEADER = "# generator: tools/oracle/gen_fixtures.py "
 def check_fixture(data: bytes, rel: str, rows: str) -> list[str]:
     """Return header and row-count diagnostics for one fixture."""
     errors = []
-        text = data.decode("utf-8").splitlines()
-        if not text or not text[0].startswith(HEADER):
-            errors.append(f"{rel}: first line is not the generator header")
-        body = [t for t in text if not t.startswith("#")]
-        if len(body) - 1 != int(rows):
-            errors.append(f"{rel}: {len(body) - 1} data rows, MANIFEST says {rows}")
+    text = data.decode("utf-8").splitlines()
+    if not text or not text[0].startswith(HEADER):
+        errors.append(f"{rel}: first line is not the generator header")
+    body = [t for t in text if not t.startswith("#")]
+    if len(body) - 1 != int(rows):
+        errors.append(f"{rel}: {len(body) - 1} data rows, MANIFEST says {rows}")
     return errors
 
 
@@ -43,7 +43,9 @@ def main() -> None:
             continue
         data = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != digest:
-            errors.append(f"{rel}: sha256 differs from MANIFEST (hand edit, or generator not run)")
+            errors.append(
+                f"{rel}: sha256 differs from MANIFEST (hand edit, or generator not run)"
+            )
         if path.parent == FIX:
             errors.extend(check_fixture(data, rel, rows))
     errors.extend(

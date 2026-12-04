@@ -127,7 +127,11 @@ def check_source(source: str, path: str | Path) -> tuple[list[str], int]:
             continue
         cursor = index + 1
         while cursor < len(items) and items[cursor][0] in (
-            "const", "async", "unsafe", "extern", "<literal>"
+            "const",
+            "async",
+            "unsafe",
+            "extern",
+            "<literal>",
         ):
             cursor += 1
         if cursor >= len(items) or items[cursor][0] != "fn":
@@ -152,10 +156,14 @@ def main() -> int:
     args = parser.parse_args()
     errors = []
     count = 0
-    sources = [(args.stdin, sys.stdin.read())] if args.stdin else [
-        (path.relative_to(ROOT), path.read_text(encoding="utf-8"))
-        for path in sorted((ROOT / "src").rglob("*.rs"))
-    ]
+    sources = (
+        [(args.stdin, sys.stdin.read())]
+        if args.stdin
+        else [
+            (path.relative_to(ROOT), path.read_text(encoding="utf-8"))
+            for path in sorted((ROOT / "src").rglob("*.rs"))
+        ]
+    )
     for path, source in sources:
         found, checked = check_source(source, path)
         errors.extend(found)
