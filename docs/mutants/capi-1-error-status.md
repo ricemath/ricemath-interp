@@ -17,3 +17,10 @@ check its kind and name through the exported C functions. They cover zero,
 one-short, oversized output, and exact-sized work boundaries, with output bits
 checked on error and at the successful work boundary. A separate table checks
 all core status mappings and every exported kind/name with argument bits.
+
+Validation with cargo-mutants 27.1.0: the initial 74-mutant sweep reported
+62 caught, 2 missed, and 10 unviable; the final sweep reported 64 caught,
+0 missed, 0 timeouts, and 10 unviable, including both deletions caught.
+The final sweep used `TMPDIR` under `target/` after an intervening sweep
+encountered build failures with nearly full system temporary storage.
+All four new tests passed in 0.00 seconds, including in the workspace run.
