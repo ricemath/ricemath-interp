@@ -42,11 +42,7 @@ KEYS = [
 ]
 READ = {"direct", "via", "none"}
 FIXTURES = ["slopes.tsv", "points.tsv", "integrals.tsv", "grid2d.tsv"]
-
-
-def snake(name: str) -> str:
-    """Convert an item name to its spec file stem."""
-    return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+CAMEL_BOUNDARY = re.compile(r"(?<!^)(?=[A-Z])")
 
 
 def check_signature(top: dict[str, str], where: pathlib.Path, methods: list[str]) -> list[str]:
@@ -157,7 +153,7 @@ def main() -> None:
             continue
         name, kind, mod = top["name"], top["kind"], top["module"]
         seen.add(name)
-        if spec.stem != snake(name):
+        if spec.stem != CAMEL_BOUNDARY.sub("_", name).lower():
             errors.append(f"{where}: file name differs from the name {name} in snake case")
         if mod not in sources:
             errors.append(f"{where}: module {mod} is not an item module")
@@ -169,7 +165,7 @@ def main() -> None:
             check_status(top, text, where, sources[mod], exists=items.get(name) == (kind, mod))
         )
     errors += [
-        f"src/{mod}.rs: pub {kind} {n} has no spec/{snake(n)}.yaml"
+        f"src/{mod}.rs: pub {kind} {n} has no spec/{CAMEL_BOUNDARY.sub('_', n).lower()}.yaml"
         for n, (kind, mod) in items.items()
         if n not in seen
     ]
