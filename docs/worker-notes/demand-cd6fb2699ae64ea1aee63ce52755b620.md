@@ -4,3 +4,4 @@ Keep repository-file guards while removing missing-tool skip paths.
 Pin workflow actions, provide CI setup, and validate with the full project gate.
 Added Node regression tests first; 29 prerequisite cases fail against the original gate, as expected. Now adding fail-fast checks and removing tool skip branches.
 All 32 focused cases pass. Added pinned CI actions and setup script; reviewing the transformed gate before its full run.
+The full gate is running after syntax and action-pin checks passed. Only no-C-files and no-JavaScript-files SKIPPED guards remain; cross-build CGO_ENABLED=0 is retained as required for cross compilation.
