@@ -166,7 +166,20 @@ def wrapper(name: str, spec: tuple) -> str:
         lines.append(PRE[spec[5]].rstrip("\n"))
     call = f"ricemath_interp_call('{name}', {', '.join(args)})"
     lines.append(f"  out = logical({call});" if not spec[4] else f"  out = {call};")
-    return "\n".join(lines) + "\nend\n"
+    return mstyle("\n".join(lines) + "\nend\n")
+
+
+def mstyle(text: str) -> str:
+    """Give MATLAB text the miss_hit layout: help and code indented by four spaces."""
+    out = []
+    for ln in text.splitlines():
+        if ln.startswith(("function", "end")):
+            out.append(ln)
+        elif ln.startswith("%"):
+            out.append("    % " + ln[1:].lstrip(" ") if ln[1:2].isalpha() else "    " + ln)
+        else:
+            out.append(" " * (len(ln) - len(ln.lstrip())) + ln)
+    return "\n".join(out) + "\n"
 
 
 def files() -> dict:
