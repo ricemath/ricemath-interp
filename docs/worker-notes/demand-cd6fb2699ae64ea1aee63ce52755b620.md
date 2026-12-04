@@ -7,3 +7,4 @@ All 32 focused cases pass. Added pinned CI actions and setup script; reviewing t
 The full gate is running after syntax and action-pin checks passed. Only no-C-files and no-JavaScript-files SKIPPED guards remain; cross-build CGO_ENABLED=0 is retained as required for cross compilation.
 Extended action-pin coverage for missing tag comments, short hashes, nested action paths, and an absent workflow directory; all 36 focused tests pass. The full gate continues through C lint.
 Tightened cargo stubs: tool, target, and Perl-module failures now reject every cargo invocation; only component-specific tests allow the preceding rustfmt version probe. All 36 cases still pass.
+C, JavaScript, Python, and shell lint passed; Rust workspace tests are passing so far. Reviewed all workflow jobs: every action is pinned and each Rust toolchain action explicitly selects 1.100.1.
