@@ -1,0 +1,6 @@
+INTERP-MATLAB-1: regenerate matlab/generated to match gen_mex.py
+
+The gate step "generated files match the C header" failed because the
+generated wrappers were stale against the generator layout.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
