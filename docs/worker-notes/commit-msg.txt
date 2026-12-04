@@ -1,0 +1,9 @@
+INTERP-MATLAB-1: MEX gateway generator, wrappers, miss_hit config and MATLAB gate steps
+
+Adds tools/matlab/gen_mex.py, matlab/src/mex_core.c, ricemath_interp_call.m,
+matlab/miss_hit.cfg, matlab/tests, generated files, four gate steps and an AGENTS item.
+Bound: check_grid, check_values, find_interval, linear/cubic eval and integral,
+bilinear, version (f64 and f32). The rest is listed by --list-skipped.
+This host has no Octave, mkoctfile or mh_* tools: those steps are SKIPPED here, not run.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
