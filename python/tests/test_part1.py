@@ -282,18 +282,13 @@ def test_error_classes_follow_the_kind() -> None:
     assert issubclass(rm.OutOfRangeError, ArithmeticError)
 
 
-def _stub_signatures() -> dict[str, list[str]]:
-    tree = ast.parse((ROOT / "python/ricemath_interp/__init__.pyi").read_text())
-    return {
-        n.name: [a.arg for a in n.args.args] for n in tree.body if isinstance(n, ast.FunctionDef)
-    }
-
-
 @pytest.mark.parametrize("name", rm.__all__)
 def test_stub_names_match(name: str) -> None:
     """Given __all__, then each name is in the stub, functions with the same parameter names."""
-    stub = _stub_signatures()
     tree = ast.parse((ROOT / "python/ricemath_interp/__init__.pyi").read_text())
+    stub = {
+        n.name: [a.arg for a in n.args.args] for n in tree.body if isinstance(n, ast.FunctionDef)
+    }
     declared = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
     assert name in declared
     obj = getattr(rm, name)
@@ -311,8 +306,7 @@ def test_version_equals_cargo_toml() -> None:
 
 def test_missing_library_fails_the_import() -> None:
     """Given a missing library path, when the package imports, then it raises the error."""
-    env = {
-        **os.environ,
+    env = os.environ | {
         "RICEMATH_INTERP_LIB": str(ROOT / "target/none/missing.so"),
         "PYTHONPATH": str(ROOT / "python"),
     }
