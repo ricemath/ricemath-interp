@@ -43,9 +43,7 @@ def main() -> None:
             continue
         data = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != digest:
-            errors.append(
-                f"{rel}: sha256 differs from MANIFEST (hand edit, or generator not run)"
-            )
+            errors.append(f"{rel}: sha256 differs from MANIFEST (hand edit, or generator not run)")
         if path.parent == FIX:
             errors.extend(check_fixture(data, rel, rows))
     errors.extend(

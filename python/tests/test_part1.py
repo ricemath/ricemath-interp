@@ -220,11 +220,7 @@ def pack(value: object, *, single: bool) -> str:
     if value is None or isinstance(value, int):
         return str(value)
     text = "".join(struct.pack("<f" if single else "<d", v).hex() for v in value)
-    return (
-        text
-        if len(text) <= 100
-        else "sha256:" + hashlib.sha256(bytes.fromhex(text)).hexdigest()
-    )
+    return text if len(text) <= 100 else "sha256:" + hashlib.sha256(bytes.fromhex(text)).hexdigest()
 
 
 def arguments(name: str, index: int, args: tuple, suffix: str) -> tuple:
@@ -289,9 +285,7 @@ def test_error_classes_follow_the_kind() -> None:
 def _stub_signatures() -> dict[str, list[str]]:
     tree = ast.parse((ROOT / "python/ricemath_interp/__init__.pyi").read_text())
     return {
-        n.name: [a.arg for a in n.args.args]
-        for n in tree.body
-        if isinstance(n, ast.FunctionDef)
+        n.name: [a.arg for a in n.args.args] for n in tree.body if isinstance(n, ast.FunctionDef)
     }
 
 
@@ -300,9 +294,7 @@ def test_stub_names_match(name: str) -> None:
     """Given __all__, then each name is in the stub, functions with the same parameter names."""
     stub = _stub_signatures()
     tree = ast.parse((ROOT / "python/ricemath_interp/__init__.pyi").read_text())
-    declared = {
-        n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))
-    }
+    declared = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
     assert name in declared
     obj = getattr(rm, name)
     if inspect.isfunction(obj):

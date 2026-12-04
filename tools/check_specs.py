@@ -49,17 +49,13 @@ def snake(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
 
 
-def check_signature(
-    top: dict[str, str], where: pathlib.Path, methods: list[str]
-) -> list[str]:
-    """Return diagnostics for check signature."""
+def check_signature(top: dict[str, str], where: pathlib.Path, methods: list[str]) -> list[str]:
+    """Validate the item signature and required method declarations."""
     errors = []
     name, kind = top["name"], top["kind"]
     sig = top["signature"].strip('"')
     if kind == "fn":
-        if not sig.startswith(f"pub fn {name}<") and not sig.startswith(
-            f"pub fn {name}("
-        ):
+        if not sig.startswith(f"pub fn {name}<") and not sig.startswith(f"pub fn {name}("):
             errors.append(f"{where}: signature does not name pub fn {name}")
     elif kind == "struct":
         if sig != f"pub struct {name}<T>":
@@ -77,7 +73,7 @@ def check_signature(
 def check_validation(
     top: dict[str, str], text: str, where: pathlib.Path, fixture_names: set[str]
 ) -> list[str]:
-    """Return diagnostics for check validation."""
+    """Validate fixture references, citation metadata and validation routes."""
     errors = []
     names = [n.strip() for n in top["fixture"].strip('"').split(",")]
     errors.extend(
@@ -100,9 +96,9 @@ def check_validation(
 
 
 def check_status(
-    top: dict[str, str], text: str, where: pathlib.Path, source: str, exists: bool
+    top: dict[str, str], text: str, where: pathlib.Path, source: str, *, exists: bool
 ) -> list[str]:
-    """Return diagnostics for check status."""
+    """Validate implementation status, test paths and method definitions."""
     errors = []
     name, kind, mod, status = top["name"], top["kind"], top["module"], top["status"]
     methods = re.findall(r'^  - "pub fn (\w+)[<(]', text, re.MULTILINE)
@@ -114,37 +110,27 @@ def check_status(
             f"{where}: status {status}, but pub {kind} {name} in src/{mod}.rs exists: {exists}"
         )
     elif status == "implemented":
-        errors += [
-            f"{where}: test file {t} missing" for t in tests if not (ROOT / t).is_file()
-        ]
+        errors += [f"{where}: test file {t} missing" for t in tests if not (ROOT / t).is_file()]
         errors += [
             f"{where}: method pub fn {m} is not in src/{mod}.rs"
             for m in methods
             if not re.search(rf"^\s+pub fn {m}[<(]", source, re.MULTILINE)
         ]
     elif f"Row `{top['row']}`" not in source:
-        errors.append(
-            f"{where}: the stub doc of src/{mod}.rs does not name the row {top['row']}"
-        )
+        errors.append(f"{where}: the stub doc of src/{mod}.rs does not name the row {top['row']}")
     return errors
 
 
-def collect_items(
-    lib: str, errors: list[str]
-) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
+def collect_items(lib: str, errors: list[str]) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
     """Read declared item modules and collect their public items."""
     items, sources = {}, {}
     for mod in MODULES:
         path = ROOT / "src" / f"{mod}.rs"
         if not path.is_file() or f"pub mod {mod};" not in lib:
-            errors.append(
-                f"module {mod}: src/{mod}.rs missing or not declared in src/lib.rs"
-            )
+            errors.append(f"module {mod}: src/{mod}.rs missing or not declared in src/lib.rs")
             continue
         sources[mod] = path.read_text(encoding="utf-8")
-        for kind, name in re.findall(
-            r"^pub (fn|struct|enum) (\w+)", sources[mod], re.MULTILINE
-        ):
+        for kind, name in re.findall(r"^pub (fn|struct|enum) (\w+)", sources[mod], re.MULTILINE):
             items[name] = (kind, mod)
     return items, sources
 
@@ -157,9 +143,7 @@ def main() -> None:
     for fx in FIXTURES:
         text = (ROOT / "tests" / "fixtures" / fx).read_text(encoding="utf-8")
         fixture_names |= {
-            line.split("\t", 1)[0]
-            for line in text.splitlines()
-            if not line.startswith("#")
+            line.split("\t", 1)[0] for line in text.splitlines() if not line.startswith("#")
         }
     items, sources = collect_items(lib, errors)
     seen = set()
@@ -171,12 +155,10 @@ def main() -> None:
         if missing:
             errors.append(f"{where}: missing keys {missing}")
             continue
-        name, kind, mod, status = top["name"], top["kind"], top["module"], top["status"]
+        name, kind, mod = top["name"], top["kind"], top["module"]
         seen.add(name)
         if spec.stem != snake(name):
-            errors.append(
-                f"{where}: file name differs from the name {name} in snake case"
-            )
+            errors.append(f"{where}: file name differs from the name {name} in snake case")
         if mod not in sources:
             errors.append(f"{where}: module {mod} is not an item module")
             continue
@@ -184,7 +166,7 @@ def main() -> None:
         errors.extend(check_signature(top, where, methods))
         errors.extend(check_validation(top, text, where, fixture_names))
         errors.extend(
-            check_status(top, text, where, sources[mod], items.get(name) == (kind, mod))
+            check_status(top, text, where, sources[mod], exists=items.get(name) == (kind, mod))
         )
     errors += [
         f"src/{mod}.rs: pub {kind} {n} has no spec/{snake(n)}.yaml"
@@ -195,9 +177,7 @@ def main() -> None:
         print(f"check_specs: {e}", file=sys.stderr)
     if errors:
         sys.exit(1)
-    print(
-        f"check_specs: {len(seen)} specs, {len(items)} public items implemented, all consistent"
-    )
+    print(f"check_specs: {len(seen)} specs, {len(items)} public items implemented, all consistent")
 
 
 if __name__ == "__main__":
