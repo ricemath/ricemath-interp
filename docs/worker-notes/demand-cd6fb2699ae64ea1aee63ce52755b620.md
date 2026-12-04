@@ -15,3 +15,5 @@ The rerun includes the final 36-case prerequisite/action-pin suite. Retained rep
 The writable-cache rerun passed all 36 new tests and the repeated lint, Rust test, and documentation checks. Waiting for the remaining gate steps.
 The cache override resolved the sandbox-only staticcheck failure; staticcheck and golangci-lint passed with zero issues. Go race tests and benchmarks are running next.
 Go race tests and one-shot benchmarks passed. The gate is completing cross-platform Go builds before Perl lint and tests.
+Cross builds remain in progress without errors; no implementation changes are needed while waiting for validation.
+Finished: all 36 Node regressions pass; the full gate exits 0 with final line GATE GREEN using XDG_CACHE_HOME=/tmp/ricemath-interp-gate-cache for sandbox cache permissions. All Go cross builds and all 151 Perl tests passed; git diff --check is clean. CI setup is written but its network installs were not run locally.
