@@ -24,3 +24,9 @@ Validation with cargo-mutants 27.1.0: the initial 74-mutant sweep reported
 The final sweep used `TMPDIR` under `target/` after an intervening sweep
 encountered build failures with nearly full system temporary storage.
 All four new tests passed in 0.00 seconds, including in the workspace run.
+
+`tools/gate.sh` passed Rust tests and documentation, C checks, and WebAssembly
+checks, but did not reach `GATE GREEN`: Go compilation ran out of temporary
+storage. A retry with temporary storage under `target/` reached Go but reported
+missing standard packages; a fresh-cache diagnostic could not start because
+the sandbox itself then reported no space left on `/tmp`.
