@@ -7,6 +7,7 @@ Writes matlab/generated/. `--check` regenerates in memory and fails with a diff;
 import difflib
 import re
 import sys
+import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -192,7 +193,8 @@ def check() -> None:
         if old != new:
             bad = True
             sys.stdout.writelines(difflib.unified_diff(
-                old.splitlines(True), new.splitlines(True), f"a/{rel}", f"b/{rel}"))
+                old.splitlines(keepends=True), new.splitlines(keepends=True),
+                f"a/{rel}", f"b/{rel}"))
     if bad:
         sys.exit("gen_mex: matlab/generated is stale or edited; run tools/matlab/gen_mex.py")
 
@@ -213,7 +215,8 @@ def main(argv: list) -> None:
             path.write_text(text)
 
 
-def files_names():
+def files_names() -> list:
+    """Return the wrapper names."""
     return [r.rsplit("/", 1)[-1][:-2] for r in files() if r.endswith(".m")]
 
 
