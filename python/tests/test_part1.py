@@ -13,7 +13,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 import ricemath_interp as rm
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,8 +46,14 @@ CALLS = {
 # Hex bits of one run of the Rust core, through the C library: f64 as "<d", f32 via
 # struct.pack("<f", v). The bicubic slope blocks hold 36 values and are stored as a sha256.
 EXPECTED: dict[str, str] = {
-    "akima_slopes#0": "0000000000000040000000000000e03f6074d145175de43f6074d145175de43f787777777777e73faaaaaaaaaaaafa3f",
-    "akima_slopes#1": "0000000000000640989696969696e6bff331381f83f3f1bfd687c6fad058efbf1c7454e08babef3f00000000000005c0",
+    "akima_slopes#0": (
+        "0000000000000040000000000000e03f6074d145175de43f6074d145175de43f"
+        "787777777777e73faaaaaaaaaaaafa3f"
+    ),
+    "akima_slopes#1": (
+        "0000000000000640989696969696e6bff331381f83f3f1bfd687c6fad058efbf"
+        "1c7454e08babef3f00000000000005c0"
+    ),
     "akima_slopes_f32#0": "000000400000003fbce8223fb8e8223fbcbb3b3f5655d53f",
     "akima_slopes_f32#1": "00003040b4b434bf199c8fbf88c67abf605c7d3f000028c0",
     "bicubic#0": "abaaaaaaaa7201408de3388ee398e1bfacaaaaaaaaaad03f",
@@ -57,8 +62,14 @@ EXPECTED: dict[str, str] = {
     "bicubic_f32#1": "0afd39c07d0968bf739c0ac0",
     "bicubic_slopes#0": "sha256:d19df3b4380cdfbb262da049a4b3c0d6f4dcff56e87752ed9864db30fca7eee1",
     "bicubic_slopes#1": "sha256:afe4e27fef51715ff38628913168ba5c1e8de414cf06e54b7d61744a41a44c24",
-    "bicubic_slopes_f32#0": "sha256:7a8ebb5940e3883273b269b19fb70d9529afbee4aaff278ae1b76048d390870f",
-    "bicubic_slopes_f32#1": "sha256:5959d2ca41247e58a2a15f13025aba35df8982f0f602e5f7a77e2c3f21a6f420",
+    "bicubic_slopes_f32#0": (
+        "sha256:7a8ebb5940e3883273b269b19fb70d9529afbee4aaff278ae1b76048d"
+        "390870f"
+    ),
+    "bicubic_slopes_f32#1": (
+        "sha256:5959d2ca41247e58a2a15f13025aba35df8982f0f602e5f7a77e2c3f2"
+        "1a6f420"
+    ),
     "bilinear#0": "abaaaaaaaaea0440abaaaaaaaaaae2bf405555555555a5bf",
     "bilinear#1": "00000000000006c00000000000000000acaaaaaaaaaafabf",
     "bilinear_f32#0": "55552740555515bfc0aa2abd",
@@ -71,24 +82,48 @@ EXPECTED: dict[str, str] = {
     "check_values#1": "None",
     "check_values_f32#0": "None",
     "check_values_f32#1": "None",
-    "cubic_spline_slopes#0": "e8480b6d0c4a0040a2232db43128f1bfb8ebdf9e69750e4005de835077d11040e246bbc963eff0bfb8d16ef2d83b0040",
-    "cubic_spline_slopes#1": "000000000000e03f1f5f244a8d3dd43f58479bf7292effbf6af33ec52543fa3fc32c205f244a0140000000000000e0bf",
+    "cubic_spline_slopes#0": (
+        "e8480b6d0c4a0040a2232db43128f1bfb8ebdf9e69750e4005de835077d11040"
+        "e246bbc963eff0bfb8d16ef2d83b0040"
+    ),
+    "cubic_spline_slopes#1": (
+        "000000000000e03f1f5f244a8d3dd43f58479bf7292effbf6af33ec52543fa3f"
+        "c32c205f244a0140000000000000e0bf"
+    ),
     "cubic_spline_slopes_f32#0": "645002408e4189bf4eab7340ba8b86401f7b87bfc8de0140",
     "cubic_spline_slopes_f32#1": "0000003f6beca13e5071f9bf2e19d23f23510a40000000bf",
     "find_interval#0": "1",
     "find_interval#1": "1",
     "find_interval_f32#0": "1",
     "find_interval_f32#1": "1",
-    "makima_slopes#0": "000000000000f83f565555555555d53f5058ee6984e5ce3f50232cf734c2e23f000000000000e43fd05e427b09edf53f",
-    "makima_slopes#1": "cff33ccff33c01401cc7711cc771dcbfa41d2b1046daf1bf181414141414d4bf2ccd1a170b24f53f000000000080ffbf",
+    "makima_slopes#0": (
+        "000000000000f83f565555555555d53f5058ee6984e5ce3f50232cf734c2e23f"
+        "000000000000e43fd05e427b09edf53f"
+    ),
+    "makima_slopes#1": (
+        "cff33ccff33c01401cc7711cc771dcbfa41d2b1046daf1bf181414141414d4bf"
+        "2ccd1a170b24f53f000000000080ffbf"
+    ),
     "makima_slopes_f32#0": "0000c03faaaaaa3e202c773ea811163f0000203f4c68af3f",
     "makima_slopes_f32#1": "9ee70940388ee3be31d28ebfa0a0a0be5820a93f0000fcbf",
-    "pchip_slopes#0": "cdccccccccccfc3f0000000000000000000000000000000000000000000000000000000000000000abaaaaaaaaaafa3f",
-    "pchip_slopes#1": "5555555555550940000000000000000077c41d7147dcf1bf0000000000000000000000000000000000000000000002c0",
+    "pchip_slopes#0": (
+        "cdccccccccccfc3f000000000000000000000000000000000000000000000000"
+        "0000000000000000abaaaaaaaaaafa3f"
+    ),
+    "pchip_slopes#1": (
+        "5555555555550940000000000000000077c41d7147dcf1bf0000000000000000"
+        "000000000000000000000000000002c0"
+    ),
     "pchip_slopes_f32#0": "6666e63f000000000000000000000000000000005555d53f",
     "pchip_slopes_f32#1": "abaa4a40000000003ce28ebf0000000000000000000010c0",
-    "periodic_spline_slopes#0": "20fbb11ffbb1ef3fe0e514bc9c82e7bf2c6137bf85800d40030837debea41140b4a316217fcd02c020fbb11ffbb1ef3f",
-    "periodic_spline_slopes#1": "77ec6a587a11e33f4e549e16ba63d33f587a11272a4fffbf891395a785eefb3f721070ebb319fd3f77ec6a587a11e33f",
+    "periodic_spline_slopes#0": (
+        "20fbb11ffbb1ef3fe0e514bc9c82e7bf2c6137bf85800d40030837debea41140"
+        "b4a316217fcd02c020fbb11ffbb1ef3f"
+    ),
+    "periodic_spline_slopes#1": (
+        "77ec6a587a11e33f4e549e16ba63d33f587a11272a4fffbf891395a785eefb3f"
+        "721070ebb319fd3f77ec6a587a11e33f"
+    ),
     "periodic_spline_slopes_f32#0": "d78f7d3fe4143cbf2c046c40f7258d40f96b16c0d78f7d3f",
     "periodic_spline_slopes_f32#1": "d48b183fd01d9b3e5079fabf2d74df3fa0cde83fd48b183f",
 }
@@ -215,11 +250,15 @@ def test_bits_of_the_core(key: str, index: int, name: str, args: tuple) -> None:
     assert pack(result, single=name.endswith("_f32")) == EXPECTED[key]
 
 
-@pytest.mark.parametrize(("name", "args", "status", "field", "reason", "position"), ERRORS)
+@pytest.mark.parametrize(("name", "args", "detail"), [
+    (name, args, (status, field, reason, position))
+    for name, args, status, field, reason, position in ERRORS
+])
 def test_error_carries_status_and_detail(
-    name: str, args: tuple, status: int, field: str, reason: str, position: int | None
+    name: str, args: tuple, detail: tuple[int, str, str, int | None]
 ) -> None:
     """Given a bad input, when a function runs, then the error has the code and the detail."""
+    status, field, reason, position = detail
     for suffix in ("", "_f32"):
         with pytest.raises(rm.InterpError) as caught:
             getattr(rm, name + suffix)(*args)
