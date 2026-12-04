@@ -25,8 +25,7 @@ The final sweep used `TMPDIR` under `target/` after an intervening sweep
 encountered build failures with nearly full system temporary storage.
 All four new tests passed in 0.00 seconds, including in the workspace run.
 
-`tools/gate.sh` passed Rust tests and documentation, C checks, and WebAssembly
-checks, but did not reach `GATE GREEN`: Go compilation ran out of temporary
-storage. A retry with temporary storage under `target/` reached Go but reported
-missing standard packages; a fresh-cache diagnostic could not start because
-the sandbox itself then reported no space left on `/tmp`.
+`tools/gate.sh` exited 0 with its final line `GATE GREEN`, including the
+workspace tests, C and WebAssembly checks, Go race tests and cross builds,
+and Perl tests. Temporary storage and Go/static-analysis caches were placed
+under `target/` to avoid full temporary storage and read-only default caches.
