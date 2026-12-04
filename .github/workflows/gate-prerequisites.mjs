@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,7 @@ const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
 const modules = ['FFI::Platypus', 'FFI::Platypus::Record', 'Test2::V0'];
 
 function checkWorkflows(folder) {
-  if (!readdirSync(resolve(folder, '..')).includes(folder.split('/').at(-1))) return;
+  if (!existsSync(folder)) return;
   const pinned = /^\s*(?:-\s*)?uses:\s+[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_./-]+)?@[a-fA-F0-9]{40} # .+$/;
   for (const name of readdirSync(folder).filter((name) => name.endsWith('.yml'))) {
     for (const line of readFileSync(join(folder, name), 'utf8').split('\n')) {
@@ -41,9 +41,11 @@ if (process.argv[2] === '--check-workflows') {
       symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
       for (const tool of tools.filter((tool) => tool !== missingTool)) {
         let body = 'exit 0';
-        if (tool === 'cargo') body = component
-          ? `if [ "$1" = '${component}' ]; then exit 9; fi\necho 'unexpected cargo invocation' >&2\nexit 73`
-          : "echo 'unexpected cargo invocation' >&2\nexit 73";
+        if (tool === 'cargo') body = `
+if [ "$1" = '${component}' ]; then exit 9; fi
+if [ "$1" = fmt ] || [ "$1" = clippy ]; then exit 0; fi
+echo 'unexpected cargo invocation' >&2
+exit 73`;
         if (tool === 'rustup') body = brokenRustup ? 'exit 9'
           : `printf '%s\\n' ${targets.filter((target) => target !== missingTarget).join(' ')}`;
         if (tool === 'perl' && missingModule) body = `if [ "$1" = '-M${missingModule}' ]; then exit 9; fi`;
