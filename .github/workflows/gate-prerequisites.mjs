@@ -41,11 +41,14 @@ if (process.argv[2] === '--check-workflows') {
       symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
       for (const tool of tools.filter((tool) => tool !== missingTool)) {
         let body = 'exit 0';
-        if (tool === 'cargo') body = `
+        if (tool === 'cargo') {
+          body = "echo 'unexpected cargo invocation' >&2\nexit 73";
+          if (component) body = `
 if [ "$1" = '${component}' ]; then exit 9; fi
-if [ "$1" = fmt ] || [ "$1" = clippy ]; then exit 0; fi
+if [ "$1" = fmt ] && [ "$2" = --version ]; then exit 0; fi
 echo 'unexpected cargo invocation' >&2
 exit 73`;
+        }
         if (tool === 'rustup') body = brokenRustup ? 'exit 9'
           : `printf '%s\\n' ${targets.filter((target) => target !== missingTarget).join(' ')}`;
         if (tool === 'perl' && missingModule) body = `if [ "$1" = '-M${missingModule}' ]; then exit 9; fi`;
@@ -86,12 +89,17 @@ exit 73`;
   for (const [label, content, status] of [
     ['unpinned', '      - uses: actions/checkout@v4', 1],
     ['pinned', '      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2', 0],
+    ['missing tag comment', 'uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683', 1],
+    ['short hash', 'uses: actions/checkout@11bd719 # v4.2.2', 1],
+    ['nested action', 'uses: owner/repo/path@11bd71901bbe5b1630ceea73d27597364c9af683 # v1', 0],
     ['empty', '', 0],
+    ['absent folder', null, 0],
   ]) test(`${label} workflow actions`, () => {
     const folder = mkdtempSync(join(tmpdir(), 'gate-workflows-'));
     try {
-      writeFileSync(join(folder, 'test.yml'), `${content}\n`);
-      const result = spawnSync(process.execPath, [script, '--check-workflows', folder], { encoding: 'utf8', timeout: 5000 });
+      if (content !== null) writeFileSync(join(folder, 'test.yml'), `${content}\n`);
+      const directory = content === null ? join(folder, 'absent') : folder;
+      const result = spawnSync(process.execPath, [script, '--check-workflows', directory], { encoding: 'utf8', timeout: 5000 });
       assert.equal(result.status, status, result.stderr);
       if (status) assert.match(result.stderr, /workflow action must be pinned by full commit hash/);
     } finally {
