@@ -13,3 +13,4 @@ Host no_std tests, docs, microcontroller build, C smoke/header/examples, and Web
 The first full run stopped at staticcheck because its default cache is read-only in the sandbox. Rerunning unchanged checks with XDG_CACHE_HOME in /tmp so staticcheck can cache analysis.
 The rerun includes the final 36-case prerequisite/action-pin suite. Retained repository-file guards: no C files, optional C smoke source, no JavaScript files, and the JavaScript source guard for TypeScript lint; no Excel guards existed in this gate.
 The writable-cache rerun passed all 36 new tests and the repeated lint, Rust test, and documentation checks. Waiting for the remaining gate steps.
+The cache override resolved the sandbox-only staticcheck failure; staticcheck and golangci-lint passed with zero issues. Go race tests and benchmarks are running next.
