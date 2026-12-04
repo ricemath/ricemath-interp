@@ -8,3 +8,4 @@ The full gate is running after syntax and action-pin checks passed. Only no-C-fi
 Extended action-pin coverage for missing tag comments, short hashes, nested action paths, and an absent workflow directory; all 36 focused tests pass. The full gate continues through C lint.
 Tightened cargo stubs: tool, target, and Perl-module failures now reject every cargo invocation; only component-specific tests allow the preceding rustfmt version probe. All 36 cases still pass.
 C, JavaScript, Python, and shell lint passed; Rust workspace tests are passing so far. Reviewed all workflow jobs: every action is pinned and each Rust toolchain action explicitly selects 1.100.1.
+Workspace tests, doctests, and the validation-report comparison passed. Waiting for host no_std tests and remaining target/language checks; no failures so far.
