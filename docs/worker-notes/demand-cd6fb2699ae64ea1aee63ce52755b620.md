@@ -11,3 +11,4 @@ C, JavaScript, Python, and shell lint passed; Rust workspace tests are passing s
 Workspace tests, doctests, and the validation-report comparison passed. Waiting for host no_std tests and remaining target/language checks; no failures so far.
 Host no_std tests, docs, microcontroller build, C smoke/header/examples, and WebAssembly checks passed (14,059 equal-bit replay calls). The gate has reached Go validation.
 The first full run stopped at staticcheck because its default cache is read-only in the sandbox. Rerunning unchanged checks with XDG_CACHE_HOME in /tmp so staticcheck can cache analysis.
+The rerun includes the final 36-case prerequisite/action-pin suite. Retained repository-file guards: no C files, optional C smoke source, no JavaScript files, and the JavaScript source guard for TypeScript lint; no Excel guards existed in this gate.
