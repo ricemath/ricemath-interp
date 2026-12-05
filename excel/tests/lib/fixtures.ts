@@ -25,6 +25,7 @@ export async function fixtures(name: string): Promise<string[][]> {
     .filter((line): boolean => !!line && !line.startsWith("#"))
     .map((line): string[] => line.split("\t"));
 }
+type Fields = [string, string, string, string, string];
 export interface Trace {
   file: string;
   caseName: string;
@@ -45,8 +46,10 @@ export async function traces(): Promise<Trace[]> {
   for (const line of lines) {
     const cells = line.split("\t");
     assert.equal(cells.length, 10, "trace columns");
-    const [tag, precision, file, caseName, name, code, args, status, output, input] =
-      cells as unknown as Record<number, string>;
+    const [tag, precision, file, caseName, name, code, args, status, output, input] = cells as [
+      ...Fields,
+      ...Fields,
+    ];
     assert.ok(tag === "R" || tag === "C", "trace tag");
     assert.ok(precision === "f64" || precision === "f32", "trace precision");
     count++;
