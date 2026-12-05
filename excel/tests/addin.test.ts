@@ -1,17 +1,20 @@
 import assert from "node:assert/strict";
+import type { SpawnSyncReturns } from "node:child_process";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+const wasmPath = process.env.RICEMATH_INTERP_WASM;
+assert.ok(wasmPath);
 const root = new URL("../../", import.meta.url);
 function sandbox(): string {
   const dir = mkdtempSync(join(tmpdir(), "interp-addin-"));
   cpSync(new URL("excel", root), join(dir, "excel"), { recursive: true });
   return dir;
 }
-function run(dir: string, ...args: string[]): ReturnType<typeof spawnSync<string>> {
+function run(dir: string, ...args: string[]): SpawnSyncReturns<string> {
   return spawnSync(process.execPath, [join(dir, "excel/tools/addin.mjs"), ...args], {
     encoding: "utf8",
     cwd: dir,
@@ -59,8 +62,8 @@ await test("Given a manifest, when checked, then bad namespace, resource and XML
     ["/excel/src/functions.html", "/missing.html"],
     ["</OfficeApp>", "</Broken>"],
     ["0.1.0.0", "0.2.0.0"],
-  ]) {
-    writeFileSync(path, original.replace(before!, after!));
+  ] as const) {
+    writeFileSync(path, original.replace(before, after));
     assert.notEqual(run(dir, "check-manifest").status, 0);
   }
 });
@@ -80,8 +83,7 @@ await test("Given metadata, when registered, then the map holds exactly its ids"
       Error: class extends Error {},
       ErrorCode: { invalidNumber: "num", notAvailable: "na", invalidValue: "value" },
     },
-    fetch: (): Promise<Response> =>
-      Promise.resolve(new Response(readFileSync(process.env.RICEMATH_INTERP_WASM!))),
+    fetch: (): Promise<Response> => Promise.resolve(new Response(readFileSync(wasmPath))),
   });
   await import("../src/register.ts");
   assert.ok(ready);
@@ -112,12 +114,12 @@ await test("Given build inputs, when built, then every runtime asset exists", ()
     assert.ok(readFileSync(join(dir, "dist", path)).length, path);
   }
   mkdirSync(join(dir, "target/wasm"), { recursive: true });
-  cpSync(process.env.RICEMATH_INTERP_WASM!, join(dir, "target/wasm/ricemath_interp_wasm.wasm"), {
+  cpSync(wasmPath, join(dir, "target/wasm/ricemath_interp_wasm.wasm"), {
     recursive: true,
   });
   assert.equal(run(dir, "build", join(dir, "dist")).status, 0);
   assert.deepEqual(
     readFileSync(join(dir, "dist/excel/src/ricemath_interp_wasm.wasm")),
-    readFileSync(process.env.RICEMATH_INTERP_WASM!),
+    readFileSync(wasmPath),
   );
 });
