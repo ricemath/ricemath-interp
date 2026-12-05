@@ -5,6 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import * as functions from "../src/functions.ts";
 
 const wasmPath = process.env.RICEMATH_INTERP_WASM;
 assert.ok(wasmPath);
@@ -62,6 +63,8 @@ await test("Given a manifest, when checked, then bad namespace, resource and XML
     ["/excel/src/functions.html", "/missing.html"],
     ["</OfficeApp>", "</Broken>"],
     ["0.1.0.0", "0.2.0.0"],
+    ["c032b0b5-e4cc-4a32-904d-e933b428ef3b", "invalid"],
+    ["https://localhost:3000", "http://localhost:3000"],
   ] as const) {
     writeFileSync(path, original.replace(before, after));
     assert.notEqual(run(dir, "check-manifest").status, 0);
@@ -77,7 +80,8 @@ await test("Given metadata, when registered, then the map holds exactly its ids"
       },
     },
     CustomFunctions: {
-      associate: (id: string): void => {
+      associate: (id: string, fn: unknown): void => {
+        assert.equal(fn, functions[id.toLowerCase() as keyof typeof functions]);
         associated.push(id);
       },
       Error: class extends Error {},

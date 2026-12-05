@@ -81,7 +81,10 @@ function xml(text) {
         fail("Malformed XML text");
       continue;
     }
-    const tag = /^<(\/?)([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*"[^"<>]*")*)\s*(\/?)>$/.exec(token);
+    const tag =
+      /^<(\/?)([A-Za-z_:][\w:.-]*)((?:\s+[A-Za-z_:][\w:.-]*\s*=\s*"[^"<>]*")*)\s*(\/?)>$/.exec(
+        token,
+      );
     if (!tag) fail(`Malformed XML: ${token}`);
     const [, closing, name, attributes, empty] = tag;
     if (closing) {
