@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -55,7 +55,7 @@ await test("Given a manifest, when checked, then bad namespace, resource and XML
   const original = readFileSync(path, "utf8");
   assert.equal(run(dir, "check-manifest").status, 0);
   for (const [before, after] of [
-    [">INTERP<", ">WRONG<"],
+    ['DefaultValue="INTERP"', 'DefaultValue="WRONG"'],
     ["/excel/src/functions.html", "/missing.html"],
     ["</OfficeApp>", "</Broken>"],
     ["0.1.0.0", "0.2.0.0"],
@@ -92,4 +92,32 @@ await test("Given metadata, when registered, then the map holds exactly its ids"
     functions: { id: string }[];
   };
   assert.deepEqual(associated.sort(), metadata.functions.map((f) => f.id).sort());
+});
+
+await test("Given build inputs, when built, then every runtime asset exists", (): void => {
+  const dir = sandbox();
+  cpSync(new URL("wasm/js", root), join(dir, "wasm/js"), { recursive: true });
+  const result = run(dir, "build", join(dir, "dist"));
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /SKIPPED:.*wasm/);
+  for (const path of [
+    "excel/src/register.js",
+    "excel/src/functions.js",
+    "excel/src/engine.js",
+    "wasm/js/interp.js",
+    "excel/src/functions.html",
+    "excel/generated/functions.json",
+    "excel/manifest.xml",
+  ]) {
+    assert.ok(readFileSync(join(dir, "dist", path)).length, path);
+  }
+  mkdirSync(join(dir, "target/wasm"), { recursive: true });
+  cpSync(process.env.RICEMATH_INTERP_WASM!, join(dir, "target/wasm/ricemath_interp_wasm.wasm"), {
+    recursive: true,
+  });
+  assert.equal(run(dir, "build", join(dir, "dist")).status, 0);
+  assert.deepEqual(
+    readFileSync(join(dir, "dist/excel/src/ricemath_interp_wasm.wasm")),
+    readFileSync(process.env.RICEMATH_INTERP_WASM!),
+  );
 });
