@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import type { SpawnSyncReturns } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { InterpError, load, STATUS } from "../../wasm/js/interp.js";
@@ -101,7 +102,7 @@ await test("gate rejects lint exceptions without a rule or reason and names the 
   assert.ok(checker);
   const disable = ["eslint", "disable"].join("-");
   for (const comment of [`// ${disable}`, `// ${disable}-next-line no-console`]) {
-    const result = spawnSync(
+    const result: SpawnSyncReturns<string> = spawnSync(
       "python3",
       [
         "-I",
