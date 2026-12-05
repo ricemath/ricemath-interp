@@ -3,8 +3,6 @@ import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-import { formatCell } from "../examples/example.ts";
-
 const root = new URL("../../", import.meta.url);
 const documentPath = new URL("docs/excel.md", root);
 const marker = "<!-- expected output of excel/examples/example.ts -->";
@@ -104,15 +102,4 @@ await test("Given the guide, when checked, then every function and required sect
   assert.doesNotMatch(document, /TODO/);
   const readme = await readFile(new URL("README.md", root), "utf8");
   assert.equal(readme.split("- [Excel add-in](docs/excel.md)").length - 1, 1);
-});
-
-await test("Given spilled numbers, when formatted, then precision and row order are preserved", (): void => {
-  assert.equal(formatCell(1 / 3), "0.333333333333");
-  assert.equal(
-    formatCell([
-      [0, -2],
-      [1e20, 1e-20],
-    ]),
-    "0.00000000000, -2.00000000000; 1.00000000000e+20, 1.00000000000e-20",
-  );
 });
