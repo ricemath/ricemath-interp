@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-
 const view = new DataView(new ArrayBuffer(8));
 export function bits(value: number): string {
   view.setFloat64(0, value);
@@ -16,10 +15,8 @@ export function decode(field: string): number[] {
       });
 }
 export async function fixtures(name: string): Promise<string[][]> {
-  const text = await readFile(
-    new URL(`../../../tests/fixtures/${name}.tsv`, import.meta.url),
-    "utf8",
-  );
+  const path = new URL(`../../../tests/fixtures/${name}.tsv`, import.meta.url);
+  const text = await readFile(path, "utf8");
   return text
     .split(/\r?\n/)
     .filter((line): boolean => !!line && !line.startsWith("#"))
