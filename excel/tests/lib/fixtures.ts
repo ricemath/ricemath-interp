@@ -45,18 +45,8 @@ export async function traces(): Promise<Trace[]> {
   for (const line of lines) {
     const cells = line.split("\t");
     assert.equal(cells.length, 10, "trace columns");
-    const [tag, precision, file, caseName, name, code, args, status, output, input] = cells as [
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-      string,
-    ];
+    const [tag, precision, file, caseName, name, code, args, status, output, input] =
+      cells as unknown as Record<number, string>;
     assert.ok(tag === "R" || tag === "C", "trace tag");
     assert.ok(precision === "f64" || precision === "f32", "trace precision");
     count++;
@@ -72,7 +62,7 @@ export async function traces(): Promise<Trace[]> {
         input: input === "-" ? "" : input,
       });
   }
-  assert.equal(end, `END ${count}`, "trace count");
+  assert.equal(end, `END ${String(count)}`, "trace count");
   assert.ok(result.length, "nonempty f64 traces");
   return result;
 }
