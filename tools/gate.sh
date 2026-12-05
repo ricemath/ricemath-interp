@@ -39,6 +39,49 @@ node --test .github/workflows/gate-prerequisites.mjs
 step "workflow actions are pinned by full commit hash"
 node .github/workflows/gate-prerequisites.mjs --check-workflows .github/workflows
 
+step "release files: CITATION.cff and .zenodo.json"
+python3 -I - <<'PY_RELEASE'
+import json
+import re
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def citation_scalar(text, key):
+    # The seed CFF uses single-line scalars; no YAML dependency is needed.
+    values = re.findall(r"^" + re.escape(key) + r":[ \t]*(.*)$", text, re.MULTILINE)
+    require(len(values) == 1, f"CITATION.cff needs one {key}")
+    value = values[0].strip()
+    return json.loads(value) if value.startswith('"') else value
+
+
+try:
+    citation = Path("CITATION.cff").read_text(encoding="utf-8")
+    zenodo = json.loads(Path(".zenodo.json").read_text(encoding="utf-8"))
+    require(citation_scalar(citation, "cff-version") == "1.2.0", "CFF version must be 1.2.0")
+    title = citation_scalar(citation, "title")
+    require(isinstance(title, str) and bool(title.strip()), "CFF title must be present")
+    require(zenodo["title"] == title, "release titles must match")
+    license_name = "MIT OR Apache-2.0"
+    require(citation_scalar(citation, "license") == license_name, "CFF license must be MIT OR Apache-2.0")
+    require(zenodo["license"] == license_name, "Zenodo license must be MIT OR Apache-2.0")
+    for key in ("doi", "publication_date"):
+        require(zenodo[key] == "", f"Zenodo {key} must be empty")
+    require(isinstance(zenodo["creators"], list) and bool(zenodo["creators"]), "Zenodo creators must be present")
+    for creator in zenodo["creators"]:
+        require(creator["orcid"] == "", "creator orcid must be empty")
+    for key, value in re.findall(
+        r"^[ \t]*(?:-[ \t]+)?(orcid|doi|date-released):[ \t]*(.*)$", citation, re.MULTILINE
+    ):
+        require(value.strip() == '\"\"', f"CFF {key} must be absent or an empty quoted string")
+except (OSError, ValueError, KeyError, TypeError) as error:
+    raise SystemExit(f"release files: {error}") from None
+PY_RELEASE
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
