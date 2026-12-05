@@ -151,8 +151,18 @@ static void prepare_arrays(const rm_entry *e, rm_ctx *c, const mxArray *const *p
     }
 }
 
-static mxArray *call_buffer(const rm_entry *e, rm_ctx *c)
+static void free_arrays(const rm_entry *e, rm_ctx *c)
 {
+    for (size_t i = 0; i < e->narr && c->f32 != 0; i++) { mxFree(c->a32[i]); }
+}
+
+static mxArray *call_buffer(const rm_entry *e, rm_ctx *c,
+                            const double *const *sp, const size_t *slen)
+{
+    for (size_t j = 0; j < e->nscal; j++) {
+        if (slen[j] != 1U) { fail("invalid_input", "end values must be scalar"); }
+        c->s[j] = sp[j][0];
+    }
     c->count = e->buffer == 3 ? c->len[e->narr - 1U] : c->len[0];
     if (e->buffer == 2) {
         if (c->len[2] > ((size_t)-1) / 3U) { fail("invalid_input", "grid too large"); }
@@ -190,12 +200,8 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs)
         c.ext = (int32_t)ext;
     }
     if (e->buffer != 0) {
-        for (size_t j = 0; j < e->nscal; j++) {
-            if (slen[j] != 1U) { fail("invalid_input", "end values must be scalar"); }
-            c.s[j] = sp[j][0];
-        }
-        mxArray *result = call_buffer(e, &c);
-        for (size_t i = 0; i < e->narr && c.f32 != 0; i++) { mxFree(c.a32[i]); }
+        mxArray *result = call_buffer(e, &c, sp, slen);
+        free_arrays(e, &c);
         return result;
     }
     const mxArray *owner = shape_owner(sc, e->nscal);
@@ -217,9 +223,7 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs)
             data[m][k] = o[m];
         }
     }
-    for (size_t i = 0; i < RM_COUNT(c.a32) && i < e->narr && c.f32 != 0; i++) {
-        mxFree(c.a32[i]);
-    }
+    free_arrays(e, &c);
     return result;
 }
 
