@@ -51,7 +51,7 @@ SPEC = {
                  ["value", "dz_dx", "dz_dy"], "grid", "Result: struct, size of px."),
 }
 DOC.update({"slopes": "slopes  real vector, 3*numel(x)*numel(y), row-major zx, zy, zxy blocks.",
-            "kind": "kind  scalar end code: 0 not-a-knot, 1 natural, 2 clamped, 3 second derivative.",
+            "kind": "kind  scalar end code: 0 not-a-knot, 1 natural, 2 clamped, 3 second.",
             "left": "left  scalar left endpoint slope or second derivative (codes 2 or 3).",
             "right": "right  scalar right endpoint slope or second derivative (codes 2 or 3)."})
 for _name in ("akima_slopes", "makima_slopes", "pchip_slopes", "periodic_spline_slopes",
@@ -106,6 +106,39 @@ def split(found: dict) -> tuple:
     return bound, skipped
 
 
+def buffer_body(name: str, kind: str, ty: str, sfx: str, a: list, fn: str) -> list:
+    """Return one adapter that owns its output and scratch buffers."""
+    lines = [f"{ty} *o = ({ty} *)mxCalloc(c->count + 1U, sizeof({ty}));"]
+    if kind == "slopes":
+        args = f"{a[0]}, {a[1]}, c->len[0]"
+        if name == "cubic_spline_slopes":
+            lines += [("if (!(c->s[0] >= 0.0 && c->s[0] <= 3.0) || "
+                      "c->s[0] != (double)(int32_t)c->s[0]) { mxFree(o); "
+                      "return RM_INTERP_INVALID_INPUT; }"),
+                      (f"rm_interp_end{sfx} end = {{(int32_t)c->s[0], "
+                      f"({ty})c->s[1], ({ty})c->s[2]}};")]
+            args += ", end"
+        work = "c->len[0]" + (" * 2U" if name == "periodic_spline_slopes" else "")
+        needs_work = "spline" in name
+    elif kind == "grid_slopes":
+        lines += [(f"rm_interp_grid2{sfx} g = {{{a[0]}, c->len[0], {a[1]}, "
+                  f"c->len[1], {a[2]}}};")]
+        args, needs_work = "&g", True
+        work = "3U * (c->len[0] > c->len[1] ? c->len[0] : c->len[1])"
+    else:
+        dd = a[2] if len(a) == 4 else "NULL"
+        lines += [f"rm_interp_curve{sfx} cv = {{{a[0]}, {a[1]}, {dd}, c->len[0], c->ext}};"]
+        args, needs_work = f"&cv, {a[-1]}, c->count", False
+    if needs_work:
+        lines += [f"{ty} *work = ({ty} *)mxCalloc({work} + 1U, sizeof({ty}));"]
+        args += ", work"
+    lines += [f"int32_t st = {fn}({args}, o, d);",
+              "for (size_t i = 0; i < c->count; i++) { out[i] = (double)o[i]; }"]
+    if needs_work:
+        lines += ["mxFree(work);"]
+    return [*lines, "mxFree(o);", "return st;"]
+
+
 def body(name: str, spec: tuple, ty: str, sfx: str, key: str) -> list:
     """Return the C lines of one adapter branch."""
     kind, outs = spec[5], spec[4]
@@ -120,44 +153,18 @@ def body(name: str, spec: tuple, ty: str, sfx: str, key: str) -> list:
                 f"{ty} o[{n}] = {{0}};", f"int32_t st = {fn}(&cv, {s}, o, d);",
                 f"for (size_t i = 0; i < {n}; i++) {{ out[i] = (double)o[i]; }}", "return st;"]
     if kind in {"slopes", "grid_slopes", "batch"}:
-        lines = [f"{ty} *o = ({ty} *)mxCalloc(c->count + 1U, sizeof({ty}));"]
-        if kind == "slopes":
-            args = f"{a[0]}, {a[1]}, c->len[0]"
-            if name == "cubic_spline_slopes":
-                lines += ["if (!(c->s[0] >= 0.0 && c->s[0] <= 3.0) || "
-                          "c->s[0] != (double)(int32_t)c->s[0]) { mxFree(o); "
-                          "return RM_INTERP_INVALID_INPUT; }",
-                          f"rm_interp_end{sfx} end = {{(int32_t)c->s[0], "
-                          f"({ty})c->s[1], ({ty})c->s[2]}};"]
-                args += ", end"
-            work = "c->len[0]" + (" * 2U" if name == "periodic_spline_slopes" else "")
-            needs_work = "spline" in name
-        elif kind == "grid_slopes":
-            lines += [f"rm_interp_grid2{sfx} g = {{{a[0]}, c->len[0], {a[1]}, "
-                      f"c->len[1], {a[2]}}};"]
-            args, work, needs_work = "&g", "3U * (c->len[0] > c->len[1] ? c->len[0] : c->len[1])", True
-        else:
-            dd = a[2] if len(a) == 4 else "NULL"
-            lines += [f"rm_interp_curve{sfx} cv = {{{a[0]}, {a[1]}, {dd}, c->len[0], c->ext}};"]
-            args, needs_work = f"&cv, {a[-1]}, c->count", False
-        if needs_work:
-            lines += [f"{ty} *work = ({ty} *)mxCalloc({work} + 1U, sizeof({ty}));"]
-            args += ", work"
-        lines += [f"int32_t st = {fn}({args}, o, d);",
-                  "for (size_t i = 0; i < c->count; i++) { out[i] = (double)o[i]; }"]
-        if needs_work:
-            lines += ["mxFree(work);"]
-        return lines + ["mxFree(o);", "return st;"]
+        return buffer_body(name, kind, ty, sfx, a, fn)
     if kind == "grid":
+        slopes = f"{a[3]}, " if name == "bicubic" else ""
         return [f"rm_interp_grid2{sfx} g = {{{a[0]}, c->len[0], {a[1]}, c->len[1], {a[2]}}};",
-                f"{ty} o[3] = {{0}};", f"int32_t st = {fn}(&g, " + (f"{a[3]}, " if name == "bicubic" else "") +
-                f"{s}, c->ext, o, d);",
+                f"{ty} o[3] = {{0}};", f"int32_t st = {fn}(&g, {slopes}{s}, c->ext, o, d);",
                 "for (size_t i = 0; i < 3; i++) { out[i] = (double)o[i]; }", "return st;"]
     if kind == "find":
         return ["size_t o = 0;", f"int32_t st = {fn}({a[0]}, c->len[0], {s}, &o, d);",
                 "out[0] = (double)o;", "return st;"]
     if kind == "check_grid":
-        return ["if (!(c->s[0] >= 0.0 && c->s[0] < 1e9 && c->s[0] == (double)(size_t)c->s[0])) { return RM_INTERP_INVALID_INPUT; }",
+        return [("if (!(c->s[0] >= 0.0 && c->s[0] < 1e9 && "
+                 "c->s[0] == (double)(size_t)c->s[0])) { return RM_INTERP_INVALID_INPUT; }"),
                 f"return {fn}({a[0]}, c->len[0], (size_t)c->s[0], d);"]
     return [f"return {fn}({a[0]}, c->len[0], d);"]
 
