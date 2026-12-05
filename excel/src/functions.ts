@@ -88,10 +88,9 @@ function outside(value: number): Extrapolate {
   return rule(value, 1) as Extrapolate;
 }
 function endCondition(end: number, left: number, right: number): End {
-  const kinds = ["notAKnot", "natural", "clamped", "secondDerivative"] as const;
-  const kind = kinds[rule(end, 3)];
-  if (kind === "notAKnot" || kind === "natural") return kind;
-  return { kind: kind as "clamped" | "secondDerivative", left, right };
+  const code = rule(end, 3);
+  if (code < 2) return code === 0 ? "notAKnot" : "natural";
+  return { kind: code === 2 ? "clamped" : "secondDerivative", left, right };
 }
 function column(values: Float64Array): Range {
   return Array.from(values, (v): number[] => [v]);
