@@ -20,7 +20,7 @@ TOKEN = re.compile(
 )
 
 
-def tokens(source):
+def tokens(source: str) -> list[tuple[str, int]]:
     """Keep doc comments and token offsets; discard comments and string contents."""
     result = []
     offset = 0
@@ -48,7 +48,7 @@ def tokens(source):
     return result
 
 
-def preceding_docs(items, index):
+def preceding_docs(items: list[tuple[str, int]], index: int) -> list[str]:
     """Collect the attached /// block, stepping over outer attributes."""
     docs = []
     index -= 1
@@ -72,7 +72,7 @@ def preceding_docs(items, index):
     return list(reversed(docs))
 
 
-def headings(docs):
+def headings(docs: list[str]) -> set[str]:
     """Ignore Markdown fenced examples when finding top-level headings."""
     found = set()
     fence = None
@@ -91,7 +91,7 @@ def headings(docs):
     return found
 
 
-def returns_result(items, index):
+def returns_result(items: list[tuple[str, int]], index: int) -> bool:
     """Inspect the return type, excluding argument types and where clauses."""
     # Find the argument list after optional generic parameters.
     angle = 0
@@ -117,7 +117,7 @@ def returns_result(items, index):
     return re.fullmatch(r"(?:(?:[A-Za-z_]\w*)?::)*Result", "".join(result)) is not None
 
 
-def check_source(source, path):
+def check_source(source: str, path: str | Path) -> tuple[list[str], int]:
     """Return diagnostics and the number of explicit public functions checked."""
     items = tokens(source)
     errors = []
@@ -127,7 +127,11 @@ def check_source(source, path):
             continue
         cursor = index + 1
         while cursor < len(items) and items[cursor][0] in (
-            "const", "async", "unsafe", "extern", "<literal>"
+            "const",
+            "async",
+            "unsafe",
+            "extern",
+            "<literal>",
         ):
             cursor += 1
         if cursor >= len(items) or items[cursor][0] != "fn":
@@ -145,16 +149,21 @@ def check_source(source, path):
     return errors, count
 
 
-def main():
+def main() -> int:
+    """Check selected sources and return the diagnostic exit status."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stdin", metavar="PATH", help="check stdin with this diagnostic path")
     args = parser.parse_args()
     errors = []
     count = 0
-    sources = [(args.stdin, sys.stdin.read())] if args.stdin else [
-        (path.relative_to(ROOT), path.read_text(encoding="utf-8"))
-        for path in sorted((ROOT / "src").rglob("*.rs"))
-    ]
+    sources = (
+        [(args.stdin, sys.stdin.read())]
+        if args.stdin
+        else [
+            (path.relative_to(ROOT), path.read_text(encoding="utf-8"))
+            for path in sorted((ROOT / "src").rglob("*.rs"))
+        ]
+    )
     for path, source in sources:
         found, checked = check_source(source, path)
         errors.extend(found)
