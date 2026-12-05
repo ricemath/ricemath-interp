@@ -89,7 +89,7 @@ int main(int argc, char **argv) {
     result(grid(L"x", &array, 1.5), 0, xlerrNum);
     result(values(L"v", &array, 16777217), 0, xlerrNum);
     cells[1].val.num = -1; result(grid(L"x", &array, 2), 0, xlerrNum);
-    cells[0].xltype = xltypeStr; result(values(L"v", &array, 4), 0, xlerrNum);
+    array.val.array.lparray[0].xltype = xltypeStr; result(values(L"v", &array, 4), 0, xlerrNum);
     array.val.array.lparray = NULL;
     result(interval(&array, 1), 0, xlerrNum);
     check(close() == 1); check(frees >= 7); check(FreeLibrary(module) != 0);
