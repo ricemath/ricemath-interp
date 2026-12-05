@@ -1,0 +1,19 @@
+function out = akima_slopes(x, y)
+    % AKIMA_SLOPES Compute akima slopes.
+    %   out = ricemath.interp.akima_slopes(x, y)
+    %
+    %   Inputs (real, double or single; single calls the f32 export)
+    %     x    real vector, strictly increasing grid (unit of the abscissa).
+    %     y    real vector, values at x (same length as x; for a grid: second axis).
+    %
+    %   Outputs: slopes. Result: column vector, numel(x) elements.
+    %
+    %   Errors: identifier ricemath:interp:<kind>, kind one of:
+    %     too_few_points, not_increasing, not_finite, length_mismatch,
+    %     buffer_too_short, invalid_input, outside_grid, out_of_range, null_pointer,
+    %     panic, unknown_error
+    %   The message holds the detail text of the C library.
+    %
+    %   Copyright (c) 2026 Kevin J. Rice
+    out = ricemath_interp_call('akima_slopes', x, y);
+end

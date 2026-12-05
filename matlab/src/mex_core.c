@@ -8,10 +8,11 @@
 typedef struct rm_ctx {
     int f32;
     int32_t ext;
-    size_t len[3];
-    double s[2];
-    const double *a64[3];
-    float *a32[3];
+    size_t len[4];
+    double s[3];
+    size_t count;
+    const double *a64[4];
+    float *a32[4];
 } rm_ctx;
 
 typedef int32_t (*rm_adapter)(const rm_ctx *c, rm_interp_error_detail *d, double *out);
@@ -24,6 +25,7 @@ typedef struct rm_entry {
     size_t nout;
     int has_ext;
     int grid;
+    int buffer;
     const char *fields[3];
 } rm_entry;
 
@@ -51,7 +53,8 @@ static const double *real_array(const mxArray *a, size_t *len)
         fail("invalid_input", "inputs must be real full numeric arrays");
     }
     *len = mxGetNumberOfElements(a);
-    return mxGetPr(a);
+    static const double empty = 0.0;
+    return *len == 0U ? &empty : mxGetPr(a);
 }
 
 static float *to_float(const double *src, size_t len)
@@ -90,6 +93,7 @@ static const mxArray *shape_owner(const mxArray *const *args, size_t n)
 static void check_lengths(const rm_entry *e, const rm_ctx *c)
 {
     for (size_t i = 1; i < e->narr && e->grid == 0; i++) {
+        if (e->buffer == 3 && i + 1U == e->narr) { continue; }
         if (c->len[i] != c->len[0]) {
             fail("length_mismatch", "array inputs must have the same length");
         }
@@ -101,6 +105,9 @@ static void check_lengths(const rm_entry *e, const rm_ctx *c)
         }
         if (ny == 0U && c->len[2] != 0U) {
             fail("length_mismatch", "z must have numel(x) * numel(y) elements");
+        }
+        if (e->narr == 4U && (c->len[2] > ((size_t)-1) / 3U || c->len[3] != 3U * c->len[2])) {
+            fail("length_mismatch", "slopes must have 3 * numel(z) elements");
         }
     }
 }
@@ -118,7 +125,7 @@ static mxArray *make_result(const rm_entry *e, const mxArray *owner, double *dat
     if (e->nout == 1U) {
         return arrays[0];
     }
-    const char *names[3] = {e->fields[0], e->fields[1], e->fields[2]};
+    const char *names[3] = {e->fields[0], e->fields[1], e->fields[3]};
     mxArray *res = mxCreateStructMatrix(1, 1, (int)e->nout, names);
     for (size_t m = 0; m < e->nout; m++) {
         mxSetField(res, 0, names[m], arrays[m]);
@@ -130,12 +137,38 @@ static void prepare_arrays(const rm_entry *e, rm_ctx *c, const mxArray *const *p
 {
     c->f32 = mxGetScalar(prhs[1]) != 0.0;
     for (size_t i = 0; i < RM_COUNT(c->len) && i < e->narr; i++) {
-        c->a64[i] = real_array(prhs[2U + i], &c->len[i]);
+        const mxArray *a = prhs[2U + i];
+        if (!(e->grid != 0 && i == 2U) &&
+            (mxGetNumberOfDimensions(a) != 2U ||
+             (mxGetNumberOfElements(a) != 0U && mxGetM(a) != 1U && mxGetN(a) != 1U))) {
+            fail("invalid_input", "slice inputs must be vectors");
+        }
+        c->a64[i] = real_array(a, &c->len[i]);
     }
     check_lengths(e, c);
     for (size_t i = 0; i < RM_COUNT(c->a32) && i < e->narr && c->f32 != 0; i++) {
         c->a32[i] = to_float(c->a64[i], c->len[i]);
     }
+}
+
+static mxArray *call_buffer(const rm_entry *e, rm_ctx *c)
+{
+    c->count = e->buffer == 3 ? c->len[e->narr - 1U] : c->len[0];
+    if (e->buffer == 2) {
+        if (c->len[2] > ((size_t)-1) / 3U) { fail("invalid_input", "grid too large"); }
+        c->count = 3U * c->len[2];
+    }
+    if (c->count > ((size_t)-1) / (3U * sizeof(double)) - 1U) {
+        fail("invalid_input", "buffer too large");
+    }
+    mxArray *res = mxCreateDoubleMatrix((mwSize)c->count, 1, mxREAL);
+    double *out = mxGetPr(res);
+    double empty = 0.0;
+    rm_interp_error_detail d;
+    (void)memset(&d, 0, sizeof d);
+    const int32_t st = e->fn(c, &d, c->count == 0U ? &empty : out);
+    if (st != 0) { fail_status(st, &d); }
+    return res;
 }
 
 static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs)
@@ -144,8 +177,8 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs)
     (void)memset(&c, 0, sizeof c);
     prepare_arrays(e, &c, prhs);
     const mxArray *const *sc = prhs + 2U + e->narr;
-    const double *sp[2] = {NULL, NULL};
-    size_t slen[2] = {1, 1};
+    const double *sp[3] = {NULL, NULL, NULL};
+    size_t slen[3] = {1, 1, 1};
     for (size_t j = 0; j < e->nscal; j++) {
         sp[j] = real_array(sc[j], &slen[j]);
     }
@@ -155,6 +188,15 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs)
             fail("invalid_input", "extrapolate must be 0 or 1");
         }
         c.ext = (int32_t)ext;
+    }
+    if (e->buffer != 0) {
+        for (size_t j = 0; j < e->nscal; j++) {
+            if (slen[j] != 1U) { fail("invalid_input", "end values must be scalar"); }
+            c.s[j] = sp[j][0];
+        }
+        mxArray *result = call_buffer(e, &c);
+        for (size_t i = 0; i < e->narr && c.f32 != 0; i++) { mxFree(c.a32[i]); }
+        return result;
     }
     const mxArray *owner = shape_owner(sc, e->nscal);
     const size_t count = owner != NULL ? mxGetNumberOfElements(owner) : 1U;
