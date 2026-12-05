@@ -66,14 +66,18 @@ await test("Given a changed output line, when compared, then the document line i
     const changed = lines.slice();
     changed[index] = `${changed[index] ?? ""} changed`;
     const modified = document.replace(expected.text, changed.join("\n") + "\n");
-    assert.throws((): void => compareOutput(modified, expected.text), {
-      message: new RegExp(`docs/excel\\.md line ${String(expected.line + index)}\\b`),
-    });
+    assert.throws(
+      (): void => {
+        compareOutput(modified, expected.text);
+      },
+      {
+        message: new RegExp(`docs/excel\\.md line ${String(expected.line + index)}\\b`),
+      },
+    );
   }
-  assert.throws(
-    (): void => compareOutput(document, expected.text + "extra\n"),
-    /docs\/excel\.md line/,
-  );
+  assert.throws((): void => {
+    compareOutput(document, expected.text + "extra\n");
+  }, /docs\/excel\.md line/);
 });
 
 await test("Given the guide, when checked, then every function and required section is present", async (): Promise<void> => {
