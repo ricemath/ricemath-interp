@@ -63,3 +63,9 @@ set to 20 seconds from the passing baseline.
 
 The four new regression tests pass in 0.39 seconds total on the focused run.
 Focused clippy passes with warnings denied and no new lint exceptions.
+
+The project gate exits 0 and ends with `GATE GREEN`, including workspace and
+no-default-features tests, clippy, C, WebAssembly, Go, Perl and Octave checks.
+The gate uses `XDG_CACHE_HOME=$PWD/target/tool-cache` and
+`GOLANGCI_LINT_CACHE=$PWD/target/tool-cache/golangci-lint` because the default
+staticcheck cache directory is read-only; no repository configuration changes.
