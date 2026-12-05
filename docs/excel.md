@@ -2,10 +2,9 @@
 
 ## Status
 
-The Office.js add-in exposes worksheet formulas in namespace `INTERP` through the
-[WebAssembly wrapper](wasm.md), in double precision only. Nothing is published
-(no AppSource or npm release). The native XLL chain follows this Office.js chain.
-Sideloading and online manifest validation remain owner checks.
+The Office.js add-in exposes namespace `INTERP` through the [WebAssembly wrapper](wasm.md),
+in double precision only. Nothing is published (no AppSource or npm release).
+The native XLL chain follows; sideloading and online validation remain owner checks.
 
 ## Functions
 
@@ -74,42 +73,27 @@ The manifest declares `INTERP` and the shared runtime page `excel/src/functions.
 The page loads Office.js and compiled `register.js`. After `Office.onReady`, it
 fetches `ricemath_interp_wasm.wasm`, calls `load` and `setEngine`, installs the
 Office error adapter and associates every metadata id with its function.
-`excel/generated/functions.json` comes from the JSDoc `@customfunction`, `@param`
-and return types in `excel/src/functions.ts`. After authorized declaration changes:
-
-```sh
-node excel/tools/addin.mjs functions-json
-node excel/tools/addin.mjs functions-json --check
-```
-
-Do not edit generated metadata by hand. Worksheet functions flatten ranges and
-call `engine().f64` in `wasm/js/interp.js`. The Rust `wasm/` crate dispatches to
-the core and returns numbers through WebAssembly memory. One shared runtime uses
-one module instance and the Rust calculations.
+`excel/generated/functions.json` comes from JSDoc declarations and return types
+in `excel/src/functions.ts`; regenerate with `node excel/tools/addin.mjs functions-json`
+and verify with `--check`. Do not edit it by hand. Worksheet functions flatten
+ranges and call `engine().f64` in `wasm/js/interp.js`. Rust `wasm/` dispatches to
+the core and returns numbers through WebAssembly memory, using one shared instance.
 
 ## Build and sideload
 
 These are owner steps: install tools, serve HTTPS, upload into Excel and validate
 online. The gate checks the local build and manifest; it launches no Excel or server.
 
-1. Install the Rust target if needed, then build and copy the module:
-
-   ```sh
-   rustup target add wasm32-unknown-unknown
-   cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-interp-wasm -j 2
-   mkdir -p target/wasm
-   cp target/wasm32-unknown-unknown/release/ricemath_interp_wasm.wasm target/wasm/ricemath_interp_wasm.wasm
-   ```
-
+1. Follow the [WebAssembly build steps](wasm.md) to produce
+   `target/wasm/ricemath_interp_wasm.wasm` (the gate also builds it).
 2. Put the host tools below on PATH, then build:
 
    ```sh
    node excel/tools/addin.mjs build target/excel/dist
    ```
 
-   The builder compiles TypeScript and copies the wrapper, page, metadata and
-   manifest, preserving paths. The module goes under `excel/src/` in the output;
-   a `SKIPPED` module-copy message means the assets are not ready for sideloading.
+   The builder compiles TypeScript and copies assets, preserving paths. A
+   `SKIPPED` module-copy message means the assets are not ready for sideloading.
 3. Serve `target/excel/dist` over HTTPS on `localhost:3000` with a locally trusted
    certificate. The page is `https://localhost:3000/excel/src/functions.html`.
    Manifest URLs are placeholders for local sideloading; keep their path layout.
@@ -142,11 +126,8 @@ module and native reference traces. Unavailable optional tools print `SKIPPED`;
 the complete gate must exit zero and end with `GATE GREEN`.
 Lint exceptions use only `// eslint-disable-next-line <rule> -- <reason>`.
 
-`dispatch.test.ts` checks packing, initialization and errors; `replay.test.ts`
-checks native f64 traces; `addin.test.ts` checks metadata, manifest and runtime.
-`docs.test.ts` compares the example output and source below, checks every metadata
-id is documented, and checks that altered output reports its document line.
-Each documentation test runs in less than one minute.
+`docs.test.ts` checks example output, source, metadata ids and altered-line
+messages. Each documentation test runs in less than one minute.
 
 ## Example
 
