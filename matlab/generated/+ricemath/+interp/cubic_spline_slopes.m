@@ -5,7 +5,7 @@ function out = cubic_spline_slopes(x, y, kind, left, right)
     %   Inputs (real, double or single; single calls the f32 export)
     %     x    real vector, strictly increasing grid (unit of the abscissa).
     %     y    real vector, values at x (same length as x; for a grid: second axis).
-    %     kind  scalar end code: 0 not-a-knot, 1 natural, 2 clamped, 3 second derivative.
+    %     kind  scalar end code: 0 not-a-knot, 1 natural, 2 clamped, 3 second.
     %     left  scalar left endpoint slope or second derivative (codes 2 or 3).
     %     right  scalar right endpoint slope or second derivative (codes 2 or 3).
     %

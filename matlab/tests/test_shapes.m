@@ -94,4 +94,5 @@ end
 %!error id=ricemath:interp:too_few_points ricemath.interp.find_interval([], 0)
 %!error id=ricemath:interp:invalid_input ricemath.interp.check_values(zeros(2))
 %!error id=ricemath:interp:invalid_input ricemath.interp.pchip_slopes(zeros(2), zeros(2))
-%!error id=ricemath:interp:invalid_input ricemath.interp.cubic_spline_slopes([0 1], [0 1], 1.5, 0, 0)
+%!error id=ricemath:interp:invalid_input
+%! ricemath.interp.cubic_spline_slopes([0 1], [0 1], 1.5, 0, 0)
