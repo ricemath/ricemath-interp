@@ -1,8 +1,4 @@
 //! Boundary regressions for grid lookup and exact cubic integration.
-#[expect(
-    dead_code,
-    reason = "These exact boundary tests do not use fixture replay."
-)]
 mod common;
 
 use ricemath_interp::cubic::PiecewiseCubic;
@@ -75,4 +71,34 @@ fn cubic_integral_retains_nonzero_fourth_degree_term() {
         c.integral(1.0, 0.0).unwrap().to_bits(),
         (-0.25_f32).to_bits()
     );
+}
+
+#[test]
+fn fixture_routes_cover_grid_consumers_without_lint_exceptions() {
+    // Given the generated references, when grid consumers evaluate them, then
+    // every numeric and error row passes the shared oracle and scaling checks.
+    fixture_routes::<f64>();
+    fixture_routes::<f32>();
+}
+
+fn fixture_routes<T: ricemath_interp::Float>() {
+    let points = common::replay_points::<T, _>("hermite", |c| {
+        PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.eval(c.t)
+    });
+    let integrals = common::replay_integrals::<T, _>("hermite", |c| {
+        PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.integral(c.a, c.b)
+    });
+    let slopes = common::replay_slopes::<T, _>("pchip", |c| {
+        let mut d = vec![T::ZERO; c.x.len()];
+        ricemath_interp::pchip::pchip_slopes(&c.x, &c.y, &mut d)?;
+        Ok(d)
+    });
+    let grid = common::replay_grid2d::<T, _>("bilinear", |c| {
+        ricemath_interp::bilinear::bilinear(&c.x, &c.y, &c.z, c.p, c.ext)
+    });
+    for report in [points, integrals, slopes, grid] {
+        assert!(report.rows > report.error_rows);
+        assert!(report.error_rows > 0);
+        assert!(report.max_ratio <= 1.0);
+    }
 }
