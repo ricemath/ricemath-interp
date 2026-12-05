@@ -19,26 +19,40 @@ function binding(name: string): Binding {
 function invoke(row: Trace): number[] {
   const a = row.args.slice();
   const take = (n: number): number[][] => [a.splice(0, n)];
-  const scalar = (): number => { const v = a.shift(); assert.notEqual(v, undefined); return v as number; };
+  const scalar = (): number => {
+    const v = a.shift();
+    assert.notEqual(v, undefined);
+    return v as number;
+  };
   const fn = binding(row.name);
   let args: Argument[];
   if (row.name === "check_grid") args = ["x", take(a.length - 1), scalar()];
   else if (row.name === "check_values") args = ["v", [a], a.length];
-  else if (row.name === "find_interval") { const t = scalar(); args = [[a], t]; }
-  else if (["bilinear", "bicubic", "bicubic_slopes"].includes(row.name)) {
+  else if (row.name === "find_interval") {
+    const t = scalar();
+    args = [[a], t];
+  } else if (["bilinear", "bicubic", "bicubic_slopes"].includes(row.name)) {
     const p = row.name === "bicubic_slopes" ? [] : [scalar(), scalar()];
-    const nx = scalar(), ny = scalar();
+    const nx = scalar(),
+      ny = scalar();
     args = [take(nx), take(ny)];
     args.push(row.name === "bicubic" ? take(nx * ny) : take(a.length));
     if (row.name === "bicubic") args.push([a]);
     if (p.length) args.push([p], row.code);
   } else {
-    const prefix = row.name === "cubic_spline_slopes" || row.name.endsWith("integral") ? [scalar(), scalar()] : row.name.endsWith("eval") ? [scalar()] : [];
+    const prefix =
+      row.name === "cubic_spline_slopes" || row.name.endsWith("integral")
+        ? [scalar(), scalar()]
+        : row.name.endsWith("eval")
+          ? [scalar()]
+          : [];
     const n = scalar();
     args = [take(n), take(row.name.endsWith("slopes") ? a.length : n)];
-    if (["cubic_eval", "cubic_integral", "cubic_values_sorted"].includes(row.name)) args.push(take(row.name === "cubic_values_sorted" ? n : a.length));
+    if (["cubic_eval", "cubic_integral", "cubic_values_sorted"].includes(row.name))
+      args.push(take(row.name === "cubic_values_sorted" ? n : a.length));
     if (row.name === "cubic_spline_slopes") args.push(row.code, ...prefix);
-    else if (!row.name.endsWith("slopes")) args.push(...prefix, ...(row.name.endsWith("sorted") ? [[a]] : []), row.code);
+    else if (!row.name.endsWith("slopes"))
+      args.push(...prefix, ...(row.name.endsWith("sorted") ? [[a]] : []), row.code);
   }
   const value = fn(...args);
   return typeof value === "boolean" ? [] : typeof value === "number" ? [value] : value.flat();
@@ -57,24 +71,37 @@ await test("every f64 wrapper member has a custom function", (): void => {
 });
 await test("every native f64 trace gives equal bits or the mapped Excel error", (): void => {
   const seen = new Set<string>();
-  let replayed = 0, unbound = 0;
+  let replayed = 0,
+    unbound = 0;
   for (const row of rows) {
-    if (!bindings[row.name]) { unbound++; continue; }
+    if (!bindings[row.name]) {
+      unbound++;
+      continue;
+    }
     const label = `${row.file} ${row.caseName} ${row.name}`;
-    if (row.status) assert.throws((): number[] => invoke(row), new RegExp(`${row.status <= 8 ? "#NUM!" : "#VALUE!"}.*${row.input}`), label);
+    if (row.status)
+      assert.throws(
+        (): number[] => invoke(row),
+        new RegExp(`${row.status <= 8 ? "#NUM!" : "#VALUE!"}.*${row.input}`),
+        label,
+      );
     else assert.deepEqual(invoke(row).map(bits), row.results.map(bits), label);
-    seen.add(row.name); replayed++;
+    seen.add(row.name);
+    replayed++;
   }
   console.log(`Excel replay: ${replayed} f64 lines, ${unbound} unbound lines`);
-  for (const name of wrapper.functionNames.slice(2)) assert.ok(seen.has(name), `missing replay: ${name}`);
+  for (const name of wrapper.functionNames.slice(2))
+    assert.ok(seen.has(name), `missing replay: ${name}`);
   assert.equal(unbound, 0);
 });
 await test("fixture reader covers all eight generated tables and absent bit fields", async (): Promise<void> => {
   assert.deepEqual(decode("-"), []);
-  for (const name of ["slopes", "points", "integrals", "grid2d"]) for (const suffix of ["", "_f32"]) {
-    const table = await fixtures(name + suffix);
-    const header = table.shift(); assert.ok(header);
-    assert.ok(table.length);
-    for (const row of table) assert.equal(row.length, header.length);
-  }
+  for (const name of ["slopes", "points", "integrals", "grid2d"])
+    for (const suffix of ["", "_f32"]) {
+      const table = await fixtures(name + suffix);
+      const header = table.shift();
+      assert.ok(header);
+      assert.ok(table.length);
+      for (const row of table) assert.equal(row.length, header.length);
+    }
 });
