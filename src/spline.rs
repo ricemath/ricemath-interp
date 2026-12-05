@@ -1,48 +1,10 @@
-//! The cubic spline slopes with the end conditions not-a-knot, natural, clamped and second
-//! derivative given.
-//!
-//! Status: planned. Row `CUBIC-SPLINE-SLOPES-FOUR-END-CONDITIONS` writes the function of this
-//! module and its test file `tests/spline.rs`, and sets `status: implemented` in the spec file
-//! named below. The type [`EndCondition`] is complete in the seed: keep it as it is.
-//!
-//! Item to write (keep the signature exactly; the spec file holds the equations and the
-//! routes):
-//!
-//! ```text
-//! pub fn cubic_spline_slopes<T: Float>(
-//!     x: &[T],
-//!     y: &[T],
-//!     end: EndCondition<T>,
-//!     work: &mut [T],
-//!     d: &mut [T],
-//! ) -> Result<(), Error>
-//! ```
-//!
-//! | Item | Spec | Fixture items |
-//! |---|---|---|
-//! | `cubic_spline_slopes` | `spec/cubic_spline_slopes.yaml` | `spline_not_a_knot`, `spline_natural`, `spline_clamped`, `spline_second` |
-//!
-//! Input checks, in this order (helpers of `crate::grid` and `crate::error`):
-//! `check_grid("x", x, 2)`; `check_values("y", y, n)`; the end values of `Clamped` and
-//! `SecondDerivative` are finite, else `Error::InvalidInput` with the name `"end"`;
-//! `d.len() == n`, else `Error::LengthMismatch` with the name `"d"`; `work.len() >= n`, else
-//! `Error::BufferTooShort` with the name `"work"`. After the solve: a slope that is not
-//! finite gives `Error::OutOfRange` with the name `"d"` (`crate::error::all_finite`).
-//!
-//! How: the slopes `d_i` solve a tridiagonal system (design point I7 of `PLAN.md`): for each
-//! interior knot `h_i d_(i-1) + 2 (h_(i-1) + h_i) d_i + h_(i-1) d_(i+1) = 3 (h_i s_(i-1) +
-//! h_(i-1) s_i)` with `h_i = x_(i+1) - x_i` and `s_i = (y_(i+1) - y_i)/h_i`, and the two end
-//! rows of the spec. Solve it with the Thomas algorithm without pivots: the modified
-//! super-diagonal in `work[..n]`, the right side and then the solution in `d`. not-a-knot with
-//! 2 points gives the line, with 3 points the parabola through the points (the formula of
-//! the spec); with 4 or more points its end rows are the scaled forms of the spec (no
-//! product `h h s` that can overflow in `f32`). No allocation.
-//!
-//! The same calculation in Python: `spline_rows`, `thomas`, `spline_float` and `nak_small`
-//! in `tools/oracle/methods.py` (read it, do not change it). Keep its order of operations:
-//! the tolerance factor `k` of each fixture row was measured with that order.
-//!
-//! Source: textbook numerical analysis; no source text was read (`read: none`). See the spec.
+//! Allocation-free C2 cubic spline slopes with four end conditions.
+
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+use crate::{Error, Float, check_grid, check_values};
 
 /// The end condition of a cubic spline (the periodic spline has its own function,
 /// `crate::periodic::periodic_spline_slopes`).
@@ -68,4 +30,175 @@ pub enum EndCondition<T> {
         /// The second derivative at `x_(n-1)`.
         right: T,
     },
+}
+
+/// Computes the C2 spline slopes with the requested end condition.
+///
+/// For `h_i = x[i+1] - x[i]` and secants `s_i`, each interior row is
+/// `h_i d[i-1] + 2(h_(i-1)+h_i) d[i] + h_(i-1) d[i+1]
+/// = 3(h_i s_(i-1) + h_(i-1) s_i)`. The end rows impose `end`.
+/// Not-a-knot with two or three knots gives the line or parabola, respectively.
+/// A Thomas solve stores the modified super-diagonal in `work` and slopes in `d`.
+/// `y` and `d` must have length `n = x.len()`, and `work` needs at least `n` entries.
+///
+/// # Usage
+///
+/// Use it for a smooth (C2) curve; if the curve must not overshoot monotone data use
+/// [`pchip_slopes`](crate::pchip_slopes), for repeating data
+/// [`periodic_spline_slopes`](crate::periodic_spline_slopes).
+/// `x` (at least 2, finite, strictly increasing) and `y` may have any units. `Clamped` takes
+/// end slopes (`y` per `x`), `SecondDerivative` takes `y` per `x` squared; both finite.
+/// In `f32`, steep data can overflow (values near `1e36` on steps of `1e-5`): use `f64`.
+/// Common mistakes: end values in other units than the data; a short `d` or `work`.
+///
+/// # Errors
+///
+/// Checks in this order: `x`, `y`, `end`, `d`, `work`.
+///
+/// - [`Error::TooFewPoints`]: fewer than 2 knots.
+/// - [`Error::NotFinite`]: a NaN or infinite entry of `x` or `y`.
+/// - [`Error::NotIncreasing`]: a knot is not greater than the knot before it.
+/// - [`Error::LengthMismatch`]: `y` or `d` does not have the length of `x`.
+/// - [`Error::InvalidInput`] (name `"end"`): a given end value is not finite.
+/// - [`Error::BufferTooShort`] (name `"work"`): `work.len() < x.len()`.
+/// - [`Error::OutOfRange`] (name `"d"`): a computed slope is not finite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_interp::{EndCondition, cubic_spline_slopes};
+/// // t^3 with its exact end slopes is reproduced.
+/// let end = EndCondition::Clamped { left: 0.0_f64, right: 12.0 };
+/// let (mut work, mut d) = ([0.0; 3], [0.0; 3]);
+/// cubic_spline_slopes(&[0.0, 1.0, 2.0], &[0.0, 1.0, 8.0], end, &mut work, &mut d)?;
+/// for (got, want) in d.iter().zip([0.0, 3.0, 12.0]) {
+///     assert!((got - want).abs() < 1e-12);
+/// }
+/// # Ok::<(), ricemath_interp::Error>(())
+/// ```
+///
+/// # See also
+///
+/// - [`periodic_spline_slopes`](crate::periodic_spline_slopes): the periodic end condition.
+/// - [`pchip_slopes`](crate::pchip_slopes): monotone, only C1.
+/// - [`akima_slopes`](crate::akima_slopes): local slopes, only C1.
+/// - [`PiecewiseCubic::new`](crate::PiecewiseCubic::new): evaluates the curve from `d`.
+/// - [`bicubic_slopes`](crate::bicubic_slopes): the not-a-knot spline on a 2-D grid.
+pub fn cubic_spline_slopes<T: Float>(
+    x: &[T],
+    y: &[T],
+    end: EndCondition<T>,
+    work: &mut [T],
+    d: &mut [T],
+) -> Result<(), Error> {
+    check_grid("x", x, 2)?;
+    let n = x.len();
+    check_values("y", y, n)?;
+    if let EndCondition::Clamped { left, right } | EndCondition::SecondDerivative { left, right } =
+        end
+    {
+        if !left.is_finite() || !right.is_finite() {
+            return Err(Error::InvalidInput {
+                name: "end",
+                reason: "must be finite",
+            });
+        }
+    }
+    if d.len() != n {
+        return Err(Error::LengthMismatch {
+            name: "d",
+            expected: n,
+            got: d.len(),
+        });
+    }
+    if work.len() < n {
+        return Err(Error::BufferTooShort {
+            name: "work",
+            needed: n,
+            got: work.len(),
+        });
+    }
+    if matches!(end, EndCondition::NotAKnot) && n <= 3 {
+        let h0 = x[1] - x[0];
+        let s0 = (y[1] - y[0]) / h0;
+        if n == 2 {
+            d.fill(s0);
+        } else {
+            let h1 = x[2] - x[1];
+            let s1 = (y[2] - y[1]) / h1;
+            let q = (s1 - s0) / (h0 + h1);
+            d[0] = s0 - q * h0;
+            d[1] = s0 + q * h0;
+            d[2] = s0 + q * (h0 + T::TWO * h1);
+        }
+    } else {
+        let (_, b, c, r) = row(x, y, end, 0);
+        work[0] = c / b;
+        d[0] = r / b;
+        for i in 1..n {
+            let (a, b, c, r) = row(x, y, end, i);
+            let den = b - a * work[i - 1];
+            work[i] = c / den;
+            d[i] = (r - a * d[i - 1]) / den;
+        }
+        for i in (0..n - 1).rev() {
+            d[i] -= work[i] * d[i + 1];
+        }
+    }
+    crate::error::all_finite("d", d)
+}
+
+fn row<T: Float>(x: &[T], y: &[T], end: EndCondition<T>, i: usize) -> (T, T, T, T) {
+    let n = x.len();
+    let secant = |j: usize| (y[j + 1] - y[j]) / (x[j + 1] - x[j]);
+    if i > 0 && i < n - 1 {
+        let hl = x[i] - x[i - 1];
+        let hr = x[i + 1] - x[i];
+        return (
+            hr,
+            T::TWO * (hl + hr),
+            hl,
+            T::THREE * (hr * secant(i - 1) + hl * secant(i)),
+        );
+    }
+    let left_end = i == 0;
+    let j = if left_end { 0 } else { n - 2 };
+    let h = x[j + 1] - x[j];
+    let s = secant(j);
+    match end {
+        EndCondition::Clamped { left, right } => (
+            T::ZERO,
+            T::ONE,
+            T::ZERO,
+            if left_end { left } else { right },
+        ),
+        EndCondition::Natural | EndCondition::SecondDerivative { .. } => {
+            let r = match end {
+                EndCondition::SecondDerivative { left, right } => {
+                    if left_end {
+                        T::THREE * s - left * h / T::TWO
+                    } else {
+                        T::THREE * s + right * h / T::TWO
+                    }
+                }
+                _ => T::THREE * s,
+            };
+            if left_end {
+                (T::ZERO, T::TWO, T::ONE, r)
+            } else {
+                (T::ONE, T::TWO, T::ZERO, r)
+            }
+        }
+        EndCondition::NotAKnot => {
+            let k = if left_end { 1 } else { n - 3 };
+            let other_h = x[k + 1] - x[k];
+            let hs = h + other_h;
+            let r = (h + T::TWO * hs) * (other_h / hs) * s + h * (h / hs) * secant(k);
+            if left_end {
+                (T::ZERO, other_h, hs, r)
+            } else {
+                (hs, other_h, T::ZERO, r)
+            }
+        }
+    }
 }

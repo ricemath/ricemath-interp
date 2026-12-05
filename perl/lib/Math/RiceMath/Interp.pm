@@ -1,0 +1,69 @@
+package Math::RiceMath::Interp;
+use strict;
+use warnings;
+use Exporter 'import';
+use Math::RiceMath::Interp::FFI;
+our $VERSION = '0.1.0';
+our @EXPORT_OK;
+my @table = map { [ $_->[0], "rm_interp_$_->[0]", join q{ }, @{$_}[ 1 .. $#{$_} ] ] }
+    map { [ split /:/msx, $_ ] }
+    qw(check_grid:name:x:min_points check_values:name:v:len find_interval:x:t
+    akima_slopes:x:y:d makima_slopes:x:y:d pchip_slopes:x:y:d
+    periodic_spline_slopes:x:y:work:d cubic_spline_slopes:x:y:end:work:d
+    bilinear:x:y:z:p:extrapolate bicubic_slopes:x:y:z:work:slopes
+    bicubic:x:y:z:slopes:p:extrapolate);
+
+for my $row (@table) {
+    for my $single ( 0, 1 ) {
+        my $name = $row->[0] . ( $single ? '_f32' : q{} );
+        push @EXPORT_OK, $name;
+        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the fixed public function table.
+        *{$name} = sub { return Math::RiceMath::Interp::FFI::invoke( $row, $single, @_ ) };
+    }
+}
+1;
+__END__
+=head1 NAME
+
+Math::RiceMath::Interp - Perl bindings of the ricemath-interp C library
+
+=head1 FUNCTIONS
+
+Use C<qw(function_name)> to import functions. Arrays and points are array
+references; end is a hash of kind (0 not-a-knot, 1 natural, 2 clamped, 3 second
+derivative), left and right. Extrapolate is 0 (error) or 1 (end piece).
+Each _f32 twin rounds inputs and computes in single precision.
+
+C<check_grid> / C<check_grid_f32> C<($name, $x, $min_points)>.
+
+C<check_values> / C<check_values_f32> C<($name, $v, $len)>.
+
+C<find_interval> / C<find_interval_f32> C<($x, $t)>.
+
+C<akima_slopes> / C<akima_slopes_f32> C<($x, $y, $d)>.
+
+C<makima_slopes> / C<makima_slopes_f32> C<($x, $y, $d)>.
+
+C<pchip_slopes> / C<pchip_slopes_f32> C<($x, $y, $d)>.
+
+C<periodic_spline_slopes> / C<periodic_spline_slopes_f32> C<($x, $y, $work, $d)>.
+
+C<cubic_spline_slopes> / C<cubic_spline_slopes_f32> C<($x, $y, $end, $work, $d)>.
+
+C<bilinear> / C<bilinear_f32> C<($x, $y, $z, $p, $extrapolate)>.
+
+C<bicubic_slopes> / C<bicubic_slopes_f32> C<($x, $y, $z, $work, $slopes)>.
+
+C<bicubic> / C<bicubic_f32> C<($x, $y, $z, $slopes, $p, $extrapolate)>.
+
+Checks and slope calls return undef; find_interval returns an index. Size d to n,
+work to n (cubic), 2*n (periodic), or 3*max(nx,ny) (bicubic). Bicubic slopes use 3*nx*ny entries in zx, zy, zxy blocks; z is row-major. Evaluation returns a hash
+of value, dx and dy. Each axis needs two knots; periodic needs three.
+
+=head1 ERRORS
+
+A nonzero C status throws the corresponding L<Math::RiceMath::Interp::Error> subclass with the per-call C detail. Invalid array lengths throw LengthMismatch
+or BufferTooShort before entering C. No mutable error state is shared.
+Missing libraries throw Math::RiceMath::Interp::Error::LibraryNotFound.
+
+=cut

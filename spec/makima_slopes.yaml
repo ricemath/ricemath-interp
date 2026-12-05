@@ -2,7 +2,7 @@
 name: makima_slopes
 kind: fn
 module: akima
-status: planned
+status: implemented
 row: AKIMA-AND-MAKIMA-SLOPES
 signature: "pub fn makima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error>"
 summary: "The modified Akima slopes (makima): no overshoot on flat parts."

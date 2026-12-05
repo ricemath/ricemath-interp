@@ -3,6 +3,10 @@
 //! Design points I4 and I5 (`PLAN.md`). Every method calls [`check_grid`] and
 //! [`check_values`] in the order of its parameters, so the first bad input names the error.
 
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use crate::error::{Error, check_point};
 use crate::float::Float;
 
@@ -24,6 +28,23 @@ pub enum Extrapolate {
 /// from 0: the point is finite ([`Error::NotFinite`]) and greater than the point before it
 /// ([`Error::NotIncreasing`]). `name` names the grid in the error.
 ///
+/// # Usage
+///
+/// Use it to validate knots (abscissae) before your own piecewise code; the crate's methods
+/// already call it. For values at the knots use [`check_values`].
+/// `x` is in any one unit; `min_points` is the smallest count your method accepts (2 for the
+/// 1-D methods, 3 for the periodic spline).
+/// Common mistakes: repeated or descending knots; knots distinct in `f64` that become equal
+/// when rounded to `f32`.
+///
+/// # Errors
+///
+/// - [`Error::TooFewPoints`]: `x.len() < min_points`.
+/// - [`Error::NotFinite`]: a knot is NaN or infinite.
+/// - [`Error::NotIncreasing`]: a knot is not greater than the knot before it.
+///
+/// # Examples
+///
 /// ```
 /// use ricemath_interp::{Error, check_grid};
 /// assert_eq!(check_grid("x", &[0.0_f64, 1.0, 3.0], 2), Ok(()));
@@ -33,9 +54,10 @@ pub enum Extrapolate {
 /// );
 /// ```
 ///
-/// # Errors
+/// # See also
 ///
-/// [`Error::TooFewPoints`], [`Error::NotFinite`], [`Error::NotIncreasing`].
+/// - [`check_values`]: length and finiteness of the values on a grid.
+/// - [`find_interval`]: the piece of a point on a checked grid.
 pub fn check_grid<T: Float>(name: &'static str, x: &[T], min_points: usize) -> Result<(), Error> {
     if x.len() < min_points {
         return Err(Error::TooFewPoints {
@@ -58,9 +80,32 @@ pub fn check_grid<T: Float>(name: &'static str, x: &[T], min_points: usize) -> R
 
 /// Checks a slice of values: its length is `len` and every value is finite.
 ///
+/// # Usage
+///
+/// Use it for the values (or slopes) given at the knots; for the knots themselves use
+/// [`check_grid`], which also requires increasing order.
+/// `v` is in any one unit and need not be ordered; `len` is the number of knots.
+/// Common mistake: passing a buffer longer than the grid (the length must match exactly).
+///
 /// # Errors
 ///
-/// [`Error::LengthMismatch`] (checked first), then [`Error::NotFinite`] with the first index.
+/// - [`Error::LengthMismatch`] (checked first): `v.len() != len`.
+/// - [`Error::NotFinite`]: a value is NaN or infinite (the first such index).
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_interp::{Error, check_values};
+/// assert_eq!(check_values("y", &[20.0_f64, 18.5, 21.0], 3), Ok(()));
+/// assert_eq!(
+///     check_values("y", &[20.0_f64, f64::NAN], 2),
+///     Err(Error::NotFinite { name: "y", index: 1 })
+/// );
+/// ```
+///
+/// # See also
+///
+/// - [`check_grid`]: the checks of the knots.
 pub fn check_values<T: Float>(name: &'static str, v: &[T], len: usize) -> Result<(), Error> {
     if v.len() != len {
         return Err(Error::LengthMismatch {
@@ -82,6 +127,16 @@ pub fn check_values<T: Float>(name: &'static str, v: &[T], len: usize) -> Result
 /// `t < x_0` gives 0. The grid must have at least 2 points and be increasing (checked by
 /// [`check_grid`]); a shorter grid gives 0. A NaN `t` gives 0.
 ///
+/// # Usage
+///
+/// Use it to pick the piece in your own evaluation code; to get an interpolated value use
+/// [`Linear`](crate::Linear) or [`PiecewiseCubic`](crate::PiecewiseCubic), which call it.
+/// `x` and `t` share one unit. The function does not check the grid and cannot fail.
+/// Common mistakes: passing an unchecked or unsorted grid; reading index 0 as proof that
+/// `t` is inside the grid (points outside and NaN also get an end index).
+///
+/// # Examples
+///
 /// ```
 /// use ricemath_interp::find_interval;
 /// let x = [0.0_f64, 1.0, 2.0, 4.0];
@@ -91,6 +146,11 @@ pub fn check_values<T: Float>(name: &'static str, v: &[T], len: usize) -> Result
 /// assert_eq!(find_interval(&x, 9.0), 2);
 /// assert_eq!(find_interval(&x, -9.0), 0);
 /// ```
+///
+/// # See also
+///
+/// - [`check_grid`]: validates the grid first.
+/// - [`Extrapolate`]: the rule for points outside the grid in the evaluators.
 pub fn find_interval<T: Float>(x: &[T], t: T) -> usize {
     let n = x.len();
     if n < 2 || t < x[0] {
@@ -195,10 +255,10 @@ mod tests {
         assert_eq!(find_interval(&x, f32::NAN), 0);
         assert_eq!(find_interval(&[1.0_f64], 2.0), 0);
         // every piece of a long grid
-        let g: [f64; 9] = core::array::from_fn(|i| (i * i) as f64);
+        let g: [f64; 9] = core::array::from_fn(|i| f64::from(u32::try_from(i * i).unwrap()));
         for i in 0..8 {
             assert_eq!(find_interval(&g, g[i]), i);
-            assert_eq!(find_interval(&g, 0.5 * (g[i] + g[i + 1])), i);
+            assert_eq!(find_interval(&g, f64::midpoint(g[i], g[i + 1])), i);
         }
     }
 
