@@ -6,7 +6,7 @@ function out = linear_values_sorted(x, y, t, extrapolate)
     %   Inputs (real, double or single; single calls the f32 export)
     %     x    real vector, strictly increasing grid (unit of the abscissa).
     %     y    real vector, values at x (same length as x; for a grid: second axis).
-    %     t    real array, query points (unit of x); the result keeps its size.
+    %     t    real vector, sorted query points; an empty vector is allowed.
     %     extrapolate  0 (default): error outside the grid; 1: evaluate the end piece.
     %
     %   Outputs: values. Result: column vector, numel(t) elements; t must be nondecreasing.
