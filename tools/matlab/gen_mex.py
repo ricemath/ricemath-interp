@@ -106,8 +106,9 @@ def split(found: dict) -> tuple:
     return bound, skipped
 
 
-def buffer_body(name: str, kind: str, ty: str, sfx: str, a: list, fn: str) -> list:
+def buffer_body(name: str, kind: str, ty: str, sfx: str, a: list) -> list:
     """Return one adapter that owns its output and scratch buffers."""
+    fn = f"rm_interp_{name}{sfx}"
     lines = [f"{ty} *o = ({ty} *)mxCalloc(c->count + 1U, sizeof({ty}));"]
     if kind == "slopes":
         args = f"{a[0]}, {a[1]}, c->len[0]"
@@ -153,7 +154,7 @@ def body(name: str, spec: tuple, ty: str, sfx: str, key: str) -> list:
                 f"{ty} o[{n}] = {{0}};", f"int32_t st = {fn}(&cv, {s}, o, d);",
                 f"for (size_t i = 0; i < {n}; i++) {{ out[i] = (double)o[i]; }}", "return st;"]
     if kind in {"slopes", "grid_slopes", "batch"}:
-        return buffer_body(name, kind, ty, sfx, a, fn)
+        return buffer_body(name, kind, ty, sfx, a)
     if kind == "grid":
         slopes = f"{a[3]}, " if name == "bicubic" else ""
         return [f"rm_interp_grid2{sfx} g = {{{a[0]}, c->len[0], {a[1]}, c->len[1], {a[2]}}};",

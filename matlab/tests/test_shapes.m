@@ -84,7 +84,12 @@ end
 %! assert(size(ricemath.interp.cubic_values_sorted([0 1], [2 3], [1 1], [])), [0 1]);
 %!test
 %! for name = {'akima_slopes', 'makima_slopes', 'pchip_slopes', 'periodic_spline_slopes'}
-%!   fail(['ricemath.interp.' name{1} '([0 1 2], [0 1])'], 'same length');
+%!   try
+%!     feval(['ricemath.interp.' name{1}], [0 1 2], [0 1]);
+%!     error('test:missing_error', 'bad length accepted');
+%!   catch err
+%!     assert(err.identifier, 'ricemath:interp:length_mismatch');
+%!   end
 %! end
 %!error id=ricemath:interp:length_mismatch ricemath.interp.cubic_spline_slopes([0 1], 0, 1, 0, 0)
 %!error id=ricemath:interp:length_mismatch ricemath.interp.bicubic_slopes([0 1], [0 1], [0 1])
