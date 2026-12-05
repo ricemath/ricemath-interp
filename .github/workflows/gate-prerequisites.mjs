@@ -69,6 +69,70 @@ exit 73`;
     assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED|GATE GREEN|unexpected cargo invocation/);
   }
 
+  function releaseCase(change = () => {}) {
+    const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+    const marker = 'step "release files: CITATION.cff and .zenodo.json"\n';
+    const start = gate.indexOf(marker);
+    assert.notEqual(start, -1, 'release file gate step must exist');
+    const body = gate.slice(start + marker.length).split('\nstep "')[0];
+    const folder = mkdtempSync(join(tmpdir(), 'gate-release-'));
+    try {
+      const citation = readFileSync(join(root, 'CITATION.cff'), 'utf8');
+      const zenodo = JSON.parse(readFileSync(join(root, '.zenodo.json'), 'utf8'));
+      const files = { citation, zenodo };
+      change(files);
+      writeFileSync(join(folder, 'CITATION.cff'), files.citation);
+      writeFileSync(join(folder, '.zenodo.json'), JSON.stringify(files.zenodo));
+      return spawnSync('/bin/bash', ['-eu', '-c', body], {
+        cwd: folder, encoding: 'utf8', timeout: 5000,
+      });
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }
+
+  test('real release files pass the release gate step', () => {
+    const result = releaseCase();
+    assert.equal(result.status, 0, result.stderr);
+  });
+  for (const [label, change] of [
+    ['Zenodo doi', ({ zenodo }) => { zenodo.doi = 'filled'; }],
+    ['citation doi', (files) => { files.citation += 'doi: "filled"\n'; }],
+    ['Zenodo publication date', ({ zenodo }) => { zenodo.publication_date = 'filled'; }],
+    ['creator orcid', ({ zenodo }) => { zenodo.creators.push({ name: 'Rice, Kevin J.', orcid: 'filled' }); }],
+    ['citation orcid', (files) => { files.citation += '  orcid: "filled"\n'; }],
+    ['citation release date', (files) => { files.citation += 'date-released: "filled"\n'; }],
+    ['title mismatch', ({ zenodo }) => { zenodo.title = 'other'; }],
+    ['Zenodo license', ({ zenodo }) => { zenodo.license = 'other'; }],
+    ['citation license', (files) => { files.citation = files.citation.replace('license: "MIT OR Apache-2.0"', 'license: "other"'); }],
+    ['citation version', (files) => { files.citation = files.citation.replace('cff-version: 1.2.0', 'cff-version: 1.1.0'); }],
+  ]) test(`release gate rejects filled or invalid ${label}`, () => {
+    const result = releaseCase(change);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /release files:/);
+  });
+  test('CI runs the setup, prerequisite tests and gate on push and pull request', () => {
+    const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+    assert.match(workflow, /^name: gate$/m);
+    assert.match(workflow, /^on: \[push, pull_request\]$/m);
+    assert.match(workflow, /permissions:\n  contents: read/);
+    assert.match(workflow, /runs-on: ubuntu-24.04/);
+    const commands = [
+      'rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt',
+      'rustup default 1.100.1',
+      'bash .github/workflows/gate-setup.sh',
+      'node --test .github/workflows/gate-prerequisites.mjs',
+      'nice -n 10 tools/gate.sh',
+    ];
+    let previous = -1;
+    for (const command of commands) {
+      const index = workflow.indexOf(command);
+      assert.ok(index > previous, `missing or out-of-order CI command: ${command}`);
+      previous = index;
+    }
+    checkWorkflows(join(root, '.github/workflows'));
+  });
+
   for (const tool of tools) test(`missing tool ${tool} fails before cargo`, () => {
     failsEarly({ missingTool: tool }, `required tool ${tool} is not installed`);
   });
