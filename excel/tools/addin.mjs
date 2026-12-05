@@ -105,14 +105,17 @@ function manifest() {
   const text = xml(read("excel/manifest.xml"));
   if (!/<Id>[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}<\/Id>/i.test(text))
     fail("Manifest Id must be a GUID");
-  if (!text.includes('<bt:String id="Functions.Namespace" DefaultValue="INTERP"'))
+  if (
+    !text.includes('<Namespace resid="Functions.Namespace"/>') ||
+    !text.includes('<bt:String id="Functions.Namespace" DefaultValue="INTERP"')
+  )
     fail("Manifest namespace must be INTERP");
   const version = JSON.parse(read("excel/package.json")).version + ".0";
   if (!text.includes(`<Version>${version}</Version>`))
     fail("Manifest version differs from package.json");
-  const urls = [
-    ...text.matchAll(/(?:DefaultValue="|<SourceLocation DefaultValue=")(https:[^"]+)/g),
-  ].map((m) => m[1]);
+  const urls = [...text.matchAll(/<(?:bt:Url|SourceLocation)\b[^>]*DefaultValue="([^"]+)"/g)].map(
+    (m) => m[1],
+  );
   for (const value of urls) {
     const url = new URL(value);
     const path = url.pathname.slice(1);
