@@ -180,8 +180,8 @@ def table() -> str:
     rows = []
     for name in bound:
         spec = SPEC[name]
-        out.extend((f"static int32_t ad_{name}(const rm_ctx *c, rm_interp_error_detail *d, "
-                    "double *out)\n{", "    out[0] = 1.0;"))
+        out.extend(((f"static int32_t ad_{name}(const rm_ctx *c, rm_interp_error_detail *d, "
+                     "double *out)\n{"), "    out[0] = 1.0;"))
         for cond, ty, sfx, key in (("c->f32 != 0", "float", "_f32", "a32"),
                                    (None, "double", "", "a64")):
             out.append(f"    if ({cond}) {{" if cond else "    {")
