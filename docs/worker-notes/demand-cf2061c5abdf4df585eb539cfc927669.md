@@ -13,3 +13,4 @@ The gate rerun again passed Rust, C, and WebAssembly checks and reached Go lint 
 Go lint and race tests passed with redirected caches; Go cross builds are running, with Excel and XLL checks still pending in the same gate invocation.
 Go cross builds, all 151 Perl tests, and MATLAB/Octave checks passed. The gate has reached Excel metadata and TypeScript checks.
 All 14 Excel tests and the add-in build passed; XLL cross compilation passed and the gate is checking the originally reported C files with clang-tidy and cppcheck.
+XLL clang-tidy and cppcheck passed in the full gate. Wine was blocked by its read-only /run/user runtime directory; retry the harness and gate with a private writable XDG_RUNTIME_DIR under target/.
