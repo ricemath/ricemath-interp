@@ -1,4 +1,5 @@
 /* Console host: registration and direct C parity without Excel. */
+#include <stddef.h>
 #include "xll_abi.h"
 #include <minwindef.h>
 #include <winnt.h>
@@ -6,7 +7,6 @@
 #include <stringapiset.h>
 #include <libloaderapi.h>
 #include <errhandlingapi.h>
-#include <stddef.h>
 #include <stdint.h>
 #include "ricemath_interp.h"
 #include <stdio.h>
