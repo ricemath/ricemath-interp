@@ -1,0 +1,237 @@
+"""Generate the MATLAB/Octave gateway table and wrappers from the C header.
+
+Writes matlab/generated/. `--check` regenerates in memory and fails with a diff;
+`--list` prints the bound functions; `--list-skipped` prints the others.
+"""
+
+import difflib
+import re
+import sys
+import textwrap
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+HEADER = ROOT / "capi/include/ricemath_interp.h"
+OUT = ROOT / "matlab/generated"
+COPY = "Copyright (c) 2026 Kevin J. Rice"
+KINDS = ("too_few_points not_increasing not_finite length_mismatch buffer_too_short "
+         "invalid_input outside_grid out_of_range null_pointer panic unknown_error")
+DOC = {
+    "x": "x    real vector, strictly increasing grid (unit of the abscissa).",
+    "y": "y    real vector, values at x (same length as x; for a grid: second axis).",
+    "d": "d    real vector, slopes at x (same length as x).",
+    "v": "v    real vector of values.",
+    "z": "z    real matrix, numel(x)-by-numel(y), z(i,j) at (x(i), y(j)).",
+    "t": "t    real array, query points (unit of x); the result keeps its size.",
+    "a": "a    real array, lower limit (unit of x).",
+    "b": "b    real array, upper limit (unit of x).",
+    "px": "px   real array, first query coordinate (unit of x).",
+    "py": "py   real array, second query coordinate (unit of y); size of px or scalar.",
+    "min_points": "min_points  real scalar, least number of points (count).",
+}
+EXT = "extrapolate  0 (default): error outside the grid; 1: evaluate the end piece."
+# name: (what, arrays, scalars, has_ext, outputs, call kind, text)
+SPEC = {
+    "check_grid": ("Check a grid", "x", "min_points", 0, [], "check_grid",
+                   "Throws when the grid is not valid; returns true otherwise."),
+    "check_values": ("Check that all values are finite", "v", "", 0, [], "check_values",
+                     "Throws when a value is not finite; returns true otherwise."),
+    "find_interval": ("Find the interval of a point", "x", "t", 0, ["index"], "find",
+                      "Result: zero-based interval index (as the C library gives it)."),
+    "linear_eval": ("Evaluate a linear interpolant", "x y", "t", 1,
+                    ["value", "derivative"], "curve", "Result: struct, size of t."),
+    "linear_integral": ("Integrate a linear interpolant", "x y", "a b", 1,
+                        ["integral"], "curve", "Result: integral from a to b."),
+    "cubic_eval": ("Evaluate a cubic Hermite interpolant", "x y d", "t", 1,
+                   ["value", "first_derivative", "second_derivative"], "curve",
+                   "Result: struct, size of t."),
+    "cubic_integral": ("Integrate a cubic Hermite interpolant", "x y d", "a b", 1,
+                       ["integral"], "curve", "Result: integral from a to b."),
+    "bilinear": ("Evaluate a bilinear grid interpolant", "x y z", "px py", 1,
+                 ["value", "dz_dx", "dz_dy"], "grid", "Result: struct, size of px."),
+}
+PRE = {"grid": ("  if ~isequal(size(z), [numel(x), numel(y)])\n"
+                "    error('ricemath:interp:length_mismatch', 'z must be numel(x)-by-numel(y)');\n"
+                "  end\n  z = z.';\n")}
+
+
+def parse() -> dict:
+    """Return {name without rm_interp_: parameter list} from the header."""
+    text = HEADER.read_text()
+    found = {}
+    pattern = r"^(?:int32_t|const char \*)\s*(rm_interp_\w+)\(([^)]*)\);"
+    for m in re.finditer(pattern, text, re.MULTILINE):
+        found[m.group(1)[10:]] = [p.strip() for p in m.group(2).split(",")]
+    return found
+
+
+def split(found: dict) -> tuple:
+    """Return (bound names, {skipped name: reason})."""
+    bound, skipped = [], {}
+    for name, params in found.items():
+        base = name.removesuffix("_f32")
+        if base != name or base in skipped or base in bound:
+            continue
+        words = {p.split()[-1].lstrip("*") for p in params}
+        if base in SPEC:
+            if base + "_f32" not in found:
+                sys.exit(f"gen_mex: the header lost rm_interp_{base}_f32")
+            bound.append(base)
+        elif base == "version":
+            continue
+        elif "slopes" in base or words & {"work", "end", "t"}:
+            skipped[base] = "slice, buffer or struct argument (part 2)"
+        else:
+            skipped[base] = "decoding helper (part 3)"
+    for name in SPEC:
+        if name not in bound:
+            sys.exit(f"gen_mex: the header lost rm_interp_{name}")
+    return bound, skipped
+
+
+def body(name: str, spec: tuple, ty: str, sfx: str, key: str) -> list:
+    """Return the C lines of one adapter branch."""
+    kind, outs = spec[5], spec[4]
+    arr = spec[1].split()
+    a = [f"c->{key}[{i}]" for i in range(len(arr))]
+    s = ", ".join(f"({ty})c->s[{i}]" for i in range(len(spec[2].split())))
+    fn = f"rm_interp_{name}{sfx}"
+    n = max(len(outs), 1)
+    if kind == "curve":
+        dd = a[2] if len(a) == 3 else "NULL"
+        return [f"rm_interp_curve{sfx} cv = {{{a[0]}, {a[1]}, {dd}, c->len[0], c->ext}};",
+                f"{ty} o[{n}] = {{0}};", f"int32_t st = {fn}(&cv, {s}, o, d);",
+                f"for (size_t i = 0; i < {n}; i++) {{ out[i] = (double)o[i]; }}", "return st;"]
+    if kind == "grid":
+        return [f"rm_interp_grid2{sfx} g = {{{a[0]}, c->len[0], {a[1]}, c->len[1], {a[2]}}};",
+                f"{ty} o[3] = {{0}};", f"int32_t st = {fn}(&g, {s}, c->ext, o, d);",
+                "for (size_t i = 0; i < 3; i++) { out[i] = (double)o[i]; }", "return st;"]
+    if kind == "find":
+        return ["size_t o = 0;", f"int32_t st = {fn}({a[0]}, c->len[0], {s}, &o, d);",
+                "out[0] = (double)o;", "return st;"]
+    if kind == "check_grid":
+        return ["if (!(c->s[0] >= 0.0 && c->s[0] < 1e9)) { return RM_INTERP_INVALID_INPUT; }",
+                f"return {fn}({a[0]}, c->len[0], (size_t)c->s[0], d);"]
+    return [f"return {fn}({a[0]}, c->len[0], d);"]
+
+
+def table() -> str:
+    """Return the gateway table header text."""
+    bound, _ = split(parse())
+    out = ["/* Generated by tools/matlab/gen_mex.py from capi/include/ricemath_interp.h. */",
+           "/* Do not edit by hand. */", ""]
+    rows = []
+    for name in bound:
+        spec = SPEC[name]
+        out.append(f"static int32_t ad_{name}(const rm_ctx *c, rm_interp_error_detail *d, "
+                   "double *out)\n{")
+        out.append("    out[0] = 1.0;")
+        for cond, ty, sfx, key in (("c->f32 != 0", "float", "_f32", "a32"),
+                                   (None, "double", "", "a64")):
+            out.append(f"    if ({cond}) {{" if cond else "    {")
+            out += ["        " + ln for ln in body(name, spec, ty, sfx, key)]
+            out.append("    }")
+        out += ["}", ""]
+        f = (spec[4] + ["NULL"] * 3)[:3]
+        f = [x if x == "NULL" else f'"{x}"' for x in f]
+        rows.append(f'    {{"{name}", ad_{name}, {len(spec[1].split())}, '
+                    f"{len(spec[2].split())}, {len(spec[4]) or 1}, {spec[3]}, "
+                    f'{int(spec[5] == "grid")}, {{{", ".join(f)}}}}},')
+    out += ["static const rm_entry rm_table[] = {", *rows, "};", ""]
+    return "\n".join(out)
+
+
+def wrapper(name: str, spec: tuple) -> str:
+    """Return the text of one wrapper file."""
+    what, arrays, scalars = spec[0], spec[1].split(), spec[2].split()
+    args = arrays + scalars + (["extrapolate"] if spec[3] else [])
+    shown = ", ".join(args[:-1] if spec[3] else args)
+    lines = [f"function out = {name}({', '.join(args)})",
+             f"%{name.upper()} {what}.", f"%   out = ricemath.interp.{name}({shown})"]
+    if spec[3]:
+        lines.append(f"%   out = ricemath.interp.{name}({shown}, extrapolate)")
+    lines += ["%", "%   Inputs (real, double or single; single calls the f32 export)"]
+    lines += ["%     " + DOC[k] for k in arrays + scalars]
+    lines += ["%     " + EXT] if spec[3] else []
+    outs = ", ".join(spec[4]) or "logical true"
+    kinds = textwrap.wrap(KINDS.replace(" ", ", "), 80, initial_indent="%     ",
+                          subsequent_indent="%     ")
+    lines += ["%", f"%   Outputs: {outs}. {spec[6]}", "%",
+              "%   Errors: identifier ricemath:interp:<kind>, kind one of:", *kinds,
+              "%   The message holds the detail text of the C library.", "%",
+              "%   " + COPY]
+    if spec[3]:
+        lines += ["  if nargin < " + str(len(args)), "    extrapolate = 0;", "  end"]
+    if spec[5] in PRE:
+        lines.append(PRE[spec[5]].rstrip("\n"))
+    call = f"ricemath_interp_call('{name}', {', '.join(args)})"
+    lines.append(f"  out = logical({call});" if not spec[4] else f"  out = {call};")
+    return mstyle("\n".join(lines) + "\nend\n")
+
+
+def mstyle(text: str) -> str:
+    """Give MATLAB text the miss_hit layout: help and code indented by four spaces."""
+    out = []
+    for ln in text.splitlines():
+        if ln.startswith(("function", "end")):
+            out.append(ln)
+        elif ln.startswith("%"):
+            out.append("    % " + ln[1:].lstrip(" ") if ln[1:2].isalpha() else "    " + ln)
+        else:
+            out.append(" " * (len(ln) - len(ln.lstrip())) + ln)
+    return "\n".join(out) + "\n"
+
+
+def files() -> dict:
+    """Return {relative path: text} of every generated file."""
+    bound, _ = split(parse())
+    res = {"ricemath_interp_mex_table.h": table(), "miss_hit.cfg": "enable: false\n"}
+    for name in bound:
+        res[f"+ricemath/+interp/{name}.m"] = wrapper(name, SPEC[name])
+    res["+ricemath/+interp/version.m"] = mstyle(
+        "function v = version()\n%VERSION Version of the C library.\n"
+        "%   v = ricemath.interp.version()\n%\n%   " + COPY +
+        "\n  v = ricemath_interp_call('version');\nend\n")
+    return res
+
+
+def check() -> None:
+    """Fail with a diff when matlab/generated differs from the generator output."""
+    want, bad = files(), False
+    have = {str(p.relative_to(OUT)) for p in OUT.rglob("*") if p.is_file()}
+    for rel in sorted(have | set(want)):
+        path = OUT / rel
+        old = path.read_text() if path.exists() else ""
+        new = want.get(rel, "")
+        if old != new:
+            bad = True
+            sys.stdout.writelines(difflib.unified_diff(
+                old.splitlines(keepends=True), new.splitlines(keepends=True),
+                f"a/{rel}", f"b/{rel}"))
+    if bad:
+        sys.exit("gen_mex: matlab/generated is stale or edited; run tools/matlab/gen_mex.py")
+
+
+def main(argv: list) -> None:
+    """Run the command line."""
+    if "--check" in argv:
+        check()
+    elif "--list" in argv:
+        print("\n".join(sorted(files_names())))
+    elif "--list-skipped" in argv:
+        for k, v in split(parse())[1].items():
+            print(f"{k}: {v}")
+    else:
+        for rel, text in files().items():
+            path = OUT / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+
+
+def files_names() -> list:
+    """Return the wrapper names."""
+    return [r.rsplit("/", 1)[-1][:-2] for r in files() if r.endswith(".m")]
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
