@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { InterpError, load, STATUS } from "../../wasm/js/interp.js";
@@ -65,4 +66,50 @@ await test("error factory receives mapped codes; other exceptions pass through",
       }),
     (error: unknown): boolean => error === original,
   );
+});
+
+const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
+const excelGate = gate.slice(gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:'));
+await test("Excel gate skips missing tools and finishes green", (): void => {
+  const result = spawnSync(
+    "bash",
+    [
+      "-eu",
+      "-c",
+      `
+    step() { printf '%s\\n' "$*"; }
+    command() {
+      case "$2" in tsc|eslint|prettier) return 1;; esac
+      builtin command "$@"
+    }
+    node() { :; }
+    ${excelGate}
+  `,
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /SKIPPED: tsc/);
+  assert.match(result.stdout, /SKIPPED: eslint/);
+  assert.match(result.stdout, /SKIPPED: prettier/);
+  assert.match(result.stdout, /GATE GREEN\s*$/);
+});
+
+await test("gate rejects lint exceptions without a rule or reason and names the line", (): void => {
+  const checker = excelGate.split("<<'PY_CHECK'\n")[1]?.split("\nPY_CHECK")[0];
+  assert.ok(checker);
+  for (const comment of ["// eslint-disable", "// eslint-disable-next-line no-console"]) {
+    const input = `
+from unittest.mock import patch
+class InputPath:
+    suffix = '.ts'
+    def read_text(self): return ${JSON.stringify(comment)}
+    def __str__(self): return 'excel/src/bad.ts'
+with patch('pathlib.Path.rglob', return_value=[InputPath()]):
+    exec(${JSON.stringify(checker)})
+`;
+    const result = spawnSync("python3", ["-I", "-c", input], { encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /excel\/src\/bad.ts:1: eslint-disable/);
+  }
 });
