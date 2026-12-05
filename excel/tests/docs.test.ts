@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
+import { formatCell } from "../examples/example.ts";
+
 const root = new URL("../../", import.meta.url);
 const documentPath = new URL("docs/excel.md", root);
 const marker = "<!-- expected output of excel/examples/example.ts -->";
@@ -16,7 +18,10 @@ function block(document: string, language: string, after = ""): { text: string; 
   const content = opening + fence.length;
   const closing = document.indexOf("\n```", content);
   assert.ok(closing >= 0, `unclosed ${language} block`);
-  return { text: document.slice(content, closing) + "\n", line: document.slice(0, content).split("\n").length };
+  return {
+    text: document.slice(content, closing) + "\n",
+    line: document.slice(0, content).split("\n").length,
+  };
 }
 
 function compareOutput(document: string, actual: string): void {
@@ -24,7 +29,11 @@ function compareOutput(document: string, actual: string): void {
   const lines = expected.text.split("\n");
   const output = actual.split("\n");
   for (let index = 0; index < Math.max(lines.length, output.length); index++) {
-    assert.equal(output[index], lines[index], `docs/excel.md line ${String(expected.line + index)}`);
+    assert.equal(
+      output[index],
+      lines[index],
+      `docs/excel.md line ${String(expected.line + index)}`,
+    );
   }
 }
 
@@ -32,14 +41,21 @@ await test("Given the guide, when the Node example runs, then its output and sou
   const document = await readFile(documentPath, "utf8");
   const path = process.env.RICEMATH_INTERP_WASM;
   assert.ok(path, "RICEMATH_INTERP_WASM must name the wasm module");
-  const result = spawnSync(process.execPath, ["--experimental-strip-types", "excel/examples/example.ts", path], {
-    cwd: root,
-    encoding: "utf8",
-    timeout: 10000,
-  });
+  const result = spawnSync(
+    process.execPath,
+    ["--experimental-strip-types", "excel/examples/example.ts", path],
+    {
+      cwd: root,
+      encoding: "utf8",
+      timeout: 10000,
+    },
+  );
   assert.equal(result.status, 0, result.stderr);
   compareOutput(document, result.stdout);
-  assert.equal(block(document, "ts", marker).text, await readFile(new URL("excel/examples/example.ts", root), "utf8"));
+  assert.equal(
+    block(document, "ts", marker).text,
+    await readFile(new URL("excel/examples/example.ts", root), "utf8"),
+  );
 });
 
 await test("Given a changed output line, when compared, then the document line is named", async (): Promise<void> => {
@@ -54,16 +70,29 @@ await test("Given a changed output line, when compared, then the document line i
       message: new RegExp(`docs/excel\\.md line ${String(expected.line + index)}\\b`),
     });
   }
-  assert.throws((): void => compareOutput(document, expected.text + "extra\n"), /docs\/excel\.md line/);
+  assert.throws(
+    (): void => compareOutput(document, expected.text + "extra\n"),
+    /docs\/excel\.md line/,
+  );
 });
 
 await test("Given the guide, when checked, then every function and required section is present", async (): Promise<void> => {
   const document = await readFile(documentPath, "utf8");
-  const metadata = JSON.parse(await readFile(new URL("excel/generated/functions.json", root), "utf8")) as {
+  const metadata = JSON.parse(
+    await readFile(new URL("excel/generated/functions.json", root), "utf8"),
+  ) as {
     functions: { id: string }[];
   };
   for (const { id } of metadata.functions) assert.ok(document.includes(`\`INTERP.${id}\``), id);
-  for (const section of ["Status", "Functions", "Errors", "How it works", "Build and sideload", "Lint and tests", "Example"]) {
+  for (const section of [
+    "Status",
+    "Functions",
+    "Errors",
+    "How it works",
+    "Build and sideload",
+    "Lint and tests",
+    "Example",
+  ]) {
     assert.ok(document.includes(`## ${section}\n`), section);
   }
   assert.match(document, /owner steps/i);
@@ -71,4 +100,15 @@ await test("Given the guide, when checked, then every function and required sect
   assert.doesNotMatch(document, /TODO/);
   const readme = await readFile(new URL("README.md", root), "utf8");
   assert.equal(readme.split("- [Excel add-in](docs/excel.md)").length - 1, 1);
+});
+
+await test("Given spilled numbers, when formatted, then precision and row order are preserved", (): void => {
+  assert.equal(formatCell(1 / 3), "0.333333333333");
+  assert.equal(
+    formatCell([
+      [0, -2],
+      [1e20, 1e-20],
+    ]),
+    "0.00000000000, -2.00000000000; 1.00000000000e+20, 1.00000000000e-20",
+  );
 });
