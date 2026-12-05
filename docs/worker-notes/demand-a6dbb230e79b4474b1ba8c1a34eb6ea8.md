@@ -3,3 +3,4 @@ I will reproduce the C compiler overflow warning and correct its source within t
 I will run focused MATLAB checks and the declared project gate, preserving generated-file rules.
 Reproduced GCC analyzer-out-of-bounds in call_entry's f32 conversion loop; added explicit context-array capacity bounds to its array loops, then rerunning the exact failing lint.
 The exact GCC analyzer command passes with warnings as errors; the full declared gate is running, with fixture, spec, Rust lint and initial C checks passed so far.
+Workspace tests and documentation tests passed; the gate continues through no_std mode and the remaining language checks before MATLAB lint/build/runtime tests.
