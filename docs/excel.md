@@ -1,49 +1,35 @@
 # Excel add-in
 
-The Office.js add-in exposes the interpolation library as worksheet formulas in the
-`INTERP` namespace. It uses the [WebAssembly wrapper](wasm.md) and computes in double
-precision only; there is no single-precision worksheet API.
-
 ## Status
 
-Nothing is published: no AppSource listing and no npm release. The Office.js chain
-includes custom functions, generated metadata, a manifest, a shared runtime page,
-a build tool and Node tests. The native XLL chain follows this Office.js chain.
-Sideloading and online manifest validation remain owner checks in Excel.
+The Office.js add-in exposes worksheet formulas in namespace `INTERP` through the
+[WebAssembly wrapper](wasm.md), in double precision only. Nothing is published
+(no AppSource or npm release). The native XLL chain follows this Office.js chain.
+Sideloading and online manifest validation remain owner checks.
 
 ## Functions
 
-Use `=INTERP.<ID>(...)`. All ranges are flattened row by row, regardless of their
-worksheet orientation. Array results spill into adjacent cells: slopes and batch
-values form columns; evaluation results form one row. Leave the spill area empty.
+Use `=INTERP.<ID>(...)`. Ranges flatten row by row. Slopes and batch results spill
+as columns; evaluation results spill as rows. Leave the spill area empty.
+The library assigns no physical units and performs no conversion: `U,V` denote
+1-D coordinate and value units; `X,Y,Z` denote 2-D axis and value units.
+Counts, indices and selector codes are dimensionless. Argument conventions:
 
-The library assigns no physical units and performs no unit conversion. In 1-D,
-`U` is the coordinate unit and `V` is the value unit. In 2-D, `X` and `Y` are axis
-units and `Z` is the value unit. Counts, indices and selector codes are dimensionless.
-All numeric inputs must be finite except where the interval lookup is described below.
+- `x,y` in 1-D: `n >= 2` finite, strictly increasing knots (`U`), with exactly
+  `n` finite values (`V`). Periodic splines require `n >= 3` and equal end values.
+- `d`: exactly `n` finite Hermite slopes (`V/U`), supplied by a slope function.
+- `t`: finite query (`U`), or nondecreasing query range for batches (repeats and
+  empty batches accepted). Finite integral limits `a,b` (`U`) may be reversed.
+- `extrapolate=0` rejects queries and limits outside the grid; `1` extends the end
+  polynomial pieces. Periodic queries do not wrap. Other codes are invalid.
+- In 2-D, `x,y` are finite, strictly increasing axes (`X,Y`), each with at least
+  two knots; `z` has `nx*ny` finite entries (`Z`), ordered `z[i*ny+j]` at
+  `(x[i],y[j])`. An `nx` by `ny` worksheet matrix has this order. `p=[px,py]`
+  has two finite coordinates (`X,Y`), inside both axes when `extrapolate=0`.
+- Bicubic `slopes`: `3*nx*ny` finite entries, all `zx`, then `zy`, then `zxy`
+  (`Z/X`, `Z/Y`, `Z/(X*Y)`).
 
-These argument conventions apply to the table:
-
-- `x,y` for 1-D: `x` has `n >= 2` strictly increasing knots (`U`); `y` has exactly
-  `n` finite values (`V`). A periodic spline needs `n >= 3` and exactly equal end values.
-- `d`: exactly `n` finite Hermite slopes (`V/U`). Obtain these from a slope function,
-  then pass them to the cubic evaluation, integral or batch function.
-- `t`: a query (`U`), or a range of nondecreasing queries for a batch. Repeated
-  queries and empty batches are accepted. `a,b` are integral limits (`U`);
-  reversing them reverses the sign of the integral.
-- Optional `extrapolate` defaults to `0`: reject queries or integral limits outside
-  the grid. `1` extends the first or last polynomial piece. Periodic queries do
-  not wrap. Other values, including fractions, are invalid.
-- In 2-D, `x` and `y` are strictly increasing axis ranges (`X`,`Y`), each with at
-  least two knots. `z` has exactly `nx*ny` finite entries (`Z`), in row order
-  `z[i*ny+j]` for `(x[i],y[j])`. A worksheet matrix with `nx` rows and `ny` columns
-  has this order. `p` contains exactly two finite coordinates `[px,py]` (`X`,`Y`),
-  inside both axes for rule `0`.
-- `slopes` for bicubic evaluation contains exactly `3*nx*ny` finite entries:
-  all `zx`, then all `zy`, then all `zxy` (`Z/X`, `Z/Y`, `Z/(X*Y)`).
-
-Arguments below are in formula order. Names in the last column are core Rust
-functions or methods; worksheet formulas allocate the output and work buffers.
+Arguments below are in formula order; formulas allocate output and work buffers.
 
 | Excel name | Arguments, ranges and units | Result | Rust function or method |
 |---|---|---|---|
@@ -65,10 +51,9 @@ functions or methods; worksheet formulas allocate the output and work buffers.
 | `INTERP.CUBIC_INTEGRAL` | `x,y,d,a,b,extrapolate=0` (1-D rules above) | Integral (`V*U`) | `PiecewiseCubic::integral` |
 | `INTERP.CUBIC_VALUES_SORTED` | `x,y,d,t,extrapolate=0` (`t` is a nondecreasing range) | Column of values (`V`) | `cubic_values_sorted` |
 
-At an interior knot the interval belongs to the piece on its right; this also
-selects the second derivative of a cubic. `FIND_INTERVAL` assumes a valid grid;
-use `CHECK_GRID` first if you need validation. Counts, products and WebAssembly
-argument, result and work lists are limited to 16777216 values.
+At an interior knot, the piece on its right supplies the cubic second derivative.
+`FIND_INTERVAL` assumes a valid grid; use `CHECK_GRID` for validation. Counts,
+products and WebAssembly argument, result and work lists are limited to 16777216 values.
 
 ## Errors
 
@@ -77,47 +62,37 @@ argument, result and work lists are limited to 16777216 values.
 | Core statuses 1..8: too few points, nonincreasing knots, nonfinite values, length mismatch, short work buffer, invalid input, outside grid, result out of range | `#NUM!` |
 | Other `InterpError` statuses, including bad selector codes (`bad_call`, status 100) | `#VALUE!` |
 
-The adapter passes the message to `CustomFunctions.Error`; hover over the error
-cell to inspect it. The message is `<input>: <wrapper message>`, where the wrapper
-message starts with the status name and number, then any input name and reason.
-The input can be empty for errors without an argument name. `CHECK_GRID` and
-`CHECK_VALUES` use the caller's `name` in their error details.
-
-The Office adapter also supports `#N/A` (`notAvailable`), but no current
-interpolation status maps to it. Exceptions that are not `InterpError` pass
-through; a WebAssembly panic is a trap, not a returned interpolation error.
+Hover over an error cell to inspect the message passed to `CustomFunctions.Error`:
+`<input>: <wrapper message>`. The wrapper message starts with the status name and
+number, followed by any input name and reason. Input may be empty; `CHECK_GRID`
+and `CHECK_VALUES` preserve the caller's `name`. The adapter supports `#N/A`, but
+no current status maps to it. Other exceptions pass through; a wasm panic traps.
 
 ## How it works
 
-The manifest declares namespace `INTERP` and a long-lived shared runtime page,
-`excel/src/functions.html`. This page loads Office.js and the compiled
-`register.js` ES module. After `Office.onReady`, registration fetches
-`ricemath_interp_wasm.wasm`, calls the wrapper's `load` and `setEngine`, installs
-the Office error adapter and associates each metadata id with its function.
-
-`excel/generated/functions.json` is generated from `@customfunction`, `@param`
-and return types in the JSDoc of `excel/src/functions.ts`. Do not edit it by hand.
-After an authorized change to those declarations, regenerate and check it with:
+The manifest declares `INTERP` and the shared runtime page `excel/src/functions.html`.
+The page loads Office.js and compiled `register.js`. After `Office.onReady`, it
+fetches `ricemath_interp_wasm.wasm`, calls `load` and `setEngine`, installs the
+Office error adapter and associates every metadata id with its function.
+`excel/generated/functions.json` comes from the JSDoc `@customfunction`, `@param`
+and return types in `excel/src/functions.ts`. After authorized declaration changes:
 
 ```sh
 node excel/tools/addin.mjs functions-json
 node excel/tools/addin.mjs functions-json --check
 ```
 
-The TypeScript functions flatten worksheet ranges and call `engine().f64` in
-`wasm/js/interp.js`. The Rust `wasm/` crate dispatches to the interpolation core;
-results return through WebAssembly memory as JavaScript numbers. The add-in uses
-the same Rust double-precision calculations as the wrapper, with no JavaScript
-interpolation implementation. A single shared runtime uses one module instance.
+Do not edit generated metadata by hand. Worksheet functions flatten ranges and
+call `engine().f64` in `wasm/js/interp.js`. The Rust `wasm/` crate dispatches to
+the core and returns numbers through WebAssembly memory. One shared runtime uses
+one module instance and the Rust calculations.
 
 ## Build and sideload
 
-These are owner steps, not run by the gate: installing tools, serving HTTPS,
-uploading the manifest into Excel and online manifest validation. The gate
-checks the local build and manifest but does not launch Excel or a server.
+These are owner steps: install tools, serve HTTPS, upload into Excel and validate
+online. The gate checks the local build and manifest; it launches no Excel or server.
 
-1. Install the `wasm32-unknown-unknown` Rust target if needed, then build the module
-   and copy it to the path consumed by the add-in builder (the gate also does this):
+1. Install the Rust target if needed, then build and copy the module:
 
    ```sh
    rustup target add wasm32-unknown-unknown
@@ -126,31 +101,23 @@ checks the local build and manifest but does not launch Excel or a server.
    cp target/wasm32-unknown-unknown/release/ricemath_interp_wasm.wasm target/wasm/ricemath_interp_wasm.wasm
    ```
 
-2. Put the TypeScript host tools on PATH as shown below, then build the assets:
+2. Put the host tools below on PATH, then build:
 
    ```sh
    node excel/tools/addin.mjs build target/excel/dist
    ```
 
-   The build compiles TypeScript to JavaScript and copies the wrapper, page,
-   metadata and manifest while preserving their paths. It copies the module to
-   `target/excel/dist/excel/src/ricemath_interp_wasm.wasm` when available. A
-   `SKIPPED` module-copy message means the assets are not ready for sideloading.
-
-3. Serve `target/excel/dist` as the HTTPS document root on `localhost:3000`, using
-   a locally trusted certificate and a server configured by the owner. The page
-   URL is `https://localhost:3000/excel/src/functions.html`. All localhost URLs
-   in `excel/manifest.xml` are placeholders for local sideloading; they are not
-   a hosted service. Keep the path layout and use HTTPS.
-
-4. In Excel with the required CustomFunctionsRuntime and SharedRuntime support,
-   choose **Insert > Add-ins > Upload My Add-in** and select
-   `target/excel/dist/excel/manifest.xml`. Check formulas and spilled results in
-   the workbook. Availability of the upload control depends on the Excel host
-   and the owner's organization settings.
-
-5. The online `office-addin-manifest validate` check is an owner check, outside
-   the offline gate. With that tool installed, run:
+   The builder compiles TypeScript and copies the wrapper, page, metadata and
+   manifest, preserving paths. The module goes under `excel/src/` in the output;
+   a `SKIPPED` module-copy message means the assets are not ready for sideloading.
+3. Serve `target/excel/dist` over HTTPS on `localhost:3000` with a locally trusted
+   certificate. The page is `https://localhost:3000/excel/src/functions.html`.
+   Manifest URLs are placeholders for local sideloading; keep their path layout.
+4. In Excel with CustomFunctionsRuntime and SharedRuntime support, choose
+   **Insert > Add-ins > Upload My Add-in**, select
+   `target/excel/dist/excel/manifest.xml`, and check formulas and spills.
+   Upload availability depends on the host and organization settings.
+5. Online `office-addin-manifest validate` is an owner check outside the gate:
 
    ```sh
    office-addin-manifest validate target/excel/dist/excel/manifest.xml
@@ -158,57 +125,42 @@ checks the local build and manifest but does not launch Excel or a server.
 
 ## Lint and tests
 
-Host tools are installed outside the repository. This is an owner setup step;
-the gate never runs `npm install` and the add-in has no runtime npm dependency.
+Install host tools outside the repository (owner setup; never run by the gate):
 
 ```sh
 npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
 export PATH="$HOME/.local/share/ricemath-js-tools/node_modules/.bin:$PATH"
-```
-
-`RICEMATH_JS_TOOLS` can override that host prefix. The gate uses Node 22's
-erasable TypeScript support; the source has no runtime TypeScript constructs.
-Run the repository checks with:
-
-```sh
 nice -n 10 tools/gate.sh
 ```
 
-The Excel steps check generated metadata against JSDoc, run strict TypeScript
-checks on the functions and tests, check lint exception reasons, run ESLint with
-`typescript-eslint` strict type checking and Prettier on `excel/`, validate the
-local manifest, run every `excel/tests/*.test.ts` through `node:test`, and build
-the add-in assets. Tests need no Excel process. The preceding WebAssembly steps
-build the module and native reference traces used by the Excel replay tests.
-Optional Excel tool checks print explicit `SKIPPED` messages if unavailable.
-The complete gate must exit zero and end with `GATE GREEN`.
-
+`RICEMATH_JS_TOOLS` overrides the prefix. Node 22 runs erasable TypeScript;
+the add-in has no runtime npm dependency. Excel gate steps check generated
+metadata, strict types, lint exception reasons, ESLint with `typescript-eslint`,
+Prettier, the local manifest, every `excel/tests/*.test.ts` through `node:test`,
+and the asset build. Tests need no Excel. Earlier WebAssembly steps build the
+module and native reference traces. Unavailable optional tools print `SKIPPED`;
+the complete gate must exit zero and end with `GATE GREEN`.
 Lint exceptions use only `// eslint-disable-next-line <rule> -- <reason>`.
-Keep a specific rule and a reason on that line. New example source must also
-remain TypeScript, ESLint and Prettier clean.
 
-`dispatch.test.ts` checks range packing, initialization and error mapping;
-`replay.test.ts` compares every native f64 trace with the worksheet functions;
-`addin.test.ts` checks metadata, manifest, registration and build assets.
-`docs.test.ts` runs the example against `RICEMATH_INTERP_WASM`, compares each
-output line and the source block below, checks every metadata id is documented,
-and verifies that an altered output line reports its document line number.
-Each new documentation test runs in less than one minute.
+`dispatch.test.ts` checks packing, initialization and errors; `replay.test.ts`
+checks native f64 traces; `addin.test.ts` checks metadata, manifest and runtime.
+`docs.test.ts` compares the example output and source below, checks every metadata
+id is documented, and checks that altered output reports its document line.
+Each documentation test runs in less than one minute.
 
 ## Example
 
-Run from the repository root after building the module:
+After building the module, run from the repository root:
 
 ```sh
 node --experimental-strip-types excel/examples/example.ts target/wasm/ricemath_interp_wasm.wasm
 ```
 
-The first argument is the module path. The formulas use English names and US
-array-constant separators: commas across columns, semicolons down rows. Adapt
-separators to the workbook locale. Each number is printed with 12 significant
-digits; full computations use double precision. The last two formulas show
-error cells, including the message available on hover. Node uses the engine's
-error adapter to display that message without requiring Office.js.
+The first argument is the module path. Formulas use English names and US array
+separators (commas across columns, semicolons down rows); adapt to workbook locale.
+Numbers print with 12 significant digits; calculations use double precision.
+The last two rows show error cells with hover messages. Node uses the engine's
+default Error adapter; Excel installs the Office adapter described above.
 
 <!-- expected output of excel/examples/example.ts -->
 
