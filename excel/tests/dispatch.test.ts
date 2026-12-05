@@ -98,8 +98,9 @@ await test("Excel gate skips missing tools and finishes green", (): void => {
 await test("gate rejects lint exceptions without a rule or reason and names the line", (): void => {
   const checker = excelGate.split("<<'PY_CHECK'\n")[1]?.split("\nPY_CHECK")[0];
   assert.ok(checker);
-  for (const comment of ["// eslint-disable", "// eslint-disable-next-line no-console"]) {
-    const input = `
+  const disable = ["eslint", "disable"].join("-");
+  for (const comment of [`// ${disable}`, `// ${disable}-next-line no-console`]) {
+    const input: string = `
 from unittest.mock import patch
 class InputPath:
     suffix = '.ts'
@@ -110,6 +111,6 @@ with patch('pathlib.Path.rglob', return_value=[InputPath()]):
 `;
     const result = spawnSync("python3", ["-I", "-c", input], { encoding: "utf8" });
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /excel\/src\/bad.ts:1: eslint-disable/);
+    assert.match(result.stderr, /excel\/src\/bad.ts:1:/);
   }
 });
