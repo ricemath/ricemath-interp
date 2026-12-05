@@ -1,0 +1,586 @@
+{
+  "functions": [
+    {
+      "id": "CHECK_GRID",
+      "name": "CHECK_GRID",
+      "description": "Check finite, strictly increasing knots.",
+      "parameters": [
+        {
+          "name": "name",
+          "description": "Grid name for errors (text, no unit).",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Knots in one unit, finite and strictly increasing, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "min_points",
+          "description": "Minimum count (integer, 0 to 16777216; 2 for 1-D, 3 for periodic).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "boolean",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CHECK_VALUES",
+      "name": "CHECK_VALUES",
+      "description": "Check the exact count and finiteness of values.",
+      "parameters": [
+        {
+          "name": "name",
+          "description": "Values name for errors (text, no unit).",
+          "type": "string",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "v",
+          "description": "Values in one unit, finite, read row by row; ordering is unrestricted.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "len",
+          "description": "Knot count (integer, 0 to 16777216), exactly the number of values.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "boolean",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "FIND_INTERVAL",
+      "name": "FIND_INTERVAL",
+      "description": "Find the zero-based interval, choosing the right piece at interior knots.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite, strictly increasing knots in one unit, at least two points.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Point in the same unit as x; outside points use an end piece, NaN gives zero.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "AKIMA_SLOPES",
+      "name": "AKIMA_SLOPES",
+      "description": "Compute Akima slopes.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing knots in x units, at least 2, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MAKIMA_SLOPES",
+      "name": "MAKIMA_SLOPES",
+      "description": "Compute modified Akima slopes.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing knots in x units, at least 2, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PCHIP_SLOPES",
+      "name": "PCHIP_SLOPES",
+      "description": "Compute monotone PCHIP slopes.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing knots in x units, at least 2, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PERIODIC_SPLINE_SLOPES",
+      "name": "PERIODIC_SPLINE_SLOPES",
+      "description": "Compute periodic C2 spline slopes.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing knots in x units, at least 3, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values in y units, same count as x; equal endpoints.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CUBIC_SPLINE_SLOPES",
+      "name": "CUBIC_SPLINE_SLOPES",
+      "description": "Compute C2 spline slopes with selected endpoint conditions.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing knots in x units, at least two, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "end",
+          "description": "Dimensionless integer: 0 not-a-knot, 1 natural, 2 clamped, 3 second derivative.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "left",
+          "description": "Finite left endpoint derivative, y/x for 2 or y/x squared for 3; otherwise unused.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "right",
+          "description": "Finite right endpoint derivative, same units as left; otherwise unused.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BICUBIC_SLOPES",
+      "name": "BICUBIC_SLOPES",
+      "description": "Compute tensor spline node derivatives.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing x knots in x units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite increasing y knots in y units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "z",
+          "description": "Finite values in z units, nx*ny entries, row order z[i*ny+j].",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BILINEAR",
+      "name": "BILINEAR",
+      "description": "Evaluate a bilinear surface and first partial derivatives.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing x knots in x units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite increasing y knots in y units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "z",
+          "description": "Finite values in z units, nx*ny entries, row order z[i*ny+j].",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "p",
+          "description": "Two finite coordinates [x,y] in axis units; inside both axes for rule 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "extrapolate",
+          "description": "Dimensionless integer: 0 error, 1 endPiece.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BICUBIC",
+      "name": "BICUBIC",
+      "description": "Evaluate a tensor cubic spline and first partial derivatives.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing x knots in x units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite increasing y knots in y units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "z",
+          "description": "Finite values in z units, nx*ny entries, row order z[i*ny+j].",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "slopes",
+          "description": "Finite 3*nx*ny derivatives: zx, zy, zxy in z/x, z/y, z/(x*y) units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "p",
+          "description": "Two finite coordinates [x,y] in axis units; inside both axes for rule 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "extrapolate",
+          "description": "Dimensionless integer: 0 error, 1 endPiece.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LINEAR_EVAL",
+      "name": "LINEAR_EVAL",
+      "description": "Evaluate values and derivatives.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing knots in x units, at least two, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite point in x units, inside grid for rule 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "extrapolate",
+          "description": "Dimensionless integer: 0 error, 1 endPiece.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LINEAR_INTEGRAL",
+      "name": "LINEAR_INTEGRAL",
+      "description": "Compute a definite integral.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing knots in x units, at least two, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "a",
+          "description": "Finite lower bound in x units, inside grid for rule 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Finite upper bound in x units, inside grid for rule 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "extrapolate",
+          "description": "Dimensionless integer: 0 error, 1 endPiece.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LINEAR_VALUES_SORTED",
+      "name": "LINEAR_VALUES_SORTED",
+      "description": "Evaluate values at sorted points.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing knots in x units, at least two, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite nondecreasing points in x units, inside grid for rule 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "extrapolate",
+          "description": "Dimensionless integer: 0 error, 1 endPiece.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CUBIC_EVAL",
+      "name": "CUBIC_EVAL",
+      "description": "Evaluate values and derivatives.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing knots in x units, at least two, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "d",
+          "description": "Finite slopes in y/x units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite point in x units, inside grid for rule 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "extrapolate",
+          "description": "Dimensionless integer: 0 error, 1 endPiece.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CUBIC_INTEGRAL",
+      "name": "CUBIC_INTEGRAL",
+      "description": "Compute a definite integral.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing knots in x units, at least two, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "d",
+          "description": "Finite slopes in y/x units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "a",
+          "description": "Finite lower bound in x units, inside grid for rule 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Finite upper bound in x units, inside grid for rule 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "extrapolate",
+          "description": "Dimensionless integer: 0 error, 1 endPiece.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CUBIC_VALUES_SORTED",
+      "name": "CUBIC_VALUES_SORTED",
+      "description": "Evaluate values at sorted points.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing knots in x units, at least two, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "d",
+          "description": "Finite slopes in y/x units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite nondecreasing points in x units, inside grid for rule 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "extrapolate",
+          "description": "Dimensionless integer: 0 error, 1 endPiece.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+import { load } from "../../wasm/js/interp.js";
+import * as functions from "./functions.ts";
+import { setEngine, setErrorFactory } from "./engine.ts";
+
+declare const Office: { onReady(callback: () => Promise<void>): void };
+declare const CustomFunctions: {
+  associate(id: string, fn: (...args: never[]) => unknown): void;
+  Error: new (code: string, message: string) => Error;
+  ErrorCode: { invalidNumber: string; notAvailable: string; invalidValue: string };
+};
+const registrations = {
+  CHECK_GRID: functions.check_grid,
+  CHECK_VALUES: functions.check_values,
+  FIND_INTERVAL: functions.find_interval,
+  AKIMA_SLOPES: functions.akima_slopes,
+  MAKIMA_SLOPES: functions.makima_slopes,
+  PCHIP_SLOPES: functions.pchip_slopes,
+  PERIODIC_SPLINE_SLOPES: functions.periodic_spline_slopes,
+  CUBIC_SPLINE_SLOPES: functions.cubic_spline_slopes,
+  BICUBIC_SLOPES: functions.bicubic_slopes,
+  BILINEAR: functions.bilinear,
+  BICUBIC: functions.bicubic,
+  LINEAR_EVAL: functions.linear_eval,
+  LINEAR_INTEGRAL: functions.linear_integral,
+  LINEAR_VALUES_SORTED: functions.linear_values_sorted,
+  CUBIC_EVAL: functions.cubic_eval,
+  CUBIC_INTEGRAL: functions.cubic_integral,
+  CUBIC_VALUES_SORTED: functions.cubic_values_sorted,
+};
+Office.onReady(async (): Promise<void> => {
+  const response = await fetch(new URL("./ricemath_interp_wasm.wasm", import.meta.url));
+  if (!response.ok) throw new Error(`WebAssembly request failed: ${response.status}`);
+  setEngine(await load(await response.arrayBuffer()));
+  const codes = CustomFunctions.ErrorCode;
+  setErrorFactory(
+    (code, message): Error =>
+      new CustomFunctions.Error(
+        {
+          "#NUM!": codes.invalidNumber,
+          "#N/A": codes.notAvailable,
+          "#VALUE!": codes.invalidValue,
+        }[code],
+        message,
+      ),
+  );
+  for (const [id, fn] of Object.entries(registrations)) CustomFunctions.associate(id, fn);
+});
