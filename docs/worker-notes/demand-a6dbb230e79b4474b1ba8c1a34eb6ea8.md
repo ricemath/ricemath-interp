@@ -5,3 +5,4 @@ Reproduced GCC analyzer-out-of-bounds in call_entry's f32 conversion loop; added
 The exact GCC analyzer command passes with warnings as errors; the full declared gate is running, with fixture, spec, Rust lint and initial C checks passed so far.
 Workspace tests and documentation tests passed; the gate continues through no_std mode and the remaining language checks before MATLAB lint/build/runtime tests.
 The gate passed Rust/no_std/C/WebAssembly checks but staticcheck could not write its default cache in this sandbox; rerunning the unchanged gate with XDG_CACHE_HOME in /tmp.
+The writable-cache gate rerun passed Go staticcheck and golangci-lint with zero issues; race tests and remaining checks are in progress.
