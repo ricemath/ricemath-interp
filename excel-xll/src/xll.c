@@ -1,5 +1,7 @@
 /* Excel entry points over the C library; each result belongs to its thread. */
 #include "xll_abi.h"
+#include <minwindef.h>
+#include <libloaderapi.h>
 #include <stddef.h>
 #include <stdint.h>
 #include "ricemath_interp.h"
