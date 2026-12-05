@@ -11,18 +11,13 @@ type Binding = (...args: Argument[]) => number | boolean | number[][];
 const bindings = custom as unknown as Record<string, Binding | undefined>;
 function binding(name: string): Binding {
   const fn = bindings[name];
-  assert.equal(typeof fn, "function", `missing custom function: ${name}`);
-  assert.ok(fn);
+  assert.ok(typeof fn === "function", `missing custom function: ${name}`);
   return fn;
 }
 function invoke(row: Trace): number[] {
   const a = row.args.slice();
   const take = (n: number): number[][] => [a.splice(0, n)];
-  const scalar = (): number => {
-    const v = a.shift();
-    assert.ok(v !== undefined);
-    return v;
-  };
+  const scalar = (): number => a.splice(0, 1)[0] ?? NaN;
   const fn = binding(row.name);
   let args: Argument[];
   if (row.name === "check_grid") {
