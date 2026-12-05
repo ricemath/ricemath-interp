@@ -51,7 +51,8 @@ SPEC = {
                  ["value", "dz_dx", "dz_dy"], "grid", "Result: struct, size of px."),
 }
 DOC.update({"slopes": "slopes  real vector, 3*numel(x)*numel(y), row-major zx, zy, zxy blocks.",
-            "kind": "kind  scalar end code: 0 not-a-knot, 1 natural, 2 clamped, 3 second.",
+            "kind": ("kind  scalar end code: 0 not-a-knot, 1 natural, 2 clamped, "
+                     "3 second derivative."),
             "left": "left  scalar left endpoint slope or second derivative (codes 2 or 3).",
             "right": "right  scalar right endpoint slope or second derivative (codes 2 or 3)."})
 for _name in ("akima_slopes", "makima_slopes", "pchip_slopes", "periodic_spline_slopes",
@@ -207,7 +208,10 @@ def wrapper(name: str, spec: tuple) -> str:
     if spec[3]:
         lines.append(f"%   out = ricemath.interp.{name}({shown}, extrapolate)")
     lines += ["%", "%   Inputs (real, double or single; single calls the f32 export)"]
-    lines += ["%     " + DOC[k] for k in arrays + scalars]
+    docs = dict(DOC)
+    if spec[5] == "batch":
+        docs["t"] = "t    real vector, sorted query points; an empty vector is allowed."
+    lines += ["%     " + docs[k] for k in arrays + scalars]
     lines += ["%     " + EXT] if spec[3] else []
     outs = ", ".join(spec[4]) or "logical true"
     kinds = textwrap.wrap(KINDS.replace(" ", ", "), 80, initial_indent="%     ",
