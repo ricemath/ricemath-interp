@@ -1,0 +1,25 @@
+function out = linear_values_sorted(x, y, t, extrapolate)
+    % LINEAR_VALUES_SORTED Evaluate sorted query points.
+    %   out = ricemath.interp.linear_values_sorted(x, y, t)
+    %   out = ricemath.interp.linear_values_sorted(x, y, t, extrapolate)
+    %
+    %   Inputs (real, double or single; single calls the f32 export)
+    %     x    real vector, strictly increasing grid (unit of the abscissa).
+    %     y    real vector, values at x (same length as x; for a grid: second axis).
+    %     t    real array, query points (unit of x); the result keeps its size.
+    %     extrapolate  0 (default): error outside the grid; 1: evaluate the end piece.
+    %
+    %   Outputs: values. Result: column vector, numel(t) elements; t must be nondecreasing.
+    %
+    %   Errors: identifier ricemath:interp:<kind>, kind one of:
+    %     too_few_points, not_increasing, not_finite, length_mismatch,
+    %     buffer_too_short, invalid_input, outside_grid, out_of_range, null_pointer,
+    %     panic, unknown_error
+    %   The message holds the detail text of the C library.
+    %
+    %   Copyright (c) 2026 Kevin J. Rice
+    if nargin < 4
+        extrapolate = 0;
+    end
+    out = ricemath_interp_call('linear_values_sorted', x, y, t, extrapolate);
+end
