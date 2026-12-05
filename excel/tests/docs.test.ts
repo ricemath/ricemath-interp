@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
+import { formatCell } from "../examples/example.ts";
+
 const root = new URL("../../", import.meta.url);
 const documentPath = new URL("docs/excel.md", root);
 const marker = "<!-- expected output of excel/examples/example.ts -->";
@@ -50,6 +52,7 @@ await test("Given the guide, when the Node example runs, then its output and sou
   );
   assert.equal(result.status, 0, result.stderr);
   compareOutput(document, result.stdout);
+  assert.equal(formatCell(1 / 3), "0.333333333333");
   assert.equal(
     block(document, "ts", marker).text,
     await readFile(new URL("excel/examples/example.ts", root), "utf8"),
