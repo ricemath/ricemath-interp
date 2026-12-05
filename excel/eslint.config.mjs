@@ -3,7 +3,8 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const prefix = process.env.RICEMATH_JS_TOOLS ?? resolve(homedir(), ".local/share/ricemath-js-tools");
+const prefix =
+  process.env.RICEMATH_JS_TOOLS ?? resolve(homedir(), ".local/share/ricemath-js-tools");
 const require = createRequire(resolve(prefix, "package.json"));
 const tseslint = require("typescript-eslint");
 const ts = require("typescript");
@@ -11,7 +12,6 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 const program = ts.createProgram({
   rootNames: ts.sys.readDirectory(root, [".ts"], undefined, ["src/**/*.ts", "tests/**/*.ts"]),
   options: {
-    ...ts.readConfigFile(resolve(root, "tsconfig.json"), ts.sys.readFile).config.compilerOptions,
     ...ts.parseJsonConfigFileContent(
       ts.readConfigFile(resolve(root, "tsconfig.json"), ts.sys.readFile).config,
       ts.sys,
