@@ -131,11 +131,11 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs)
     rm_ctx c;
     (void)memset(&c, 0, sizeof c);
     c.f32 = mxGetScalar(prhs[1]) != 0.0;
-    for (size_t i = 0; i < e->narr; i++) {
+    for (size_t i = 0; i < RM_COUNT(c.len) && i < e->narr; i++) {
         c.a64[i] = real_array(prhs[2U + i], &c.len[i]);
     }
     check_lengths(e, &c);
-    for (size_t i = 0; i < e->narr && c.f32 != 0; i++) {
+    for (size_t i = 0; i < RM_COUNT(c.a32) && i < e->narr && c.f32 != 0; i++) {
         c.a32[i] = to_float(c.a64[i], c.len[i]);
     }
     const mxArray *const *sc = prhs + 2U + e->narr;
@@ -170,7 +170,7 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs)
             data[m][k] = o[m];
         }
     }
-    for (size_t i = 0; i < e->narr && c.f32 != 0; i++) {
+    for (size_t i = 0; i < RM_COUNT(c.a32) && i < e->narr && c.f32 != 0; i++) {
         mxFree(c.a32[i]);
     }
     return result;
