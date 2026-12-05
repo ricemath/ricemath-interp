@@ -1,0 +1,98 @@
+/* Console host: registration and direct C parity without Excel. */
+#include "xll_abi.h"
+#include <minwindef.h>
+#include <winnt.h>
+#include <winnls.h>
+#include <stringapiset.h>
+#include <libloaderapi.h>
+#include <errhandlingapi.h>
+#include <stddef.h>
+#include <stdint.h>
+#include "ricemath_interp.h"
+#include <stdio.h>
+#include <string.h>
+static unsigned failures, registrations, frees;
+static const char *const ids[] = {"CHECK_GRID", "CHECK_VALUES", "FIND_INTERVAL"};
+static const char *const types[] = {"QC%QB$", "QC%QB$", "QQB$"};
+static const char *const procedures[] = {"xll_check_grid", "xll_check_values", "xll_find_interval"};
+static unsigned seen[3];
+static void check(int ok) { if (!ok) { ++failures; (void)fprintf(stderr, "check failed\n"); } }
+static int text_is(const XLOPER12 *v, const char *s) {
+    size_t n = strlen(s);
+    if (v == NULL || v->xltype != xltypeStr || v->val.str == NULL || v->val.str[0] != n) { return 0; }
+    for (size_t i = 0; i < n; ++i) { if (v->val.str[i + 1] != (unsigned char)s[i]) { return 0; } }
+    return 1;
+}
+__declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *out);
+int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *out) {
+    static XCHAR module[] = {4, 't', 'e', 's', 't'};
+    if (fn == xlGetName) { out->xltype = xltypeStr; out->val.str = module; return xlretSuccess; }
+    if (fn == xlFree) { ++frees; return xlretSuccess; }
+    if (fn == xlCoerce && count == 2) { *out = *args[0]; return xlretSuccess; }
+    if (fn != xlfRegister || count < 12) { return 1; }
+    ++registrations;
+    for (size_t i = 0; i < 3; ++i) {
+        char name[64];
+        (void)snprintf(name, sizeof(name), "INTERP.%s", ids[i]);
+        if (text_is(args[3], name)) {
+            ++seen[i]; check(text_is(args[2], types[i])); check(text_is(args[1], procedures[i]));
+            check(count == (i == 2 ? 12 : 13));
+            check(text_is(args[6], "ricemath interp"));
+            check(args[9]->xltype == xltypeStr && args[9]->val.str[0] != 0);
+            out->xltype = xltypeNum; out->val.num = (double)registrations; return xlretSuccess;
+        }
+    }
+    check(0); return 1;
+}
+typedef int (WINAPI *Lifecycle)(void);
+typedef XLOPER12 *(WINAPI *Checker)(const XCHAR *, XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *Interval)(XLOPER12 *, double);
+/* memcpy preserves the Windows GetProcAddress function pointer representation. */
+#define LOAD(target, module, name) do { FARPROC proc = GetProcAddress(module, name); \
+    _Static_assert(sizeof(target) == sizeof(proc), "Windows function pointer size"); \
+    memcpy((void *)&(target), (const void *)&proc, sizeof(target)); check((target) != NULL); } while (0)
+static void result(const XLOPER12 *v, double expected, int error) {
+    check(v != NULL);
+    if (v == NULL) { return; }
+    check(v->xltype == (error ? xltypeErr : xltypeNum));
+    if (error) { check(v->val.err == error); }
+    else { uint64_t actual_bits = 0; uint64_t expected_bits = 0;
+        memcpy(&actual_bits, &v->val.num, sizeof(actual_bits));
+        memcpy(&expected_bits, &expected, sizeof(expected_bits)); check(actual_bits == expected_bits); }
+}
+int main(int argc, char **argv) {
+    if (argc < 2) { return 1; }
+    WCHAR path[1024];
+    if (MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
+    HMODULE module = LoadLibraryW(path);
+    if (module == NULL) { (void)fprintf(stderr, "LoadLibrary: %lu\n", GetLastError()); return 1; }
+    Lifecycle open = NULL; Lifecycle close = NULL;
+    Checker grid = NULL; Checker values = NULL; Interval interval = NULL;
+    LOAD(open, module, "xlAutoOpen"); LOAD(close, module, "xlAutoClose");
+    LOAD(grid, module, "xll_check_grid"); LOAD(values, module, "xll_check_values");
+    LOAD(interval, module, "xll_find_interval");
+    if (open == NULL || close == NULL || grid == NULL || values == NULL || interval == NULL) { return 1; }
+    check(open() == 1); check(registrations == 3);
+    for (size_t i = 0; i < 3; ++i) { check(seen[i] == 1); }
+    XLOPER12 cells[4] = {0}; XLOPER12 array = {0}; const double x[] = {0, 1, 2, 3};
+    for (size_t i = 0; i < 4; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = x[i]; }
+    array.xltype = xltypeMulti; array.val.array.lparray = cells;
+    array.val.array.rows = 2; array.val.array.columns = 2;
+    result(grid(L"x", &array, 2), rm_interp_check_grid(x, 4, 2, NULL) == 0 ? 1 : 0, 0);
+    result(values(L"v", &array, 4), rm_interp_check_values(x, 4, NULL) == 0 ? 1 : 0, 0);
+    size_t index = 0; check(rm_interp_find_interval(x, 4, 1, &index, NULL) == 0);
+    result(interval(&array, 1), (double)index, 0);
+    result(values(L"v", &array, 3), 0, xlerrNum);
+    array.val.array.rows = 0; result(interval(&array, 1), 0, xlerrNum);
+    array.val.array.rows = 2;
+    result(grid(L"x", &array, -1), 0, xlerrNum);
+    result(grid(L"x", &array, 1.5), 0, xlerrNum);
+    result(values(L"v", &array, 16777217), 0, xlerrNum);
+    cells[1].val.num = -1; result(grid(L"x", &array, 2), 0, xlerrNum);
+    array.val.array.lparray[0].xltype = xltypeStr; result(values(L"v", &array, 4), 0, xlerrNum);
+    array.val.array.lparray = NULL;
+    result(interval(&array, 1), 0, xlerrNum);
+    check(close() == 1); check(frees >= 7); check(FreeLibrary(module) != 0);
+    (void)printf("XLL harness: %u registrations, %u failures\n", registrations, failures);
+    return failures == 0 ? 0 : 1;
+}

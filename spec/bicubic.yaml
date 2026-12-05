@@ -2,7 +2,7 @@
 name: bicubic
 kind: fn
 module: bicubic
-status: planned
+status: implemented
 row: BICUBIC-TENSOR-SPLINE-ON-A-GRID
 signature: "pub fn bicubic<T: Float>(x: &[T], y: &[T], z: &[T], slopes: &[T], p: [T; 2], extrapolate: Extrapolate) -> Result<[T; 3], Error>"
 summary: "Bicubic interpolation on a rectilinear grid (not-a-knot tensor spline): value, dz/dx, dz/dy."

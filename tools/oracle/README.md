@@ -15,5 +15,8 @@ nice -n 10 python3 -I tools/oracle/gen_fixtures.py --date YYYY-MM-DD
 python3 -I tools/check_fixtures.py
 ```
 
+`--density K` (a positive integer, default 1) adds intermediate query, integral and input-stencil samples while preserving the original rows and tolerance rules; dense file headers state the density.
+For K > 1, `--out DIR` is required and must be separate from `tests/fixtures/`, for example `nice -n 10 python3 -I tools/oracle/gen_fixtures.py --date YYYY-MM-DD --density 10 --out /tmp/interp-dense`.
+
 A change of `methods.py` or `gen_fixtures.py` changes its sha256 in `MANIFEST`, so the gate fails until the
 generator is run again. Rows do not run it and do not edit this directory.

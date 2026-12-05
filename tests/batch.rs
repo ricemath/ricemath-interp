@@ -1,0 +1,190 @@
+//! Sorted batch fixture replay, scalar bit equality, scaling and input rules.
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
+mod common;
+
+use ricemath_interp::batch::{cubic_values_sorted, linear_values_sorted};
+use ricemath_interp::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
+use std::collections::BTreeMap;
+
+fn evaluate<T: Float>(
+    c: &common::Input<T>,
+    t: &[T],
+    out: &mut [T],
+    cubic: bool,
+) -> Result<(), Error> {
+    if cubic {
+        cubic_values_sorted(&PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?, t, out)
+    } else {
+        linear_values_sorted(&Linear::new(&c.x, &c.y, c.ext)?, t, out)
+    }
+}
+
+fn fixtures<T: Float>(cubic: bool) {
+    let item = if cubic { "hermite" } else { "linear" };
+    // Given every fixture row, when evaluated as a singleton batch, then the shared
+    // replay checks oracle values, error rows and both scaling properties.
+    let r = common::replay_points::<T, _>(item, |c| {
+        let mut out = [T::ZERO];
+        evaluate(c, &[c.t], &mut out, cubic)?;
+        let mut scalar = if cubic {
+            PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.eval(c.t)?
+        } else {
+            let [v, d] = Linear::new(&c.x, &c.y, c.ext)?.eval(c.t)?;
+            [v, d, T::ZERO]
+        };
+        scalar[0] = out[0];
+        Ok(scalar)
+    });
+    assert_eq!(
+        (r.rows, r.error_rows),
+        if cubic { (196, 28) } else { (195, 27) }
+    );
+
+    // Given each case's sorted points, when evaluated together, then every value
+    // meets the oracle tolerance and has the scalar result's bits.
+    let mut cases = BTreeMap::<String, Vec<common::Row>>::new();
+    for row in common::rows_of::<T>("points", item) {
+        if row.get("ext") == "end" && row.error().is_none() {
+            cases
+                .entry(row.get("case").to_owned())
+                .or_default()
+                .push(row);
+        }
+    }
+    let mut r = common::Report::default();
+    for rows in cases.values_mut() {
+        rows.sort_by(|a, b| a.num("t").total_cmp(&b.num("t")));
+        let c = common::input::<T>(&rows[0], 1.0, 1.0);
+        let t: Vec<T> = rows
+            .iter()
+            .map(|r| common::input::<T>(r, 1.0, 1.0).t)
+            .collect();
+        let mut out = vec![T::ZERO; t.len()];
+        evaluate(&c, &t, &mut out, cubic).unwrap();
+        for ((row, &t), &v) in rows.iter().zip(&t).zip(&out) {
+            let scalar = if cubic {
+                PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)
+                    .unwrap()
+                    .value(t)
+            } else {
+                Linear::new(&c.x, &c.y, c.ext).unwrap().value(t)
+            }
+            .unwrap();
+            assert_eq!(v.to_f64().to_bits(), scalar.to_f64().to_bits());
+            let bound = row.num("k") * T::EPSILON.to_f64() * row.num("s0");
+            assert!(
+                (v.to_f64() - row.num("value")).abs() <= bound,
+                "{item} {row:?}"
+            );
+            r.rows += 1;
+        }
+    }
+    assert_eq!((r.rows, r.error_rows), (168, 0));
+}
+
+#[test]
+fn cubic_f64() {
+    fixtures::<f64>(true);
+}
+#[test]
+fn cubic_f32() {
+    fixtures::<f32>(true);
+}
+#[test]
+fn linear_f64() {
+    fixtures::<f64>(false);
+}
+#[test]
+fn linear_f32() {
+    fixtures::<f32>(false);
+}
+
+fn rules<T: Float>(cubic: bool) {
+    let x = [T::ZERO, T::ONE, T::TWO];
+    let y = [T::ZERO, T::ONE, T::ZERO];
+    let d = [T::ONE, T::ZERO, -T::ONE];
+    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
+    let line = Linear::new(&x, &y, Extrapolate::Error).unwrap();
+    let run = |t: &[T], out: &mut [T]| {
+        if cubic {
+            cubic_values_sorted(&c, t, out)
+        } else {
+            linear_values_sorted(&line, t, out)
+        }
+    };
+    let sentinel = T::from_f64(99.0);
+    // Given a bad point, when the walk stops, then only earlier outputs are written.
+    for bad in [
+        T::from_f64(-1.0),
+        T::from_f64(f64::NAN),
+        T::from_f64(f64::INFINITY),
+    ] {
+        let mut out = [sentinel; 3];
+        assert!(matches!(
+            run(&[T::ZERO, bad, T::TWO], &mut out),
+            Err(Error::InvalidInput { name: "t", .. })
+        ));
+        assert_eq!(out, [T::ZERO, sentinel, sentinel]);
+    }
+    for points in [[T::ZERO, T::ONE, T::THREE], [-T::ONE, T::ZERO, T::ONE]] {
+        let mut out = [sentinel; 3];
+        assert_eq!(run(&points, &mut out), Err(Error::OutsideGrid));
+        assert_eq!(
+            out,
+            if points[0] < T::ZERO {
+                [sentinel; 3]
+            } else {
+                [T::ZERO, T::ONE, sentinel]
+            }
+        );
+    }
+    // Given wrong output lengths and an invalid point, length is checked first.
+    for len in [0, 2] {
+        let mut out = vec![sentinel; len];
+        assert_eq!(
+            run(&[T::from_f64(f64::NAN)], &mut out),
+            Err(Error::LengthMismatch {
+                name: "out",
+                expected: 1,
+                got: len
+            })
+        );
+        assert!(out.iter().all(|&v| v == sentinel));
+    }
+    let mut out = [sentinel; 6];
+    run(
+        &[T::ZERO, T::ZERO, T::ONE, T::ONE, T::TWO, T::TWO],
+        &mut out,
+    )
+    .unwrap();
+    assert_eq!(out, [T::ZERO, T::ZERO, T::ONE, T::ONE, T::ZERO, T::ZERO]);
+    run(&[], &mut []).unwrap();
+}
+
+#[test]
+fn input_rules_and_partial_writes() {
+    for cubic in [true, false] {
+        rules::<f64>(cubic);
+        rules::<f32>(cubic);
+    }
+}
+
+#[test]
+fn nonfinite_results_leave_the_current_output_unwritten() {
+    for cubic in [true, false] {
+        let x = [0.0_f64, 1.0];
+        let y = [0.0, f64::MAX / 4.0];
+        let d = [0.0, 0.0];
+        let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::EndPiece).unwrap();
+        let line = Linear::new(&x, &y, Extrapolate::EndPiece).unwrap();
+        let mut out = [99.0; 2];
+        let t = [0.0, f64::MAX];
+        let result = if cubic {
+            cubic_values_sorted(&c, &t, &mut out)
+        } else {
+            linear_values_sorted(&line, &t, &mut out)
+        };
+        assert_eq!(result, Err(Error::OutOfRange { name: "value" }));
+        assert_eq!(out, [0.0, 99.0]);
+    }
+}

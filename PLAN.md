@@ -1,8 +1,7 @@
 # PLAN: ricemath-interp
 
-Status 2026-11-30: repository seeded (shared API, `PiecewiseCubic`, `Linear`, `EndCondition`, oracle and
-fixtures of every planned item, stubs and specs, gate). The rows below are drafted for the SkyBuild project of
-this repository; a row key is written here by its tail (the service adds the project prefix `INTERP-`).
+Status 2026-11-30: all rows of release 0.1 are done; the owner resolves the release decisions and publishes.
+Row keys below use their tails (the service adds the project prefix `INTERP-`).
 Nothing is published. Plan source: the owner's `ricemathplan` directory (domains/num-numerics-core.md row
 NUM-5, 04-licensing-and-provenance.md, 14-citations-and-validation.md, 10-catalog-strategy.md).
 
@@ -35,7 +34,7 @@ Cuts of the plan row NUM-5, written here as the plan asks:
 Later, not in 0.1: B-splines (`make_interp_spline` style, any degree) and smoothing splines (FITPACK
 methods, written from the papers); N-D grids above 2; scattered data (RBF, natural neighbour); monotone 2-D
 methods; 2-D integrals; the inverse problem (the point for a given value); SIMD batch paths; the Python package
-(its own repository), C ABI and other languages; the platform matrix of the owner decision of 2026-11-28 (a
+(its own repository), other languages; the platform matrix of the owner decision of 2026-11-28 (a
 row of its own after 0.1).
 
 ## Design points
@@ -83,6 +82,9 @@ row of its own after 0.1).
 | BICUBIC-TENSOR-SPLINE-ON-A-GRID | `bicubic`: bicubic_slopes, bicubic | spline row |
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, the dead-code attribute, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | the seven rows above |
 | RELEASE-0-1-DRY-RUN | README item table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` (the owner publishes) | report row |
+| C-LIBRARY-1 to -7 | C library `capi/`: C functions for every public function in f64 and f32, header, C test, fixture replay through C, thread test, docs/c-api.md | RELEASE-0-1-DRY-RUN |
+| WASM-1 to -5 | WebAssembly module `wasm/` with a plain C ABI, JavaScript wrapper `wasm/js/` with `.d.ts`, types check, fixture replay under Node with equal bits, docs/wasm.md | C-LIBRARY-1 to -7 |
+| INTERP-PYTHON-1 to -3 | Python package `python/ricemath_interp` over the C library with ctypes, fixture replay with equal bits, thread test, docs/python.md | C-LIBRARY-1 to -7 |
 
 Each item row edits only its own module file and spec files and creates its own test file, so the six rows
 with no dependency run in parallel without conflicts.

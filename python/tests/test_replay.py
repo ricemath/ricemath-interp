@@ -1,0 +1,211 @@
+"""Replay native fixture traces through the Python package with identical result bits."""
+
+from __future__ import annotations
+
+import os
+import re
+import struct
+from pathlib import Path
+from typing import NamedTuple
+
+import ricemath_interp as rm
+
+# Trace function -> (package function, positions of integer arguments in the packed input).
+FUNCTIONS = {
+    "check_grid": ("check_grid", (0,)),
+    "check_values": ("check_values", ()),
+    "find_interval": ("find_interval", ()),
+    "linear_eval": ("linear_eval", (1,)),
+    "linear_integral": ("linear_integral", (2,)),
+    "cubic_eval": ("cubic_eval", (1,)),
+    "cubic_integral": ("cubic_integral", (2,)),
+    "cubic_spline_slopes": ("cubic_spline_slopes", (2,)),
+    "periodic_spline_slopes": ("periodic_spline_slopes", (0,)),
+    "pchip_slopes": ("pchip_slopes", (0,)),
+    "akima_slopes": ("akima_slopes", (0,)),
+    "makima_slopes": ("makima_slopes", (0,)),
+    "linear_values_sorted": ("linear_values_sorted", (0,)),
+    "cubic_values_sorted": ("cubic_values_sorted", (0,)),
+    "bilinear": ("bilinear", (2, 3)),
+    "bicubic_slopes": ("bicubic_slopes", (0, 1)),
+    "bicubic": ("bicubic", (2, 3)),
+}
+_HEX = re.compile(r"[0-9a-f]{16}")
+
+
+class Row(NamedTuple):
+    """One native call, with f32 inputs and outputs widened to f64 in the trace."""
+
+    precision: str
+    file: str
+    case: str
+    name: str
+    rule: int
+    args: tuple[float, ...]
+    status: int
+    results: tuple[str, ...]
+    field: str
+
+
+def decode_bits(text: str) -> tuple[float, ...]:
+    """Decode the big-endian hex representation of IEEE 754 double bits."""
+    if text == "-":
+        return ()
+    cells = text.split(",")
+    assert all(_HEX.fullmatch(cell) for cell in cells), "invalid trace bits"
+    return tuple(struct.unpack(">d", bytes.fromhex(cell))[0] for cell in cells)
+
+
+def decode_line(line: str) -> Row:
+    """Decode a call using the format emitted by fixture_results.rs."""
+    cells = line.split("\t")
+    assert len(cells) == 10, "trace must have ten columns"
+    tag, precision, file, case, name, rule, args, status, results, field = cells
+    # The checked-in generator emits C; accept R for the packet's named format too.
+    assert tag in {"C", "R"}, "invalid call tag"
+    assert precision in {"f64", "f32"}, "invalid precision"
+    decode_bits(results)
+    return Row(
+        precision,
+        file,
+        case,
+        name,
+        int(rule),
+        decode_bits(args),
+        int(status),
+        () if results == "-" else tuple(results.split(",")),
+        "" if field == "-" else field,
+    )
+
+
+def read_rows() -> tuple[list[Row], int]:
+    """Read the required trace, checking that its count terminator is last."""
+    path = os.environ.get("RICEMATH_INTERP_RESULTS")
+    assert path, "RICEMATH_INTERP_RESULTS must name the native fixture trace"
+    rows = []
+    end = None
+    for line in Path(path).read_text(encoding="ascii").splitlines():
+        assert end is None, "END must be the last line"
+        if line.startswith("END "):
+            assert re.fullmatch(r"END [0-9]+", line), "invalid END count"
+            end = int(line[4:])
+        else:
+            rows.append(decode_line(line))
+    assert end is not None, "missing END count"
+    assert rows, "fixture trace must contain calls"
+    return rows, end
+
+
+def package_name(row: Row) -> str:
+    """Return the mapped public function name for the row's precision."""
+    return FUNCTIONS[row.name][0] + ("_f32" if row.precision == "f32" else "")
+
+
+def grid_arguments(row: Row, head: list, x: list, rest: list) -> tuple:
+    """Split a 2-D grid's remaining axes, values and optional slopes."""
+    ny = head[-1]
+    y, rest = rest[:ny], rest[ny:]
+    if row.name == "bicubic_slopes":
+        return x, y, rest
+    if row.name == "bilinear":
+        return x, y, rest, head[:2], row.rule
+    nodes = len(x) * ny
+    return x, y, rest[:nodes], rest[nodes:], head[:2], row.rule
+
+
+def curve_arguments(row: Row, head: list, x: list, rest: list) -> tuple:
+    """Split a 1-D curve and its evaluation or integration arguments."""
+    nx = len(x)
+    y, rest = rest[:nx], rest[nx:]
+    prefix = (x, y)
+    if row.name.startswith("cubic"):
+        prefix += (rest[:nx],)
+        rest = rest[nx:]
+    if row.name.endswith("values_sorted"):
+        return (*prefix, rest, row.rule)
+    if row.name.endswith("integral"):
+        return (*prefix, head[0], head[1], row.rule)
+    return (*prefix, head[0], row.rule)
+
+
+def arguments(row: Row) -> tuple:
+    """Unpack the native ABI's flat arrays into the public Python arguments."""
+    name, a, rule = row.name, list(row.args), row.rule
+    positions = FUNCTIONS[name][1]
+    for pos in positions:
+        assert a[pos] >= 0, "negative integer argument"
+        assert a[pos].is_integer(), "fractional integer argument"
+        a[pos] = int(a[pos])
+    if name == "check_grid":
+        return a[1:], a[0]
+    if name == "check_values":
+        return (a,)
+    if name == "find_interval":
+        return a[1:], a[0]
+    fixed = positions[-1] + 1
+    head, tail = a[:fixed], a[fixed:]
+    nx = head[positions[0]]
+    x, rest = tail[:nx], tail[nx:]
+    if name in {"bilinear", "bicubic", "bicubic_slopes"}:
+        return grid_arguments(row, head, x, rest)
+    if name.endswith("slopes"):
+        return (x, rest, (rule, head[0], head[1])) if name == "cubic_spline_slopes" else (x, rest)
+    return curve_arguments(row, head, x, rest)
+
+
+def compare_call(row: Row) -> None:
+    """Check one public call's status, result bits and error detail field."""
+    function = getattr(rm, package_name(row))
+    output = None
+    error = None
+    try:
+        output = function(*arguments(row))
+    except rm.InterpError as caught:
+        error = caught
+    if error is not None:
+        assert (error.status & 255, error.name) == (row.status, row.field), "error status/detail"
+        assert not row.results, "error row has results"
+        return
+    assert row.status == 0, f"expected error status {row.status}"
+    assert not row.field, "success row has error detail"
+    if isinstance(output, rm.Gradient):
+        output = (output.value, output.dx, output.dy)
+    elif output is None:
+        output = ()
+    elif isinstance(output, (int, float)):
+        output = (output,)
+    actual = tuple(struct.pack(">d", float(value)).hex() for value in output)
+    assert actual == row.results, f"result bits {actual} != {row.results}"
+
+
+def check_coverage(rows: list[Row], end: int) -> None:
+    """Require complete mappings and callable public functions before replay."""
+    assert len(rows) == end, f"call count {len(rows)} != END {end}"
+    unknown = {row.name for row in rows} - FUNCTIONS.keys()
+    assert not unknown, f"unmapped trace functions: {sorted(unknown)}"
+    missing = {
+        package_name(row) for row in rows if not callable(getattr(rm, package_name(row), None))
+    }
+    assert not missing, f"missing Python package functions: {sorted(missing)}"
+
+
+def test_fixture_rows_replay() -> None:
+    """Given a native trace, when replayed, then every call has equal status and bits."""
+    rows, end = read_rows()
+    check_coverage(rows, end)
+    differences = []
+    count = 0
+    for row in rows:
+        try:
+            compare_call(row)
+        except (AssertionError, AttributeError, TypeError, ValueError) as error:
+            count += 1
+            if len(differences) < 10:
+                differences.append(f"{row.precision} {row.file} {row.case} {row.name}: {error}")
+    assert not count, f"{count} replay differences (first ten):\n" + "\n".join(differences)
+
+
+def test_every_function_covered() -> None:
+    """Given a trace, when checked, then every function is mapped and END matches."""
+    rows, end = read_rows()
+    check_coverage(rows, end)

@@ -2,7 +2,7 @@
 name: bicubic_slopes
 kind: fn
 module: bicubic
-status: planned
+status: implemented
 row: BICUBIC-TENSOR-SPLINE-ON-A-GRID
 signature: "pub fn bicubic_slopes<T: Float>(x: &[T], y: &[T], z: &[T], work: &mut [T], slopes: &mut [T]) -> Result<(), Error>"
 summary: "The node slopes zx, zy, zxy of the not-a-knot tensor cubic spline."

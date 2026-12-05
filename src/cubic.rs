@@ -6,6 +6,10 @@
 //! curve. The same calculation in Python: `hermite_local`, `hermite_antiderivative`,
 //! `hermite_full` and `hermite_integral` in `tools/oracle/methods.py`.
 
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use crate::error::{Error, finite};
 use crate::float::Float;
 use crate::grid::{Extrapolate, check_grid, check_values, locate};
@@ -46,10 +50,32 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// Checks the knots `x` (at least 2, finite, strictly increasing), the values `y` and the
     /// slopes `d` (each of the length of `x`, finite), in this order.
     ///
+    /// # Usage
+    ///
+    /// Build it once from knots, values and slopes (for example from
+    /// [`akima_slopes`](crate::akima_slopes)), then evaluate many times. `x` is strictly
+    /// increasing in any unit; `y` and `d` have its length; `d` is in `y` units per `x` unit.
+    /// Use `f64` unless the data is `f32`. A common mistake is to pass slopes in other units.
+    ///
     /// # Errors
     ///
     /// [`Error::TooFewPoints`], [`Error::NotFinite`], [`Error::NotIncreasing`] for `x`;
     /// [`Error::LengthMismatch`], [`Error::NotFinite`] for `y`, then for `d`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    /// let c = PiecewiseCubic::new(&[0.0_f64, 1.0], &[0.0, 1.0], &[1.0, 1.0], Extrapolate::Error)?;
+    /// assert_eq!(c.value(0.5)?, 0.5);
+    /// assert!(PiecewiseCubic::new(&[0.0_f64], &[0.0], &[0.0], Extrapolate::Error).is_err());
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`Linear::new`](crate::Linear::new): the broken-line form.
+    /// - [`value`](Self::value): evaluates the curve.
     pub fn new(
         x: &'a [T],
         y: &'a [T],
@@ -68,32 +94,141 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     }
 
     /// The knots `x`.
+    ///
+    /// # Usage
+    ///
+    /// Use it to read back the grid, for example to find the valid range of `t`.
+    /// Same unit as the `x` given to [`new`](Self::new).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    /// let (x, y, d) = ([0.0_f64, 1.0, 2.0], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
+    /// let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    /// assert_eq!(c.knots(), &x[..]);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`values`](Self::values): the values `y`.
+    /// - [`slopes`](Self::slopes): the slopes `d`.
+    #[must_use]
     pub fn knots(&self) -> &'a [T] {
         self.x
     }
 
     /// The values `y` at the knots.
+    ///
+    /// # Usage
+    ///
+    /// Use it to read back `y`, in the unit given to [`new`](Self::new). It does not
+    /// evaluate the curve; use [`value`](Self::value) for that.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    /// let (x, y, d) = ([0.0_f64, 1.0, 2.0], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
+    /// let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    /// assert_eq!(c.values(), &y[..]);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`knots`](Self::knots): the knots.
+    /// - [`value`](Self::value): the curve at any `t`.
+    #[must_use]
     pub fn values(&self) -> &'a [T] {
         self.y
     }
 
     /// The slopes `d` at the knots.
+    ///
+    /// # Usage
+    ///
+    /// Use it to read back `d`, in `y` units per `x` unit. For the slope at any `t`
+    /// use [`derivative`](Self::derivative).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    /// let (x, y, d) = ([0.0_f64, 1.0, 2.0], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
+    /// let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    /// assert_eq!(c.slopes(), &d[..]);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`derivative`](Self::derivative): the slope at any `t`.
+    /// - [`values`](Self::values): the values.
+    #[must_use]
     pub fn slopes(&self) -> &'a [T] {
         self.d
     }
 
     /// The rule for points outside the grid.
+    ///
+    /// # Usage
+    ///
+    /// Use it to check how points outside `[x_0, x_(n-1)]` are treated:
+    /// [`Extrapolate::Error`] refuses them, [`Extrapolate::EndPiece`] continues the end piece.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    /// let (x, y, d) = ([0.0_f64, 1.0, 2.0], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
+    /// let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    /// assert_eq!(c.extrapolate(), Extrapolate::Error);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`new`](Self::new): sets the rule.
+    /// - [`eval`](Self::eval): applies the rule.
+    #[must_use]
     pub fn extrapolate(&self) -> Extrapolate {
         self.extrapolate
     }
 
     /// The value, the first derivative and the second derivative at `t`.
     ///
+    /// # Usage
+    ///
+    /// Use it when you need all three results at one `t`; use [`value`](Self::value),
+    /// [`derivative`](Self::derivative) or [`second_derivative`](Self::second_derivative)
+    /// for one, and [`cubic_values_sorted`](crate::cubic_values_sorted) for many sorted
+    /// points. `t` has the unit of the knots and lies in `[x_0, x_(n-1)]` unless the rule
+    /// is [`Extrapolate::EndPiece`]. A common mistake is a `t` just outside the grid.
+    ///
     /// # Errors
     ///
     /// [`Error::InvalidInput`] (name `"t"`) when `t` is not finite; [`Error::OutsideGrid`]
     /// when `t` is outside `[x_0, x_(n-1)]` and the rule is [`Extrapolate::Error`];
     /// [`Error::OutOfRange`] (name `"value"`) when one of the three results is not finite.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    /// let (x, y, d) = ([0.0_f64, 1.0, 2.0], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
+    /// let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    /// assert_eq!(c.eval(1.0)?, [1.0, 0.0, -4.0]);
+    /// assert!(c.eval(2.5).is_err());
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`value`](Self::value): the value only.
+    /// - [`derivative`](Self::derivative): the first derivative only.
+    /// - [`second_derivative`](Self::second_derivative): the second derivative only.
     pub fn eval(&self, t: T) -> Result<[T; 3], Error> {
         let i = locate("t", self.x, t, self.extrapolate)?;
         let [v, v1, v2] = hermite_local(
@@ -111,18 +246,60 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
 
     /// The value at `t`. The errors are those of [`eval`](Self::eval).
     ///
+    /// # Usage
+    ///
+    /// Use it for the curve's value at one `t`. For many sorted points use
+    /// [`cubic_values_sorted`](crate::cubic_values_sorted). `t` has the unit of the knots.
+    /// A `t` outside the grid is an error under [`Extrapolate::Error`].
+    ///
     /// # Errors
     ///
     /// As [`eval`](Self::eval).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    /// let (x, y, d) = ([0.0_f64, 1.0, 2.0], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
+    /// let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    /// assert_eq!(c.value(1.0)?, 1.0);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`eval`](Self::eval): value and both derivatives.
+    /// - [`cubic_values_sorted`](crate::cubic_values_sorted): the batch form.
     pub fn value(&self, t: T) -> Result<T, Error> {
         self.eval(t).map(|r| r[0])
     }
 
     /// The first derivative at `t`. The errors are those of [`eval`](Self::eval).
     ///
+    /// # Usage
+    ///
+    /// Use it for the slope at one `t`, in `y` units per `x` unit. At an interior knot
+    /// it equals the stored slope `d_i`.
+    ///
     /// # Errors
     ///
     /// As [`eval`](Self::eval).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    /// let (x, y, d) = ([0.0_f64, 1.0, 2.0], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
+    /// let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    /// assert_eq!(c.derivative(0.0)?, 1.0);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`eval`](Self::eval): value and both derivatives.
+    /// - [`second_derivative`](Self::second_derivative): the curvature.
+    /// - [`slopes`](Self::slopes): the stored knot slopes.
     pub fn derivative(&self, t: T) -> Result<T, Error> {
         self.eval(t).map(|r| r[1])
     }
@@ -130,9 +307,29 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// The second derivative at `t` (at an interior knot: of the piece on the right). The
     /// errors are those of [`eval`](Self::eval).
     ///
+    /// # Usage
+    ///
+    /// Use it for the curvature at one `t`, in `y` units per `x` unit squared. The slopes
+    /// are continuous across knots but the second derivative jumps there.
+    ///
     /// # Errors
     ///
     /// As [`eval`](Self::eval).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    /// let (x, y, d) = ([0.0_f64, 1.0, 2.0], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
+    /// let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    /// assert_eq!(c.second_derivative(1.0)?, -4.0);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`eval`](Self::eval): value and both derivatives.
+    /// - [`derivative`](Self::derivative): the first derivative.
     pub fn second_derivative(&self, t: T) -> Result<T, Error> {
         self.eval(t).map(|r| r[2])
     }
@@ -145,12 +342,35 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// of `b` from its left end to `b`. A part is the antiderivative of the local cubic in
     /// Horner form, `u (y_i + u (d_i/2 + u (c2/3 + u c3/4)))`.
     ///
+    /// # Usage
+    ///
+    /// Use it for the area under the curve between two limits, in `y` units times `x` units.
+    /// Swapping the limits changes the sign; it is not an error. Limits outside the grid are
+    /// an error under [`Extrapolate::Error`]. A common mistake is a unit mix-up between
+    /// `x` and `y`.
+    ///
     /// # Errors
     ///
     /// [`Error::InvalidInput`] (name `"a"`, then `"b"`) when a limit is not finite;
     /// [`Error::OutsideGrid`] when a limit is outside the grid and the rule is
     /// [`Extrapolate::Error`]; [`Error::OutOfRange`] (name `"value"`) when the result is not
     /// finite.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    /// let (x, y, d) = ([0.0_f64, 1.0, 2.0], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
+    /// let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    /// assert!((c.integral(0.0, 2.0)? - 7.0 / 6.0).abs() < 1e-12);
+    /// assert_eq!(c.integral(2.0, 0.0)?, -c.integral(0.0, 2.0)?);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`value`](Self::value): the curve itself.
+    /// - [`derivative`](Self::derivative): the inverse operation, up to a constant.
     pub fn integral(&self, a: T, b: T) -> Result<T, Error> {
         locate("a", self.x, a, self.extrapolate)?;
         locate("b", self.x, b, self.extrapolate)?;

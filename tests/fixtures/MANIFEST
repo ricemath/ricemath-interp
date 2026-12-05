@@ -7,5 +7,5 @@ fba63ee16fd0dc9685c5ade18388e719a0347d97adb172735e027f3f20ab26ab  1939  tests/fi
 98447fe03739d07258d4611f1f03ead062c70f77ef6fd8b9125796fe25b68108  1939  tests/fixtures/points_f32.tsv
 8e730fef53bb392d956ddfbb3c70f2a96d7fa67bf3623119dcab02bb5293172b  135  tests/fixtures/slopes.tsv
 841d4b45846dc2e97923f8a355e7ae38e76578fe373ef20146fefcd488a4e9fe  135  tests/fixtures/slopes_f32.tsv
-4a470120f72b746dc7993a8fe0f0d91a649366fba501d87eb544843c72219b05  0  tools/oracle/methods.py
-28a46af7bcf18905d0ebb94ef4d14d539cfcf931651def8c9337ffd8a74a21bb  0  tools/oracle/gen_fixtures.py
+80f96b146c84220208c068ee59e40974e5d0a0e78cfb04050c1ed508f55f35d9  0  tools/oracle/methods.py
+cd004c4ea1251aa42d66082292e62afceb221c43a224d0a1b5b9c637bdf9b123  0  tools/oracle/gen_fixtures.py

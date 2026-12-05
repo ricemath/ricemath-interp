@@ -1,0 +1,11 @@
+.perlcriticrc
+.perltidyrc
+lib/Math/RiceMath/Interp.pm
+Makefile.PL
+MANIFEST
+t/00-dist.t
+lib/Math/RiceMath/Interp/FFI.pm
+lib/Math/RiceMath/Interp/Error.pm
+t/02-part2.t
+t/10-replay.t
+t/lib/Replay.pm
