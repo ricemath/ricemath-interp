@@ -74,3 +74,6 @@ The final sweep, with the new tests present, has the same result: 241 tested,
 207 caught, 6 missed, 24 unviable and 4 timeouts. Its automatic timeout is
 22 seconds. Every final MISSED entry is listed in the equivalence table;
 no additional survivors or production defects were found.
+
+The gate was run again after the final mutation sweep; it exits 0 and its last
+line is `GATE GREEN`.
