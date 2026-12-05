@@ -1,0 +1,214 @@
+/* MEX gateway of ricemath.interp: one translation unit over the C library. */
+#include <stdio.h>
+#include <string.h>
+
+#include "mex.h"
+#include "ricemath_interp.h"
+
+typedef struct rm_ctx {
+    int f32;
+    int32_t ext;
+    size_t len[3];
+    double s[2];
+    const double *a64[3];
+    float *a32[3];
+} rm_ctx;
+
+typedef int32_t (*rm_adapter)(const rm_ctx *c, rm_interp_error_detail *d, double *out);
+
+typedef struct rm_entry {
+    const char *name;
+    rm_adapter fn;
+    size_t narr;
+    size_t nscal;
+    size_t nout;
+    int has_ext;
+    int grid;
+    const char *fields[3];
+} rm_entry;
+
+#include "ricemath_interp_mex_table.h"
+
+#define RM_COUNT(a) (sizeof(a) / sizeof((a)[0]))
+
+static void fail(const char *kind, const char *text)
+{
+    char id[96];
+    (void)snprintf(id, sizeof id, "ricemath:interp:%s", kind);
+    mexErrMsgIdAndTxt(id, "%s", text);
+}
+
+static void fail_status(int32_t st, const rm_interp_error_detail *d)
+{
+    char text[256];
+    (void)snprintf(text, sizeof text, "field '%.31s': %.127s", d->field, d->reason);
+    fail(rm_interp_error_kind_name(st), text);
+}
+
+static const double *real_array(const mxArray *a, size_t *len)
+{
+    if (!mxIsDouble(a) || mxIsComplex(a) || mxIsSparse(a)) {
+        fail("invalid_input", "inputs must be real full numeric arrays");
+    }
+    *len = mxGetNumberOfElements(a);
+    return mxGetPr(a);
+}
+
+static float *to_float(const double *src, size_t len)
+{
+    float *p = (float *)mxMalloc((len + 1U) * sizeof(float));
+    for (size_t i = 0; i < len; i++) {
+        p[i] = (float)src[i];
+    }
+    return p;
+}
+
+static int same_dims(const mxArray *a, const mxArray *b)
+{
+    const mwSize nd = mxGetNumberOfDimensions(a);
+    return nd == mxGetNumberOfDimensions(b) &&
+           memcmp(mxGetDimensions(a), mxGetDimensions(b), (size_t)nd * sizeof(mwSize)) == 0;
+}
+
+/* The first argument that is not a scalar gives the shape; the others must match it. */
+static const mxArray *shape_owner(const mxArray *const *args, size_t n)
+{
+    const mxArray *owner = NULL;
+    for (size_t i = 0; i < n; i++) {
+        if (mxGetNumberOfElements(args[i]) == 1U) {
+            continue;
+        }
+        if (owner == NULL) {
+            owner = args[i];
+        } else if (!same_dims(owner, args[i])) {
+            fail("invalid_input", "inputs must have the same size or be scalar");
+        }
+    }
+    return owner;
+}
+
+static void check_lengths(const rm_entry *e, const rm_ctx *c)
+{
+    for (size_t i = 1; i < e->narr && e->grid == 0; i++) {
+        if (c->len[i] != c->len[0]) {
+            fail("length_mismatch", "array inputs must have the same length");
+        }
+    }
+    if (e->grid != 0) {
+        const size_t ny = c->len[1];
+        if (ny != 0U && (c->len[0] > ((size_t)-1) / ny || c->len[2] != c->len[0] * ny)) {
+            fail("length_mismatch", "z must have numel(x) * numel(y) elements");
+        }
+        if (ny == 0U && c->len[2] != 0U) {
+            fail("length_mismatch", "z must have numel(x) * numel(y) elements");
+        }
+    }
+}
+
+static mxArray *make_result(const rm_entry *e, const mxArray *owner, double *data[3])
+{
+    const mwSize one[2] = {1, 1};
+    const mwSize nd = owner != NULL ? mxGetNumberOfDimensions(owner) : 2;
+    const mwSize *dims = owner != NULL ? mxGetDimensions(owner) : one;
+    mxArray *arrays[3] = {NULL, NULL, NULL};
+    for (size_t m = 0; m < e->nout; m++) {
+        arrays[m] = mxCreateNumericArray(nd, dims, mxDOUBLE_CLASS, mxREAL);
+        data[m] = mxGetPr(arrays[m]);
+    }
+    if (e->nout == 1U) {
+        return arrays[0];
+    }
+    const char *names[3] = {e->fields[0], e->fields[1], e->fields[2]};
+    mxArray *res = mxCreateStructMatrix(1, 1, (int)e->nout, names);
+    for (size_t m = 0; m < e->nout; m++) {
+        mxSetField(res, 0, names[m], arrays[m]);
+    }
+    return res;
+}
+
+static void prepare_arrays(const rm_entry *e, rm_ctx *c, const mxArray *const *prhs)
+{
+    c->f32 = mxGetScalar(prhs[1]) != 0.0;
+    for (size_t i = 0; i < RM_COUNT(c->len) && i < e->narr; i++) {
+        c->a64[i] = real_array(prhs[2U + i], &c->len[i]);
+    }
+    check_lengths(e, c);
+    for (size_t i = 0; i < RM_COUNT(c->a32) && i < e->narr && c->f32 != 0; i++) {
+        c->a32[i] = to_float(c->a64[i], c->len[i]);
+    }
+}
+
+static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs)
+{
+    rm_ctx c;
+    (void)memset(&c, 0, sizeof c);
+    prepare_arrays(e, &c, prhs);
+    const mxArray *const *sc = prhs + 2U + e->narr;
+    const double *sp[2] = {NULL, NULL};
+    size_t slen[2] = {1, 1};
+    for (size_t j = 0; j < e->nscal; j++) {
+        sp[j] = real_array(sc[j], &slen[j]);
+    }
+    if (e->has_ext != 0) {
+        const double ext = mxGetScalar(sc[e->nscal]);
+        if (ext != 0.0 && ext != 1.0) {
+            fail("invalid_input", "extrapolate must be 0 or 1");
+        }
+        c.ext = (int32_t)ext;
+    }
+    const mxArray *owner = shape_owner(sc, e->nscal);
+    const size_t count = owner != NULL ? mxGetNumberOfElements(owner) : 1U;
+    double *data[3] = {NULL, NULL, NULL};
+    mxArray *result = make_result(e, owner, data);
+    for (size_t k = 0; k < count; k++) {
+        rm_interp_error_detail d;
+        double o[3] = {0.0, 0.0, 0.0};
+        (void)memset(&d, 0, sizeof d);
+        for (size_t j = 0; j < e->nscal; j++) {
+            c.s[j] = sp[j][slen[j] == 1U ? 0U : k];
+        }
+        const int32_t st = e->fn(&c, &d, o);
+        if (st != 0) {
+            fail_status(st, &d);
+        }
+        for (size_t m = 0; m < e->nout; m++) {
+            data[m][k] = o[m];
+        }
+    }
+    for (size_t i = 0; i < RM_COUNT(c.a32) && i < e->narr && c.f32 != 0; i++) {
+        mxFree(c.a32[i]);
+    }
+    return result;
+}
+
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    char name[64];
+    (void)nlhs;
+    if (nrhs < 1 || !mxIsChar(prhs[0]) || mxGetString(prhs[0], name, sizeof name) != 0) {
+        fail("invalid_input", "the first argument must be a command name");
+    }
+    if (strcmp(name, "version") == 0) {
+        plhs[0] = mxCreateString(rm_interp_version());
+        return;
+    }
+    if (strcmp(name, "functions") == 0) {
+        plhs[0] = mxCreateCellMatrix(1, (mwSize)RM_COUNT(rm_table));
+        for (size_t i = 0; i < RM_COUNT(rm_table); i++) {
+            mxSetCell(plhs[0], (mwIndex)i, mxCreateString(rm_table[i].name));
+        }
+        return;
+    }
+    for (size_t i = 0; i < RM_COUNT(rm_table); i++) {
+        const rm_entry *e = &rm_table[i];
+        if (strcmp(name, e->name) != 0) {
+            continue;
+        }
+        if ((size_t)nrhs != 2U + e->narr + e->nscal + (size_t)e->has_ext) {
+            fail("invalid_input", "wrong number of arguments");
+        }
+        plhs[0] = call_entry(e, prhs);
+        return;
+    }
+    fail("invalid_input", "unknown command");
+}
