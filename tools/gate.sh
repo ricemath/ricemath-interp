@@ -182,17 +182,10 @@ for f in $(perl_files); do
   perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
 done
 step "Perl: tests under prove"
-<<<<<<< HEAD
-if ! perl -MFFI::Platypus=2.00 -e1 >/dev/null 2>&1; then
-  echo "SKIPPED: FFI::Platypus 2.00 is not installed"
-elif ! perl -MTest2::V0 -e1 >/dev/null 2>&1; then
-  echo "SKIPPED: Test2::V0 is not installed"
-else
-  cargo build --offline --locked $J --release -p ricemath-interp-capi
-  mkdir -p target/perl
-  cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/perl/fixture_results.tsv
-  RICEMATH_INTERP_LIB="$PWD/target/release/libricemath_interp_capi.so" RICEMATH_INTERP_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
-fi
+cargo build --offline --locked $J --release -p ricemath-interp-capi
+mkdir -p target/perl
+cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/perl/fixture_results.tsv
+RICEMATH_INTERP_LIB="$PWD/target/release/libricemath_interp_capi.so" RICEMATH_INTERP_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 M_T0=$SECONDS
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
@@ -233,10 +226,4 @@ else
   RICEMATH_INTERP_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 fi
 echo "MATLAB steps: $((SECONDS - M_T0)) seconds"
-=======
-cargo build --offline --locked $J --release -p ricemath-interp-capi
-mkdir -p target/perl
-cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/perl/fixture_results.tsv
-RICEMATH_INTERP_LIB="$PWD/target/release/libricemath_interp_capi.so" RICEMATH_INTERP_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
->>>>>>> origin/dev-001
 printf '\nGATE GREEN\n'
