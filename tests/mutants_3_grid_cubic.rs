@@ -1,4 +1,8 @@
 //! Boundary regressions for grid lookup and exact cubic integration.
+#[expect(
+    dead_code,
+    reason = "These exact boundary tests do not use fixture replay."
+)]
 mod common;
 
 use ricemath_interp::cubic::PiecewiseCubic;
