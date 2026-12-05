@@ -82,15 +82,15 @@ int main(int argc, char **argv) {
     result(values(L"v", &array, 4), rm_interp_check_values(x, 4, NULL) == 0 ? 1 : 0, 0);
     size_t index = 0; check(rm_interp_find_interval(x, 4, 1, &index, NULL) == 0);
     result(interval(&array, 1), (double)index, 0);
-    cells[1].val.num = -1; result(grid(L"x", &array, 2), 0, xlerrNum);
     result(values(L"v", &array, 3), 0, xlerrNum);
     array.val.array.rows = 0; result(interval(&array, 1), 0, xlerrNum);
-    array.val.array.rows = 2; cells[1].val.num = 1;
+    array.val.array.rows = 2;
     result(grid(L"x", &array, -1), 0, xlerrNum);
     result(grid(L"x", &array, 1.5), 0, xlerrNum);
     result(values(L"v", &array, 16777217), 0, xlerrNum);
+    cells[1].val.num = -1; result(grid(L"x", &array, 2), 0, xlerrNum);
     cells[0].xltype = xltypeStr; result(values(L"v", &array, 4), 0, xlerrNum);
-    cells[0].xltype = xltypeNum; array.val.array.lparray = NULL;
+    array.val.array.lparray = NULL;
     result(interval(&array, 1), 0, xlerrNum);
     check(close() == 1); check(frees >= 7); check(FreeLibrary(module) != 0);
     (void)printf("XLL harness: %u registrations, %u failures\n", registrations, failures);
