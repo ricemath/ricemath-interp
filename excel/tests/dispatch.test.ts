@@ -27,7 +27,8 @@ await test("grid functions dispatch f64 ranges in row order", (): void => {
   for (const t of [-1, -0, 0.5, 1, 2, 4, 9, NaN]) {
     assert.ok(Object.is(find_interval(range, t), wrapper.f64.findInterval(flat, t)));
   }
-  assert.equal(find_interval([], 0), wrapper.f64.findInterval([], 0));
+  assert.throws((): number => wrapper.f64.findInterval([], 0), InterpError);
+  assert.throws((): number => find_interval([], 0), /#NUM!.*x/);
 });
 
 await test("invalid inputs map to NUM and retain the input name", (): void => {
@@ -100,7 +101,12 @@ await test("gate rejects lint exceptions without a rule or reason and names the 
   assert.ok(checker);
   const disable = ["eslint", "disable"].join("-");
   for (const comment of [`// ${disable}`, `// ${disable}-next-line no-console`]) {
-    const input: string = `
+    const result = spawnSync(
+      "python3",
+      [
+        "-I",
+        "-c",
+        `
 from unittest.mock import patch
 class InputPath:
     suffix = '.ts'
@@ -108,8 +114,10 @@ class InputPath:
     def __str__(self): return 'excel/src/bad.ts'
 with patch('pathlib.Path.rglob', return_value=[InputPath()]):
     exec(${JSON.stringify(checker)})
-`;
-    const result = spawnSync("python3", ["-I", "-c", input], { encoding: "utf8" });
+`,
+      ],
+      { encoding: "utf8" },
+    );
     assert.equal(result.status, 1);
     assert.match(result.stderr, /excel\/src\/bad.ts:1:/);
   }
