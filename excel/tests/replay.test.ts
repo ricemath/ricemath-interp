@@ -95,8 +95,7 @@ await test("fixture reader covers all eight generated tables and absent bit fiel
     for (const suffix of ["", "_f32"]) {
       const table = await fixtures(name + suffix);
       const header = table.shift();
-      assert.ok(header);
-      assert.ok(table.length);
+      assert.ok(header && table.length);
       for (const row of table) assert.equal(row.length, header.length);
     }
 });
