@@ -21,13 +21,15 @@ function invoke(row: Trace): number[] {
   const take = (n: number): number[][] => [a.splice(0, n)];
   const scalar = (): number => {
     const v = a.shift();
-    assert.notEqual(v, undefined);
-    return v as number;
+    assert.ok(v !== undefined);
+    return v;
   };
   const fn = binding(row.name);
   let args: Argument[];
-  if (row.name === "check_grid") args = ["x", take(a.length - 1), scalar()];
-  else if (row.name === "check_values") args = ["v", [a], a.length];
+  if (row.name === "check_grid") {
+    const minimum = scalar();
+    args = ["x", [a], minimum];
+  } else if (row.name === "check_values") args = ["v", [a], a.length];
   else if (row.name === "find_interval") {
     const t = scalar();
     args = [[a], t];
@@ -89,7 +91,7 @@ await test("every native f64 trace gives equal bits or the mapped Excel error", 
     seen.add(row.name);
     replayed++;
   }
-  console.log(`Excel replay: ${replayed} f64 lines, ${unbound} unbound lines`);
+  console.log(`Excel replay: ${String(replayed)} f64 lines, ${String(unbound)} unbound lines`);
   for (const name of wrapper.functionNames.slice(2))
     assert.ok(seen.has(name), `missing replay: ${name}`);
   assert.equal(unbound, 0);
