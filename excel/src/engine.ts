@@ -28,8 +28,10 @@ export function call<T>(fn: () => T): T {
     return fn();
   } catch (error: unknown) {
     if (!(error instanceof InterpError)) throw error;
-    const code = error.status >= STATUS.TOO_FEW_POINTS && error.status <= STATUS.OUT_OF_RANGE
-      ? "#NUM!" : "#VALUE!";
+    const code =
+      error.status >= STATUS.TOO_FEW_POINTS && error.status <= STATUS.OUT_OF_RANGE
+        ? "#NUM!"
+        : "#VALUE!";
     throw errorFactory(code, `${error.input}: ${error.message}`);
   }
 }

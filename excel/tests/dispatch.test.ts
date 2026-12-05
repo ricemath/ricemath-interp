@@ -14,7 +14,10 @@ const wrapper = await load(await readFile(path));
 setEngine(wrapper);
 
 await test("grid functions dispatch f64 ranges in row order", (): void => {
-  const range = [[0, 1], [2, 4]];
+  const range = [
+    [0, 1],
+    [2, 4],
+  ];
   const flat = range.flat();
   assert.equal(wrapper.f64.checkGrid(flat, 2), undefined);
   assert.equal(check_grid("knots", range, 2), true);
@@ -39,13 +42,27 @@ await test("invalid inputs map to NUM and retain the input name", (): void => {
 await test("error factory receives mapped codes; other exceptions pass through", (): void => {
   setErrorFactory((code, message): Error => new Error(`${code}: ${message}`));
   for (const status of [STATUS.INVALID_INPUT, STATUS.OUTSIDE_GRID, STATUS.OUT_OF_RANGE]) {
-    assert.throws((): unknown => call((): never => {
-      throw new InterpError(status, "failure", { input: "t" });
-    }), /#NUM!.*t/);
+    assert.throws(
+      (): unknown =>
+        call((): never => {
+          throw new InterpError(status, "failure", { input: "t" });
+        }),
+      /#NUM!.*t/,
+    );
   }
-  assert.throws((): unknown => call((): never => {
-    throw new InterpError(STATUS.BAD_CALL, "bad_call");
-  }), /#VALUE!/);
+  assert.throws(
+    (): unknown =>
+      call((): never => {
+        throw new InterpError(STATUS.BAD_CALL, "bad_call");
+      }),
+    /#VALUE!/,
+  );
   const original = new TypeError("original");
-  assert.throws((): unknown => call((): never => { throw original; }), (error: unknown): boolean => error === original);
+  assert.throws(
+    (): unknown =>
+      call((): never => {
+        throw original;
+      }),
+    (error: unknown): boolean => error === original,
+  );
 });

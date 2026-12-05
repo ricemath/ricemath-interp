@@ -29,7 +29,9 @@ function check(name: string, fn: () => void): boolean {
 export function check_grid(name: string, x: number[][], min_points: number): boolean {
   return call(() => {
     const minimum = count("min_points", min_points);
-    return check(name, (): void => { engine().f64.checkGrid(x.flat(), minimum); });
+    return check(name, (): void => {
+      engine().f64.checkGrid(x.flat(), minimum);
+    });
   });
 }
 
@@ -47,7 +49,10 @@ export function check_values(name: string, v: number[][], len: number): boolean 
     return check(name, (): void => {
       const values = v.flat();
       if (values.length !== expected) {
-        throw new InterpError(STATUS.LENGTH_MISMATCH, "length_mismatch", { expected, found: values.length });
+        throw new InterpError(STATUS.LENGTH_MISMATCH, "length_mismatch", {
+          expected,
+          found: values.length,
+        });
       }
       engine().f64.checkValues(values);
     });
