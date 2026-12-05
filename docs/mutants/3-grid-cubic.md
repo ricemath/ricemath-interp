@@ -46,6 +46,10 @@ production code is unchanged by this row.
   have exactly the bits of 1/4 and -1/4 for both float types:
   `cubic_integral_retains_nonzero_fourth_degree_term`.
 
+- Given the generated fixtures, when grid consumers replay them in both float types,
+  then oracle values, error rows and scaling properties pass:
+  `fixture_routes_cover_grid_consumers_without_lint_exceptions`.
+
 All tests named above are in `tests/mutants_3_grid_cubic.rs`.
 
 KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 42 bytes)
