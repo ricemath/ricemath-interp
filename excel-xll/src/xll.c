@@ -1,5 +1,8 @@
 /* Excel entry points over the C library; each result belongs to its thread. */
 #include "xll_abi.h"
+#include <windows.h>
+#include <stddef.h>
+#include <stdint.h>
 #include "ricemath_interp.h"
 #include <stdlib.h>
 #include <string.h>
@@ -20,7 +23,7 @@ static int count_value(double value, size_t *out) {
     *out = (size_t)value; return (double)*out == value;
 }
 static int32_t numbers(XLOPER12 *input, double **data, size_t *n) {
-    XLOPER12 coerced = {0}, type = {0};
+    XLOPER12 coerced = {0}; XLOPER12 type = {0};
     type.xltype = xltypeInt; type.val.w = xltypeMulti;
     XLOPER12 *args[] = {input, &type};
     if (input == NULL || call_excel(xlCoerce, &coerced, 2, args) != xlretSuccess) { return RM_INTERP_INVALID_INPUT; }
@@ -41,7 +44,7 @@ static int32_t numbers(XLOPER12 *input, double **data, size_t *n) {
 }
 enum Operation { check_grid, check_values, find_interval };
 static XLOPER12 *evaluate(enum Operation operation, XLOPER12 *input, double arg) {
-    double *data = NULL, number = 1; size_t n = 0, count = 0, index = 0;
+    double *data = NULL; double number = 1; size_t n = 0; size_t count = 0; size_t index = 0;
     int32_t status = numbers(input, &data, &n);
     if (status == 0 && operation != find_interval && !count_value(arg, &count)) { status = RM_INTERP_INVALID_INPUT; }
     if (status == 0) {
@@ -73,7 +76,7 @@ static const struct Registration registrations[] = {
 static int register_one(XLOPER12 *module, const struct Registration *row) {
     const char *strings[] = {row->procedure, row->types, row->name, row->args, "", "ricemath interp", "", "", row->help,
                              "Name (text, no unit), or knots in one unit.", "Values or point in the same unit.", "Count (dimensionless integer)."};
-    XLOPER12 operands[12] = {0}, *args[13], answer = {0}; XCHAR text[12][256] = {0};
+    XLOPER12 operands[12] = {0}; XLOPER12 *args[13]; XLOPER12 answer = {0}; XCHAR text[12][256] = {0};
     args[0] = module;
     for (size_t i = 0; i < 12; ++i) {
         size_t n = strlen(strings[i]); if (n > 255) { return 0; }
@@ -89,7 +92,7 @@ __declspec(dllexport) int WINAPI xlAutoOpen(void);
 int WINAPI xlAutoOpen(void) {
     FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
     _Static_assert(sizeof(address) == sizeof(excel), "Windows function pointer size");
-    memcpy(&excel, &address, sizeof(excel)); if (excel == NULL) { return 0; }
+    memcpy((void *)&excel, (const void *)&address, sizeof(excel)); if (excel == NULL) { return 0; }
     XLOPER12 module = {0}; if (call_excel(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int ok = 1;
     for (size_t i = 0; i < sizeof(registrations) / sizeof(registrations[0]); ++i) { if (!register_one(&module, &registrations[i])) { ok = 0; } }

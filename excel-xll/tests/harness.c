@@ -1,5 +1,8 @@
 /* Console host: registration and direct C parity without Excel. */
 #include "xll_abi.h"
+#include <windows.h>
+#include <stddef.h>
+#include <stdint.h>
 #include "ricemath_interp.h"
 #include <stdio.h>
 #include <string.h>
@@ -40,13 +43,15 @@ typedef XLOPER12 *(WINAPI *Interval)(XLOPER12 *, double);
 /* memcpy preserves the Windows GetProcAddress function pointer representation. */
 #define LOAD(target, module, name) do { FARPROC proc = GetProcAddress(module, name); \
     _Static_assert(sizeof(target) == sizeof(proc), "Windows function pointer size"); \
-    memcpy(&(target), &proc, sizeof(target)); check((target) != NULL); } while (0)
+    memcpy((void *)&(target), (const void *)&proc, sizeof(target)); check((target) != NULL); } while (0)
 static void result(const XLOPER12 *v, double expected, int error) {
     check(v != NULL);
     if (v == NULL) { return; }
     check(v->xltype == (error ? xltypeErr : xltypeNum));
     if (error) { check(v->val.err == error); }
-    else { check(memcmp(&v->val.num, &expected, sizeof(expected)) == 0); }
+    else { uint64_t actual_bits = 0; uint64_t expected_bits = 0;
+        memcpy(&actual_bits, &v->val.num, sizeof(actual_bits));
+        memcpy(&expected_bits, &expected, sizeof(expected_bits)); check(actual_bits == expected_bits); }
 }
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
@@ -54,15 +59,15 @@ int main(int argc, char **argv) {
     if (MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
     HMODULE module = LoadLibraryW(path);
     if (module == NULL) { (void)fprintf(stderr, "LoadLibrary: %lu\n", GetLastError()); return 1; }
-    Lifecycle open = NULL, close = NULL;
-    Checker grid = NULL, values = NULL; Interval interval = NULL;
+    Lifecycle open = NULL; Lifecycle close = NULL;
+    Checker grid = NULL; Checker values = NULL; Interval interval = NULL;
     LOAD(open, module, "xlAutoOpen"); LOAD(close, module, "xlAutoClose");
     LOAD(grid, module, "xll_check_grid"); LOAD(values, module, "xll_check_values");
     LOAD(interval, module, "xll_find_interval");
-    if (failures != 0) { return 1; }
+    if (open == NULL || close == NULL || grid == NULL || values == NULL || interval == NULL) { return 1; }
     check(open() == 1); check(registrations == 3);
     for (size_t i = 0; i < 3; ++i) { check(seen[i] == 1); }
-    XLOPER12 cells[4] = {0}, array = {0}; double x[] = {0, 1, 2, 3};
+    XLOPER12 cells[4] = {0}; XLOPER12 array = {0}; double x[] = {0, 1, 2, 3};
     for (size_t i = 0; i < 4; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = x[i]; }
     array.xltype = xltypeMulti; array.val.array.lparray = cells;
     array.val.array.rows = 2; array.val.array.columns = 2;
