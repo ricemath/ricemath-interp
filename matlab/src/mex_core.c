@@ -125,7 +125,7 @@ static mxArray *make_result(const rm_entry *e, const mxArray *owner, double *dat
     if (e->nout == 1U) {
         return arrays[0];
     }
-    const char *names[3] = {e->fields[0], e->fields[1], e->fields[3]};
+    const char *names[3] = {e->fields[0], e->fields[1], e->fields[2]};
     mxArray *res = mxCreateStructMatrix(1, 1, (int)e->nout, names);
     for (size_t m = 0; m < e->nout; m++) {
         mxSetField(res, 0, names[m], arrays[m]);
