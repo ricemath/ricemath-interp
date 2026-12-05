@@ -34,6 +34,7 @@ end
 %!   j = find(strcmp(f{5}, names));
 %!   if isempty(j), continue; end
 %!   precision = f{2}; row = 1 + strcmp(precision, 'f32');
+%!   if seen(row, j), continue; end
 %!   a = unpack_bits(f{7}); want = unpack_bits(f{9});
 %!   if row == 2, a = single(a); end
 %!   name = f{5}; rule = str2double(f{6});
