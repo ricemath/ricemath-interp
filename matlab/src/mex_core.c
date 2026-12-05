@@ -118,7 +118,7 @@ static mxArray *make_result(const rm_entry *e, const mxArray *owner, double *dat
     const mwSize nd = owner != NULL ? mxGetNumberOfDimensions(owner) : 2;
     const mwSize *dims = owner != NULL ? mxGetDimensions(owner) : one;
     mxArray *arrays[3] = {NULL, NULL, NULL};
-    for (size_t m = 0; m < e->nout; m++) {
+    for (size_t m = 0; m < 3U && m < e->nout; m++) {
         arrays[m] = mxCreateNumericArray(nd, dims, mxDOUBLE_CLASS, mxREAL);
         data[m] = mxGetPr(arrays[m]);
     }
@@ -127,7 +127,7 @@ static mxArray *make_result(const rm_entry *e, const mxArray *owner, double *dat
     }
     const char *names[3] = {e->fields[0], e->fields[1], e->fields[2]};
     mxArray *res = mxCreateStructMatrix(1, 1, (int)e->nout, names);
-    for (size_t m = 0; m < e->nout; m++) {
+    for (size_t m = 0; m < 3U && m < e->nout; m++) {
         mxSetField(res, 0, names[m], arrays[m]);
     }
     return res;
@@ -213,7 +213,7 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs)
         if (st != 0) {
             fail_status(st, &d);
         }
-        for (size_t m = 0; m < e->nout; m++) {
+        for (size_t m = 0; m < 3U && m < e->nout; m++) {
             data[m][k] = o[m];
         }
     }
