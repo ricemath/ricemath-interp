@@ -157,6 +157,7 @@ These are fixture measurements with row-specific scales and tolerances, not a un
 
 - [C ABI](capi/): the [C header](capi/include/ricemath_interp.h) and [C99 smoke test](capi/tests/smoke.c) show the available interface.
 - [WebAssembly](wasm/): see [the WebAssembly interface and JavaScript examples](docs/wasm.md).
+- [Excel add-in](docs/excel.md)
 
 ## C library
 
