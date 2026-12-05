@@ -25,7 +25,8 @@ function check(name: string, fn: () => void): boolean {
   }
 }
 
-/** Check finite, strictly increasing knots.
+/**
+ * Check finite, strictly increasing knots.
  * @customfunction CHECK_GRID
  * @param name Grid name for errors (text, no unit).
  * @param x Knots in one unit, finite and strictly increasing, read row by row.
@@ -41,7 +42,8 @@ export function check_grid(name: string, x: number[][], min_points: number): boo
   });
 }
 
-/** Check the exact count and finiteness of values.
+/**
+ * Check the exact count and finiteness of values.
  * @customfunction CHECK_VALUES
  * @param name Values name for errors (text, no unit).
  * @param v Values in one unit, finite, read row by row; ordering is unrestricted.
@@ -64,7 +66,8 @@ export function check_values(name: string, v: number[][], len: number): boolean 
   });
 }
 
-/** Find the zero-based interval, choosing the right piece at interior knots.
+/**
+ * Find the zero-based interval, choosing the right piece at interior knots.
  * @customfunction FIND_INTERVAL
  * @param x Finite, strictly increasing knots in one unit, at least two points.
  * @param t Point in the same unit as x; outside points use an end piece, NaN gives zero.
@@ -85,32 +88,25 @@ function outside(value: number): Extrapolate {
   return rule(value, 1) as Extrapolate;
 }
 function endCondition(end: number, left: number, right: number): End {
-  switch (rule(end, 3)) {
-    case 0:
-      return "notAKnot";
-    case 1:
-      return "natural";
-    case 2:
-      return { kind: "clamped", left, right };
-    default:
-      return { kind: "secondDerivative", left, right };
-  }
+  const kinds = ["notAKnot", "natural", "clamped", "secondDerivative"] as const;
+  const kind = kinds[rule(end, 3)];
+  if (kind === "notAKnot" || kind === "natural") return kind;
+  return { kind: kind as "clamped" | "secondDerivative", left, right };
 }
 function column(values: Float64Array): Range {
   return Array.from(values, (v): number[] => [v]);
 }
-function point(p: Range): number[] {
+function point(p: Range): [number, number] {
   const values = p.flat();
   if (values.length !== 2)
     throw new InterpError(STATUS.INVALID_INPUT, "invalid_input", { input: "p" });
-  return values;
+  return values as [number, number];
 }
 /** Compute Akima slopes.
  * @customfunction AKIMA_SLOPES
  * @param x Finite increasing knots in x units, at least 2, read row by row.
  * @param y Finite values in y units, same count as x.
- * @returns Column of slopes in y units per x unit.
- */
+ * @returns Column of slopes in y units per x unit. */
 export function akima_slopes(x: Range, y: Range): Range {
   return call(() => column(engine().f64.akimaSlopes(x.flat(), y.flat())));
 }
@@ -118,8 +114,7 @@ export function akima_slopes(x: Range, y: Range): Range {
  * @customfunction MAKIMA_SLOPES
  * @param x Finite increasing knots in x units, at least 2, read row by row.
  * @param y Finite values in y units, same count as x.
- * @returns Column of slopes in y units per x unit.
- */
+ * @returns Column of slopes in y units per x unit. */
 export function makima_slopes(x: Range, y: Range): Range {
   return call(() => column(engine().f64.makimaSlopes(x.flat(), y.flat())));
 }
@@ -127,8 +122,7 @@ export function makima_slopes(x: Range, y: Range): Range {
  * @customfunction PCHIP_SLOPES
  * @param x Finite increasing knots in x units, at least 2, read row by row.
  * @param y Finite values in y units, same count as x.
- * @returns Column of slopes in y units per x unit.
- */
+ * @returns Column of slopes in y units per x unit. */
 export function pchip_slopes(x: Range, y: Range): Range {
   return call(() => column(engine().f64.pchipSlopes(x.flat(), y.flat())));
 }
@@ -136,8 +130,7 @@ export function pchip_slopes(x: Range, y: Range): Range {
  * @customfunction PERIODIC_SPLINE_SLOPES
  * @param x Finite increasing knots in x units, at least 3, read row by row.
  * @param y Finite values in y units, same count as x; equal endpoints.
- * @returns Column of slopes in y units per x unit.
- */
+ * @returns Column of slopes in y units per x unit. */
 export function periodic_spline_slopes(x: Range, y: Range): Range {
   return call(() => column(engine().f64.periodicSplineSlopes(x.flat(), y.flat())));
 }
@@ -148,8 +141,7 @@ export function periodic_spline_slopes(x: Range, y: Range): Range {
  * @param end Dimensionless integer: 0 not-a-knot, 1 natural, 2 clamped, 3 second derivative.
  * @param left Finite left endpoint derivative, y/x for 2 or y/x squared for 3; otherwise unused.
  * @param right Finite right endpoint derivative, same units as left; otherwise unused.
- * @returns Column of slopes in y units per x unit.
- */
+ * @returns Column of slopes in y units per x unit. */
 export function cubic_spline_slopes(x: Range, y: Range, end = 0, left = 0, right = 0): Range {
   return call(() =>
     column(engine().f64.cubicSplineSlopes(x.flat(), y.flat(), endCondition(end, left, right))),
@@ -160,8 +152,7 @@ export function cubic_spline_slopes(x: Range, y: Range, end = 0, left = 0, right
  * @param x Finite increasing x knots in x units, at least two.
  * @param y Finite increasing y knots in y units, at least two.
  * @param z Finite values in z units, nx*ny entries, row order z[i*ny+j].
- * @returns Column: nx*ny zx, then zy, then zxy, in z/x, z/y, z/(x*y) units.
- */
+ * @returns Column: nx*ny zx, then zy, then zxy, in z/x, z/y, z/(x*y) units. */
 export function bicubic_slopes(x: Range, y: Range, z: Range): Range {
   return call(() => column(engine().f64.bicubicSlopes(x.flat(), y.flat(), z.flat())));
 }
@@ -172,11 +163,10 @@ export function bicubic_slopes(x: Range, y: Range, z: Range): Range {
  * @param z Finite values in z units, nx*ny entries, row order z[i*ny+j].
  * @param p Two finite coordinates [x,y] in axis units; inside both axes for rule 0.
  * @param extrapolate Dimensionless integer: 0 error, 1 endPiece.
- * @returns One row [value, dx, dy] in z, z/x, z/y units.
- */
+ * @returns One row [value, dx, dy] in z, z/x, z/y units. */
 export function bilinear(x: Range, y: Range, z: Range, p: Range, extrapolate = 0): Range {
   return call(() => {
-    const [px, py] = point(p) as [number, number];
+    const [px, py] = point(p);
     const v = engine().f64.bilinear(x.flat(), y.flat(), z.flat(), px, py, outside(extrapolate));
     return [[v.value, v.dx, v.dy]];
   });
@@ -189,8 +179,7 @@ export function bilinear(x: Range, y: Range, z: Range, p: Range, extrapolate = 0
  * @param slopes Finite 3*nx*ny derivatives: zx, zy, zxy in z/x, z/y, z/(x*y) units.
  * @param p Two finite coordinates [x,y] in axis units; inside both axes for rule 0.
  * @param extrapolate Dimensionless integer: 0 error, 1 endPiece.
- * @returns One row [value, dx, dy] in z, z/x, z/y units.
- */
+ * @returns One row [value, dx, dy] in z, z/x, z/y units. */
 export function bicubic(
   x: Range,
   y: Range,
@@ -200,7 +189,7 @@ export function bicubic(
   extrapolate = 0,
 ): Range {
   return call(() => {
-    const [px, py] = point(p) as [number, number];
+    const [px, py] = point(p);
     const v = engine().f64.bicubic(
       x.flat(),
       y.flat(),
@@ -219,8 +208,7 @@ export function bicubic(
  * @param y Finite values in y units, same count as x.
  * @param t Finite point in x units, inside grid for rule 0.
  * @param extrapolate Dimensionless integer: 0 error, 1 endPiece.
- * @returns One row [value, d1] in y, y/x units.
- */
+ * @returns One row [value, d1] in y, y/x units. */
 export function linear_eval(x: Range, y: Range, t: number, extrapolate = 0): Range {
   return call(() => {
     const v = engine().f64.linearEval(x.flat(), y.flat(), t, outside(extrapolate));
@@ -234,8 +222,7 @@ export function linear_eval(x: Range, y: Range, t: number, extrapolate = 0): Ran
  * @param a Finite lower bound in x units, inside grid for rule 0.
  * @param b Finite upper bound in x units, inside grid for rule 0.
  * @param extrapolate Dimensionless integer: 0 error, 1 endPiece.
- * @returns Integral in y*x units.
- */
+ * @returns Integral in y*x units. */
 export function linear_integral(x: Range, y: Range, a: number, b: number, extrapolate = 0): number {
   return call(() => engine().f64.linearIntegral(x.flat(), y.flat(), a, b, outside(extrapolate)));
 }
@@ -245,8 +232,7 @@ export function linear_integral(x: Range, y: Range, a: number, b: number, extrap
  * @param y Finite values in y units, same count as x.
  * @param t Finite nondecreasing points in x units, inside grid for rule 0.
  * @param extrapolate Dimensionless integer: 0 error, 1 endPiece.
- * @returns Column of values in y units.
- */
+ * @returns Column of values in y units. */
 export function linear_values_sorted(x: Range, y: Range, t: Range, extrapolate = 0): Range {
   return call(() =>
     column(engine().f64.linearValuesSorted(x.flat(), y.flat(), t.flat(), outside(extrapolate))),
@@ -259,8 +245,7 @@ export function linear_values_sorted(x: Range, y: Range, t: Range, extrapolate =
  * @param d Finite slopes in y/x units, same count as x.
  * @param t Finite point in x units, inside grid for rule 0.
  * @param extrapolate Dimensionless integer: 0 error, 1 endPiece.
- * @returns One row [value, d1, d2] in y, y/x, y/x squared units.
- */
+ * @returns One row [value, d1, d2] in y, y/x, y/x squared units. */
 export function cubic_eval(x: Range, y: Range, d: Range, t: number, extrapolate = 0): Range {
   return call(() => {
     const v = engine().f64.cubicEval(x.flat(), y.flat(), d.flat(), t, outside(extrapolate));
@@ -275,8 +260,7 @@ export function cubic_eval(x: Range, y: Range, d: Range, t: number, extrapolate 
  * @param a Finite lower bound in x units, inside grid for rule 0.
  * @param b Finite upper bound in x units, inside grid for rule 0.
  * @param extrapolate Dimensionless integer: 0 error, 1 endPiece.
- * @returns Integral in y*x units.
- */
+ * @returns Integral in y*x units. */
 export function cubic_integral(
   x: Range,
   y: Range,
@@ -296,8 +280,7 @@ export function cubic_integral(
  * @param d Finite slopes in y/x units, same count as x.
  * @param t Finite nondecreasing points in x units, inside grid for rule 0.
  * @param extrapolate Dimensionless integer: 0 error, 1 endPiece.
- * @returns Column of values in y units.
- */
+ * @returns Column of values in y units. */
 export function cubic_values_sorted(
   x: Range,
   y: Range,

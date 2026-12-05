@@ -105,3 +105,12 @@ await test("fixture reader covers all eight generated tables and absent bit fiel
       for (const row of table) assert.equal(row.length, header.length);
     }
 });
+await test("enum and point checks reject malformed Excel inputs", (): void => {
+  const x = [[0, 1]];
+  for (const value of [-1, 0.5, NaN, Infinity, 4]) {
+    assert.throws((): number[][] => custom.cubic_spline_slopes(x, x, value), /#VALUE!/);
+    assert.throws((): number => custom.linear_integral(x, x, 0, 1, value), /#VALUE!/);
+  }
+  for (const p of [[], [[0]], [[0, 0, 0]]])
+    assert.throws((): number[][] => custom.bilinear(x, x, [[0, 1, 1, 2]], p), /#NUM!.*p/);
+});
