@@ -53,8 +53,7 @@ static const double *real_array(const mxArray *a, size_t *len)
         fail("invalid_input", "inputs must be real full numeric arrays");
     }
     *len = mxGetNumberOfElements(a);
-    static const double empty = 0.0;
-    return *len == 0U ? &empty : mxGetPr(a);
+    return mxGetPr(a);
 }
 
 static float *to_float(const double *src, size_t len)
@@ -144,6 +143,9 @@ static void prepare_arrays(const rm_entry *e, rm_ctx *c, const mxArray *const *p
             fail("invalid_input", "slice inputs must be vectors");
         }
         c->a64[i] = real_array(a, &c->len[i]);
+        /* Empty C slices need a non-null pointer; query arrays keep their data. */
+        static const double empty = 0.0;
+        if (c->len[i] == 0U) { c->a64[i] = &empty; }
     }
     check_lengths(e, c);
     for (size_t i = 0; i < RM_COUNT(c->a32) && i < e->narr && c->f32 != 0; i++) {
