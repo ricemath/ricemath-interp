@@ -21,20 +21,30 @@ await test("Given JSDoc, when checked, then metadata matches every exported func
   const dir = sandbox();
   const result = run(dir, "functions-json", "--check");
   assert.equal(result.status, 0, result.stderr);
-  const metadata = JSON.parse(readFileSync(join(dir, "excel/generated/functions.json"), "utf8")) as {
+  const metadata = JSON.parse(
+    readFileSync(join(dir, "excel/generated/functions.json"), "utf8"),
+  ) as {
     functions: { id: string; parameters: { type: string; dimensionality: string }[] }[];
   };
   assert.equal(metadata.functions.length, 17);
-  assert.deepEqual(metadata.functions[0]?.parameters.map((p) => [p.type, p.dimensionality]), [
-    ["string", "scalar"], ["number", "matrix"], ["number", "scalar"],
-  ]);
+  assert.deepEqual(
+    metadata.functions[0]?.parameters.map((p) => [p.type, p.dimensionality]),
+    [
+      ["string", "scalar"],
+      ["number", "matrix"],
+      ["number", "scalar"],
+    ],
+  );
   const path = join(dir, "excel/src/functions.ts");
   const original = readFileSync(path, "utf8");
   writeFileSync(path, original.replace("Grid name for errors", "Changed grid name for errors"));
   const changed = run(dir, "functions-json", "--check");
   assert.notEqual(changed.status, 0);
   assert.match(changed.stderr, /CHECK_GRID.*line/);
-  writeFileSync(path, original.replace("@param name Grid name for errors (text, no unit).", "@param name"));
+  writeFileSync(
+    path,
+    original.replace("@param name Grid name for errors (text, no unit).", "@param name"),
+  );
   assert.match(run(dir, "functions-json").stderr, /CHECK_GRID.*param name/);
   writeFileSync(path, original.replace("Check finite, strictly increasing knots.", ""));
   assert.match(run(dir, "functions-json").stderr, /CHECK_GRID.*description/);
@@ -58,18 +68,27 @@ await test("Given metadata, when registered, then the map holds exactly its ids"
   const associated: string[] = [];
   let ready: (() => Promise<void>) | undefined;
   Object.assign(globalThis, {
-    Office: { onReady: (fn: () => Promise<void>): void => { ready = fn; } },
+    Office: {
+      onReady: (fn: () => Promise<void>): void => {
+        ready = fn;
+      },
+    },
     CustomFunctions: {
-      associate: (id: string): void => { associated.push(id); },
+      associate: (id: string): void => {
+        associated.push(id);
+      },
       Error: class extends Error {},
       ErrorCode: { invalidNumber: "num", notAvailable: "na", invalidValue: "value" },
     },
-    fetch: (): Promise<Response> => Promise.resolve(new Response(readFileSync(process.env.RICEMATH_INTERP_WASM!))),
+    fetch: (): Promise<Response> =>
+      Promise.resolve(new Response(readFileSync(process.env.RICEMATH_INTERP_WASM!))),
   });
   await import("../src/register.ts");
   assert.ok(ready);
   await ready();
-  const metadata = JSON.parse(readFileSync(new URL("excel/generated/functions.json", root), "utf8")) as {
+  const metadata = JSON.parse(
+    readFileSync(new URL("excel/generated/functions.json", root), "utf8"),
+  ) as {
     functions: { id: string }[];
   };
   assert.deepEqual(associated.sort(), metadata.functions.map((f) => f.id).sort());
