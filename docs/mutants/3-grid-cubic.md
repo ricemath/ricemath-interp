@@ -53,3 +53,13 @@ production code is unchanged by this row.
 All tests named above are in `tests/mutants_3_grid_cubic.rs`.
 
 KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 42 bytes)
+
+## Validation
+
+The initial cargo-mutants 27.1.0 sweep tested 241 mutations: 207 caught,
+6 missed, 24 unviable and 4 timeouts. Its six MISSED entries are exactly
+the six equivalents in the table above. The timeout threshold was automatically
+set to 20 seconds from the passing baseline.
+
+The four new regression tests pass in 0.39 seconds total on the focused run.
+Focused clippy passes with warnings denied and no new lint exceptions.
