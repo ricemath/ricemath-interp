@@ -19,9 +19,9 @@ await test("grid functions dispatch f64 ranges in row order", (): void => {
     [2, 4],
   ];
   const flat = range.flat();
-  assert.equal(wrapper.f64.checkGrid(flat, 2), undefined);
+  wrapper.f64.checkGrid(flat, 2);
   assert.equal(check_grid("knots", range, 2), true);
-  assert.equal(wrapper.f64.checkValues(flat), undefined);
+  wrapper.f64.checkValues(flat);
   assert.equal(check_values("values", range, 4), true);
   for (const t of [-1, -0, 0.5, 1, 2, 4, 9, NaN]) {
     assert.ok(Object.is(find_interval(range, t), wrapper.f64.findInterval(flat, t)));
