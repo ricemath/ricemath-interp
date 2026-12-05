@@ -189,15 +189,8 @@ export function bicubic(
 ): Range {
   return call(() => {
     const [px, py] = point(p);
-    const v = engine().f64.bicubic(
-      x.flat(),
-      y.flat(),
-      z.flat(),
-      slopes.flat(),
-      px,
-      py,
-      outside(extrapolate),
-    );
+    const rule = outside(extrapolate);
+    const v = engine().f64.bicubic(x.flat(), y.flat(), z.flat(), slopes.flat(), px, py, rule);
     return [[v.value, v.dx, v.dy]];
   });
 }
