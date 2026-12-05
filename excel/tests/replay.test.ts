@@ -6,7 +6,6 @@ import { setEngine } from "../src/engine.ts";
 import * as custom from "../src/functions.ts";
 import { bits, decode, fixtures, traces } from "./lib/fixtures.ts";
 import type { Trace } from "./lib/fixtures.ts";
-
 type Argument = number | string | number[][];
 type Binding = (...args: Argument[]) => number | boolean | number[][];
 const bindings = custom as unknown as Record<string, Binding | undefined>;
@@ -59,7 +58,6 @@ function invoke(row: Trace): number[] {
   const value = fn(...args);
   return typeof value === "boolean" ? [] : typeof value === "number" ? [value] : value.flat();
 }
-
 const rows = await traces();
 const path = process.env.RICEMATH_INTERP_WASM;
 assert.ok(path, "RICEMATH_INTERP_WASM must name the wasm module");

@@ -75,7 +75,6 @@ export function find_interval(x: number[][], t: number): number {
 }
 
 type Range = number[][];
-
 function rule(value: number, maximum: number): number {
   if (!Number.isInteger(value) || value < 0 || value > maximum) {
     throw new InterpError(STATUS.BAD_CALL, "bad_call", { input: "enum" });
@@ -106,7 +105,6 @@ function point(p: Range): number[] {
     throw new InterpError(STATUS.INVALID_INPUT, "invalid_input", { input: "p" });
   return values;
 }
-
 /** Compute Akima slopes.
  * @customfunction AKIMA_SLOPES
  * @param x Finite increasing knots in x units, at least 2, read row by row.
@@ -116,7 +114,6 @@ function point(p: Range): number[] {
 export function akima_slopes(x: Range, y: Range): Range {
   return call(() => column(engine().f64.akimaSlopes(x.flat(), y.flat())));
 }
-
 /** Compute modified Akima slopes.
  * @customfunction MAKIMA_SLOPES
  * @param x Finite increasing knots in x units, at least 2, read row by row.
@@ -126,7 +123,6 @@ export function akima_slopes(x: Range, y: Range): Range {
 export function makima_slopes(x: Range, y: Range): Range {
   return call(() => column(engine().f64.makimaSlopes(x.flat(), y.flat())));
 }
-
 /** Compute monotone PCHIP slopes.
  * @customfunction PCHIP_SLOPES
  * @param x Finite increasing knots in x units, at least 2, read row by row.
@@ -136,7 +132,6 @@ export function makima_slopes(x: Range, y: Range): Range {
 export function pchip_slopes(x: Range, y: Range): Range {
   return call(() => column(engine().f64.pchipSlopes(x.flat(), y.flat())));
 }
-
 /** Compute periodic C2 spline slopes.
  * @customfunction PERIODIC_SPLINE_SLOPES
  * @param x Finite increasing knots in x units, at least 3, read row by row.
@@ -146,7 +141,6 @@ export function pchip_slopes(x: Range, y: Range): Range {
 export function periodic_spline_slopes(x: Range, y: Range): Range {
   return call(() => column(engine().f64.periodicSplineSlopes(x.flat(), y.flat())));
 }
-
 /** Compute C2 spline slopes with selected endpoint conditions.
  * @customfunction CUBIC_SPLINE_SLOPES
  * @param x Finite increasing knots in x units, at least two, read row by row.
@@ -171,7 +165,6 @@ export function cubic_spline_slopes(x: Range, y: Range, end = 0, left = 0, right
 export function bicubic_slopes(x: Range, y: Range, z: Range): Range {
   return call(() => column(engine().f64.bicubicSlopes(x.flat(), y.flat(), z.flat())));
 }
-
 /** Evaluate a bilinear surface and first partial derivatives.
  * @customfunction BILINEAR
  * @param x Finite increasing x knots in x units, at least two.
@@ -188,7 +181,6 @@ export function bilinear(x: Range, y: Range, z: Range, p: Range, extrapolate = 0
     return [[v.value, v.dx, v.dy]];
   });
 }
-
 /** Evaluate a tensor cubic spline and first partial derivatives.
  * @customfunction BICUBIC
  * @param x Finite increasing x knots in x units, at least two.
@@ -221,7 +213,6 @@ export function bicubic(
     return [[v.value, v.dx, v.dy]];
   });
 }
-
 /** Evaluate values and derivatives.
  * @customfunction LINEAR_EVAL
  * @param x Finite increasing knots in x units, at least two, read row by row.
@@ -236,7 +227,6 @@ export function linear_eval(x: Range, y: Range, t: number, extrapolate = 0): Ran
     return [[v.value, v.d1]];
   });
 }
-
 /** Compute a definite integral.
  * @customfunction LINEAR_INTEGRAL
  * @param x Finite increasing knots in x units, at least two, read row by row.
@@ -249,7 +239,6 @@ export function linear_eval(x: Range, y: Range, t: number, extrapolate = 0): Ran
 export function linear_integral(x: Range, y: Range, a: number, b: number, extrapolate = 0): number {
   return call(() => engine().f64.linearIntegral(x.flat(), y.flat(), a, b, outside(extrapolate)));
 }
-
 /** Evaluate values at sorted points.
  * @customfunction LINEAR_VALUES_SORTED
  * @param x Finite increasing knots in x units, at least two, read row by row.
@@ -263,7 +252,6 @@ export function linear_values_sorted(x: Range, y: Range, t: Range, extrapolate =
     column(engine().f64.linearValuesSorted(x.flat(), y.flat(), t.flat(), outside(extrapolate))),
   );
 }
-
 /** Evaluate values and derivatives.
  * @customfunction CUBIC_EVAL
  * @param x Finite increasing knots in x units, at least two, read row by row.
@@ -279,7 +267,6 @@ export function cubic_eval(x: Range, y: Range, d: Range, t: number, extrapolate 
     return [[v.value, v.d1, v.d2]];
   });
 }
-
 /** Compute a definite integral.
  * @customfunction CUBIC_INTEGRAL
  * @param x Finite increasing knots in x units, at least two, read row by row.
@@ -302,7 +289,6 @@ export function cubic_integral(
     engine().f64.cubicIntegral(x.flat(), y.flat(), d.flat(), a, b, outside(extrapolate)),
   );
 }
-
 /** Evaluate values at sorted points.
  * @customfunction CUBIC_VALUES_SORTED
  * @param x Finite increasing knots in x units, at least two, read row by row.
