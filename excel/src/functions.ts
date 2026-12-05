@@ -14,7 +14,13 @@ function check(name: string, fn: () => void): boolean {
     return true;
   } catch (error: unknown) {
     if (!(error instanceof InterpError)) throw error;
-    throw new InterpError(error.status, error.code, { ...error, input: name });
+    throw new InterpError(error.status, error.code, {
+      input: name,
+      reason: error.reason,
+      expected: error.expected,
+      found: error.found,
+      index: error.index,
+    });
   }
 }
 
