@@ -69,3 +69,8 @@ no-default-features tests, clippy, C, WebAssembly, Go, Perl and Octave checks.
 The gate uses `XDG_CACHE_HOME=$PWD/target/tool-cache` and
 `GOLANGCI_LINT_CACHE=$PWD/target/tool-cache/golangci-lint` because the default
 staticcheck cache directory is read-only; no repository configuration changes.
+
+The final sweep, with the new tests present, has the same result: 241 tested,
+207 caught, 6 missed, 24 unviable and 4 timeouts. Its automatic timeout is
+22 seconds. Every final MISSED entry is listed in the equivalence table;
+no additional survivors or production defects were found.
