@@ -1,6 +1,6 @@
 /* Console host: registration and direct C parity without Excel. */
-#include "xll_abi.h"
 #include <windows.h>
+#include "xll_abi.h"
 #include <stddef.h>
 #include <stdint.h>
 #include "ricemath_interp.h"
