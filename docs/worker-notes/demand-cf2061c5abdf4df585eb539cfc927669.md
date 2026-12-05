@@ -11,3 +11,4 @@ The gate stopped at Go staticcheck because its default cache is read-only in thi
 - 2026-12-05T18:26:23Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-cf2061c5abdf4df585eb539cfc927669.md.
 The gate rerun again passed Rust, C, and WebAssembly checks and reached Go lint with writable local caches; waiting for the remaining binding checks.
 Go lint and race tests passed with redirected caches; Go cross builds are running, with Excel and XLL checks still pending in the same gate invocation.
+Go cross builds, all 151 Perl tests, and MATLAB/Octave checks passed. The gate has reached Excel metadata and TypeScript checks.
