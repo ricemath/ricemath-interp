@@ -50,6 +50,23 @@ SPEC = {
     "bilinear": ("Evaluate a bilinear grid interpolant", "x y z", "px py", 1,
                  ["value", "dz_dx", "dz_dy"], "grid", "Result: struct, size of px."),
 }
+DOC.update({"slopes": "slopes  real vector, 3*numel(x)*numel(y), row-major zx, zy, zxy blocks.",
+            "kind": ("kind  scalar end code: 0 not-a-knot, 1 natural, 2 clamped, "
+                     "3 second derivative."),
+            "left": "left  scalar left endpoint slope or second derivative (codes 2 or 3).",
+            "right": "right  scalar right endpoint slope or second derivative (codes 2 or 3)."})
+for _name in ("akima_slopes", "makima_slopes", "pchip_slopes", "periodic_spline_slopes",
+              "cubic_spline_slopes"):
+    SPEC[_name] = ("Compute " + _name.replace("_", " "), "x y",
+                   "kind left right" if _name == "cubic_spline_slopes" else "", 0,
+                   ["slopes"], "slopes", "Result: column vector, numel(x) elements.")
+SPEC["bicubic_slopes"] = ("Compute bicubic grid slopes", "x y z", "", 0, ["slopes"],
+                          "grid_slopes", "Result: column vector of row-major zx, zy, zxy blocks.")
+SPEC["bicubic"] = ("Evaluate a bicubic grid interpolant", "x y z slopes", "px py", 1,
+                   ["value", "dz_dx", "dz_dy"], "grid", "Result: struct, size of px.")
+for _name, _arrays in (("linear_values_sorted", "x y t"), ("cubic_values_sorted", "x y d t")):
+    SPEC[_name] = ("Evaluate sorted query points", _arrays, "", 1, ["values"], "batch",
+                   "Result: column vector, numel(t) elements; t must be nondecreasing.")
 PRE = {"grid": ("  if ~isequal(size(z), [numel(x), numel(y)])\n"
                 "    error('ricemath:interp:length_mismatch', 'z must be numel(x)-by-numel(y)');\n"
                 "  end\n  z = z.';\n")}
@@ -77,7 +94,8 @@ def split(found: dict) -> tuple:
             if base + "_f32" not in found:
                 sys.exit(f"gen_mex: the header lost rm_interp_{base}_f32")
             bound.append(base)
-        elif base == "version":
+        elif base in {"version", "error_kind", "error_kind_name", "status_name"}:
+            # Metadata and decoding helpers are outside the computational wrapper list.
             continue
         elif "slopes" in base or words & {"work", "end", "t"}:
             skipped[base] = "slice, buffer or struct argument (part 2)"
@@ -87,6 +105,41 @@ def split(found: dict) -> tuple:
         if name not in bound:
             sys.exit(f"gen_mex: the header lost rm_interp_{name}")
     return bound, skipped
+
+
+def buffer_body(name: str, kind: str, ty: str, sfx: str, a: list) -> list:
+    """Return one adapter that owns its output and scratch buffers."""
+    fn = f"rm_interp_{name}{sfx}"
+    lines = [f"{ty} *o = ({ty} *)mxCalloc(c->count + 1U, sizeof({ty}));"]
+    work = None
+    if kind == "slopes":
+        args = f"{a[0]}, {a[1]}, c->len[0]"
+        if name == "cubic_spline_slopes":
+            lines += [("if (!(c->s[0] >= 0.0 && c->s[0] <= 3.0) || "
+                      "c->s[0] != (double)(int32_t)c->s[0]) { mxFree(o); "
+                      "return RM_INTERP_INVALID_INPUT; }"),
+                      (f"rm_interp_end{sfx} end = {{(int32_t)c->s[0], "
+                      f"({ty})c->s[1], ({ty})c->s[2]}};")]
+            args += ", end"
+        if "spline" in name:
+            work = "c->len[0]" + (" * 2U" if name == "periodic_spline_slopes" else "")
+    elif kind == "grid_slopes":
+        lines += [(f"rm_interp_grid2{sfx} g = {{{a[0]}, c->len[0], {a[1]}, "
+                  f"c->len[1], {a[2]}}};")]
+        args = "&g"
+        work = "3U * (c->len[0] > c->len[1] ? c->len[0] : c->len[1])"
+    else:
+        dd = a[2] if len(a) == 4 else "NULL"
+        lines += [f"rm_interp_curve{sfx} cv = {{{a[0]}, {a[1]}, {dd}, c->len[0], c->ext}};"]
+        args = f"&cv, {a[-1]}, c->count"
+    if work is not None:
+        lines += [f"{ty} *work = ({ty} *)mxCalloc({work} + 1U, sizeof({ty}));"]
+        args += ", work"
+    lines += [f"int32_t st = {fn}({args}, o, d);",
+              "for (size_t i = 0; i < c->count; i++) { out[i] = (double)o[i]; }"]
+    if work is not None:
+        lines += ["mxFree(work);"]
+    return [*lines, "mxFree(o);", "return st;"]
 
 
 def body(name: str, spec: tuple, ty: str, sfx: str, key: str) -> list:
@@ -102,15 +155,19 @@ def body(name: str, spec: tuple, ty: str, sfx: str, key: str) -> list:
         return [f"rm_interp_curve{sfx} cv = {{{a[0]}, {a[1]}, {dd}, c->len[0], c->ext}};",
                 f"{ty} o[{n}] = {{0}};", f"int32_t st = {fn}(&cv, {s}, o, d);",
                 f"for (size_t i = 0; i < {n}; i++) {{ out[i] = (double)o[i]; }}", "return st;"]
+    if kind in {"slopes", "grid_slopes", "batch"}:
+        return buffer_body(name, kind, ty, sfx, a)
     if kind == "grid":
+        slopes = f"{a[3]}, " if name == "bicubic" else ""
         return [f"rm_interp_grid2{sfx} g = {{{a[0]}, c->len[0], {a[1]}, c->len[1], {a[2]}}};",
-                f"{ty} o[3] = {{0}};", f"int32_t st = {fn}(&g, {s}, c->ext, o, d);",
+                f"{ty} o[3] = {{0}};", f"int32_t st = {fn}(&g, {slopes}{s}, c->ext, o, d);",
                 "for (size_t i = 0; i < 3; i++) { out[i] = (double)o[i]; }", "return st;"]
     if kind == "find":
         return ["size_t o = 0;", f"int32_t st = {fn}({a[0]}, c->len[0], {s}, &o, d);",
                 "out[0] = (double)o;", "return st;"]
     if kind == "check_grid":
-        return ["if (!(c->s[0] >= 0.0 && c->s[0] < 1e9)) { return RM_INTERP_INVALID_INPUT; }",
+        return [("if (!(c->s[0] >= 0.0 && c->s[0] < 1e9 && "
+                 "c->s[0] == (double)(size_t)c->s[0])) { return RM_INTERP_INVALID_INPUT; }"),
                 f"return {fn}({a[0]}, c->len[0], (size_t)c->s[0], d);"]
     return [f"return {fn}({a[0]}, c->len[0], d);"]
 
@@ -123,20 +180,20 @@ def table() -> str:
     rows = []
     for name in bound:
         spec = SPEC[name]
-        out.append(f"static int32_t ad_{name}(const rm_ctx *c, rm_interp_error_detail *d, "
-                   "double *out)\n{")
-        out.append("    out[0] = 1.0;")
+        out.extend(((f"static int32_t ad_{name}(const rm_ctx *c, rm_interp_error_detail *d, "
+                     "double *out)\n{"), "    out[0] = 1.0;"))
         for cond, ty, sfx, key in (("c->f32 != 0", "float", "_f32", "a32"),
                                    (None, "double", "", "a64")):
             out.append(f"    if ({cond}) {{" if cond else "    {")
             out += ["        " + ln for ln in body(name, spec, ty, sfx, key)]
             out.append("    }")
         out += ["}", ""]
+        buffer = {"slopes": 1, "grid_slopes": 2, "batch": 3}.get(spec[5], 0)
         f = (spec[4] + ["NULL"] * 3)[:3]
         f = [x if x == "NULL" else f'"{x}"' for x in f]
         rows.append(f'    {{"{name}", ad_{name}, {len(spec[1].split())}, '
                     f"{len(spec[2].split())}, {len(spec[4]) or 1}, {spec[3]}, "
-                    f'{int(spec[5] == "grid")}, {{{", ".join(f)}}}}},')
+                    f'{int(spec[5] in {"grid", "grid_slopes"})}, {buffer}, {{{", ".join(f)}}}}},')
     out += ["static const rm_entry rm_table[] = {", *rows, "};", ""]
     return "\n".join(out)
 
@@ -151,7 +208,10 @@ def wrapper(name: str, spec: tuple) -> str:
     if spec[3]:
         lines.append(f"%   out = ricemath.interp.{name}({shown}, extrapolate)")
     lines += ["%", "%   Inputs (real, double or single; single calls the f32 export)"]
-    lines += ["%     " + DOC[k] for k in arrays + scalars]
+    docs = DOC.copy()
+    if spec[5] == "batch":
+        docs["t"] = "t    real vector, sorted query points; an empty vector is allowed."
+    lines += ["%     " + docs[k] for k in arrays + scalars]
     lines += ["%     " + EXT] if spec[3] else []
     outs = ", ".join(spec[4]) or "logical true"
     kinds = textwrap.wrap(KINDS.replace(" ", ", "), 80, initial_indent="%     ",
@@ -162,8 +222,8 @@ def wrapper(name: str, spec: tuple) -> str:
               "%   " + COPY]
     if spec[3]:
         lines += ["  if nargin < " + str(len(args)), "    extrapolate = 0;", "  end"]
-    if spec[5] in PRE:
-        lines.append(PRE[spec[5]].rstrip("\n"))
+    if spec[5] in {"grid", "grid_slopes"}:
+        lines.append(PRE["grid"].rstrip("\n"))
     call = f"ricemath_interp_call('{name}', {', '.join(args)})"
     lines.append(f"  out = logical({call});" if not spec[4] else f"  out = {call};")
     return mstyle("\n".join(lines) + "\nend\n")
