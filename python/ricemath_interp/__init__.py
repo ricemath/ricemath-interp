@@ -40,5 +40,5 @@ __all__ = [
     "PanicError",
     "TooFewPointsError",
     "UnknownError",
-    *FUNCTIONS,
 ]
+__all__ += list(FUNCTIONS)
