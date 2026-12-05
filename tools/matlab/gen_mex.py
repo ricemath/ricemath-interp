@@ -111,6 +111,7 @@ def buffer_body(name: str, kind: str, ty: str, sfx: str, a: list) -> list:
     """Return one adapter that owns its output and scratch buffers."""
     fn = f"rm_interp_{name}{sfx}"
     lines = [f"{ty} *o = ({ty} *)mxCalloc(c->count + 1U, sizeof({ty}));"]
+    work = None
     if kind == "slopes":
         args = f"{a[0]}, {a[1]}, c->len[0]"
         if name == "cubic_spline_slopes":
@@ -120,23 +121,23 @@ def buffer_body(name: str, kind: str, ty: str, sfx: str, a: list) -> list:
                       (f"rm_interp_end{sfx} end = {{(int32_t)c->s[0], "
                       f"({ty})c->s[1], ({ty})c->s[2]}};")]
             args += ", end"
-        work = "c->len[0]" + (" * 2U" if name == "periodic_spline_slopes" else "")
-        needs_work = "spline" in name
+        if "spline" in name:
+            work = "c->len[0]" + (" * 2U" if name == "periodic_spline_slopes" else "")
     elif kind == "grid_slopes":
         lines += [(f"rm_interp_grid2{sfx} g = {{{a[0]}, c->len[0], {a[1]}, "
                   f"c->len[1], {a[2]}}};")]
-        args, needs_work = "&g", True
+        args = "&g"
         work = "3U * (c->len[0] > c->len[1] ? c->len[0] : c->len[1])"
     else:
         dd = a[2] if len(a) == 4 else "NULL"
         lines += [f"rm_interp_curve{sfx} cv = {{{a[0]}, {a[1]}, {dd}, c->len[0], c->ext}};"]
-        args, needs_work = f"&cv, {a[-1]}, c->count", False
-    if needs_work:
+        args = f"&cv, {a[-1]}, c->count"
+    if work is not None:
         lines += [f"{ty} *work = ({ty} *)mxCalloc({work} + 1U, sizeof({ty}));"]
         args += ", work"
     lines += [f"int32_t st = {fn}({args}, o, d);",
               "for (size_t i = 0; i < c->count; i++) { out[i] = (double)o[i]; }"]
-    if needs_work:
+    if work is not None:
         lines += ["mxFree(work);"]
     return [*lines, "mxFree(o);", "return st;"]
 
@@ -179,9 +180,8 @@ def table() -> str:
     rows = []
     for name in bound:
         spec = SPEC[name]
-        out.append(f"static int32_t ad_{name}(const rm_ctx *c, rm_interp_error_detail *d, "
-                   "double *out)\n{")
-        out.append("    out[0] = 1.0;")
+        out.extend((f"static int32_t ad_{name}(const rm_ctx *c, rm_interp_error_detail *d, "
+                    "double *out)\n{", "    out[0] = 1.0;"))
         for cond, ty, sfx, key in (("c->f32 != 0", "float", "_f32", "a32"),
                                    (None, "double", "", "a64")):
             out.append(f"    if ({cond}) {{" if cond else "    {")
@@ -208,7 +208,7 @@ def wrapper(name: str, spec: tuple) -> str:
     if spec[3]:
         lines.append(f"%   out = ricemath.interp.{name}({shown}, extrapolate)")
     lines += ["%", "%   Inputs (real, double or single; single calls the f32 export)"]
-    docs = dict(DOC)
+    docs = DOC.copy()
     if spec[5] == "batch":
         docs["t"] = "t    real vector, sorted query points; an empty vector is allowed."
     lines += ["%     " + docs[k] for k in arrays + scalars]
