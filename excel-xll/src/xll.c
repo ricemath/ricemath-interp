@@ -1,7 +1,6 @@
 /* Excel entry points over the C library; each result belongs to its thread. */
 #include "xll_abi.h"
 #include "ricemath_interp.h"
-#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 static ExcelCallback excel;
@@ -17,8 +16,8 @@ static XLOPER12 *result(int32_t status, double number) {
     return &output;
 }
 static int count_value(double value, size_t *out) {
-    if (!isfinite(value) || value < 0 || value > 16777216 || floor(value) != value) { return 0; }
-    *out = (size_t)value; return 1;
+    if (!(value >= 0 && value <= 16777216)) { return 0; }
+    *out = (size_t)value; return (double)*out == value;
 }
 static int32_t numbers(XLOPER12 *input, double **data, size_t *n) {
     XLOPER12 coerced = {0}, type = {0};
