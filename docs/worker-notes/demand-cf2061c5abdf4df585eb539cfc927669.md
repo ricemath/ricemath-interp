@@ -12,3 +12,4 @@ The gate stopped at Go staticcheck because its default cache is read-only in thi
 The gate rerun again passed Rust, C, and WebAssembly checks and reached Go lint with writable local caches; waiting for the remaining binding checks.
 Go lint and race tests passed with redirected caches; Go cross builds are running, with Excel and XLL checks still pending in the same gate invocation.
 Go cross builds, all 151 Perl tests, and MATLAB/Octave checks passed. The gate has reached Excel metadata and TypeScript checks.
+All 14 Excel tests and the add-in build passed; XLL cross compilation passed and the gate is checking the originally reported C files with clang-tidy and cppcheck.
