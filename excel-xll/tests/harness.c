@@ -13,6 +13,7 @@
 static unsigned failures, registrations, frees;
 static const char *const ids[] = {"CHECK_GRID", "CHECK_VALUES", "FIND_INTERVAL"};
 static const char *const types[] = {"QC%QB$", "QC%QB$", "QQB$"};
+static const char *const procedures[] = {"xll_check_grid", "xll_check_values", "xll_find_interval"};
 static unsigned seen[3];
 static void check(int ok) { if (!ok) { ++failures; (void)fprintf(stderr, "check failed\n"); } }
 static int text_is(const XLOPER12 *v, const char *s) {
@@ -33,7 +34,8 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *out) {
         char name[64];
         (void)snprintf(name, sizeof(name), "INTERP.%s", ids[i]);
         if (text_is(args[3], name)) {
-            ++seen[i]; check(text_is(args[2], types[i]));
+            ++seen[i]; check(text_is(args[2], types[i])); check(text_is(args[1], procedures[i]));
+            check(count == (i == 2 ? 12 : 13));
             check(text_is(args[6], "ricemath interp"));
             check(args[9]->xltype == xltypeStr && args[9]->val.str[0] != 0);
             out->xltype = xltypeNum; out->val.num = (double)registrations; return xlretSuccess;
@@ -82,6 +84,13 @@ int main(int argc, char **argv) {
     cells[1].val.num = -1; result(grid(L"x", &array, 2), 0, xlerrNum);
     result(values(L"v", &array, 3), 0, xlerrNum);
     array.val.array.rows = 0; result(interval(&array, 1), 0, xlerrNum);
+    array.val.array.rows = 2; cells[1].val.num = 1;
+    result(grid(L"x", &array, -1), 0, xlerrNum);
+    result(grid(L"x", &array, 1.5), 0, xlerrNum);
+    result(values(L"v", &array, 16777217), 0, xlerrNum);
+    cells[0].xltype = xltypeStr; result(values(L"v", &array, 4), 0, xlerrNum);
+    cells[0].xltype = xltypeNum; array.val.array.lparray = NULL;
+    result(interval(&array, 1), 0, xlerrNum);
     check(close() == 1); check(frees >= 7); check(FreeLibrary(module) != 0);
     (void)printf("XLL harness: %u registrations, %u failures\n", registrations, failures);
     return failures == 0 ? 0 : 1;
