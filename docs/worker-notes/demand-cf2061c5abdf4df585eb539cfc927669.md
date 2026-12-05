@@ -10,3 +10,4 @@ Default and no_std Rust tests, C smoke checks, and 14,059 WebAssembly parity cal
 The gate stopped at Go staticcheck because its default cache is read-only in this environment. Rerun the unchanged gate with XDG, staticcheck, and golangci-lint caches redirected into ignored target/ directories.
 - 2026-12-05T18:26:23Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-cf2061c5abdf4df585eb539cfc927669.md.
 The gate rerun again passed Rust, C, and WebAssembly checks and reached Go lint with writable local caches; waiting for the remaining binding checks.
+Go lint and race tests passed with redirected caches; Go cross builds are running, with Excel and XLL checks still pending in the same gate invocation.
