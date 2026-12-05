@@ -173,3 +173,4 @@ mpmath, numpy and scipy. [NOTICE](NOTICE) records their use and licences.
 
 Licence: MIT OR Apache-2.0, as declared in [Cargo.toml](Cargo.toml).
 See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
+Development cycle dev-002 starts from main commit 958c6777169f730c1dbac5e7fc3071ac7e140b94.
