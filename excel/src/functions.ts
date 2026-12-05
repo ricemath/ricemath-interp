@@ -68,7 +68,7 @@ export function check_values(name: string, v: number[][], len: number): boolean 
 /**
  * Find the zero-based interval, choosing the right piece at interior knots.
  * @customfunction FIND_INTERVAL
- * @param x Checked increasing knots in one unit; fewer than two knots give zero.
+ * @param x Finite, strictly increasing knots in one unit, at least two points.
  * @param t Point in the same unit as x; outside points use an end piece, NaN gives zero.
  * @returns Interval index (dimensionless integer).
  */
