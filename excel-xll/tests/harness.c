@@ -1,5 +1,4 @@
 /* Console host: registration and direct C parity without Excel. */
-#include <windows.h>
 #include "xll_abi.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -67,7 +66,7 @@ int main(int argc, char **argv) {
     if (open == NULL || close == NULL || grid == NULL || values == NULL || interval == NULL) { return 1; }
     check(open() == 1); check(registrations == 3);
     for (size_t i = 0; i < 3; ++i) { check(seen[i] == 1); }
-    XLOPER12 cells[4] = {0}; XLOPER12 array = {0}; double x[] = {0, 1, 2, 3};
+    XLOPER12 cells[4] = {0}; XLOPER12 array = {0}; const double x[] = {0, 1, 2, 3};
     for (size_t i = 0; i < 4; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = x[i]; }
     array.xltype = xltypeMulti; array.val.array.lparray = cells;
     array.val.array.rows = 2; array.val.array.columns = 2;

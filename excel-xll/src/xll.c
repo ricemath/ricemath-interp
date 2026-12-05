@@ -1,5 +1,4 @@
 /* Excel entry points over the C library; each result belongs to its thread. */
-#include <windows.h>
 #include "xll_abi.h"
 #include <stddef.h>
 #include <stdint.h>
@@ -82,9 +81,10 @@ static int register_one(XLOPER12 *module, const struct Registration *row) {
         size_t n = strlen(strings[i]); if (n > 255) { return 0; }
         text[i][0] = (XCHAR)n;
         for (size_t j = 0; j < n; ++j) { text[i][j + 1] = (XCHAR)(unsigned char)strings[i][j]; }
-        operands[i].xltype = xltypeStr; operands[i].val.str = text[i]; args[i + 1] = &operands[i];
+        operands[i].xltype = i == 4 ? xltypeNum : xltypeStr;
+        if (i == 4) { operands[i].val.num = 1; } else { operands[i].val.str = text[i]; }
+        args[i + 1] = &operands[i];
     }
-    operands[4].xltype = xltypeNum; operands[4].val.num = 1;
     int ok = call_excel(xlfRegister, &answer, row->types[1] == 'C' ? 13 : 12, args) == xlretSuccess && answer.xltype == xltypeNum;
     return ok;
 }
