@@ -3,21 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-05 18:40:53 UTC
+Updated: 2026-12-06 00:42:41 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 3
-Commits to the 500 close: 497
+Commits main..dev-002: 5
+Commits to the 500 close: 495
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 67 | 2 | 3 | 2 |
+| 70 | 5 | 4 | 0 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `INTERP-EXCEL-3-FUNCTIONS-JSON-MANIFEST-RUNTIME-BUILD`
-- `INTERP-EXCEL-4-EXCEL-DOCUMENT-EXAMPLE-AND-README`
+- None.
 
 Last cycle close: dev-001 → dev-002 at 2026-12-05 01:54:42 UTC
 <!-- factory-progress:end -->
