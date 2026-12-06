@@ -1,17 +1,4 @@
 //! Bit-exact replay of the 1-D and 2-D fixture files and sorted batches through the C boundary.
-#![expect(
-    clippy::std_instead_of_core,
-    trivial_numeric_casts,
-    reason = "lint standard v1 baseline: test file, refactory clears it"
-)]
-#![expect(
-    clippy::expect_used,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::print_stdout,
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: fixture replay test, refactory clears it"
-)]
 
 use ricemath_interp::{
     Error, Extrapolate, Float, Linear, PiecewiseCubic, akima, batch, bicubic, bilinear, pchip,

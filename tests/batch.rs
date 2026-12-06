@@ -1,5 +1,4 @@
 //! Sorted batch fixture replay, scalar bit equality, scaling and input rules.
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_interp::batch::{cubic_values_sorted, linear_values_sorted};
