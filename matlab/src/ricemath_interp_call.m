@@ -4,8 +4,9 @@ function [out, err] = ricemath_interp_call(name, varargin)
     %   arrays), calls ricemath_interp_mex in double, or in single when any input is
     %   single, and gives single results for single input.
     %
-    %   Errors: ricemath:interp:invalid_input for a bad input; the gateway throws the
-    %   ricemath:interp:<kind> identifiers of the C status.
+    %   [out, err] returns [] and the C error details for a C failure; err is []
+    %   on success. With one output, a C failure throws ricemath:interp:<kind>
+    %   with the Rust Display message. Invalid MATLAB array types throw invalid_input.
     %
     %   Copyright (c) 2026 Kevin J. Rice
     err = [];
