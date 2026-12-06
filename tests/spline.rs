@@ -1,16 +1,11 @@
 //! Spline fixture replays and polynomial, C2, boundary and buffer properties.
-#![expect(
-    clippy::unreachable,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_interp::spline::{EndCondition, cubic_spline_slopes};
 use ricemath_interp::{Error, Extrapolate, Float, PiecewiseCubic};
 
-fn end<T: Float>(item: &str, c: &common::Input<T>) -> EndCondition<T> {
-    match item {
+fn end<T: Float>(item: &str, c: &common::Input<T>) -> Result<EndCondition<T>, Error> {
+    Ok(match item {
         "spline_not_a_knot" => EndCondition::NotAKnot,
         "spline_natural" => EndCondition::Natural,
         "spline_clamped" => EndCondition::Clamped {
@@ -21,8 +16,13 @@ fn end<T: Float>(item: &str, c: &common::Input<T>) -> EndCondition<T> {
             left: c.extra[0],
             right: c.extra[1],
         },
-        _ => unreachable!(),
-    }
+        _ => {
+            return Err(Error::InvalidInput {
+                name: "item",
+                reason: "unknown spline item",
+            });
+        }
+    })
 }
 
 fn slopes<T: Float>(item: &str, c: &common::Input<T>) -> Result<Vec<T>, Error> {
@@ -30,7 +30,7 @@ fn slopes<T: Float>(item: &str, c: &common::Input<T>) -> Result<Vec<T>, Error> {
     cubic_spline_slopes(
         &c.x,
         &c.y,
-        end(item, c),
+        end(item, c)?,
         &mut vec![T::ZERO; c.x.len()],
         &mut d,
     )?;
@@ -197,4 +197,13 @@ fn buffer_lengths_are_checked_in_order() {
             got: 1
         })
     );
+}
+
+// Given the shared replay routes, when run here, then oracle and scale checks pass.
+#[test]
+fn complementary_fixture_routes() {
+    let report = common::replay_grid2d::<f64, _>("bilinear", |c| {
+        ricemath_interp::bilinear::bilinear(&c.x, &c.y, &c.z, c.p, c.ext)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
 }

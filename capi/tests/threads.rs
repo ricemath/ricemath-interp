@@ -1,14 +1,9 @@
 //! Error codes travel across threads; concurrent calls match a sequential run.
-#![expect(
-    clippy::borrow_as_ptr,
-    clippy::expect_used,
-    clippy::indexing_slicing,
-    trivial_casts,
-    reason = "lint standard v1 baseline: test file, refactory clears it"
-)]
 
 use ricemath_interp_capi::*;
 use std::sync::Barrier;
+
+type TestResult<T> = Result<T, Box<dyn core::error::Error>>;
 
 /// One fixture call: grid vectors, values and the point (`z` is empty for a 1-D row).
 struct Case {
@@ -34,26 +29,33 @@ impl Seen {
     }
 }
 
-fn cases(text: &str, item: &str) -> Vec<Case> {
+fn cases(text: &str, item: &str) -> TestResult<Vec<Case>> {
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
-    let columns: Vec<_> = lines.next().expect("columns").split('\t').collect();
+    let columns: Vec<_> = lines.next().ok_or("missing columns")?.split('\t').collect();
     let mut out = Vec::new();
     for line in lines {
         let cells: Vec<_> = line.split('\t').collect();
         assert_eq!(cells.len(), columns.len(), "{line}");
-        let get = |name: &str| columns.iter().position(|&c| c == name).map(|i| cells[i]);
+        let get = |name: &str| {
+            columns
+                .iter()
+                .position(|&c| c == name)
+                .and_then(|i| cells.get(i).copied())
+        };
         if get("item") != Some(item) {
             continue;
         }
-        let list = |name: &str| match get(name) {
-            None | Some("-") => Vec::new(),
-            Some(v) => v
-                .split(',')
-                .map(|n| n.parse::<f64>().expect("list number"))
-                .collect(),
+        let list = |name: &str| -> TestResult<Vec<f64>> {
+            Ok(match get(name) {
+                None | Some("-") => Vec::new(),
+                Some(v) => v
+                    .split(',')
+                    .map(str::parse::<f64>)
+                    .collect::<Result<Vec<_>, _>>()?,
+            })
         };
-        let number = |name: &str| get(name).map_or(0.0, |v| v.parse().expect("number"));
-        let (x, y, z) = (list("x"), list("y"), list("z"));
+        let number = |name: &str| get(name).map_or(Ok(0.0), str::parse::<f64>);
+        let (x, y, z) = (list("x")?, list("y")?, list("z")?);
         // The C ABI cannot express lengths that disagree.
         let expressible = if item == "pchip" {
             x.len() == y.len()
@@ -62,9 +64,9 @@ fn cases(text: &str, item: &str) -> Vec<Case> {
         };
         if expressible {
             let point = if item == "pchip" {
-                [number("t"), 0.0]
+                [number("t")?, 0.0]
             } else {
-                [number("px"), number("py")]
+                [number("px")?, number("py")?]
             };
             let extrapolate = i32::from(get("ext") != Some("error"));
             out.push(Case {
@@ -77,7 +79,7 @@ fn cases(text: &str, item: &str) -> Vec<Case> {
         }
     }
     assert!(!out.is_empty(), "no rows of {item}");
-    out
+    Ok(out)
 }
 
 fn pchip(c: &Case) -> Seen {
@@ -106,9 +108,11 @@ fn pchip(c: &Case) -> Seen {
             extrapolate: c.extrapolate,
         };
         let mut out = [0.0; 3];
+        let [point, _] = c.point;
         // SAFETY: descriptor arrays are live; out has three exclusive writable elements.
-        let status =
-            unsafe { rm_interp_cubic_eval(&curve, c.point[0], out.as_mut_ptr(), &raw mut detail) };
+        let status = unsafe {
+            rm_interp_cubic_eval(&raw const curve, point, out.as_mut_ptr(), &raw mut detail)
+        };
         seen.note(status, detail);
         seen.bits.extend(out.map(f64::to_bits));
     }
@@ -130,7 +134,7 @@ fn bilinear(c: &Case) -> Seen {
     // SAFETY: grid arrays are live with the stated lengths; out has three writable elements.
     let status = unsafe {
         rm_interp_bilinear(
-            &grid,
+            &raw const grid,
             px,
             py,
             c.extrapolate,
@@ -144,15 +148,16 @@ fn bilinear(c: &Case) -> Seen {
 }
 
 #[test]
-fn four_threads_match_one_thread() {
+fn four_threads_match_one_thread() -> TestResult<()> {
     type Call = fn(&Case) -> Seen;
     let mut work: Vec<(Call, Case)> = Vec::new();
     let points = include_str!("../../tests/fixtures/points.tsv");
     let grids = include_str!("../../tests/fixtures/grid2d.tsv");
-    for (call, rows) in [
-        (pchip as Call, cases(points, "pchip")),
-        (bilinear as Call, cases(grids, "bilinear")),
-    ] {
+    let calls: [(Call, Vec<Case>); 2] = [
+        (pchip, cases(points, "pchip")?),
+        (bilinear, cases(grids, "bilinear")?),
+    ];
+    for (call, rows) in calls {
         let errors = rows
             .iter()
             .filter(|c| call(c).statuses.iter().any(|&s| s != 0))
@@ -171,21 +176,26 @@ fn four_threads_match_one_thread() {
                 let start = thread * work.len() / 4;
                 for step in 0..5 * work.len() {
                     let row = (start + step) % work.len();
-                    let (call, c) = &work[row];
-                    assert_eq!(call(c), expected[row], "thread {thread}, row {row}");
+                    let (call, c) = work.get(row).unwrap();
+                    assert_eq!(
+                        &call(c),
+                        expected.get(row).unwrap(),
+                        "thread {thread}, row {row}"
+                    );
                 }
             });
         }
     });
+    Ok(())
 }
 
 #[rustfmt::skip]
 #[test]
-fn code_moves_between_threads() {
+fn code_moves_between_threads() -> TestResult<()> {
     let code = std::thread::spawn(|| {
         // SAFETY: the two input values are live and readable.
         unsafe { rm_interp_check_grid([0., 0.].as_ptr(), 2, 2, core::ptr::null_mut()) }
-    }).join().expect("thread completes");
+    }).join().map_err(|_| "thread panicked")?;
     std::thread::spawn(move || {
         // SAFETY: the input value is live and readable.
         let other = unsafe { rm_interp_check_values([f64::NAN].as_ptr(), 1, core::ptr::null_mut()) };
@@ -193,5 +203,6 @@ fn code_moves_between_threads() {
         // SAFETY: the name is a static NUL-terminated string.
         let name = unsafe { core::ffi::CStr::from_ptr(rm_interp_error_kind_name(code)) };
         assert_eq!(name, c"not_increasing"); assert_eq!((code >> 8) - 1, 0);
-    }).join().expect("thread completes");
+    }).join().map_err(|_| "thread panicked")?;
+    Ok(())
 }

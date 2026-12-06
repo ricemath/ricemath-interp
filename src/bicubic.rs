@@ -1,11 +1,8 @@
 //! Allocation-free not-a-knot tensor cubic splines on rectilinear grids.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::cubic::hermite_local;
 use crate::error::{all_finite, check_point};
+use crate::grid::{get, get_mut};
 use crate::spline::{EndCondition, cubic_spline_slopes};
 use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 
@@ -82,36 +79,36 @@ pub fn bicubic_slopes<T: Float>(
     let range = |_| Error::OutOfRange { name: "slopes" };
     for j in 0..ny {
         for i in 0..nx {
-            line[i] = z[i * ny + j];
+            *get_mut(line, i)? = *get(z, i * ny + j)?;
         }
         cubic_spline_slopes(
             x,
-            &line[..nx],
+            get(line, ..nx)?,
             EndCondition::NotAKnot,
             scratch,
-            &mut d[..nx],
+            get_mut(d, ..nx)?,
         )
         .map_err(range)?;
         for i in 0..nx {
-            zx[i * ny + j] = d[i];
+            *get_mut(zx, i * ny + j)? = *get(d, i)?;
         }
     }
     for i in 0..nx {
         let row = i * ny..(i + 1) * ny;
         cubic_spline_slopes(
             y,
-            &z[row.clone()],
+            get(z, row.clone())?,
             EndCondition::NotAKnot,
             scratch,
-            &mut zy[row.clone()],
+            get_mut(zy, row.clone())?,
         )
         .map_err(range)?;
         cubic_spline_slopes(
             y,
-            &zx[row.clone()],
+            get(zx, row.clone())?,
             EndCondition::NotAKnot,
             scratch,
-            &mut zxy[row],
+            get_mut(zxy, row)?,
         )
         .map_err(range)?;
     }
@@ -174,7 +171,10 @@ pub fn bicubic<T: Float>(
     check_point("p", p[0])?;
     check_point("p", p[1])?;
     if extrapolate == Extrapolate::Error
-        && (p[0] < x[0] || p[0] > x[x.len() - 1] || p[1] < y[0] || p[1] > y[y.len() - 1])
+        && (p[0] < *get(x, 0)?
+            || p[0] > *get(x, x.len() - 1)?
+            || p[1] < *get(y, 0)?
+            || p[1] > *get(y, y.len() - 1)?)
     {
         return Err(Error::OutsideGrid);
     }
@@ -184,17 +184,21 @@ pub fn bicubic<T: Float>(
     for (k, e) in edge.iter_mut().enumerate() {
         let a = i * y.len() + j + k;
         let b = (i + 1) * y.len() + j + k;
-        let [f, fx, _] =
-            hermite_local([x[i], x[i + 1]], [z[a], z[b]], [slopes[a], slopes[b]], p[0]);
+        let [f, fx, _] = hermite_local(
+            [*get(x, i)?, *get(x, i + 1)?],
+            [*get(z, a)?, *get(z, b)?],
+            [*get(slopes, a)?, *get(slopes, b)?],
+            p[0],
+        );
         let [g, gx, _] = hermite_local(
-            [x[i], x[i + 1]],
-            [slopes[n + a], slopes[n + b]],
-            [slopes[2 * n + a], slopes[2 * n + b]],
+            [*get(x, i)?, *get(x, i + 1)?],
+            [*get(slopes, n + a)?, *get(slopes, n + b)?],
+            [*get(slopes, 2 * n + a)?, *get(slopes, 2 * n + b)?],
             p[0],
         );
         *e = [f, fx, g, gx];
     }
-    let ys = [y[j], y[j + 1]];
+    let ys = [*get(y, j)?, *get(y, j + 1)?];
     let [v, vy, _] = hermite_local(ys, [edge[0][0], edge[1][0]], [edge[0][2], edge[1][2]], p[1]);
     let [vx, _, _] = hermite_local(ys, [edge[0][1], edge[1][1]], [edge[0][3], edge[1][3]], p[1]);
     let result = [v, vx, vy];

@@ -1,5 +1,4 @@
 //! Sorted batch fixture replay, scalar bit equality, scaling and input rules.
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_interp::batch::{cubic_values_sorted, linear_values_sorted};
@@ -187,4 +186,23 @@ fn nonfinite_results_leave_the_current_output_unwritten() {
         assert_eq!(result, Err(Error::OutOfRange { name: "value" }));
         assert_eq!(out, [0.0, 99.0]);
     }
+}
+
+// Given the shared replay routes, when run here, then oracle and scale checks pass.
+#[test]
+fn complementary_fixture_routes() {
+    let report = common::replay_slopes::<f64, _>("pchip", |c| {
+        let mut d = vec![0.0; c.x.len()];
+        ricemath_interp::pchip::pchip_slopes(&c.x, &c.y, &mut d)?;
+        Ok(d)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
+    let report = common::replay_integrals::<f64, _>("hermite", |c| {
+        PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.integral(c.a, c.b)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
+    let report = common::replay_grid2d::<f64, _>("bilinear", |c| {
+        ricemath_interp::bilinear::bilinear(&c.x, &c.y, &c.z, c.p, c.ext)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
 }

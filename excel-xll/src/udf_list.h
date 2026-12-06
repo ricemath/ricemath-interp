@@ -1,0 +1,12 @@
+/* C export suffix, Excel id, argument shape, function help (including units). */
+UDF(check_grid, CHECK_GRID, CHECK, "Check finite increasing knots (one unit); minimum count is dimensionless.")
+UDF(check_values, CHECK_VALUES, CHECK, "Check finite values (one unit) and exact count (dimensionless).")
+UDF(find_interval, FIND_INTERVAL, INTERVAL, "Zero-based interval (dimensionless); point and knots use the same unit.")
+UDF(akima_slopes, AKIMA_SLOPES, SLOPE, "Akima slopes in y/x units; x and y are knot and value arrays.")
+UDF(makima_slopes, MAKIMA_SLOPES, SLOPE, "Modified Akima slopes in y/x units; x and y are knot and value arrays.")
+UDF(bilinear, BILINEAR, GRID, "Value, dx, dy in z, z/x, z/y units; p=[px,py]; extrapolate integer 0 or 1.")
+UDF(pchip_slopes, PCHIP_SLOPES, SLOPE, "Monotone slopes in y/x units; x and y are knot and value arrays.")
+UDF(periodic_spline_slopes, PERIODIC_SPLINE_SLOPES, SLOPE, "Periodic slopes in y/x units; first and last y must match.")
+UDF(cubic_spline_slopes, CUBIC_SPLINE_SLOPES, SPLINE, "Slopes in y/x units; end=[kind,left,right], kind integer 0..3; left/right use y/x for kind 2, y/x^2 for 3.")
+UDF(bicubic_slopes, BICUBIC_SLOPES, GRID_SLOPE, "Row-major zx, zy, zxy blocks in z/x, z/y, z/(xy) units; z is row-major.")
+UDF(bicubic, BICUBIC, BICUBIC, "Value, dx, dy in z, z/x, z/y units; slopes=[zx,zy,zxy]; p=[px,py]; extrapolate integer 0 or 1.")

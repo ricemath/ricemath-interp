@@ -1,4 +1,4 @@
-"""Gate check of the fixtures (standard library only): python3 -I tools/check_fixtures.py
+"""Gate check of the fixtures (standard library only): python3 -I tools/check_fixtures.py.
 
 tests/fixtures/MANIFEST lists the sha256 of each fixture file and of the generator sources
 (tools/oracle/formulas.py, tools/oracle/gen_fixtures.py), and the number of data rows of
@@ -16,7 +16,8 @@ FIX = ROOT / "tests" / "fixtures"
 HEADER = "# generator: tools/oracle/gen_fixtures.py "
 
 
-def main():
+def main() -> None:
+    """Validate manifest entries and report fixture diagnostics."""
     errors, listed = [], set()
     lines = (FIX / "MANIFEST").read_text(encoding="utf-8").splitlines()
     for line in lines:
@@ -38,9 +39,11 @@ def main():
             body = [t for t in text if not t.startswith("#")]
             if len(body) - 1 != int(rows):
                 errors.append(f"{rel}: {len(body) - 1} data rows, MANIFEST says {rows}")
-    for path in sorted(FIX.iterdir()):
-        if path.name != "MANIFEST" and path not in listed:
-            errors.append(f"{path.relative_to(ROOT)}: not listed in tests/fixtures/MANIFEST")
+    errors.extend(
+        f"{path.relative_to(ROOT)}: not listed in tests/fixtures/MANIFEST"
+        for path in sorted(FIX.iterdir())
+        if path.name != "MANIFEST" and path not in listed
+    )
     for e in errors:
         print(f"check_fixtures: {e}", file=sys.stderr)
     if errors:
