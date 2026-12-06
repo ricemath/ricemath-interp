@@ -14,3 +14,4 @@ Go cross-platform builds and all 151 Perl tests passed. MATLAB generated-file an
 Octave checks passed (9/9 and 12/12), and all 17 Excel Node tests passed including 7,210 native f64 traces with equal bits. Gate is completing the Excel builds.
 Gate reached the XLL Wine harness after all preceding checks passed, then Wine failed creating its server directory under read-only /run/user/1000. Rerunning with XDG_RUNTIME_DIR under target/ as well as the writable cache.
 The rerun with writable cache and runtime directories has passed Rust, C, WebAssembly and Go checks again and reached Perl. Source and baseline remain unchanged.
+Perl and Octave passed again; final gate rerun is at Excel, followed by the XLL Wine harness with its runtime directory redirected into target/.
