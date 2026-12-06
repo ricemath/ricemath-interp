@@ -3,3 +3,5 @@ I will preserve public signatures and the exact order of arithmetic operations.
 I will remove the lint exception with a minimal checked access change.
 I will run focused spline tests, lint validation, and the declared project gate.
 The spline exception covers all dynamic slice accesses; existing grid helpers provide checked access and an error path without new shared code. Removed the exception first to expose the lint failures.
+Clippy failed as expected on 32 slice accesses after the single module exception was removed. Converted them to existing fallible get/get_mut helpers, propagated private row errors, and removed only the spline baseline entry; focused spline and bicubic tests are running.
+All 27 spline tests and 6 bicubic tests passed; lint validation reports 54 exceptions, one fewer than the original baseline. The full declared gate is running; arithmetic formulas and public signatures remain unchanged.
