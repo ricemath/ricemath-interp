@@ -51,9 +51,8 @@ addpath(fullfile(pwd(), 'matlab/src'), fullfile(pwd(), 'matlab/generated'), ...
         fullfile(pwd(), 'target/matlab'));
 ```
 
-Adapt library names for other platforms. The gate has no MATLAB licence and
-does not run MATLAB; `checkcode` is an owner step (D54). The package builder and
-`%!test` runner use Octave; MATLAB users load the checkout paths directly.
+Adapt library names for other platforms. The gate has no MATLAB licence; `checkcode` is an owner step (D54).
+The builder and `%!test` runner use Octave; MATLAB users load the checkout paths directly.
 
 ## API
 
@@ -82,8 +81,7 @@ work buffers, descriptors and C error details; callers do not supply pointers.
 | `rm_interp_bicubic` | `ricemath.interp.bicubic(x, y, z, slopes, px, py, extrapolate)` | struct with `value`, `dz_dx`, `dz_dy` arrays |
 | `rm_interp_version` | `ricemath.interp.version()` | core version string |
 
-C status and kind name helpers appear through error structs. `ricemath_interp_call`
-is the internal wrapper helper; `ricemath_interp_mex` is the gateway.
+C status and kind helpers appear through error structs; `ricemath_interp_call` is the internal helper, `ricemath_interp_mex` the gateway.
 
 Inputs must be real, full floating-point or logical arrays; integer, complex,
 sparse and text inputs raise an error. Any `single` argument selects the f32 C
