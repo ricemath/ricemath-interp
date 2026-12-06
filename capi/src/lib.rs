@@ -209,16 +209,19 @@ mod tests { use super::*; use core::ffi::CStr;
     }
     macro_rules! grid_batch_cases {
         ($test:ident, $t:ty, $linear:ident, $cubic:ident, $bilinear:ident, $slopes:ident, $bicubic:ident) => {
+            mod $test {
+            use super::*;
             #[test]
-            fn $test() {
-                use ricemath_interp::{batch, bicubic};
-                let (x, y, d) = ([0.0 as $t, 1.0, 3.0], [1.0 as $t, 3.0, 2.0], [2.0 as $t, 0.5, -1.0]);
+            fn batch() {
+                use ricemath_interp::batch;
+
+                let (x, y, d): ([$t; 3], [$t; 3], [$t; 3]) = ([0.0, 1.0, 3.0], [1.0, 3.0, 2.0], [2.0, 0.5, -1.0]);
                 let mut c = RmInterpCurve { x: x.as_ptr(), y: y.as_ptr(), d: d.as_ptr(), n: 3, extrapolate: 1 };
-                let t = [-0.5 as $t, 0.0, 0.5, 1.0, 2.5, 3.0, 3.5];
+                let t: [$t; 7] = [-0.5, 0.0, 0.5, 1.0, 2.5, 3.0, 3.5];
                 let line = Linear::new(&x, &y, Extrapolate::EndPiece).unwrap();
                 let cubic = PiecewiseCubic::new(&x, &y, &d, Extrapolate::EndPiece).unwrap();
-                let mut out = [99.0 as $t; 7];
-                let mut expected = [0.0 as $t; 7];
+                let mut out: [$t; 7] = [99.0; 7];
+                let mut expected: [$t; 7] = [0.0; 7];
                 // SAFETY: arrays have the documented capacities and disjoint writable storage;
                 // null pointers and excessive counts are rejected before creating slices.
                 unsafe {
@@ -233,7 +236,7 @@ mod tests { use super::*; use core::ffi::CStr;
                             assert_eq!(out[i].to_bits(), value.to_bits());
                         }
                         out.fill(99.0);
-                        assert_eq!(call(&c, [0.5 as $t, 0.25].as_ptr(), 2, out.as_mut_ptr(), core::ptr::null_mut()), 518);
+                        assert_eq!(call(&c, [0.5, 0.25].as_ptr(), 2, out.as_mut_ptr(), core::ptr::null_mut()), 518);
                         assert_eq!(out[0].to_bits(), expected[2].to_bits()); assert_eq!(out[1], 99.0);
                         assert_eq!(call(&c, t.as_ptr(), 0, out.as_mut_ptr(), core::ptr::null_mut()), 0);
                         for (cp, tp, op, name) in [(core::ptr::null(), t.as_ptr(), out.as_mut_ptr(), "curve"),
@@ -245,18 +248,28 @@ mod tests { use super::*; use core::ffi::CStr;
                     c.d = core::ptr::null();
                     assert_eq!($linear(&c, t.as_ptr(), 7, out.as_mut_ptr(), core::ptr::null_mut()), 0);
                     assert_eq!($cubic(&c, t.as_ptr(), 7, out.as_mut_ptr(), core::ptr::null_mut()), 265);
-                    let (x, y, z) = ([0.0 as $t, 1.0], [0.0 as $t, 2.0], [2.0 as $t, 8.0, 1.0, 7.0]);
+                }
+            }
+            #[test]
+            fn grid() {
+                use ricemath_interp::bicubic;
+                type GridCall = fn(*const RmInterpGrid2<$t>, *mut $t, *mut $t, *mut $t, *mut RmInterpErrorDetail) -> i32;
+                let mut out: [$t; 7] = [99.0; 7];
+                // SAFETY: arrays have documented capacities and disjoint writable storage;
+                // null pointers and excessive counts are rejected before creating slices.
+                unsafe {
+                    let (x, y, z): ([$t; 2], [$t; 2], [$t; 4]) = ([0.0, 1.0], [0.0, 2.0], [2.0, 8.0, 1.0, 7.0]);
                     let grid = RmInterpGrid2 { x: x.as_ptr(), nx: 2, y: y.as_ptr(), ny: 2, z: z.as_ptr() };
                     assert_eq!($bilinear(&grid, 0.5, 1.0, 0, out.as_mut_ptr(), core::ptr::null_mut()), 0);
                     assert_eq!(&out[..3], &[4.5, -1.0, 3.0]);
-                    let (x, y) = ([0.0 as $t, 1.0, 2.0, 3.0], [0.0 as $t, 0.5, 2.0]);
+                    let (x, y): ([$t; 4], [$t; 3]) = ([0.0, 1.0, 2.0, 3.0], [0.0, 0.5, 2.0]);
                     let z: [$t; 12] = core::array::from_fn(|i| x[i / 3] * x[i / 3] * y[i % 3] + y[i % 3]);
                     let mut grid = RmInterpGrid2 { x: x.as_ptr(), nx: 4, y: y.as_ptr(), ny: 3, z: z.as_ptr() };
-                    let (mut work, mut slopes, mut reference) = ([0.0 as $t; 12], [0.0 as $t; 36], [0.0 as $t; 36]);
+                    let (mut work, mut slopes, mut reference): ([$t; 12], [$t; 36], [$t; 36]) = ([0.0; 12], [0.0; 36], [0.0; 36]);
                     bicubic::bicubic_slopes(&x, &y, &z, &mut work, &mut reference).unwrap();
                     assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr(), core::ptr::null_mut()), 0);
                     assert_eq!(slopes.map(<$t>::to_bits), reference.map(<$t>::to_bits));
-                    for p in [[1.5 as $t, 1.0], [3.5, -1.0]] {
+                    for p in [[1.5, 1.0], [3.5, -1.0]] {
                         let expected = bicubic::bicubic(&x, &y, &z, &reference, p, Extrapolate::EndPiece).unwrap();
                         assert_eq!($bicubic(&grid, slopes.as_ptr(), p[0], p[1], 1, out.as_mut_ptr(), core::ptr::null_mut()), 0);
                         assert_eq!([out[0],out[1],out[2]].map(<$t>::to_bits), expected.map(<$t>::to_bits));
@@ -271,7 +284,7 @@ mod tests { use super::*; use core::ffi::CStr;
                     for (gp, wp, name) in [(core::ptr::null(), work.as_mut_ptr(), "grid"), (&grid, core::ptr::null_mut(), "work")] {
                         assert_eq!($slopes(gp, wp, slopes.as_mut_ptr(), core::ptr::null_mut()), if name == "grid" { 265 } else { 521 });
                     }
-                    type GridCall = fn(*const RmInterpGrid2<$t>, *mut $t, *mut $t, *mut $t, *mut RmInterpErrorDetail) -> i32;
+                    
                     let calls: [GridCall; 3] = [|g,_,_,o,_| $bilinear(g,3.5,-1.0,0,o, core::ptr::null_mut()),
                         |g,w,s,_,_| $slopes(g,w,s, core::ptr::null_mut()), |g,_,s,o,_| $bicubic(g,s,3.5,-1.0,0,o, core::ptr::null_mut())];
                     for (kind, call) in calls.into_iter().enumerate() {
@@ -304,6 +317,7 @@ mod tests { use super::*; use core::ffi::CStr;
                     }
                 }
             }
+            }
         };
     }
     grid_batch_cases!(grid_batch_double, f64, rm_interp_linear_values_sorted, rm_interp_cubic_values_sorted,
@@ -315,18 +329,19 @@ mod tests { use super::*; use core::ffi::CStr;
             #[test]
             fn $test() {
                 use ricemath_interp::{spline, periodic, pchip, akima};
-                let x = [0.0 as $t, 0.5, 2.0, 3.0, 4.5];
-                let y = [1.0 as $t, -1.0, 2.0, 2.0, 0.0];
-                let periodic_y = [1.0 as $t, -1.0, 2.0, 2.0, 1.0];
-                let mut d = [99.0 as $t; 5];
-                let mut expected = [0.0 as $t; 5];
-                let mut work = [0.0 as $t; 10];
+                type Call = fn(*const $t, *const $t, usize, RmInterpEnd<$t>, *mut $t, *mut $t, *mut RmInterpErrorDetail) -> i32;
+                let x: [$t; 5] = [0.0, 0.5, 2.0, 3.0, 4.5];
+                let y: [$t; 5] = [1.0, -1.0, 2.0, 2.0, 0.0];
+                let periodic_y: [$t; 5] = [1.0, -1.0, 2.0, 2.0, 1.0];
+                let mut d: [$t; 5] = [99.0; 5];
+                let mut expected: [$t; 5] = [0.0; 5];
+                let mut work: [$t; 10] = [0.0; 10];
                 // SAFETY: live arrays have the stated capacities and disjoint writable storage;
                 // null pointers and excessive lengths are rejected before access.
                 unsafe {
                     for method in 0..8 {
                         let values = if method == 4 { &periodic_y } else { &y };
-                        let end = RmInterpEnd { kind: method, left: 0.5 as $t, right: -1.0 };
+                        let end = RmInterpEnd { kind: method, left: 0.5, right: -1.0 };
                         let status = match method {
                             0..=3 => {
                                 let condition = match method {
@@ -344,9 +359,9 @@ mod tests { use super::*; use core::ffi::CStr;
                                 $ps(x.as_ptr(), values.as_ptr(), 5, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut())
                             }
                             _ => {
-                                let calls = [($pc as unsafe extern "C" fn(_, _, _, _, _) -> _, pchip::pchip_slopes::<$t> as fn(_, _, _) -> _),
+                                let calls: [(unsafe extern "C" fn(*const $t, *const $t, usize, *mut $t, *mut RmInterpErrorDetail) -> i32, fn(&[$t], &[$t], &mut [$t]) -> Result<(), Error>); 3] = [($pc, pchip::pchip_slopes::<$t>),
                                     ($ak, akima::akima_slopes::<$t>), ($mk, akima::makima_slopes::<$t>)];
-                                let (c, core) = calls[(method - 5) as usize];
+                                let (c, core) = calls[usize::try_from(method - 5).unwrap()];
                                 core(&x, values, &mut expected).unwrap();
                                 c(x.as_ptr(), values.as_ptr(), 5, d.as_mut_ptr(), core::ptr::null_mut())
                             }
@@ -354,12 +369,12 @@ mod tests { use super::*; use core::ffi::CStr;
                         assert_eq!(status, 0);
                         assert_eq!(d.map(<$t>::to_bits), expected.map(<$t>::to_bits));
                         let curve = RmInterpCurve { x: x.as_ptr(), y: values.as_ptr(), d: d.as_ptr(), n: 5, extrapolate: 0 };
-                        let mut out = [0.0 as $t; 3];
+                        let mut out: [$t; 3] = [0.0; 3];
                         assert_eq!($eval(&curve, 1.25, out.as_mut_ptr(), core::ptr::null_mut()), 0);
                         let reference = PiecewiseCubic::new(&x, values, &expected, Extrapolate::Error).unwrap().eval(1.25).unwrap();
                         assert_eq!(out.map(<$t>::to_bits), reference.map(<$t>::to_bits));
                     }
-                    let mut end = RmInterpEnd { kind: 4, left: 0.5 as $t, right: -1.0 };
+                    let mut end = RmInterpEnd { kind: 4, left: 0.5, right: -1.0 };
                     assert!(end_from_code(end.kind, end.left, end.right).is_none());
                     assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut()), 1030);
                     end.kind = 2; end.left = <$t>::NAN;
@@ -370,9 +385,9 @@ mod tests { use super::*; use core::ffi::CStr;
                         assert_eq!($cs(x.as_ptr(), y.as_ptr(), 5, end, work.as_mut_ptr(), d.as_mut_ptr(), core::ptr::null_mut()), 0);
                     }
                     end = RmInterpEnd::default();
-                    let bad_y = [1.0 as $t, <$t>::NAN, 2.0, 2.0, 0.0];
+                    let bad_y: [$t; 5] = [1.0, <$t>::NAN, 2.0, 2.0, 0.0];
                     // A common call table exercises every pointer and small-count boundary.
-                    type Call = fn(*const $t, *const $t, usize, RmInterpEnd<$t>, *mut $t, *mut $t, *mut RmInterpErrorDetail) -> i32;
+                    
                     let calls: [Call; 5] = [
                         |x,y,n,e,w,d,_| $cs(x,y,n,e,w,d, core::ptr::null_mut()), |x,y,n,_,w,d,_| $ps(x,y,n,w,d, core::ptr::null_mut()),
                         |x,y,n,_,_,d,_| $pc(x,y,n,d, core::ptr::null_mut()), |x,y,n,_,_,d,_| $ak(x,y,n,d, core::ptr::null_mut()), |x,y,n,_,_,d,_| $mk(x,y,n,d, core::ptr::null_mut())];
