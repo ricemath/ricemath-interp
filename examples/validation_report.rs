@@ -18,7 +18,7 @@ use ricemath_interp::periodic::periodic_spline_slopes;
 use ricemath_interp::spline::{EndCondition, cubic_spline_slopes};
 use ricemath_interp::{Error, Float, Linear, PiecewiseCubic};
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
     let path = env::args().nth(1).ok_or("usage: validation_report <output-path>")?;
     let text = report_text();
     if let Some(parent) = Path::new(&path).parent()

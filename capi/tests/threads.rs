@@ -3,7 +3,7 @@
 use ricemath_interp_capi::*;
 use std::sync::Barrier;
 
-type TestResult<T> = Result<T, Box<dyn std::error::Error>>;
+type TestResult<T> = Result<T, Box<dyn core::error::Error>>;
 
 /// One fixture call: grid vectors, values and the point (`z` is empty for a 1-D row).
 struct Case {
@@ -144,10 +144,11 @@ fn four_threads_match_one_thread() -> TestResult<()> {
     let mut work: Vec<(Call, Case)> = Vec::new();
     let points = include_str!("../../tests/fixtures/points.tsv");
     let grids = include_str!("../../tests/fixtures/grid2d.tsv");
-    for (call, rows) in [
-        (pchip as Call, cases(points, "pchip")?),
+    let calls: [(Call, Vec<Case>); 2] = [
+        (pchip, cases(points, "pchip")?),
         (bilinear, cases(grids, "bilinear")?),
-    ] {
+    ];
+    for (call, rows) in calls {
         let errors = rows
             .iter()
             .filter(|c| call(c).statuses.iter().any(|&s| s != 0))

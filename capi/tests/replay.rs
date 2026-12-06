@@ -8,7 +8,7 @@ use ricemath_interp_capi::*;
 use std::collections::BTreeMap;
 use std::io::Write;
 
-type TestResult<T> = Result<T, Box<dyn std::error::Error>>;
+type TestResult<T> = Result<T, Box<dyn core::error::Error>>;
 
 fn poisoned_detail() -> RmInterpErrorDetail {
     RmInterpErrorDetail {
@@ -280,7 +280,7 @@ macro_rules! precision {
                                 core = spline::cubic_spline_slopes(
                                     &x,
                                     &y,
-                                    end_from_code(kind, left, right)?,
+                                    end_from_code(kind, left, right).ok_or("unknown end kind")?,
                                     &mut work,
                                     &mut d,
                                 );
@@ -451,7 +451,7 @@ macro_rules! precision {
                         with_detail!(detail, $bl(&grid, px, py, code, out.as_mut_ptr(), detail))
                     };
                     let args = &["grid", "px", "py", "extrapolate", "out"];
-                    return compare(core, status, &out, args, px.is_finite())?;
+                    return compare(core, status, &out, args, px.is_finite());
                 }
                 assert_eq!(item, "bicubic", "unknown item");
                 let mut slopes = vec![<$t>::default(); 3 * nx * ny];

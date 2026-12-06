@@ -3,6 +3,9 @@ use ricemath_interp::{Error, Float};
 use ricemath_interp_capi::error_status;
 use ricemath_interp_wasm::{FUNCTION_NAMES, Fault, call, error_record};
 use std::collections::HashMap;
+use std::io::Write;
+
+type TraceResult<T> = Result<T, Box<dyn core::error::Error>>;
 
 fn code(e: &Error) -> String {
     match e {
@@ -32,9 +35,9 @@ struct Trace<'a> {
     count: &'a mut usize,
 }
 impl Trace<'_> {
-    fn run<T: Float>(&mut self, f: u32, rule: i32, args: Vec<f64>) -> Result<Vec<f64>, Fault> {
+    fn run<T: Float>(&mut self, f: u32, rule: i32, args: &[f64]) -> TraceResult<Vec<f64>> {
         let mut out = Vec::new();
-        let result = call::<T>(f, rule, &args, &mut out);
+        let result = call::<T>(f, rule, args, &mut out);
         let (status, name) = match &result {
             Ok(()) => (0, String::new()),
             Err(Fault::Core(e)) => (
@@ -43,7 +46,7 @@ impl Trace<'_> {
                     .name
                     .iter()
                     .take_while(|&&c| c != 0)
-                    .map(|&c| c as u8 as char)
+                    .map(|&c| char::from(c.to_ne_bytes()[0]))
                     .collect(),
             ),
             Err(Fault::BadCall(_)) => (100, String::new()),
@@ -53,66 +56,39 @@ impl Trace<'_> {
         } else {
             "f64"
         };
-        println!(
+        writeln!(std::io::stdout(),
             "C\t{precision}\t{}\t{}\t{}\t{rule}\t{}\t{status}\t{}\t{}",
             self.file,
             self.case,
-            FUNCTION_NAMES[f as usize].to_str().unwrap(),
-            bits(&args),
+            FUNCTION_NAMES.get(usize::try_from(f)?).ok_or("unknown function")?.to_str()?,
+            bits(args),
             if status == 0 { bits(&out) } else { "-".into() },
             if name.is_empty() { "-" } else { &name }
-        );
+        )?;
         *self.count += 1;
-        result.map(|()| out)
+        result.map(|()| out).map_err(Into::into)
     }
 }
-fn replay<T: Float>(file: &str, text: &str, count: &mut usize) -> usize {
-    let mut lines = text
-        .lines()
-        .filter(|l| !l.starts_with('#') && !l.is_empty());
-    let head: Vec<_> = lines.next().unwrap().split('\t').collect();
-    let mut failed = 0;
-    for line in lines {
-        let cells: Vec<_> = line.split('\t').collect();
-        assert_eq!(cells.len(), head.len());
-        let row: HashMap<_, _> = head.iter().copied().zip(cells).collect();
-        let get = |c| row.get(c).copied().unwrap_or("-");
-        let list = |c| {
-            if get(c) == "-" {
-                Vec::new()
-            } else {
-                get(c)
-                    .split(',')
-                    .map(|s| s.parse::<f64>().unwrap())
-                    .collect::<Vec<_>>()
-            }
-        };
-        let num = |c| get(c).parse::<f64>().unwrap();
-        let (x, y, extra) = (list("x"), list("y"), list("extra"));
-        let n = x.len() as f64;
-        let xy: Vec<_> = x.iter().chain(&y).copied().collect();
-        let ext = i32::from(get("ext") != "error");
-        let item = get("item");
-        let mut trace = Trace {
-            file,
-            case: get("case"),
-            count,
-        };
-        let result = (|| {
-            if matches!(item, "bilinear" | "bicubic") {
-                let grid: Vec<_> = xy.iter().copied().chain(list("z")).collect();
-                let shape = [n, y.len() as f64];
-                let mut args = vec![num("px"), num("py"), n, shape[1]];
-                args.extend(&grid);
-                if item == "bicubic" {
-                    args.extend(trace.run::<T>(15, 0, [shape.to_vec(), grid].concat())?);
-                }
-                trace.run::<T>(if item == "bilinear" { 14 } else { 16 }, ext, args)?;
-                return Ok(());
-            }
+struct Row<'a>(HashMap<&'a str, &'a str>);
+impl Row<'_> {
+    fn get(&self, column: &str) -> &str {
+        self.0.get(column).copied().unwrap_or("-")
+    }
+    fn list(&self, column: &str) -> TraceResult<Vec<f64>> {
+        match self.get(column) {
+            "-" => Ok(Vec::new()),
+            v => v.split(',').map(|s| Ok(s.parse()?)).collect(),
+        }
+    }
+    fn num(&self, column: &str) -> TraceResult<f64> {
+        Ok(self.get(column).parse()?)
+    }
+}
+
+fn slopes<T: Float>(item: &str, extra: &[f64], n: f64, xy: &[f64], trace: &mut Trace<'_>) -> TraceResult<Vec<f64>> {
             let d = match item {
                 "linear" => Vec::new(),
-                "hermite" => extra.clone(),
+                "hermite" => extra.to_vec(),
                 _ => {
                     let (f, end) = match item {
                         "spline_not_a_knot" => (7, 0),
@@ -123,7 +99,7 @@ fn replay<T: Float>(file: &str, text: &str, count: &mut usize) -> usize {
                         "pchip" => (9, 0),
                         "akima" => (10, 0),
                         "makima" => (11, 0),
-                        _ => panic!("unknown fixture item {item}"),
+                        _ => return Err(format!("unknown fixture item {item}").into()),
                     };
                     let mut args = if f == 7 {
                         vec![
@@ -134,10 +110,32 @@ fn replay<T: Float>(file: &str, text: &str, count: &mut usize) -> usize {
                     } else {
                         vec![n]
                     };
-                    args.extend(&xy);
-                    trace.run::<T>(f, end, args)?
+                    args.extend(xy);
+                    trace.run::<T>(f, end,& args)?
                 }
             };
+    Ok(d)
+}
+
+fn replay_row<T: Float>(file: &str, row: &Row<'_>, trace: &mut Trace<'_>) -> TraceResult<()> {
+    let (x, y, extra) = (row.list("x")?, row.list("y")?, row.list("extra")?);
+    let n = f64::from(u32::try_from(x.len())?);
+    let xy: Vec<_> = x.iter().chain(&y).copied().collect();
+    let ext = i32::from(row.get("ext") != "error");
+    let item = row.get("item");
+            if matches!(item, "bilinear" | "bicubic") {
+                let grid: Vec<_> = xy.iter().copied().chain(row.list("z")?).collect();
+                let ny = f64::from(u32::try_from(y.len())?);
+                let shape = [n, ny];
+                let mut args = vec![row.num("px")?, row.num("py")?, n, ny];
+                args.extend(&grid);
+                if item == "bicubic" {
+                    args.extend(trace.run::<T>(15, 0,& [shape.to_vec(), grid].concat())?);
+                }
+                trace.run::<T>(if item == "bilinear" { 14 } else { 16 }, ext,& args)?;
+                return Ok(());
+            }
+            let d = slopes::<T>(item, &extra, n, &xy, trace)?;
             if file.starts_with("slopes") {
                 return Ok(());
             }
@@ -150,48 +148,60 @@ fn replay<T: Float>(file: &str, text: &str, count: &mut usize) -> usize {
             if file.starts_with("integrals") {
                 trace.run::<T>(
                     if linear { 4 } else { 6 },
-                    ext,
-                    [vec![num("a"), num("b"), n], curve].concat(),
+                    ext,&
+                    [vec![row.num("a")?, row.num("b")?, n], curve].concat(),
                 )?;
             } else {
-                let t = num("t");
+                let t = row.num("t")?;
                 trace.run::<T>(
                     if linear { 3 } else { 5 },
-                    ext,
+                    ext,&
                     [vec![t, n], curve.clone()].concat(),
                 )?;
-                trace.run::<T>(2, 0, [vec![t], x.clone()].concat())?;
+                trace.run::<T>(2, 0,& [vec![t], x.clone()].concat())?;
                 if matches!(item, "linear" | "hermite") {
                     trace.run::<T>(
                         if linear { 12 } else { 13 },
-                        ext,
+                        ext,&
                         [vec![n], curve, vec![t]].concat(),
                     )?;
                 }
             }
-            Ok::<_, Fault>(())
-        })();
+    Ok(())
+}
+
+fn replay<T: Float>(file: &str, text: &str, count: &mut usize) -> TraceResult<usize> {
+    let mut lines = text.lines().filter(|l| !l.starts_with('#') && !l.is_empty());
+    let head: Vec<_> = lines.next().ok_or("missing header")?.split('\t').collect();
+    let mut failed = 0;
+    for line in lines {
+        let cells: Vec<_> = line.split('\t').collect();
+        if cells.len() != head.len() {
+            return Err(format!("{file}: row has wrong column count").into());
+        }
+        let row = Row(head.iter().copied().zip(cells).collect());
+        let mut trace = Trace { file, case: row.get("case"), count };
+        let result = replay_row::<T>(file, &row, &mut trace);
         let valid = match &result {
-            Ok(()) => get("error") == "-",
-            Err(Fault::Core(e)) => code(e) == get("error"),
-            Err(Fault::BadCall(_)) => false,
+            Ok(()) => row.get("error") == "-",
+            Err(e) => match e.downcast_ref::<Fault>() {
+                Some(Fault::Core(e)) => code(e) == row.get("error"),
+                _ => false,
+            },
         };
         if !valid {
-            eprintln!(
-                "{file} {item} {}: expected {}, got {result:?}",
-                get("case"),
-                get("error")
-            );
+            writeln!(std::io::stderr(), "{file} {} {}: expected {}, got {result:?}",
+                row.get("item"), row.get("case"), row.get("error"))?;
             failed += 1;
         }
     }
-    failed
+    Ok(failed)
 }
-fn main() {
+fn main() -> TraceResult<()> {
     let (mut count, mut failed) = (0, 0);
     macro_rules! files {
         ($t:ty, $($file:literal),*) => { $(failed += replay::<$t>($file,
-            include_str!(concat!("../../tests/fixtures/", $file, ".tsv")), &mut count);)* };
+            include_str!(concat!("../../tests/fixtures/", $file, ".tsv")), &mut count)?;)* };
     }
     files!(f64, "slopes", "points", "integrals", "grid2d");
     files!(
@@ -201,8 +211,9 @@ fn main() {
         "integrals_f32",
         "grid2d_f32"
     );
-    println!("END {count}");
+    writeln!(std::io::stdout(), "END {count}")?;
     if failed != 0 {
-        std::process::exit(1);
+        return Err(format!("{failed} fixture rows failed").into());
     }
+    Ok(())
 }
