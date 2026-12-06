@@ -24,6 +24,8 @@ def upstream_value(
     """Return a route X value where the generator has a compatible interpolator."""
     if upstream is None or record["error"] != "-":
         return "-"
+    if kind == "grid2d":
+        return oracle.fmt(float(upstream(float(record["px"]), float(record["py"]))))
     if kind == "points":
         return oracle.fmt(float(upstream(float(record["t"]))))
     if kind == "integrals":
@@ -100,11 +102,13 @@ def main() -> None:
             z = [a * b / 8 + a * a / 16 - b / 4 for a in x for b in gy]
             for item in oracle.ITEMS_2D:
                 grid = {"case": f"fresh-{seed}", "x": x, "y": gy, "z": z}
-                for row in vars(oracle)["_TwoDCase"](
-                    precision, stats, item, grid
-                ).run():
+                runner = vars(oracle)["_TwoDCase"](precision, stats, item, grid)
+                for row in runner.run():
                     record = dict(zip(oracle.COLUMNS["grid2d"], row, strict=True))
                     record.update(kind="grid2d", type=precision, upstream="-")
+                    record["upstream"] = upstream_value(
+                        oracle, vars(runner).get("sp"), "grid2d", record, x
+                    )
                     lines.append("\t".join(str(record.get(c, "-")) for c in columns))
             assert methods.find_interval(x, x[-1]) == len(x) - 2
     assert not stats.x_differ, stats.x_differ
