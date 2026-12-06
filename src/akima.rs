@@ -4,10 +4,6 @@
 //! evaluates the cubic. The same calculation, in the same order, is `akima` in
 //! `tools/oracle/methods.py` (design point I9 of `PLAN.md`).
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::error::{Error, all_finite};
 use crate::float::Float;
 use crate::grid::{check_grid, check_values};

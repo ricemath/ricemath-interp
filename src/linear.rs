@@ -3,10 +3,6 @@
 //! The same calculation in Python: `linear_local`, `linear_antiderivative` and
 //! `linear_integral` in `tools/oracle/methods.py`.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::error::{Error, finite};
 use crate::float::Float;
 use crate::grid::{Extrapolate, check_grid, check_values, find_interval, locate};
