@@ -1,7 +1,6 @@
 function [out, err] = ricemath_interp_call(name, varargin)
     % RICEMATH_INTERP_CALL Call one function of the C library through the MEX gateway.
     %   Real floating-point inputs use double, or single when any input is single.
-    %
     %   [out, err] returns [] and the C error details for a C failure; err is []
     %   on success. With one output, a C failure throws ricemath:interp:<kind>
     %   with the Rust Display message. Invalid MATLAB array types throw invalid_input.
