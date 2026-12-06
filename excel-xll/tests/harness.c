@@ -61,6 +61,7 @@ static void result(const XLOPER12 *v, double expected, int error) {
         memcpy(&expected_bits, &expected, sizeof(expected_bits)); check(actual_bits == expected_bits); }
 }
 #include "replay.c" // NOLINT(bugprone-suspicious-include)
+#include "docs.c" // NOLINT(bugprone-suspicious-include): share the console host helpers.
 static void new_udfs(HMODULE module) {
     const double x[] = {0, 1, 2, 3, 4}; const double y[] = {0, 1, 4, 2, 0};
     double expected[75]; double work[15]; double args[128];
@@ -122,6 +123,7 @@ int main(int argc, char **argv) {
     for (size_t i = 0; i < 11; ++i) {
         if (seen[i] != 1 || GetProcAddress(module, procedures[i]) == NULL) { (void)fprintf(stderr, "missing UDF row: rm_interp_%s\n", procedures[i] + 4); check(0); }
     }
+    docs_check(module);
     new_udfs(module);
     XLOPER12 cells[4] = {0}; XLOPER12 array = {0}; const double x[] = {0, 1, 2, 3};
     for (size_t i = 0; i < 4; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = x[i]; }
