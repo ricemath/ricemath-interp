@@ -60,9 +60,10 @@ function verify_source(source, lines)
     % Ensure the detail producer replays exactly the shared fixture stream.
     check(numel(lines), numel(source) + 4);
     for k = 1:numel(source) - 1
-        f = ostrsplit(lines{k}, "\t");
-        f{1} = 'C';
-        check(strjoin(f(1:10), "\t"), source{k});
+        line = lines{k};
+        tabs = find(line == char(9), 10, 'first');
+        check(numel(tabs), 10);
+        check(['C' line(2:tabs(10) - 1)], source{k});
     end
     check(source{end}, sprintf('END %d', numel(source) - 1));
 end
