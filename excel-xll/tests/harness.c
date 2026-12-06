@@ -60,7 +60,6 @@ static void result(const XLOPER12 *v, double expected, int error) {
         memcpy(&actual_bits, &v->val.num, sizeof(actual_bits));
         memcpy(&expected_bits, &expected, sizeof(expected_bits)); check(actual_bits == expected_bits); }
 }
-#include "replay.c" // NOLINT(bugprone-suspicious-include)
 #include "docs.c" // NOLINT(bugprone-suspicious-include): share the console host helpers.
 static void new_udfs(HMODULE module) {
     const double x[] = {0, 1, 2, 3, 4}; const double y[] = {0, 1, 4, 2, 0};
