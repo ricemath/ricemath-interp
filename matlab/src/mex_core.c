@@ -146,19 +146,13 @@ static const mxArray *shape_owner(const mxArray *const *args, size_t n)
     return owner;
 }
 
-static int descriptor_argument(const rm_entry *e)
-{
-    return e->grid != 0 || e->buffer == 3 || strstr(e->name, "_eval") != NULL ||
-           strstr(e->name, "_integral") != NULL;
-}
-
 static int32_t length_detail(const rm_entry *e, const rm_ctx *c, size_t i,
                               size_t expected, rm_interp_error_detail *d)
 {
     const char *fields[] = {"x", "y", "d", "slopes"};
     const char *field = e->grid != 0 && i == 2U ? "z" : fields[i];
     d->code = RM_INTERP_LENGTH_MISMATCH + 256 *
-        (descriptor_argument(e) != 0 ? 1 : (int32_t)(i + 1U));
+        ((e->grid != 0 || e->buffer == 3 || e->nscal != 0U) ? 1 : (int32_t)(i + 1U));
     d->set = RM_INTERP_DETAIL_EXPECTED | RM_INTERP_DETAIL_FOUND;
     d->expected = (uint64_t)expected;
     d->found = (uint64_t)c->len[i];
@@ -178,17 +172,13 @@ static int32_t length_grid(const rm_ctx *c, size_t axis, size_t minimum,
 
 static size_t required_length(const rm_entry *e, const rm_ctx *c, size_t i)
 {
-    size_t expected = c->len[0];
     const size_t factor = e->grid != 0 ? c->len[1] : 1U;
-    if (factor != 0U && expected > ((size_t)-1) / factor) {
+    const size_t blocks = i == 3U ? 3U : 1U;
+    if (factor > ((size_t)-1) / blocks ||
+        (factor != 0U && c->len[0] > ((size_t)-1) / blocks / factor)) {
         fail("invalid_input", "grid too large"); return 0;
     }
-    expected *= factor;
-    if (i == 3U) {
-        if (expected > ((size_t)-1) / 3U) { fail("invalid_input", "grid too large"); return 0; }
-        expected *= 3U;
-    }
-    return expected;
+    return c->len[0] * factor * blocks;
 }
 
 static int32_t length_error(const rm_entry *e, const rm_ctx *c, rm_interp_error_detail *d)
@@ -281,13 +271,6 @@ static mxArray *call_buffer(const rm_entry *e, rm_ctx *c,
     return finish_result(res, st, &d, err);
 }
 
-static void copy_point(const rm_entry *e, double *const *data, size_t k, const double *o)
-{
-    for (size_t m = 0; m < 3U && m < e->nout; m++) {
-        if (data[m] != NULL) { data[m][k] = o[m]; }
-    }
-}
-
 static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs, mxArray **err)
 {
     rm_ctx c;
@@ -335,7 +318,9 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs, mxArra
             free_arrays(e, &c);
             return finish_result(result, st, &d, err);
         }
-        copy_point(e, data, k, o);
+        for (size_t m = 0; m < 3U && m < e->nout; m++) {
+            if (data[m] != NULL) { data[m][k] = o[m]; }
+        }
     }
     free_arrays(e, &c);
     return result;

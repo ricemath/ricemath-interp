@@ -146,7 +146,7 @@ function args = arguments(name, a, rule)
         args = {a(offset + 3:tail)};
         lengths = [m, n * m];
     end
-    if any(strcmp(name, {'cubic_eval', 'cubic_integral', 'cubic_values_sorted'}))
+    if strncmp(name, 'cubic_', 6) && ~spline
         lengths = [n, n];
     end
     for length = lengths
@@ -159,20 +159,10 @@ function args = arguments(name, a, rule)
     if strcmp(name, 'bicubic') || batch
         args{end + 1} = a(tail + 1:end);
     end
-    args = append_scalars(args, a, rule, spline, integral || ...
-                          (grid && ~strcmp(name, 'bicubic_slopes')), evaluation, batch);
-end
-
-function args = append_scalars(args, a, rule, spline, pair, evaluation, batch)
-    % Append scalars after decoding the common packed arrays.
     if spline
         args = [args, {rule, a(1), a(2)}];
-    elseif pair
-        args = [args, {a(1), a(2), rule}];
-    elseif evaluation
-        args = [args, {a(1), rule}];
-    elseif batch
-        args{end + 1} = rule;
+    elseif evaluation || integral || batch || offset > 0
+        args = [args, num2cell(a(1:offset)), {rule}];
     end
 end
 
