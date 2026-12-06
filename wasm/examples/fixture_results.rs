@@ -112,7 +112,6 @@ fn write_detail(f: u32, field: &str, fault: Option<&Fault>) -> TraceResult<()> {
     let alias = match f {
         3..=6 | 12 | 13 if matches!(field, "x" | "y" | "d" | "n" | "extrapolate") => "curve",
         14..=16 if matches!(field, "x" | "y" | "z" | "nx" | "ny") => "grid",
-        // Fixture grid queries that fail finiteness check px first.
         14 | 16 if field == "p" => "px",
         _ => field,
     };
