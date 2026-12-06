@@ -1,0 +1,25 @@
+# Draft spec of one proposed public item; not checked by tools/check_specs.py (not in spec/).
+name: barycentric_values
+kind: fn
+module: barycentric
+status: proposed
+row: EXPAND-BARYCENTRIC
+signature: "pub fn barycentric_values<T: Float>(x: &[T], w: &[T], y: &[T], t: &[T], out: &mut [T]) -> Result<(), Error>"
+summary: "Polynomial interpolation in barycentric form with given weights w (barycentric_weights, chebyshev nodes weights follow). Owning crate to decide."
+fixture: "new generated file in tests/fixtures, added by the row with its MANIFEST line"
+formulas: "p(t) = (sum_k w_k y_k/(t - x_k))/(sum_k w_k/(t - x_k)); t equal to a node gives that y exactly; weights w_k = 1/prod_(j != k) (x_k - x_j) for any nodes; the nodes need not be sorted; no sorted-grid rule applies"
+citations:
+  - source: "Berrut, J.-P. and Trefethen, L. N. (2004), Barycentric Lagrange interpolation, SIAM Review"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational Lagrange polynomial, rounded to binary64"
+    test: tests/barycentric.rs
+  - route: S
+    what: "mpmath at 60 digits, the Newton divided-difference form"
+    test: tests/barycentric.rs
+  - route: P
+    what: "a polynomial of degree below n is reproduced; a node gives its y exactly"
+    test: tests/barycentric.rs
+types: [f32, f64]
