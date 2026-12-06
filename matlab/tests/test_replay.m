@@ -159,9 +159,15 @@ function args = arguments(name, a, rule)
     if strcmp(name, 'bicubic') || batch
         args{end + 1} = a(tail + 1:end);
     end
+    args = append_scalars(args, a, rule, spline, integral || ...
+                          (grid && ~strcmp(name, 'bicubic_slopes')), evaluation, batch);
+end
+
+function args = append_scalars(args, a, rule, spline, pair, evaluation, batch)
+    % Append scalars after decoding the common packed arrays.
     if spline
         args = [args, {rule, a(1), a(2)}];
-    elseif integral || (grid && ~strcmp(name, 'bicubic_slopes'))
+    elseif pair
         args = [args, {a(1), a(2), rule}];
     elseif evaluation
         args = [args, {a(1), rule}];
