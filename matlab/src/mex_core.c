@@ -176,22 +176,27 @@ static int32_t length_grid(const rm_ctx *c, size_t axis, size_t minimum,
     return st;
 }
 
+static size_t required_length(const rm_entry *e, const rm_ctx *c, size_t i)
+{
+    size_t expected = c->len[0];
+    const size_t factor = e->grid != 0 ? c->len[1] : 1U;
+    if (factor != 0U && expected > ((size_t)-1) / factor) {
+        fail("invalid_input", "grid too large"); return 0;
+    }
+    expected *= factor;
+    if (i == 3U) {
+        if (expected > ((size_t)-1) / 3U) { fail("invalid_input", "grid too large"); return 0; }
+        expected *= 3U;
+    }
+    return expected;
+}
+
 static int32_t length_error(const rm_entry *e, const rm_ctx *c, rm_interp_error_detail *d)
 {
     for (size_t i = 1; i < e->narr; i++) {
         if (e->buffer == 3 && i + 1U == e->narr) { continue; }
-        size_t expected = c->len[0];
         if (e->grid != 0 && i == 1U) { continue; }
-        if (e->grid != 0) {
-            if (c->len[1] != 0U && expected > ((size_t)-1) / c->len[1]) {
-                fail("invalid_input", "grid too large"); return 0;
-            }
-            expected *= c->len[1];
-        }
-        if (i == 3U) {
-            if (expected > ((size_t)-1) / 3U) { fail("invalid_input", "grid too large"); return 0; }
-            expected *= 3U;
-        }
+        const size_t expected = required_length(e, c, i);
         if (c->len[i] == expected) { continue; }
         const size_t minimum = strcmp(e->name, "periodic_spline_slopes") == 0 ? 3U : 2U;
         int32_t st = length_grid(c, 0, minimum, d);
