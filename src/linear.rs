@@ -301,30 +301,30 @@ impl<'a, T: Float> Linear<'a, T> {
         locate("a", self.x, a, self.extrapolate)?;
         locate("b", self.x, b, self.extrapolate)?;
         let r = if b < a {
-            -self.integral_up(b, a)
+            -self.integral_up(b, a)?
         } else {
-            self.integral_up(a, b)
+            self.integral_up(a, b)?
         };
         finite("value", r)
     }
 
-    fn integral_up(&self, a: T, b: T) -> T {
+    fn integral_up(&self, a: T, b: T) -> Result<T, Error> {
         let ia = find_interval(self.x, a);
         let ib = find_interval(self.x, b);
         if ia == ib {
-            return self.part(ia, b - *get(self.x, ia)?) - self.part(ia, a - *get(self.x, ia)?);
+            return Ok(self.part(ia, b - *get(self.x, ia)?)? - self.part(ia, a - *get(self.x, ia)?)?);
         }
-        let full = |i: usize| (*get(self.x, i + 1)? - *get(self.x, i)?) * (*get(self.y, i)? + *get(self.y, i + 1)?) / T::TWO;
-        let mut total = full(ia) - self.part(ia, a - *get(self.x, ia)?);
+        let full = |i: usize| -> Result<T, Error> { Ok((*get(self.x, i + 1)? - *get(self.x, i)?) * (*get(self.y, i)? + *get(self.y, i + 1)?) / T::TWO) };
+        let mut total = full(ia)? - self.part(ia, a - *get(self.x, ia)?)?;
         for i in ia + 1..ib {
-            total += full(i);
+            total += full(i)?;
         }
-        total + self.part(ib, b - *get(self.x, ib)?)
+        Ok(total + self.part(ib, b - *get(self.x, ib)?)?)
     }
 
-    fn part(&self, i: usize, u: T) -> T {
+    fn part(&self, i: usize, u: T) -> Result<T, Error> {
         let h = *get(self.x, i + 1)? - *get(self.x, i)?;
-        u * (*get(self.y, i)? + (u / h) * (*get(self.y, i + 1)? - *get(self.y, i)?) / T::TWO)
+        Ok(u * (*get(self.y, i)? + (u / h) * (*get(self.y, i + 1)? - *get(self.y, i)?) / T::TWO))
     }
 }
 

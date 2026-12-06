@@ -67,7 +67,7 @@ pub fn check_grid<T: Float>(name: &'static str, x: &[T], min_points: usize) -> R
             return Err(Error::NotFinite { name, index: i });
         }
         // both points are finite here, so `<=` is the negation of `>`
-        if i > 0 && v <= x[i - 1] {
+        if i > 0 && v <= *get(x, i - 1)? {
             return Err(Error::NotIncreasing { name, index: i });
         }
     }
@@ -149,16 +149,16 @@ pub fn check_values<T: Float>(name: &'static str, v: &[T], len: usize) -> Result
 /// - [`Extrapolate`]: the rule for points outside the grid in the evaluators.
 pub fn find_interval<T: Float>(x: &[T], t: T) -> usize {
     let n = x.len();
-    if n < 2 || t < x[0] {
+    if n < 2 || x.first().is_some_and(|&first| t < first) {
         return 0;
     }
-    if t >= x[n - 1] {
+    if x.last().is_some_and(|&last| t >= last) {
         return n - 2;
     }
     let (mut lo, mut hi) = (0, n - 1);
     while hi - lo > 1 {
         let mid = lo + (hi - lo) / 2;
-        if x[mid] <= t {
+        if x.get(mid).is_some_and(|&value| value <= t) {
             lo = mid;
         } else {
             hi = mid;
@@ -177,7 +177,7 @@ pub(crate) fn locate<T: Float>(
     extrapolate: Extrapolate,
 ) -> Result<usize, Error> {
     check_point(name, t)?;
-    if extrapolate == Extrapolate::Error && (t < x[0] || t > x[x.len() - 1]) {
+    if extrapolate == Extrapolate::Error && (t < *get(x, 0)? || t > *get(x, x.len() - 1)?) {
         return Err(Error::OutsideGrid);
     }
     Ok(find_interval(x, t))

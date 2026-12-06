@@ -52,7 +52,7 @@ pub fn cubic_values_sorted<T: Float>(
 ) -> Result<(), Error> {
     let (x, y, d) = (c.knots(), c.values(), c.slopes());
     walk(x, c.extrapolate(), t, out, |i, point| {
-        hermite_local([*get(x, i)?, *get(x, i + 1)?], [*get(y, i)?, *get(y, i + 1)?], [*get(d, i)?, *get(d, i + 1)?], point)[0]
+        Ok(hermite_local([*get(x, i)?, *get(x, i + 1)?], [*get(y, i)?, *get(y, i + 1)?], [*get(d, i)?, *get(d, i + 1)?], point)[0])
     })
 }
 
@@ -103,7 +103,7 @@ pub fn linear_values_sorted<T: Float>(
         let h = *get(x, i + 1)? - *get(x, i)?;
         let dy = *get(y, i + 1)? - *get(y, i)?;
         let s = (point - *get(x, i)?) / h;
-        *get(y, i)? + s * dy
+        Ok(*get(y, i)? + s * dy)
     })
 }
 
@@ -112,7 +112,7 @@ fn walk<T: Float>(
     ext: Extrapolate,
     t: &[T],
     out: &mut [T],
-    value: impl Fn(usize, T) -> T,
+    value: impl Fn(usize, T) -> Result<T, Error>,
 ) -> Result<(), Error> {
     if out.len() != t.len() {
         return Err(Error::LengthMismatch {
@@ -136,7 +136,7 @@ fn walk<T: Float>(
         while i < x.len() - 2 && point >= *get(x, i + 1)? {
             i += 1;
         }
-        *get_mut(out, j)? = finite("value", value(i, point))?;
+        *get_mut(out, j)? = finite("value", value(i, point)?)?;
     }
     Ok(())
 }
