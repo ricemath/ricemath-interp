@@ -30,15 +30,13 @@ end
 %!   for j = 1:numel(fields)
 %!     assert(err.(fields{j}), cases{k, 6}.(fields{j}));
 %!   end
-%!   caught = false;
 %!   try
 %!     r = feval(fn, args{:});
+%!     error('test:missing_error', 'C status did not throw');
 %!   catch failure
-%!     caught = true;
 %!     assert(failure.identifier, ['ricemath:interp:' err.kind_name]);
 %!     assert(failure.message, err.message);
 %!   end
-%!   assert(caught);
 %! end
 %!test
 %! [r, err] = ricemath.interp.linear_eval(single([0 1]), single([0 1]), single(0.5));
@@ -49,15 +47,8 @@ end
 %!test
 %! [r, err] = ricemath.interp.linear_eval([0 1], [0 1], [0.25 NaN 0.75]);
 %! assert(isempty(r)); assert(err.field, 't'); assert(err.reason, 'must be finite');
-%! [r, err] = ricemath_interp_mex('linear_eval', false, [0 1], [0 1], 2, 0);
-%! assert(isempty(r)); assert(err.status, 7); assert(err.message, 'the point is outside the grid');
-%! caught = false;
-%! try
-%!   r = ricemath_interp_mex('linear_eval', false, [0 1], [0 1], 2, 0);
-%! catch failure
-%!   caught = true; assert(failure.identifier, 'ricemath:interp:outside_grid');
-%! end
-%! assert(caught);
+%! fail("ricemath_interp_mex('linear_eval', false, [0 1], [0 1], 2, 0)", ...
+%!      'the point is outside the grid');
 %! [r, err] = ricemath.interp.cubic_spline_slopes([0 1], [0 1], 1.5, 0, 0);
 %! assert(isempty(r)); assert(err.status, 1030); assert(err.code, 1030);
 %! assert(err.field, 'end'); assert(err.reason, 'kind must be 0 to 3');

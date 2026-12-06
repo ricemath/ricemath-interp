@@ -174,14 +174,7 @@ end
 %! saved = getenv('RICEMATH_INTERP_RESULTS');
 %! unwind_protect
 %!   setenv('RICEMATH_INTERP_RESULTS', '');
-%!   caught = false;
-%!   try
-%!     test_replay();
-%!   catch failure
-%!     caught = true;
-%!     assert(~isempty(strfind(failure.message, 'RICEMATH_INTERP_RESULTS')));
-%!   end
-%!   assert(caught);
+%!   fail('test_replay()', 'RICEMATH_INTERP_RESULTS');
 %! unwind_protect_cleanup
 %!   setenv('RICEMATH_INTERP_RESULTS', saved);
 %! end_unwind_protect

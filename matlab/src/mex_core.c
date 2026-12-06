@@ -146,23 +146,18 @@ static const mxArray *shape_owner(const mxArray *const *args, size_t n)
     return owner;
 }
 
-static size_t required_length(const rm_entry *e, const rm_ctx *c, size_t i)
-{
-    const size_t factor = e->grid != 0 ? c->len[1] : 1U;
-    const size_t blocks = i == 3U ? 3U : 1U;
-    if (factor > ((size_t)-1) / blocks ||
-        (factor != 0U && c->len[0] > ((size_t)-1) / blocks / factor)) {
-        fail("invalid_input", "grid too large"); return 0;
-    }
-    return c->len[0] * factor * blocks;
-}
-
 static int32_t length_error(const rm_entry *e, const rm_ctx *c, rm_interp_error_detail *d)
 {
     for (size_t i = 1; i < e->narr; i++) {
         if (e->buffer == 3 && i + 1U == e->narr) { continue; }
         if (e->grid != 0 && i == 1U) { continue; }
-        const size_t expected = required_length(e, c, i);
+        const size_t factor = e->grid != 0 ? c->len[1] : 1U;
+        const size_t blocks = i == 3U ? 3U : 1U;
+        if (factor > ((size_t)-1) / blocks ||
+            (factor != 0U && c->len[0] > ((size_t)-1) / blocks / factor)) {
+            fail("invalid_input", "grid too large"); return 0;
+        }
+        const size_t expected = c->len[0] * factor * blocks;
         if (c->len[i] == expected) { continue; }
         for (size_t axis = 0; axis < (e->grid != 0 ? 2U : 1U); axis++) {
             const size_t minimum = strcmp(e->name, "periodic_spline_slopes") == 0 ? 3U : 2U;
