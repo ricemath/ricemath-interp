@@ -7,3 +7,4 @@ Reviewed the complete diff against the initial checkout: only the nine listed te
 Full workspace tests and validation report comparison passed; gate is running no-default-features tests, with no failures so far. No further implementation changes are needed.
 No-default-features tests, documentation, microcontroller build, and C smoke checks passed. WebAssembly replay passed 14,059 calls with equal bits; gate continues through other language bindings.
 Gate stopped at staticcheck because its default cache directory is read-only. Rerunning the unchanged gate with XDG_CACHE_HOME under target/ so tool caches remain writable within the checkout.
+Gate rerun passed Go static analysis with zero issues after cache redirection; Go race tests and benchmarks are running. All earlier checks passed again.
