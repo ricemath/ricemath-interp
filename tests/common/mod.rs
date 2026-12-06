@@ -28,13 +28,9 @@
 //! The helper panics at the end with the list of every failed row, and returns a
 //! [`Report`] (rows, error rows, the largest ratio `|y - o| / (k eps scale)`).
 //!
-//! Items here are used by some test files and not by others, so dead-code warnings are
-//! switched off for this module only.
+//! A shared regression test exercises every replay route in each test crate, including
+//! crates whose other tests do not use fixtures.
 
-#![expect(
-    clippy::needless_pass_by_value,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #![cfg_attr(
     not(test),
     expect(
@@ -274,7 +270,7 @@ struct Col {
     power: i32,
 }
 
-fn replay<T: Float, const N: usize, F>(base: &str, item: &str, cols: [Col; N], f: F) -> Report
+fn replay<T: Float, const N: usize, F>(base: &str, item: &str, cols: &[Col; N], f: F) -> Report
 where
     F: Fn(&Input<T>) -> Result<[T; N], Error>,
 {
@@ -412,7 +408,7 @@ where
             power: -2,
         },
     ];
-    replay("points", item, cols, f)
+    replay("points", item, &cols, f)
 }
 
 /// Replays the rows of `item` in `integrals*.tsv`. The closure returns the integral.
@@ -425,7 +421,7 @@ where
         scale: "scale",
         power: 1,
     }];
-    replay("integrals", item, cols, |c| f(c).map(|v| [v]))
+    replay("integrals", item, &cols, |c| f(c).map(|v| [v]))
 }
 
 /// Replays the rows of `item` in `grid2d*.tsv`. The closure returns `[value, dz/dx, dz/dy]`.
@@ -450,5 +446,32 @@ where
             power: -1,
         },
     ];
-    replay("grid2d", item, cols, f)
+    replay("grid2d", item, &cols, f)
+}
+
+// Given shared fixture routes, when replayed, then oracle and scale checks pass.
+#[test]
+fn given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass() {
+    fn check<T: Float>() {
+        let slopes = replay_slopes::<T, _>("pchip", |c| {
+            let mut d = vec![T::ZERO; c.x.len()];
+            ricemath_interp::pchip::pchip_slopes(&c.x, &c.y, &mut d)?;
+            Ok(d)
+        });
+        let points = replay_points::<T, _>("hermite", |c| {
+            ricemath_interp::PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.eval(c.t)
+        });
+        let integrals = replay_integrals::<T, _>("hermite", |c| {
+            ricemath_interp::PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.integral(c.a, c.b)
+        });
+        let grid = replay_grid2d::<T, _>("bilinear", |c| {
+            ricemath_interp::bilinear::bilinear(&c.x, &c.y, &c.z, c.p, c.ext)
+        });
+        for report in [slopes, points, integrals, grid] {
+            assert!(report.rows > report.error_rows && report.error_rows > 0);
+            assert!(report.max_ratio <= 1.0);
+        }
+    }
+    check::<f64>();
+    check::<f32>();
 }
