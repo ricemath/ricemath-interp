@@ -1,20 +1,10 @@
 # Only shrinks; a new exception adds its line in the same change.
-capi/tests/replay.rs 7
-capi/tests/threads.rs 4
-examples/validation_report.rs 5
-tests/akima.rs 1
-tests/batch.rs 1
 tests/bicubic.rs 1
-tests/bilinear.rs 2
 tests/common/mod.rs 4
 tests/cubic.rs 1
-tests/doc_examples.rs 2
 tests/fixtures.rs 1
 tests/fn_docs.rs 1
 tests/linear.rs 1
 tests/lint_standard.rs 1
 tests/pchip.rs 1
 tests/periodic.rs 1
-tests/replay_guard.rs 2
-tests/spline.rs 2
-wasm/examples/fixture_results.rs 9
