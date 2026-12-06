@@ -2,16 +2,13 @@
 
 ## Status
 
-The `ricemath.interp` functions are not published. There is no Octave Forge or
-MATLAB File Exchange upload. One MEX gateway calls the Rust core through the
-[C library](c-api.md); the numerical algorithms are not implemented a second time.
-The Octave package requires Octave 8.0.0 or later and contains a compiled gateway
-for the platform and Octave ABI on which it was built.
+The `ricemath.interp` functions are not published on Octave Forge or MATLAB File
+Exchange. One MEX gateway calls the Rust core through the [C library](c-api.md).
+The package requires Octave 8.0.0 or later and matches its build platform and ABI.
 
 ## Build with Octave
 
-From the repository root, with Rust, Python 3, Octave and `mkoctfile` installed,
-run the same build commands as the gate:
+With Rust, Python 3, Octave and `mkoctfile` installed, run the gate's build commands from the repository root:
 
 ```sh
 nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-interp-capi
@@ -58,18 +55,15 @@ addpath(fullfile(pwd(), 'matlab/src'), fullfile(pwd(), 'matlab/generated'), ...
         fullfile(pwd(), 'target/matlab'));
 ```
 
-Adapt the static-library filename and system link libraries for other platforms.
-The gate does not run MATLAB: no MATLAB licence is available to it. MATLAB
-`checkcode` is an owner step (D54). The package builder and `%!test` runner use
-Octave; MATLAB users load the checkout paths directly.
+Adapt library names for other platforms. The gate has no MATLAB licence and
+does not run MATLAB; `checkcode` is an owner step (D54). The package builder and
+`%!test` runner use Octave; MATLAB users load the checkout paths directly.
 
 ## API
 
-All calls below have the prefix `ricemath.interp`. The table writes the complete
-MATLAB call so that it can also be searched by name. Each numerical C export has
-both the displayed double name and a name with the suffix `_f32` for single.
-`version` calls `rm_interp_version` only. The gateway manages lengths, work
-buffers, descriptors and C error details; callers do not supply pointers.
+Each numerical C export has the displayed double name and an `_f32` name for
+single. `version` calls `rm_interp_version` only. The gateway manages lengths,
+work buffers, descriptors and C error details; callers do not supply pointers.
 
 | C export (double; also `_f32`) | MATLAB call and arguments | Result fields or value |
 |---|---|---|
@@ -92,9 +86,8 @@ buffers, descriptors and C error details; callers do not supply pointers.
 | `rm_interp_bicubic` | `ricemath.interp.bicubic(x, y, z, slopes, px, py, extrapolate)` | struct with `value`, `dz_dx`, `dz_dy` arrays |
 | `rm_interp_version` | `ricemath.interp.version()` | core version string |
 
-The C-only status and kind name helpers are represented through error structs;
-they have no separate MATLAB functions. `ricemath_interp_call` is the internal
-wrapper helper and `ricemath_interp_mex` is the gateway.
+C status and kind name helpers appear through error structs. `ricemath_interp_call`
+is the internal wrapper helper; `ricemath_interp_mex` is the gateway.
 
 Inputs must be real, full floating-point arrays (logical inputs are also accepted).
 Integer, complex, sparse and text inputs raise an error. If any argument is
@@ -117,7 +110,6 @@ piece. Scalar query arguments broadcast against arrays of matching size:
 `t` determines evaluation shape, while `a,b` or `px,py` share the first nonscalar
 argument's shape. The structs are scalar structs containing arrays. Sorted batch
 queries must be nondecreasing vectors; batch and slope results are columns.
-Use consistent physical units; the binding does not convert them.
 
 With one output, `out = ricemath.interp.linear_eval(x,y,t)` throws on failure
 with the Rust Display message. Identifiers have the prefix `ricemath:interp:`
@@ -136,11 +128,9 @@ still throw in the two-output form. `version` supports both output forms too.
 
 ## Bits
 
-The gateway calls the same compiled Rust core as the C library. Double results
-keep the Rust f64 bits; single inputs are rounded to f32 for the C call and
-results return as single with the Rust f32 bits. The fixture replay checks both
-precisions, codes, detail fields, messages and bits against the native trace.
-It does not infer expected values by calling the binding itself.
+Double results keep the Rust f64 bits; single inputs are rounded to f32 for the
+C call and return with the Rust f32 bits. Fixture replay checks both precisions,
+codes, detail fields, messages and bits against the independent native trace.
 
 ## Lint and tests
 
@@ -156,18 +146,15 @@ A lint exception must be `% mh:ignore_style -- <reason>` or
 `%| pragma Justify(mh_metric, "<metric>", "<reason>");`. Generated files come
 from the generator; do not edit them by hand.
 
-The documentation test captures the example with `evalc`, compares every output
-line, reports the first differing line, checks the script block exactly, and
-checks every name from `--list`. The package test builds and installs into a
-temporary prefix and package list in an isolated Octave process, loads the
-package without checkout binding paths, makes a call, then uninstalls. An
-`onCleanup` handler removes the temporary folders even if a check fails.
+The documentation test uses `evalc`, reports the first differing output line,
+and checks the script block and every `--list` name. The package test builds,
+installs, loads, calls and uninstalls in an isolated Octave process with a temporary
+prefix and package list. `onCleanup` removes temporary folders even after failure.
 The new tests run in under one minute.
 
 ## Example
 
-Run [matlab/examples/example.m](../matlab/examples/example.m) after adding the
-checkout paths or loading the package. The script is reproduced verbatim below.
+Run [matlab/examples/example.m](../matlab/examples/example.m) after adding the checkout paths or loading the package:
 
 ```matlab
 % Example calls through the MATLAB/Octave MEX binding.
