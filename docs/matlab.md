@@ -1,0 +1,174 @@
+# MATLAB and Octave functions
+
+## Status
+
+The `ricemath.interp` functions are not published on Octave Forge or MATLAB File Exchange.
+One MEX gateway calls the Rust core through the [C library](c-api.md).
+The package requires Octave >= 8.0.0 and matches its build platform and ABI.
+
+## Build with Octave
+
+With Rust, Python 3, Octave and `mkoctfile` installed, run the gate's build commands from the repository root:
+
+```sh
+nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-interp-capi
+mkdir -p target/matlab
+CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex \
+  -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c \
+  target/release/libricemath_interp_capi.a -ldl -lpthread -lm \
+  -o target/matlab/ricemath_interp_mex.mex
+```
+
+```matlab
+addpath(fullfile(pwd(), 'matlab/src'), fullfile(pwd(), 'matlab/generated'), ...
+        fullfile(pwd(), 'target/matlab'));
+run('matlab/examples/example.m');
+addpath('matlab/pkg');
+archive = build_pkg(tempname(), fullfile(pwd(), 'target/matlab/ricemath_interp_mex.mex'));
+pkg('install', '-local', archive);
+pkg('load', 'ricemath-interp');
+```
+
+`build_pkg(out_dir, mex_file)` stages the sources, generated wrappers, MEX file,
+DESCRIPTION, generated INDEX and both licences under `out_dir`, then removes the
+staging folder and returns the absolute `ricemath-interp-0.1.0.tar.gz` path.
+It rejects checkout output paths, including symlinks. Building uses Python 3 for
+`--list`; installation and use need neither Python nor Rust. Installation uses
+Octave's local prefix and list unless set with `pkg prefix` and `pkg local_list`.
+Remove the package with `pkg uninstall -local ricemath-interp`.
+
+## Build with MATLAB
+
+Build the C static library with the cargo command above. On a Linux MATLAB host,
+from the repository root:
+
+```matlab
+mex('-R2017b', '-Icapi/include', '-Imatlab/src', '-Imatlab/generated', ...
+    'matlab/src/mex_core.c', 'target/release/libricemath_interp_capi.a', ...
+    '-ldl', '-lpthread', '-lm', '-outdir', 'target/matlab', ...
+    '-output', 'ricemath_interp_mex');
+addpath(fullfile(pwd(), 'matlab/src'), fullfile(pwd(), 'matlab/generated'), ...
+        fullfile(pwd(), 'target/matlab'));
+```
+
+Adapt library names for other platforms. The gate has no MATLAB licence; `checkcode` is an owner step (D54).
+The builder and `%!test` runner use Octave; MATLAB users load the checkout paths directly.
+
+## API
+
+Each numerical C export has the displayed double name and an `_f32` name for
+single. `version` calls `rm_interp_version` only. The gateway manages lengths,
+work buffers, descriptors and C error details; callers do not supply pointers.
+
+| C export (double; also `_f32`) | MATLAB call and arguments | Result fields or value |
+|---|---|---|
+| `rm_interp_check_grid` | `ricemath.interp.check_grid(x, min_points)` | logical `true` on success |
+| `rm_interp_check_values` | `ricemath.interp.check_values(v)` | logical `true` on success |
+| `rm_interp_find_interval` | `ricemath.interp.find_interval(x, t)` | zero-based interval index, array shaped like `t` |
+| `rm_interp_cubic_spline_slopes` | `ricemath.interp.cubic_spline_slopes(x, y, kind, left, right)` | column of knot slopes |
+| `rm_interp_periodic_spline_slopes` | `ricemath.interp.periodic_spline_slopes(x, y)` | column of knot slopes |
+| `rm_interp_pchip_slopes` | `ricemath.interp.pchip_slopes(x, y)` | column of knot slopes |
+| `rm_interp_akima_slopes` | `ricemath.interp.akima_slopes(x, y)` | column of knot slopes |
+| `rm_interp_makima_slopes` | `ricemath.interp.makima_slopes(x, y)` | column of knot slopes |
+| `rm_interp_linear_eval` | `ricemath.interp.linear_eval(x, y, t, extrapolate)` | struct with `value`, `derivative` arrays |
+| `rm_interp_cubic_eval` | `ricemath.interp.cubic_eval(x, y, d, t, extrapolate)` | struct with `value`, `first_derivative`, `second_derivative` arrays |
+| `rm_interp_linear_integral` | `ricemath.interp.linear_integral(x, y, a, b, extrapolate)` | integral array |
+| `rm_interp_cubic_integral` | `ricemath.interp.cubic_integral(x, y, d, a, b, extrapolate)` | integral array |
+| `rm_interp_linear_values_sorted` | `ricemath.interp.linear_values_sorted(x, y, t, extrapolate)` | column of values |
+| `rm_interp_cubic_values_sorted` | `ricemath.interp.cubic_values_sorted(x, y, d, t, extrapolate)` | column of values |
+| `rm_interp_bilinear` | `ricemath.interp.bilinear(x, y, z, px, py, extrapolate)` | struct with `value`, `dz_dx`, `dz_dy` arrays |
+| `rm_interp_bicubic_slopes` | `ricemath.interp.bicubic_slopes(x, y, z)` | column of row-major `zx`, `zy`, `zxy` blocks |
+| `rm_interp_bicubic` | `ricemath.interp.bicubic(x, y, z, slopes, px, py, extrapolate)` | struct with `value`, `dz_dx`, `dz_dy` arrays |
+| `rm_interp_version` | `ricemath.interp.version()` | core version string |
+
+C status and kind helpers appear through error structs; `ricemath_interp_call` is the internal helper, `ricemath_interp_mex` the gateway.
+
+Inputs must be real, full floating-point or logical arrays; integer, complex,
+sparse and text inputs raise an error. Any `single` argument selects the f32 C
+export and single numeric results; otherwise calls use double. Validation results
+remain logical; error details retain their types. Names serve both precisions.
+
+`x`, `y`, `d` and `slopes` are vectors. Grid `z` is a `numel(x)`-by-`numel(y)`
+matrix with `z(i,j)` at `(x(i),y(j))`. Wrappers transpose
+`z` for the C row-major layout. Bicubic slopes remain in the opaque column layout
+returned by `bicubic_slopes`; pass them back unchanged. Grids must be finite and
+strictly increasing, with at least two points (three for periodic splines).
+Periodic endpoint values must match exactly; queries do not wrap.
+
+Spline `kind`: 0 = not-a-knot, 1 = natural, 2 = clamped first derivatives,
+3 = specified second derivatives. Always supply scalar `left` and `right`
+(use zero for the unused values of kinds 0 and 1).
+Optional `extrapolate` defaults to 0 (error outside); 1 evaluates the end piece.
+Scalar queries broadcast against matching arrays: `t` sets evaluation shape;
+`a,b` or `px,py` use the first nonscalar argument's shape. Scalar structs hold
+arrays. Sorted queries must be nondecreasing vectors; batch and slopes are columns.
+
+One output, `out = ricemath.interp.linear_eval(x,y,t)`, throws the Rust Display
+message on failure. Identifiers use `ricemath:interp:` followed by `too_few_points`, `not_increasing`, `not_finite`,
+`length_mismatch`, `buffer_too_short`, `invalid_input`, `outside_grid`,
+`out_of_range`, `null_pointer`, `panic`, or `unknown_error`.
+
+Two outputs, `[out,err] = ricemath.interp.linear_eval(x,y,t)`, returns `err = []`
+on success. A C failure returns `out = []` and an error struct with
+`status`, `code` (the complete C code), `kind_name`, `message`, `set`, `field`, and
+`reason`. Optional fields `expected`, `found`, `index` are uint64 counts or
+zero-based indices; `expected_value`, `found_value` are double values. A field
+is present only when its bit in `set` is set. See [C error details](c-api.md#error-details)
+for masks and code encoding. Argument type, shape and gateway validation errors
+still throw in the two-output form. `version` supports both output forms too.
+
+## Bits
+
+Double results keep Rust f64 bits; single inputs round to f32 and return Rust f32 bits.
+Fixture replay checks precisions, codes, detail fields, messages and bits against the native trace.
+
+## Lint and tests
+
+Run `nice -n 10 tools/gate.sh` from the checkout. MATLAB steps check:
+
+- Generated files against the C header with `python3 -I tools/matlab/gen_mex.py --check`.
+- `mh_style matlab`, `mh_lint matlab`, and `mh_metric --ci matlab` (MISS_HIT).
+- Gateway C lint with strict GCC warnings and analyzer, clang-tidy and cppcheck.
+- The MEX build and `matlab/tests/run_tests.m`, including the native fixture
+  replay, array shapes, both error forms, documentation and package installation.
+
+Lint exceptions: `% mh:ignore_style -- <reason>` or
+`%| pragma Justify(mh_metric, "<metric>", "<reason>");`. Never hand-edit generated files.
+
+Documentation tests use `evalc`, name differing lines, and check the script and `--list` names.
+Package tests build, install, load, call and uninstall in an isolated Octave process with a temporary prefix and list.
+`onCleanup` removes temporary folders even after failure. New tests run in under one minute.
+
+## Example
+
+Run [matlab/examples/example.m](../matlab/examples/example.m) after adding the checkout paths or loading the package:
+
+```matlab
+% Example calls through the MATLAB/Octave MEX binding.
+% Copyright (c) 2026 Kevin J. Rice
+x = [0 1 2 4];
+y = [0 2 1 5];
+d = ricemath.interp.cubic_spline_slopes(x, y, 0, 0, 0);
+fprintf('spline slopes: %.12g %.12g %.12g %.12g\n', d);
+r = ricemath.interp.cubic_eval(x, y, d, 3);
+fprintf('cubic value, d1, d2: %.12g %.12g %.12g\n', ...
+        r.value, r.first_derivative, r.second_derivative);
+d = ricemath.interp.pchip_slopes(single(x), single(y));
+fprintf('pchip single slopes: %.12g %.12g %.12g %.12g\n', d);
+v = ricemath.interp.linear_values_sorted(x, y, [1 3 4]);
+fprintf('linear values: %.12g %.12g %.12g\n', v);
+r = ricemath.interp.bilinear([0 2], [0 3], [0 9; -2 7], 0.5, 1.5);
+fprintf('bilinear value, dx, dy: %.12g %.12g %.12g\n', r.value, r.dz_dx, r.dz_dy);
+[~, err] = ricemath.interp.linear_eval(x, y, -1);
+fprintf('outside: code=%.12g %s\n', err.code, err.kind_name);
+```
+
+<!-- expected output of matlab/examples/example.m -->
+```text
+spline slopes: 4.75 -0.125 -1.25 7.75
+cubic value, d1, d2: 0.75 1.375 4.5
+pchip single slopes: 3.5 0 0 4
+linear values: 2 3 5
+bilinear value, dx, dy: 4 -1 3
+outside: code=7 outside_grid
+```

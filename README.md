@@ -158,6 +158,7 @@ These are fixture measurements with row-specific scales and tolerances, not a un
 - [WebAssembly](wasm/): see [the WebAssembly interface and JavaScript examples](docs/wasm.md).
 - [Excel add-in](docs/excel.md)
 - [Excel XLL](docs/excel-xll.md)
+- MATLAB/Octave functions: see [docs/matlab.md](docs/matlab.md).
 
 ## C library
 
@@ -176,6 +177,8 @@ The JavaScript wrapper is not published; see [docs/wasm.md](docs/wasm.md).
 
 The package `ricemath_interp` in `python/` calls the C library through `ctypes` (standard library only).
 It is not published; see [docs/python.md](docs/python.md).
+
+The dist `Math::RiceMath::Interp` in `perl/` calls the C library through `FFI::Platypus`; it is not on CPAN, see [docs/perl.md](docs/perl.md).
 
 ## Citations and licence
 
