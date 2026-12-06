@@ -6,9 +6,9 @@
 //! curve. The same calculation in Python: `hermite_local`, `hermite_antiderivative`,
 //! `hermite_full` and `hermite_integral` in `tools/oracle/methods.py`.
 
-use crate::grid::get;
 use crate::error::{Error, finite};
 use crate::float::Float;
+use crate::grid::get;
 use crate::grid::{Extrapolate, check_grid, check_values, locate};
 
 /// A piecewise cubic with the value `y_i` and the slope `d_i` at each knot `x_i`: on the piece
@@ -383,7 +383,9 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
         let ia = crate::grid::find_interval(self.x, a);
         let ib = crate::grid::find_interval(self.x, b);
         if ia == ib {
-            return Ok(self.part(ia, b - *get(self.x, ia)?)? - self.part(ia, a - *get(self.x, ia)?)?);
+            return Ok(
+                self.part(ia, b - *get(self.x, ia)?)? - self.part(ia, a - *get(self.x, ia)?)?
+            );
         }
         let mut total = self.full(ia)? - self.part(ia, a - *get(self.x, ia)?)?;
         for i in ia + 1..ib {
@@ -407,7 +409,8 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     fn full(&self, i: usize) -> Result<T, Error> {
         let h = *get(self.x, i + 1)? - *get(self.x, i)?;
         let twelve = T::from_u32(12);
-        Ok(h * (*get(self.y, i)? + *get(self.y, i + 1)?) / T::TWO + h * h * (*get(self.d, i)? - *get(self.d, i + 1)?) / twelve)
+        Ok(h * (*get(self.y, i)? + *get(self.y, i + 1)?) / T::TWO
+            + h * h * (*get(self.d, i)? - *get(self.d, i + 1)?) / twelve)
     }
 }
 

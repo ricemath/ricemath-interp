@@ -1,8 +1,8 @@
 //! Periodic C2 cubic spline slopes from a cyclic tridiagonal system.
 
-use crate::grid::{get, get_mut};
 use crate::error::all_finite;
 use crate::grid::{check_grid, check_values};
+use crate::grid::{get, get_mut};
 use crate::{Error, Float};
 
 /// Computes the slopes of the periodic C2 cubic spline without allocation.
@@ -119,10 +119,13 @@ pub fn periodic_spline_slopes<T: Float>(
             *get_mut(z, i)? = (u - a * *get(z, i - 1)?) / den;
         }
         for i in (0..m - 1).rev() {
-            *get_mut(d, i)? -= *get(cp, i)? * *get(d, i + 1)?;
-            *get_mut(z, i)? -= *get(cp, i)? * *get(z, i + 1)?;
+            let correction = *get(cp, i)? * *get(d, i + 1)?;
+            *get_mut(d, i)? -= correction;
+            let correction = *get(cp, i)? * *get(z, i + 1)?;
+            *get_mut(z, i)? -= correction;
         }
-        let fact = (*get(d, 0)? + a0 * *get(d, m - 1)? / gamma) / (T::ONE + *get(z, 0)? + a0 * *get(z, m - 1)? / gamma);
+        let fact = (*get(d, 0)? + a0 * *get(d, m - 1)? / gamma)
+            / (T::ONE + *get(z, 0)? + a0 * *get(z, m - 1)? / gamma);
         for i in 0..m {
             *get_mut(d, i)? -= fact * *get(z, i)?;
         }

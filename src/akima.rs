@@ -4,10 +4,10 @@
 //! evaluates the cubic. The same calculation, in the same order, is `akima` in
 //! `tools/oracle/methods.py` (design point I9 of `PLAN.md`).
 
-use crate::grid::{get, get_mut};
 use crate::error::{Error, all_finite};
 use crate::float::Float;
 use crate::grid::{check_grid, check_values};
+use crate::grid::{get, get_mut};
 
 /// The Akima (1970) slope at each knot of `(x, y)`.
 ///
@@ -131,7 +131,9 @@ fn slopes<T: Float>(x: &[T], y: &[T], d: &mut [T], modified: bool) -> Result<(),
         *get_mut(d, 1)? = s;
         return all_finite("d", d);
     }
-    let secant = |j: usize| -> Result<T, Error> { Ok((*get(y, j + 1)? - *get(y, j)?) / (*get(x, j + 1)? - *get(x, j)?)) };
+    let secant = |j: usize| -> Result<T, Error> {
+        Ok((*get(y, j + 1)? - *get(y, j)?) / (*get(x, j + 1)? - *get(x, j)?))
+    };
     let m0 = secant(0)?;
     let m1 = secant(1)?;
     // m_(-1) = 2 m_0 - m_1, then m_(-2) = 2 m_(-1) - m_0. Same order as the oracle.

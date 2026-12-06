@@ -1,8 +1,8 @@
 //! Allocation-free not-a-knot tensor cubic splines on rectilinear grids.
 
-use crate::grid::{get, get_mut};
 use crate::cubic::hermite_local;
 use crate::error::{all_finite, check_point};
+use crate::grid::{get, get_mut};
 use crate::spline::{EndCondition, cubic_spline_slopes};
 use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 
@@ -171,7 +171,10 @@ pub fn bicubic<T: Float>(
     check_point("p", p[0])?;
     check_point("p", p[1])?;
     if extrapolate == Extrapolate::Error
-        && (p[0] < *get(x, 0)? || p[0] > *get(x, x.len() - 1)? || p[1] < *get(y, 0)? || p[1] > *get(y, y.len() - 1)?)
+        && (p[0] < *get(x, 0)?
+            || p[0] > *get(x, x.len() - 1)?
+            || p[1] < *get(y, 0)?
+            || p[1] > *get(y, y.len() - 1)?)
     {
         return Err(Error::OutsideGrid);
     }
@@ -181,8 +184,12 @@ pub fn bicubic<T: Float>(
     for (k, e) in edge.iter_mut().enumerate() {
         let a = i * y.len() + j + k;
         let b = (i + 1) * y.len() + j + k;
-        let [f, fx, _] =
-            hermite_local([*get(x, i)?, *get(x, i + 1)?], [*get(z, a)?, *get(z, b)?], [*get(slopes, a)?, *get(slopes, b)?], p[0]);
+        let [f, fx, _] = hermite_local(
+            [*get(x, i)?, *get(x, i + 1)?],
+            [*get(z, a)?, *get(z, b)?],
+            [*get(slopes, a)?, *get(slopes, b)?],
+            p[0],
+        );
         let [g, gx, _] = hermite_local(
             [*get(x, i)?, *get(x, i + 1)?],
             [*get(slopes, n + a)?, *get(slopes, n + b)?],

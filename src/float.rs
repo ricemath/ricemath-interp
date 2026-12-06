@@ -91,7 +91,7 @@ macro_rules! impl_float {
             }
             #[inline]
             fn from_u32(v: u32) -> Self {
-                v as $t
+                Self::from_f64(f64::from(v))
             }
             #[inline]
             fn to_f64(self) -> f64 {
@@ -121,7 +121,49 @@ macro_rules! impl_float {
     };
 }
 
-impl_float!(f32, u32, libm::sqrtf, libm::fmaf, |v: f64| v as f32);
+// Round a nonnegative significand to nearest, with ties to even.
+fn round_shift(value: u64, shift: u32) -> u64 {
+    let kept = value >> shift;
+    let remainder = value & ((1_u64 << shift) - 1);
+    let half = 1_u64 << (shift - 1);
+    kept + u64::from(remainder > half || (remainder == half && kept & 1 != 0))
+}
+
+// The caller supplies at most 32 significant bits.
+fn low_word(value: u64) -> u32 {
+    let [a, b, c, d, _, _, _, _] = value.to_le_bytes();
+    u32::from_le_bytes([a, b, c, d])
+}
+
+// IEEE binary64 to binary32, round to nearest with ties to even. Integer
+// significand rounding also covers gradual underflow and overflow to infinity.
+fn narrow_f64(value: f64) -> f32 {
+    let bits = value.to_bits();
+    let sign = low_word(bits >> 32) & 0x8000_0000;
+    let exponent = low_word((bits >> 52) & 0x7ff);
+    let fraction = bits & 0x000f_ffff_ffff_ffff;
+    let magnitude = if exponent == 0x7ff {
+        if fraction == 0 {
+            0x7f80_0000
+        } else {
+            0x7fc0_0000 | low_word(fraction >> 29)
+        }
+    } else if exponent > 1150 {
+        0x7f80_0000
+    } else if exponent < 873 {
+        0
+    } else {
+        let significand = fraction | (1_u64 << 52);
+        if exponent < 897 {
+            low_word(round_shift(significand, 29 + 897 - exponent))
+        } else {
+            ((exponent - 897) << 23) + low_word(round_shift(significand, 29))
+        }
+    };
+    f32::from_bits(sign | magnitude)
+}
+
+impl_float!(f32, u32, libm::sqrtf, libm::fmaf, narrow_f64);
 impl_float!(f64, u64, libm::sqrt, libm::fma, core::convert::identity);
 
 #[cfg(test)]
@@ -147,8 +189,11 @@ mod tests {
         assert!(!Float::is_finite(f32::INFINITY));
         assert_eq!(<f64 as Float>::MANTISSA_DIGITS, 53);
         assert_eq!(<f32 as Float>::THREE, 3.0);
-        assert_eq!(<f64 as Float>::MIN_POSITIVE, f64::MIN_POSITIVE);
-        assert_eq!(<f32 as Float>::MAX, f32::MAX);
+        assert_eq!(
+            <f64 as Float>::MIN_POSITIVE.to_bits(),
+            f64::MIN_POSITIVE.to_bits()
+        );
+        assert_eq!(<f32 as Float>::MAX.to_bits(), f32::MAX.to_bits());
         assert_eq!(<f64 as Float>::HALF + <f64 as Float>::HALF, 1.0);
     }
 }

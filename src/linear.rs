@@ -3,9 +3,9 @@
 //! The same calculation in Python: `linear_local`, `linear_antiderivative` and
 //! `linear_integral` in `tools/oracle/methods.py`.
 
-use crate::grid::get;
 use crate::error::{Error, finite};
 use crate::float::Float;
+use crate::grid::get;
 use crate::grid::{Extrapolate, check_grid, check_values, find_interval, locate};
 
 /// The broken line through the points `(x_i, y_i)`.
@@ -312,9 +312,15 @@ impl<'a, T: Float> Linear<'a, T> {
         let ia = find_interval(self.x, a);
         let ib = find_interval(self.x, b);
         if ia == ib {
-            return Ok(self.part(ia, b - *get(self.x, ia)?)? - self.part(ia, a - *get(self.x, ia)?)?);
+            return Ok(
+                self.part(ia, b - *get(self.x, ia)?)? - self.part(ia, a - *get(self.x, ia)?)?
+            );
         }
-        let full = |i: usize| -> Result<T, Error> { Ok((*get(self.x, i + 1)? - *get(self.x, i)?) * (*get(self.y, i)? + *get(self.y, i + 1)?) / T::TWO) };
+        let full = |i: usize| -> Result<T, Error> {
+            Ok((*get(self.x, i + 1)? - *get(self.x, i)?)
+                * (*get(self.y, i)? + *get(self.y, i + 1)?)
+                / T::TWO)
+        };
         let mut total = full(ia)? - self.part(ia, a - *get(self.x, ia)?)?;
         for i in ia + 1..ib {
             total += full(i)?;
