@@ -3,10 +3,6 @@
 //! Design points I4 and I5 (`PLAN.md`). Every method calls [`check_grid`] and
 //! [`check_values`] in the order of its parameters, so the first bad input names the error.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::error::{Error, check_point};
 use crate::float::Float;
 

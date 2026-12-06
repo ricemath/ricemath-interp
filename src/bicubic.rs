@@ -1,9 +1,5 @@
 //! Allocation-free not-a-knot tensor cubic splines on rectilinear grids.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::cubic::hermite_local;
 use crate::error::{all_finite, check_point};
 use crate::spline::{EndCondition, cubic_spline_slopes};
