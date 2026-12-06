@@ -3,13 +3,13 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
-use Carp qw(croak);
+use Carp       qw(croak);
 use File::Copy qw(copy);
 use File::Find;
 use File::Path qw(make_path);
 use File::Spec;
 use File::Temp qw(tempdir);
-use FindBin qw($Bin);
+use FindBin    qw($Bin);
 
 my $root = File::Spec->catdir( $Bin, File::Spec->updir );
 my $make = $ENV{MAKE} || 'make';
@@ -43,18 +43,19 @@ sub in_copy {
     croak "fork: $!" if !defined $pid;
     if ( !$pid ) {
         chdir $copy or exit 127;
-        open STDOUT, '>', File::Spec->devnull or exit 127;
-        open STDERR, '>&', \*STDOUT           or exit 127;
+        open STDOUT, '>',  File::Spec->devnull or exit 127;
+        open STDERR, '>&', \*STDOUT            or exit 127;
         exec @command or exit 127;
     }
     waitpid $pid, 0;
     return $? >> 8;
 }
 
-is( in_copy( $^X, 'Makefile.PL' ), 0, 'perl Makefile.PL works' );
-is( in_copy( $make, 'distcheck' ),  0, 'make distcheck works' );
-is( in_copy( $make, 'dist' ),       0, 'make dist works' );
-ok( ( glob File::Spec->catfile( $copy, 'Math-RiceMath-Interp-*.tar.gz' ) ), 'make dist made a tarball' );
+is( in_copy( $^X,   'Makefile.PL' ), 0, 'perl Makefile.PL works' );
+is( in_copy( $make, 'distcheck' ),   0, 'make distcheck works' );
+is( in_copy( $make, 'dist' ),        0, 'make dist works' );
+ok( ( glob File::Spec->catfile( $copy, 'Math-RiceMath-Interp-*.tar.gz' ) ),
+    'make dist made a tarball' );
 
 done_testing;
 
