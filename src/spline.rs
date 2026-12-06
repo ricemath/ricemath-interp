@@ -1,5 +1,6 @@
 //! Allocation-free C2 cubic spline slopes with four end conditions.
 
+use crate::grid::{get, get_mut};
 use crate::{Error, Float, check_grid, check_values};
 
 /// The end condition of a cubic spline (the periodic spline has its own function,
@@ -115,53 +116,56 @@ pub fn cubic_spline_slopes<T: Float>(
         });
     }
     if matches!(end, EndCondition::NotAKnot) && n <= 3 {
-        let h0 = x[1] - x[0];
-        let s0 = (y[1] - y[0]) / h0;
+        let h0 = *get(x, 1)? - *get(x, 0)?;
+        let s0 = (*get(y, 1)? - *get(y, 0)?) / h0;
         if n == 2 {
             d.fill(s0);
         } else {
-            let h1 = x[2] - x[1];
-            let s1 = (y[2] - y[1]) / h1;
+            let h1 = *get(x, 2)? - *get(x, 1)?;
+            let s1 = (*get(y, 2)? - *get(y, 1)?) / h1;
             let q = (s1 - s0) / (h0 + h1);
-            d[0] = s0 - q * h0;
-            d[1] = s0 + q * h0;
-            d[2] = s0 + q * (h0 + T::TWO * h1);
+            *get_mut(d, 0)? = s0 - q * h0;
+            *get_mut(d, 1)? = s0 + q * h0;
+            *get_mut(d, 2)? = s0 + q * (h0 + T::TWO * h1);
         }
     } else {
-        let (_, b, c, r) = row(x, y, end, 0);
-        work[0] = c / b;
-        d[0] = r / b;
+        let (_, b, c, r) = row(x, y, end, 0)?;
+        *get_mut(work, 0)? = c / b;
+        *get_mut(d, 0)? = r / b;
         for i in 1..n {
-            let (a, b, c, r) = row(x, y, end, i);
-            let den = b - a * work[i - 1];
-            work[i] = c / den;
-            d[i] = (r - a * d[i - 1]) / den;
+            let (a, b, c, r) = row(x, y, end, i)?;
+            let den = b - a * *get(work, i - 1)?;
+            *get_mut(work, i)? = c / den;
+            *get_mut(d, i)? = (r - a * *get(d, i - 1)?) / den;
         }
         for i in (0..n - 1).rev() {
-            d[i] -= work[i] * d[i + 1];
+            let correction = *get(work, i)? * *get(d, i + 1)?;
+            *get_mut(d, i)? -= correction;
         }
     }
     crate::error::all_finite("d", d)
 }
 
-fn row<T: Float>(x: &[T], y: &[T], end: EndCondition<T>, i: usize) -> (T, T, T, T) {
+fn row<T: Float>(x: &[T], y: &[T], end: EndCondition<T>, i: usize) -> Result<(T, T, T, T), Error> {
     let n = x.len();
-    let secant = |j: usize| (y[j + 1] - y[j]) / (x[j + 1] - x[j]);
+    let secant = |j: usize| -> Result<T, Error> {
+        Ok((*get(y, j + 1)? - *get(y, j)?) / (*get(x, j + 1)? - *get(x, j)?))
+    };
     if i > 0 && i < n - 1 {
-        let hl = x[i] - x[i - 1];
-        let hr = x[i + 1] - x[i];
-        return (
+        let hl = *get(x, i)? - *get(x, i - 1)?;
+        let hr = *get(x, i + 1)? - *get(x, i)?;
+        return Ok((
             hr,
             T::TWO * (hl + hr),
             hl,
-            T::THREE * (hr * secant(i - 1) + hl * secant(i)),
-        );
+            T::THREE * (hr * secant(i - 1)? + hl * secant(i)?),
+        ));
     }
     let left_end = i == 0;
     let j = if left_end { 0 } else { n - 2 };
-    let h = x[j + 1] - x[j];
-    let s = secant(j);
-    match end {
+    let h = *get(x, j + 1)? - *get(x, j)?;
+    let s = secant(j)?;
+    Ok(match end {
         EndCondition::Clamped { left, right } => (
             T::ZERO,
             T::ONE,
@@ -187,14 +191,14 @@ fn row<T: Float>(x: &[T], y: &[T], end: EndCondition<T>, i: usize) -> (T, T, T, 
         }
         EndCondition::NotAKnot => {
             let k = if left_end { 1 } else { n - 3 };
-            let other_h = x[k + 1] - x[k];
+            let other_h = *get(x, k + 1)? - *get(x, k)?;
             let hs = h + other_h;
-            let r = (h + T::TWO * hs) * (other_h / hs) * s + h * (h / hs) * secant(k);
+            let r = (h + T::TWO * hs) * (other_h / hs) * s + h * (h / hs) * secant(k)?;
             if left_end {
                 (T::ZERO, other_h, hs, r)
             } else {
                 (hs, other_h, T::ZERO, r)
             }
         }
-    }
+    })
 }
