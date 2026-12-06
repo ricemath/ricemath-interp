@@ -3,16 +3,6 @@ capi/src/lib.rs 5
 capi/tests/replay.rs 7
 capi/tests/threads.rs 4
 examples/validation_report.rs 5
-src/akima.rs 1
-src/batch.rs 1
-src/bicubic.rs 1
-src/bilinear.rs 1
-src/cubic.rs 1
-src/float.rs 3
-src/grid.rs 1
-src/linear.rs 1
-src/pchip.rs 1
-src/periodic.rs 1
 src/spline.rs 1
 tests/akima.rs 1
 tests/batch.rs 1

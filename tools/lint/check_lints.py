@@ -400,10 +400,10 @@ def self_test(root: Path) -> list[str]:
                 ),
                 ("src/lib.rs", lambda text: text + "\n#[expect(dead_code)]\nfn lint_probe() {}\n"),
                 (
-                    "src/grid.rs",
-                    lambda text: text.replace(
-                        'reason = "lint standard v1 baseline: refactory clears it"',
-                        '/* reason = "lint standard v1 baseline: refactory clears it" */',
+                    "src/lib.rs",
+                    lambda text: (
+                        text
+                        + '\n#[expect(dead_code, /* reason = "probe" */)]\nfn lint_probe() {}\n'
                     ),
                 ),
                 (
@@ -439,11 +439,16 @@ def self_test(root: Path) -> list[str]:
         for name, mutate in mutations:
             path = copy / name
             original = path.read_text()
-            path.write_text(mutate(original))
+            mutated = mutate(original)
+            path.write_text(mutated)
             policy = Policy(copy, use_ruff=False)
             path.write_text(original)
             if not policy.faults:
                 return [f"check_lints: {name}: self-test mutation was accepted"]
+            if name == "src/lib.rs" and '/* reason = "probe" */' in mutated and not any(
+                "expect attribute requires a reason string" in fault for fault in policy.faults
+            ):
+                return ["check_lints: commented reason was not diagnosed"]
     return []
 
 
