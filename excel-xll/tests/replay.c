@@ -36,6 +36,13 @@ static int take_count(const double *a, size_t count, size_t *offset, size_t *n) 
     if (*offset >= count || !(a[*offset] >= 0 && a[*offset] <= 1024)) { check(0); return 0; }
     *n = (size_t)a[(*offset)++]; return 1;
 }
+static XLOPER12 *invoke_check(HMODULE module, const char *name, const double *a, size_t count) {
+    int grid = strcmp(name, "check_grid") == 0; size_t offset = grid ? 1 : 0;
+    if (count < offset) { check(0); return NULL; }
+    XLOPER12 cells[8192]; XLOPER12 v = operand(a + offset, count - offset, cells);
+    Checker fn = NULL; char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", name); LOAD(fn, module, symbol);
+    return fn == NULL ? NULL : fn(L"x", &v, grid ? a[0] : (double)count);
+}
 static XLOPER12 *invoke_interval(HMODULE module, const double *a, size_t count) {
     Interval fn = NULL; LOAD(fn, module, "xll_find_interval"); if (fn == NULL || count < 1) { return NULL; }
     static _Thread_local XLOPER12 cells[8192]; static _Thread_local XLOPER12 v;
@@ -46,6 +53,7 @@ static XLOPER12 take_operand(const double *a, size_t count, size_t *offset, size
     XLOPER12 v = operand(a + *offset, n, cells); *offset += n; return v;
 }
 static XLOPER12 *invoke(HMODULE module, const char *name, const double *a, size_t count, int rule) {
+    if (strncmp(name, "check_", 6) == 0) { return invoke_check(module, name, a, count); }
     if (strcmp(name, "find_interval") == 0) { return invoke_interval(module, a, count); }
     XLOPER12 cells[8192]; XLOPER12 v[5]; size_t n = 0; size_t ny = 0;
     int spline = strcmp(name, "cubic_spline_slopes") == 0;
@@ -74,7 +82,7 @@ static int same_bits(double a, double b) {
 static int equal_output(const XLOPER12 *out, int status, const double *expected, size_t n) {
     if (out == NULL) { return 0; }
     if (status != 0) { int kind = rm_interp_error_kind(status); return out->xltype == xltypeErr && out->val.err == (kind >= 1 && kind <= 8 ? xlerrNum : xlerrValue); }
-    if (out->xltype == xltypeNum) { return n == 1 && same_bits(out->val.num, expected[0]); }
+    if (out->xltype == xltypeNum) { return n == 0 ? out->val.num == 1 : n == 1 && same_bits(out->val.num, expected[0]); }
     if (out->xltype != xltypeMulti || out->val.array.rows != 1 || out->val.array.columns != (int32_t)n || out->val.array.lparray == NULL) { return 0; }
     for (size_t i = 0; i < n; ++i) {
         const XLOPER12 *cell = &out->val.array.lparray[i];
