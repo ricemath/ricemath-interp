@@ -124,10 +124,9 @@ fn write_detail(f: u32, field: &str, fault: Option<&Fault>) -> TraceResult<()> {
     };
     let code = kind + position.map_or(0, |p| 256 * i32::try_from(p + 1).unwrap_or(0));
     let d = ricemath_interp_capi::fault_of(e, code).detail();
-    let count = |bit, value: u64| {
-        (d.set & bit != 0)
-            .then(|| value.to_string())
-            .unwrap_or_else(|| "-".into())
+    let count = |bit, value: u64| match d.set & bit {
+        0 => "-".into(),
+        _ => value.to_string(),
     };
     let reason = match e {
         Error::InvalidInput { reason, .. } => *reason,

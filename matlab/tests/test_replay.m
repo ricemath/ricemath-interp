@@ -51,7 +51,6 @@ function test_replay()
     check(all(seen(:)));
     check(differences, 0);
 end
-
 function v = decode(text)
     % A dash denotes no elements, including on an error row.
     if strcmp(text, '-')
@@ -60,7 +59,6 @@ function v = decode(text)
         v = hex2num(char(ostrsplit(text, ','))).';
     end
 end
-
 function compare_row(f, fn)
     a = decode(f{7});
     if strcmp(f{2}, 'f32')
@@ -104,7 +102,6 @@ function compare_row(f, fn)
         end
     end
 end
-
 function args = arguments(name, a, rule)
     % Decode the packed dimensions, slices and trailing public scalar arguments.
     if any(strcmp(name, {'check_grid', 'find_interval'}))
@@ -148,7 +145,6 @@ function args = arguments(name, a, rule)
         args = [args, num2cell(a(1:offset)), {rule}];
     end
 end
-
 function check(actual, expected)
     if nargin == 1
         actual = all(actual(:));
@@ -158,7 +154,6 @@ function check(actual, expected)
         error('test:replay_difference', 'native and wrapper values differ');
     end
 end
-
 %!test
 %! saved = getenv('RICEMATH_INTERP_RESULTS');
 %! unwind_protect
