@@ -60,11 +60,11 @@ static void result(const XLOPER12 *v, double expected, int error) {
         memcpy(&actual_bits, &v->val.num, sizeof(actual_bits));
         memcpy(&expected_bits, &expected, sizeof(expected_bits)); check(actual_bits == expected_bits); }
 }
-#include "replay.c" // NOLINT(bugprone-suspicious-include)
-/* The gate links one host; include its documentation test unit as well. */
-#define XLL_DOCS_TEST_UNIT "docs.c"
-#include XLL_DOCS_TEST_UNIT
-#undef XLL_DOCS_TEST_UNIT
+/* The gate builds one host; share its helpers with both test units. */
+#define XLL_TEST_UNIT(name) #name // NOLINT(bugprone-suspicious-include): compile the test units in the console host.
+#include XLL_TEST_UNIT(replay.c)
+#include XLL_TEST_UNIT(docs.c)
+#undef XLL_TEST_UNIT
 static void new_udfs(HMODULE module) {
     const double x[] = {0, 1, 2, 3, 4}; const double y[] = {0, 1, 4, 2, 0};
     double expected[75]; double work[15]; double args[128];
