@@ -1,5 +1,6 @@
 //! Monotone piecewise cubic Hermite (PCHIP) slopes without allocation.
 
+use crate::grid::{get, get_mut};
 use crate::{Error, Float, check_grid, check_values};
 
 /// Computes PCHIP slopes into the caller's slice `d`.
@@ -60,18 +61,18 @@ pub fn pchip_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error
             got: d.len(),
         });
     }
-    let mut h_left = x[1] - x[0];
-    let mut m_left = (y[1] - y[0]) / h_left;
+    let mut h_left = *get(x, 1)? - *get(x, 0)?;
+    let mut m_left = (*get(y, 1)? - *get(y, 0)?) / h_left;
     if n == 2 {
         d.fill(m_left);
     } else {
-        let h_next = x[2] - x[1];
-        let m_next = (y[2] - y[1]) / h_next;
-        d[0] = end_slope(h_left, h_next, m_left, m_next);
+        let h_next = *get(x, 2)? - *get(x, 1)?;
+        let m_next = (*get(y, 2)? - *get(y, 1)?) / h_next;
+        *get_mut(&mut d, 0)? = end_slope(h_left, h_next, m_left, m_next);
         for k in 1..n - 1 {
-            let h_right = x[k + 1] - x[k];
-            let m_right = (y[k + 1] - y[k]) / h_right;
-            d[k] = if sign(m_left) * sign(m_right) <= 0 {
+            let h_right = *get(x, k + 1)? - *get(x, k)?;
+            let m_right = (*get(y, k + 1)? - *get(y, k)?) / h_right;
+            *get_mut(&mut d, k)? = if sign(m_left) * sign(m_right) <= 0 {
                 T::ZERO
             } else {
                 let w1 = T::TWO * h_right + h_left;
@@ -81,9 +82,9 @@ pub fn pchip_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error
             h_left = h_right;
             m_left = m_right;
         }
-        let h_previous = x[n - 2] - x[n - 3];
-        let m_previous = (y[n - 2] - y[n - 3]) / h_previous;
-        d[n - 1] = end_slope(h_left, h_previous, m_left, m_previous);
+        let h_previous = *get(x, n - 2)? - *get(x, n - 3)?;
+        let m_previous = (*get(y, n - 2)? - *get(y, n - 3)?) / h_previous;
+        *get_mut(&mut d, n - 1)? = end_slope(h_left, h_previous, m_left, m_previous);
     }
     crate::error::all_finite("d", d)
 }
