@@ -67,7 +67,7 @@ SPEC["bicubic"] = ("Evaluate a bicubic grid interpolant", "x y z slopes", "px py
 for _name, _arrays in (("linear_values_sorted", "x y t"), ("cubic_values_sorted", "x y d t")):
     SPEC[_name] = ("Evaluate sorted query points", _arrays, "", 1, ["values"], "batch",
                    "Result: column vector, numel(t) elements; t must be nondecreasing.")
-PRE = {"grid": ("  if ~isequal(size(z), [numel(x), numel(y)])\n"
+PRE = {"grid": ("  if numel(z) == numel(x) * numel(y) && ~isequal(size(z), [numel(x), numel(y)])\n"
                 "    error('ricemath:interp:length_mismatch', 'z must be numel(x)-by-numel(y)');\n"
                 "  end\n  z = z.';\n")}
 
@@ -115,10 +115,10 @@ def buffer_body(name: str, kind: str, ty: str, sfx: str, a: list) -> list:
     if kind == "slopes":
         args = f"{a[0]}, {a[1]}, c->len[0]"
         if name == "cubic_spline_slopes":
-            lines += [("if (!(c->s[0] >= 0.0 && c->s[0] <= 3.0) || "
-                      "c->s[0] != (double)(int32_t)c->s[0]) { mxFree(o); "
-                      "return RM_INTERP_INVALID_INPUT; }"),
-                      (f"rm_interp_end{sfx} end = {{(int32_t)c->s[0], "
+            lines += ["int32_t end_kind;", ("if (!(c->s[0] >= 0.0 && c->s[0] <= 3.0) || "
+                      "c->s[0] != (double)(int32_t)c->s[0]) { end_kind = -1; } "
+                      "else { end_kind = (int32_t)c->s[0]; }"),
+                      (f"rm_interp_end{sfx} end = {{end_kind, "
                       f"({ty})c->s[1], ({ty})c->s[2]}};")]
             args += ", end"
         if "spline" in name:
@@ -203,7 +203,7 @@ def wrapper(name: str, spec: tuple) -> str:
     what, arrays, scalars = spec[0], spec[1].split(), spec[2].split()
     args = arrays + scalars + (["extrapolate"] if spec[3] else [])
     shown = ", ".join(args[:-1] if spec[3] else args)
-    lines = [f"function out = {name}({', '.join(args)})",
+    lines = [f"function [out, err] = {name}({', '.join(args)})",
              f"%{name.upper()} {what}.", f"%   out = ricemath.interp.{name}({shown})"]
     if spec[3]:
         lines.append(f"%   out = ricemath.interp.{name}({shown}, extrapolate)")
@@ -218,14 +218,18 @@ def wrapper(name: str, spec: tuple) -> str:
                           subsequent_indent="%     ")
     lines += ["%", f"%   Outputs: {outs}. {spec[6]}", "%",
               "%   Errors: identifier ricemath:interp:<kind>, kind one of:", *kinds,
-              "%   The message holds the detail text of the C library.", "%",
+              "%   [out, err] returns [] and C error details on failure; err is [] on success.",
+              "%   One output throws with the Rust Display message.", "%",
               "%   " + COPY]
     if spec[3]:
         lines += ["  if nargin < " + str(len(args)), "    extrapolate = 0;", "  end"]
     if spec[5] in {"grid", "grid_slopes"}:
         lines.append(PRE["grid"].rstrip("\n"))
     call = f"ricemath_interp_call('{name}', {', '.join(args)})"
-    lines.append(f"  out = logical({call});" if not spec[4] else f"  out = {call};")
+    lines += ["  if nargout > 1", f"    [out, err] = {call};", "  else",
+              f"    out = {call};", "  end"]
+    if not spec[4]:
+        lines += ["  if ~isempty(out)", "    out = logical(out);", "  end"]
     return mstyle("\n".join(lines) + "\nend\n")
 
 
@@ -249,9 +253,9 @@ def files() -> dict:
     for name in bound:
         res[f"+ricemath/+interp/{name}.m"] = wrapper(name, SPEC[name])
     res["+ricemath/+interp/version.m"] = mstyle(
-        "function v = version()\n%VERSION Version of the C library.\n"
+        "function [v, err] = version()\n%VERSION Version of the C library.\n"
         "%   v = ricemath.interp.version()\n%\n%   " + COPY +
-        "\n  v = ricemath_interp_call('version');\nend\n")
+        "\n  [v, err] = ricemath_interp_call('version');\nend\n")
     return res
 
 

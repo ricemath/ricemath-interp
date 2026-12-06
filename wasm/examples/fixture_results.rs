@@ -65,9 +65,11 @@ impl Trace<'_> {
         } else {
             "f64"
         };
-        writeln!(
+        let matlab = std::env::args().any(|a| a == "--matlab");
+        let tag = if matlab { "R" } else { "C" };
+        write!(
             std::io::stdout(),
-            "C\t{precision}\t{}\t{}\t{}\t{rule}\t{}\t{status}\t{}\t{}",
+            "{tag}\t{precision}\t{}\t{}\t{}\t{rule}\t{}\t{status}\t{}\t{}",
             self.file,
             self.case,
             FUNCTION_NAMES
@@ -78,10 +80,69 @@ impl Trace<'_> {
             if status == 0 { bits(&out) } else { "-".into() },
             if name.is_empty() { "-" } else { &name }
         )?;
+        if matlab {
+            write_detail(f, &name, result.as_ref().err())?;
+        }
+        writeln!(std::io::stdout())?;
         *self.count += 1;
         result.map(|()| out).map_err(|e| CallFault(e).into())
     }
 }
+// C argument aliases are distinct from the preserved core field in a detail record.
+fn write_detail(f: u32, field: &str, fault: Option<&Fault>) -> TraceResult<()> {
+    let Some(Fault::Core(e)) = fault else {
+        write!(std::io::stdout(), "\t0\t0\t-\t-\t-\t-\t-")?;
+        return Ok(());
+    };
+    let names = match f {
+        0 => "x n min_points",
+        1 => "y n",
+        2 => "x n t out",
+        3 | 5 => "curve t out",
+        4 | 6 => "curve a b out",
+        7 => "x y n end work d",
+        8 => "x y n work d",
+        9..=11 => "x y n d",
+        12 | 13 => "curve t m out",
+        14 => "grid px py extrapolate out",
+        15 => "grid work slopes",
+        16 => "grid slopes px py extrapolate out",
+        _ => "",
+    };
+    let alias = match f {
+        3..=6 | 12 | 13 if matches!(field, "x" | "y" | "d" | "n" | "extrapolate") => "curve",
+        14..=16 if matches!(field, "x" | "y" | "z" | "nx" | "ny") => "grid",
+        14 | 16 if field == "p" => "px",
+        _ => field,
+    };
+    let kind = error_status(e);
+    let position = if matches!(kind, 7 | 8 | 10 | 11) {
+        None
+    } else {
+        names.split_whitespace().position(|name| name == alias)
+    };
+    let code = kind + position.map_or(0, |p| 256 * i32::try_from(p + 1).unwrap_or(0));
+    let d = ricemath_interp_capi::fault_of(e, code).detail();
+    let count = |bit, value: u64| match d.set & bit {
+        0 => "-".into(),
+        _ => value.to_string(),
+    };
+    let reason = match e {
+        Error::InvalidInput { reason, .. } => *reason,
+        _ => "-",
+    };
+    write!(
+        std::io::stdout(),
+        "\t{code}\t{}\t{}\t{}\t{}\t{}\t{e}",
+        d.set,
+        count(1, d.expected),
+        count(2, d.found),
+        count(4, d.index),
+        reason
+    )?;
+    Ok(())
+}
+
 struct Row<'a>(HashMap<&'a str, &'a str>);
 impl Row<'_> {
     fn get(&self, column: &str) -> &str {
@@ -241,6 +302,17 @@ fn main() -> TraceResult<()> {
         "integrals_f32",
         "grid2d_f32"
     );
+    if std::env::args().any(|a| a == "--matlab") {
+        let mut trace = Trace {
+            file: "coverage",
+            case: "checks",
+            count: &mut count,
+        };
+        trace.run::<f64>(0, 0, &[2.0, 0.0, 1.0])?;
+        trace.run::<f64>(1, 0, &[0.0, 1.0])?;
+        trace.run::<f32>(0, 0, &[2.0, 0.0, 1.0])?;
+        trace.run::<f32>(1, 0, &[0.0, 1.0])?;
+    }
     writeln!(std::io::stdout(), "END {count}")?;
     if failed != 0 {
         return Err(format!("{failed} fixture rows failed").into());
