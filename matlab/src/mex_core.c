@@ -146,26 +146,32 @@ static const mxArray *shape_owner(const mxArray *const *args, size_t n)
     return owner;
 }
 
-static void check_lengths(const rm_entry *e, const rm_ctx *c)
+static int32_t length_error(const rm_entry *e, const rm_ctx *c, rm_interp_error_detail *d)
 {
-    for (size_t i = 1; i < e->narr && e->grid == 0; i++) {
+    const char *fields[] = {"x", "y", "d", "slopes"};
+    for (size_t i = 1; i < e->narr; i++) {
         if (e->buffer == 3 && i + 1U == e->narr) { continue; }
-        if (c->len[i] != c->len[0]) {
-            fail("length_mismatch", "array inputs must have the same length");
+        size_t expected = c->len[0];
+        if (e->grid != 0) {
+            if (i == 1U) { continue; }
+            expected *= c->len[1];
+            if (i == 3U) { expected *= 3U; }
         }
+        if (c->len[i] == expected) { continue; }
+        const size_t minimum = strcmp(e->name, "periodic_spline_slopes") == 0 ? 3U : 2U;
+        int32_t st = rm_interp_check_grid(c->a64[0], c->len[0], minimum, d);
+        if (st != 0) { return st; }
+        const char *field = e->grid != 0 && i == 2U ? "z" : fields[i];
+        d->code = RM_INTERP_LENGTH_MISMATCH + 256 *
+            ((e->grid != 0 || e->buffer == 3 || strstr(e->name, "_eval") != NULL ||
+              strstr(e->name, "_integral") != NULL) ? 1 : (int32_t)(i + 1U));
+        d->set = RM_INTERP_DETAIL_EXPECTED | RM_INTERP_DETAIL_FOUND;
+        d->expected = (uint64_t)expected;
+        d->found = (uint64_t)c->len[i];
+        (void)snprintf(d->field, sizeof d->field, "%s", field);
+        return d->code;
     }
-    if (e->grid != 0) {
-        const size_t ny = c->len[1];
-        if (ny != 0U && (c->len[0] > ((size_t)-1) / ny || c->len[2] != c->len[0] * ny)) {
-            fail("length_mismatch", "z must have numel(x) * numel(y) elements");
-        }
-        if (ny == 0U && c->len[2] != 0U) {
-            fail("length_mismatch", "z must have numel(x) * numel(y) elements");
-        }
-        if (e->narr == 4U && (c->len[2] > ((size_t)-1) / 3U || c->len[3] != 3U * c->len[2])) {
-            fail("length_mismatch", "slopes must have 3 * numel(z) elements");
-        }
-    }
+    return 0;
 }
 
 static mxArray *make_result(const rm_entry *e, const mxArray *owner, double *data[3])
@@ -204,7 +210,6 @@ static void prepare_arrays(const rm_entry *e, rm_ctx *c, const mxArray *const *p
         static const double empty = 0.0;
         if (c->len[i] == 0U) { c->a64[i] = &empty; }
     }
-    check_lengths(e, c);
     for (size_t i = 0; i < RM_COUNT(c->a32) && i < e->narr && c->f32 != 0; i++) {
         c->a32[i] = to_float(c->a64[i], c->len[i]);
     }
@@ -244,6 +249,13 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs, mxArra
     rm_ctx c;
     (void)memset(&c, 0, sizeof c);
     prepare_arrays(e, &c, prhs);
+    rm_interp_error_detail lengths;
+    (void)memset(&lengths, 0, sizeof lengths);
+    const int32_t length_status = length_error(e, &c, &lengths);
+    if (length_status != 0) {
+        free_arrays(e, &c);
+        return finish_result(mxCreateDoubleMatrix(0, 0, mxREAL), length_status, &lengths, err);
+    }
     const mxArray *const *sc = prhs + 2U + e->narr;
     const double *sp[3] = {NULL, NULL, NULL};
     size_t slen[3] = {1, 1, 1};
