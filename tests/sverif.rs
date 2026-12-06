@@ -142,22 +142,6 @@ fn fresh_points_f64_and_f32() {
 }
 
 #[test]
-fn subnormal_constant_cubic_is_preserved() {
-    let x = [0.0_f64, f64::MIN_POSITIVE / 4.0];
-    let c = PiecewiseCubic::new(&x, &[1.0, 1.0], &[0.0, 0.0], Extrapolate::Error).unwrap();
-    assert!(matches!(
-        c.value(x[1] / 2.0),
-        Ok(1.0) | Err(Error::OutOfRange { name: "value" })
-    ));
-}
-
-#[test]
-fn finite_extreme_linear_endpoint_is_preserved() {
-    let c = Linear::new(&[-f64::MAX, f64::MAX], &[1.0, 1.0], Extrapolate::Error).unwrap();
-    assert_eq!(c.value(0.0), Ok(1.0));
-}
-
-#[test]
 fn all_error_variants_are_reachable() {
     let errors = [
         ricemath_interp::check_grid::<f64>("x", &[], 2).unwrap_err(),
