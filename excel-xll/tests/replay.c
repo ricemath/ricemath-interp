@@ -38,7 +38,8 @@ static int take_count(const double *a, size_t count, size_t *offset, size_t *n) 
 }
 static XLOPER12 *invoke_interval(HMODULE module, const double *a, size_t count) {
     Interval fn = NULL; LOAD(fn, module, "xll_find_interval"); if (fn == NULL || count < 1) { return NULL; }
-    XLOPER12 cells[8192]; XLOPER12 v = operand(a + 1, count - 1, cells); return fn(&v, a[0]);
+    static _Thread_local XLOPER12 cells[8192]; static _Thread_local XLOPER12 v;
+    v = operand(a + 1, count - 1, cells); return fn(&v, a[0]);
 }
 static XLOPER12 take_operand(const double *a, size_t count, size_t *offset, size_t wanted, XLOPER12 *cells) {
     size_t n = count - *offset; if (n > wanted) { n = wanted; }
