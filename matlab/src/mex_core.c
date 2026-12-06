@@ -257,7 +257,8 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs, mxArra
         return finish_result(mxCreateDoubleMatrix(0, 0, mxREAL), length_status, &lengths, err);
     }
     const mxArray *const *sc = prhs + 2U + e->narr;
-    const double *sp[3] = {NULL, NULL, NULL};
+    static const double zero = 0.0;
+    const double *sp[3] = {&zero, &zero, &zero};
     size_t slen[3] = {1, 1, 1};
     for (size_t j = 0; j < e->nscal; j++) {
         sp[j] = real_array(sc[j], &slen[j]);

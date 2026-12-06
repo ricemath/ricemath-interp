@@ -67,7 +67,7 @@ SPEC["bicubic"] = ("Evaluate a bicubic grid interpolant", "x y z slopes", "px py
 for _name, _arrays in (("linear_values_sorted", "x y t"), ("cubic_values_sorted", "x y d t")):
     SPEC[_name] = ("Evaluate sorted query points", _arrays, "", 1, ["values"], "batch",
                    "Result: column vector, numel(t) elements; t must be nondecreasing.")
-PRE = {"grid": ("  if ~isequal(size(z), [numel(x), numel(y)])\n"
+PRE = {"grid": ("  if numel(z) == numel(x) * numel(y) && ~isequal(size(z), [numel(x), numel(y)])\n"
                 "    error('ricemath:interp:length_mismatch', 'z must be numel(x)-by-numel(y)');\n"
                 "  end\n  z = z.';\n")}
 
