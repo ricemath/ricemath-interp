@@ -2,7 +2,7 @@ function test_replay()
     % TEST_REPLAY Replay every native trace through the public package wrappers.
     %   Given RICEMATH_INTERP_RESULTS, compare bits, statuses and every detail field.
     %   Copyright (c) 2026 Kevin J. Rice
-    total = tic();
+    started = tic();
     path = getenv('RICEMATH_INTERP_RESULTS');
     if isempty(path)
         error('test:missing_results', 'RICEMATH_INTERP_RESULTS must name the native results');
@@ -20,8 +20,6 @@ function test_replay()
     else
         lines = source;
     end
-    fprintf('matlab replay: loaded %d records in %.3f seconds\n', numel(lines) - 1, toc(total));
-    started = tic();
     names = ricemath_interp_mex('functions');
     functions = cellfun(@(name) str2func(['ricemath.interp.' name]), names, ...
                         'UniformOutput', false);
@@ -29,9 +27,6 @@ function test_replay()
     counts = [0 0];
     differences = 0;
     for k = 1:numel(lines) - 1
-        if mod(k, 4000) == 0
-            fprintf('matlab replay: line %d, %.3f seconds\n', k, toc(started));
-        end
         f = ostrsplit(lines{k}, "\t");
         check(numel(f), 17);
         check(f{1}, 'R');
@@ -111,8 +106,8 @@ function compare_row(f, fn)
                  'buffer_too_short', 'invalid_input', 'outside_grid', 'out_of_range'};
         check(err.kind_name, kinds{mod(code, 256)});
         check(err.set, str2double(f{12}));
-        check(err.field, empty_text(f{10}));
-        check(err.reason, empty_text(f{16}));
+        check(err.field, strrep(f{10}, '-', ''));
+        check(err.reason, strrep(f{16}, '-', ''));
         check(err.message, f{17});
         check(f{9}, '-');
         fields = {'expected', 'found', 'index', 'expected_value', 'found_value'};
@@ -126,78 +121,52 @@ function compare_row(f, fn)
     end
 end
 
-function text = empty_text(text)
-    % Text uses the same absent-field sentinel as numeric lists.
-    if strcmp(text, '-')
-        text = '';
-    end
-end
-
 function args = arguments(name, a, rule)
-    % Convert the native packed call into the public wrapper's argument list.
-    switch name
-        case 'check_grid'
-            args = {a(2:end), a(1)};
-        case 'check_values'
-            args = {a};
-        case 'find_interval'
-            args = {a(2:end), a(1)};
-        case {'bilinear', 'bicubic', 'bicubic_slopes'}
-            args = grid_arguments(name, a, rule);
-        otherwise
-            args = curve_arguments(name, a, rule);
+    % Decode the packed dimensions, slices and trailing public scalar arguments.
+    if any(strcmp(name, {'check_grid', 'find_interval'}))
+        args = {a(2:end), a(1)};
+        return
+    elseif strcmp(name, 'check_values')
+        args = {a};
+        return
     end
-end
-
-function args = grid_arguments(name, a, rule)
-    % MATLAB's first axis is contiguous; the C grid has its second axis contiguous.
-    offset = 2 * ~strcmp(name, 'bicubic_slopes');
-    n = double(a(offset + 1));
-    m = double(a(offset + 2));
-    tail = offset + 2 + n + m;
-    z = a(tail + 1:min(tail + n * m, end));
-    if numel(z) == n * m
-        z = reshape(z, m, n).';
-    end
-    args = {a(offset + 3:offset + 2 + n), a(offset + 3 + n:tail), z};
-    if strcmp(name, 'bicubic')
-        args{end + 1} = a(tail + n * m + 1:end);
-    end
-    if offset ~= 0
-        args = [args, {a(1), a(2), rule}];
-    end
-end
-
-function args = curve_arguments(name, a, rule)
-    % A short value slice consumes the tail, as in the native fixture producer.
-    offset = 0;
-    if any(strcmp(name, {'linear_eval', 'cubic_eval'}))
-        offset = 1;
-    elseif any(strcmp(name, {'linear_integral', 'cubic_integral', 'cubic_spline_slopes'}))
-        offset = 2;
-    end
+    grid = any(strcmp(name, {'bilinear', 'bicubic', 'bicubic_slopes'}));
+    integral = ~isempty(strfind(name, '_integral'));
+    evaluation = ~isempty(strfind(name, '_eval'));
+    spline = strcmp(name, 'cubic_spline_slopes');
+    batch = ~isempty(strfind(name, '_values_sorted'));
+    offset = evaluation + 2 * (integral || spline || (grid && ~strcmp(name, 'bicubic_slopes')));
     n = double(a(offset + 1));
     tail = offset + 1 + n;
-    args = {a(offset + 2:tail), a(tail + 1:min(tail + n, end))};
-    tail = tail + n;
-    cubic = any(strcmp(name, {'cubic_eval', 'cubic_integral', 'cubic_values_sorted'}));
-    if cubic
-        args{end + 1} = a(min(tail + 1, end + 1):min(tail + n, end));
-        tail = tail + n;
+    args = {a(offset + 2:tail)};
+    lengths = n;
+    if grid
+        m = double(a(offset + 2));
+        tail = tail + 1;
+        args = {a(offset + 3:tail)};
+        lengths = [m, n * m];
     end
-    args = curve_tail(args, name, a, tail, rule);
-end
-
-function args = curve_tail(args, name, a, tail, rule)
-    % Scalar arguments precede the packed arrays and follow them in the public API.
-    if strcmp(name, 'cubic_spline_slopes')
+    if any(strcmp(name, {'cubic_eval', 'cubic_integral', 'cubic_values_sorted'}))
+        lengths = [n, n];
+    end
+    for length = lengths
+        args{end + 1} = a(min(tail + 1, end + 1):min(tail + length, end));
+        tail = tail + length;
+    end
+    if grid && numel(args{3}) == n * m
+        args{3} = reshape(args{3}, m, n).';
+    end
+    if strcmp(name, 'bicubic') || batch
+        args{end + 1} = a(tail + 1:end);
+    end
+    if spline
         args = [args, {rule, a(1), a(2)}];
-    elseif any(strcmp(name, {'linear_values_sorted', 'cubic_values_sorted'}))
-        args = [args, {a(tail + 1:end), rule}];
-    elseif any(strcmp(name, {'linear_integral', 'cubic_integral'}))
+    elseif integral || (grid && ~strcmp(name, 'bicubic_slopes'))
         args = [args, {a(1), a(2), rule}];
-    elseif any(strcmp(name, {'linear_eval', 'cubic_eval'}))
+    elseif evaluation
         args = [args, {a(1), rule}];
+    elseif batch
+        args{end + 1} = rule;
     end
 end
 
@@ -206,11 +175,7 @@ function check(actual, expected)
     if nargin == 1
         equal = all(actual(:));
     else
-        if ischar(actual)
-            equal = strcmp(actual, expected);
-        else
-            equal = numel(actual) == numel(expected) && all(actual(:) == expected(:));
-        end
+        equal = isequal(actual(:), expected(:));
     end
     if ~equal
         error('test:replay_difference', 'native and wrapper values differ');
