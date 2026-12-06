@@ -1,5 +1,6 @@
 /* MEX gateway of ricemath.interp: one translation unit over the C library. */
 #include <stdio.h>
+#include <inttypes.h>
 #include <string.h>
 
 #include "mex.h"
@@ -40,11 +41,67 @@ static void fail(const char *kind, const char *text)
     mexErrMsgIdAndTxt(id, "%s", text);
 }
 
-static void fail_status(int32_t st, const rm_interp_error_detail *d)
+static mxArray *error_result(int32_t st, const rm_interp_error_detail *d)
 {
+    const char *names[] = {"status", "kind_name", "message", "code", "set", "field", "reason"};
+    mxArray *r = mxCreateStructMatrix(1, 1, 7, names);
     char text[256];
-    (void)snprintf(text, sizeof text, "field '%.31s': %.127s", d->field, d->reason);
-    fail(rm_interp_error_kind_name(st), text);
+    const int32_t kind = rm_interp_error_kind(st);
+    switch (kind) {
+    case RM_INTERP_TOO_FEW_POINTS:
+        (void)snprintf(text, sizeof text, "grid %s has %" PRIu64 " points, needs at least %" PRIu64,
+                       d->field, d->found, d->expected); break;
+    case RM_INTERP_NOT_INCREASING:
+        (void)snprintf(text, sizeof text, "grid %s is not strictly increasing at index %" PRIu64,
+                       d->field, d->index); break;
+    case RM_INTERP_NOT_FINITE:
+        (void)snprintf(text, sizeof text, "%s[%" PRIu64 "] is not finite", d->field, d->index); break;
+    case RM_INTERP_LENGTH_MISMATCH:
+        (void)snprintf(text, sizeof text, "%s has length %" PRIu64 ", expected %" PRIu64,
+                       d->field, d->found, d->expected); break;
+    case RM_INTERP_BUFFER_TOO_SHORT:
+        (void)snprintf(text, sizeof text, "%s has length %" PRIu64 ", needs at least %" PRIu64,
+                       d->field, d->found, d->expected); break;
+    case RM_INTERP_INVALID_INPUT:
+        (void)snprintf(text, sizeof text, "invalid input %s: %s", d->field, d->reason); break;
+    case RM_INTERP_OUTSIDE_GRID:
+        (void)snprintf(text, sizeof text, "the point is outside the grid"); break;
+    case RM_INTERP_OUT_OF_RANGE:
+        (void)snprintf(text, sizeof text, "%s is out of the range of the float type", d->field); break;
+    default:
+        (void)snprintf(text, sizeof text, "%s", d->reason); break;
+    }
+    mxSetField(r, 0, "status", mxCreateDoubleScalar((double)st));
+    mxSetField(r, 0, "kind_name", mxCreateString(rm_interp_error_kind_name(st)));
+    mxSetField(r, 0, "message", mxCreateString(text));
+    mxSetField(r, 0, "code", mxCreateDoubleScalar((double)d->code));
+    mxSetField(r, 0, "set", mxCreateDoubleScalar((double)d->set));
+    mxSetField(r, 0, "field", mxCreateString(d->field));
+    mxSetField(r, 0, "reason", mxCreateString(d->reason));
+    const char *numeric[] = {"expected", "found", "index", "expected_value", "found_value"};
+    const uint64_t counts[] = {d->expected, d->found, d->index};
+    for (size_t i = 0; i < 5U; i++) {
+        if ((d->set & (1U << i)) == 0U) { continue; }
+        mxArray *v;
+        if (i < 3U) {
+            v = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+            *(uint64_t *)mxGetData(v) = counts[i];
+        } else {
+            v = mxCreateDoubleScalar(i == 3U ? d->expected_value : d->found_value);
+        }
+        (void)mxAddField(r, numeric[i]);
+        mxSetField(r, 0, numeric[i], v);
+    }
+    return r;
+}
+
+static mxArray *finish_result(mxArray *r, int32_t st,
+                              const rm_interp_error_detail *d, mxArray **err)
+{
+    if (st == 0) { return r; }
+    mxDestroyArray(r);
+    *err = error_result(st, d);
+    return mxCreateDoubleMatrix(0, 0, mxREAL);
 }
 
 static const double *real_array(const mxArray *a, size_t *len)
@@ -159,7 +216,7 @@ static void free_arrays(const rm_entry *e, rm_ctx *c)
 }
 
 static mxArray *call_buffer(const rm_entry *e, rm_ctx *c,
-                            const double *const *sp, const size_t *slen)
+                            const double *const *sp, const size_t *slen, mxArray **err)
 {
     for (size_t j = 0; j < e->nscal; j++) {
         if (slen[j] != 1U) { fail("invalid_input", "end values must be scalar"); }
@@ -179,11 +236,10 @@ static mxArray *call_buffer(const rm_entry *e, rm_ctx *c,
     rm_interp_error_detail d;
     (void)memset(&d, 0, sizeof d);
     const int32_t st = e->fn(c, &d, c->count == 0U ? &empty : out);
-    if (st != 0) { fail_status(st, &d); }
-    return res;
+    return finish_result(res, st, &d, err);
 }
 
-static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs)
+static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs, mxArray **err)
 {
     rm_ctx c;
     (void)memset(&c, 0, sizeof c);
@@ -202,7 +258,7 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs)
         c.ext = (int32_t)ext;
     }
     if (e->buffer != 0) {
-        mxArray *result = call_buffer(e, &c, sp, slen);
+        mxArray *result = call_buffer(e, &c, sp, slen, err);
         free_arrays(e, &c);
         return result;
     }
@@ -219,7 +275,8 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs)
         }
         const int32_t st = e->fn(&c, &d, o);
         if (st != 0) {
-            fail_status(st, &d);
+            free_arrays(e, &c);
+            return finish_result(result, st, &d, err);
         }
         for (size_t m = 0; m < 3U && m < e->nout; m++) {
             data[m][k] = o[m];
@@ -232,7 +289,9 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs)
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[64];
-    (void)nlhs;
+    mxArray *err = mxCreateDoubleMatrix(0, 0, mxREAL);
+    if (nlhs > 2) { fail("invalid_input", "at most two outputs are supported"); }
+    if (nlhs == 2) { plhs[1] = err; }
     if (nrhs < 1 || !mxIsChar(prhs[0]) || mxGetString(prhs[0], name, sizeof name) != 0) {
         fail("invalid_input", "the first argument must be a command name");
     }
@@ -255,7 +314,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         if ((size_t)nrhs != 2U + e->narr + e->nscal + (size_t)e->has_ext) {
             fail("invalid_input", "wrong number of arguments");
         }
-        plhs[0] = call_entry(e, prhs);
+        plhs[0] = call_entry(e, prhs, &err);
+        if (nlhs == 2) {
+            mxDestroyArray(plhs[1]);
+            plhs[1] = err;
+        } else if (mxIsStruct(err)) {
+            fail(mxArrayToString(mxGetField(err, 0, "kind_name")),
+                 mxArrayToString(mxGetField(err, 0, "message")));
+        } else {
+            mxDestroyArray(err);
+        }
         return;
     }
     fail("invalid_input", "unknown command");
