@@ -3,3 +3,5 @@ I will remove the listed lint exceptions with behavior and arithmetic unchanged.
 I will run focused lint/tests, then the declared project gate, and record the results.
 Initial clippy passed with exceptions; removing them exposed unused shared routes and the owned column array. Added shared route coverage and borrowed columns; next run focused tests and lint.
 Focused tests passed (64 tests across eight files); clippy and lint policy pass with nine targeted exceptions removed (baseline 12 to 3). Full gate has passed fixture integrity and Rust lint checks and is continuing.
+Reviewed the complete diff against the initial checkout: only the nine listed tests, baseline, and required notes changed; public API files, fixture bytes, and numerical operations are unchanged. Workspace tests are passing so far.
+Full workspace tests and validation report comparison passed; gate is running no-default-features tests, with no failures so far. No further implementation changes are needed.
