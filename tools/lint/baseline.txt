@@ -3,7 +3,6 @@ capi/src/lib.rs 5
 capi/tests/replay.rs 7
 capi/tests/threads.rs 4
 examples/validation_report.rs 5
-src/spline.rs 1
 tests/akima.rs 1
 tests/batch.rs 1
 tests/bicubic.rs 1
