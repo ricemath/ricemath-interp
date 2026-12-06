@@ -328,7 +328,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         }
         plhs[0] = call_entry(e, prhs, &err);
         if (nlhs == 2) {
-            mxDestroyArray(plhs[1]);
+            if (plhs[1] != err) { mxDestroyArray(plhs[1]); }
             plhs[1] = err;
         } else if (mxIsStruct(err)) {
             fail(mxArrayToString(mxGetField(err, 0, "kind_name")),

@@ -20,13 +20,17 @@ function test_replay()
     started = tic();
     names = ricemath_interp_mex('functions');
     seen = false(2, numel(names));
-    counts = [0 0]; differences = 0;
+    counts = [0 0];
+    differences = 0;
     for k = 1:numel(lines) - 1
         f = strsplit(lines{k}, "\t");
-        assert(numel(f), 17); assert(f{1}, 'R');
+        assert(numel(f), 17);
+        assert(f{1}, 'R');
         row = 1 + strcmp(f{2}, 'f32');
         index = find(strcmp(f{5}, names));
-        assert(~isempty(index)); seen(row, index) = true; counts(row) = counts(row) + 1;
+        assert(~isempty(index));
+        seen(row, index) = true;
+        counts(row) = counts(row) + 1;
         try
             compare_row(f);
         catch failure
@@ -39,14 +43,16 @@ function test_replay()
     assert(lines{end}, sprintf('END %d', sum(counts)));
     fprintf('matlab replay: %d lines (f64 %d, f32 %d), %d differences, %.3f seconds\n', ...
             sum(counts), counts(1), counts(2), differences, toc(started));
-    assert(all(seen(:))); assert(differences, 0);
+    assert(all(seen(:)));
+    assert(differences, 0);
 end
 
 function verify_source(source, lines)
     % Ensure the detail producer replays exactly the shared fixture stream.
     assert(numel(lines), numel(source) + 4);
     for k = 1:numel(source) - 1
-        f = strsplit(lines{k}, "\t"); f{1} = 'C';
+        f = strsplit(lines{k}, "\t");
+        f{1} = 'C';
         assert(strjoin(f(1:10), "\t"), source{k});
     end
     assert(source{end}, sprintf('END %d', numel(source) - 1));
@@ -75,20 +81,26 @@ function compare_row(f)
     if code == 0
         assert(isempty(err));
         if isstruct(r)
-            values = struct2cell(r); r = [values{:}];
+            values = struct2cell(r);
+            r = [values{:}];
         end
         % Checks return logical true, while the native packed ABI has no result.
         if strncmp(f{5}, 'check_', 6)
-            assert(r); assert(f{9}, '-');
+            assert(r);
+            assert(f{9}, '-');
         else
             assert(typecast(double(r(:).'), 'uint64'), typecast(decode(f{9}), 'uint64'));
         end
     else
-        assert(isempty(r)); assert(err.status, code); assert(err.code, code);
+        assert(isempty(r));
+        assert(err.status, code);
+        assert(err.code, code);
         assert(mod(code, 256), str2double(f{8}));
         assert(err.set, str2double(f{12}));
-        assert(err.field, empty_text(f{10})); assert(err.reason, empty_text(f{16}));
-        assert(err.message, f{17}); assert(f{9}, '-');
+        assert(err.field, empty_text(f{10}));
+        assert(err.reason, empty_text(f{16}));
+        assert(err.message, f{17});
+        assert(f{9}, '-');
         fields = {'expected', 'found', 'index', 'expected_value', 'found_value'};
         for k = 1:5
             present = k <= 3 && ~strcmp(f{12 + min(k, 3)}, '-');
@@ -126,7 +138,8 @@ end
 function args = grid_arguments(name, a, rule)
     % MATLAB's first axis is contiguous; the C grid has its second axis contiguous.
     offset = 2 * ~strcmp(name, 'bicubic_slopes');
-    n = double(a(offset + 1)); m = double(a(offset + 2));
+    n = double(a(offset + 1));
+    m = double(a(offset + 2));
     tail = offset + 2 + n + m;
     args = {a(offset + 3:offset + 2 + n), a(offset + 3 + n:tail), ...
             reshape(a(tail + 1:tail + n * m), m, n).'};
@@ -146,12 +159,14 @@ function args = curve_arguments(name, a, rule)
     elseif any(strcmp(name, {'linear_integral', 'cubic_integral', 'cubic_spline_slopes'}))
         offset = 2;
     end
-    n = double(a(offset + 1)); tail = offset + 1 + n;
+    n = double(a(offset + 1));
+    tail = offset + 1 + n;
     args = {a(offset + 2:tail), a(tail + 1:min(tail + n, end))};
     tail = tail + n;
     cubic = any(strcmp(name, {'cubic_eval', 'cubic_integral', 'cubic_values_sorted'}));
     if cubic
-        args{end + 1} = a(min(tail + 1, end + 1):min(tail + n, end)); tail = tail + n;
+        args{end + 1} = a(min(tail + 1, end + 1):min(tail + n, end));
+        tail = tail + n;
     end
     args = curve_tail(args, name, a, tail, rule);
 end
