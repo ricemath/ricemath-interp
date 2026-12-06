@@ -127,13 +127,13 @@ fn slopes<T: Float>(x: &[T], y: &[T], d: &mut [T], modified: bool) -> Result<(),
     }
     if n == 2 {
         let s = (*get(y, 1)? - *get(y, 0)?) / (*get(x, 1)? - *get(x, 0)?);
-        *get_mut(&mut d, 0)? = s;
-        *get_mut(&mut d, 1)? = s;
+        *get_mut(d, 0)? = s;
+        *get_mut(d, 1)? = s;
         return all_finite("d", d);
     }
-    let secant = |j: usize| (*get(y, j + 1)? - *get(y, j)?) / (*get(x, j + 1)? - *get(x, j)?);
-    let m0 = secant(0);
-    let m1 = secant(1);
+    let secant = |j: usize| -> Result<T, Error> { Ok((*get(y, j + 1)? - *get(y, j)?) / (*get(x, j + 1)? - *get(x, j)?)) };
+    let m0 = secant(0)?;
+    let m1 = secant(1)?;
     // m_(-1) = 2 m_0 - m_1, then m_(-2) = 2 m_(-1) - m_0. Same order as the oracle.
     let mm1 = T::TWO * m0 - m1;
     let mm2 = T::TWO * mm1 - m0;
@@ -143,14 +143,14 @@ fn slopes<T: Float>(x: &[T], y: &[T], d: &mut [T], modified: bool) -> Result<(),
         *di = weighted(w[0], w[1], w[2], w[3], modified);
         let k = i + 2;
         let next = if k + 1 < n {
-            secant(k)
+            secant(k)?
         } else {
             // m_(n-1) = 2 m_(n-2) - m_(n-3), then m_n = 2 m_(n-1) - m_(n-2).
             T::TWO * w[3] - w[2]
         };
         w = [w[1], w[2], w[3], next];
     }
-    *get_mut(&mut last, 0)? = weighted(w[0], w[1], w[2], w[3], modified);
+    *get_mut(last, 0)? = weighted(w[0], w[1], w[2], w[3], modified);
     all_finite("d", d)
 }
 

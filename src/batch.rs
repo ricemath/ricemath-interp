@@ -136,7 +136,7 @@ fn walk<T: Float>(
         while i < x.len() - 2 && point >= *get(x, i + 1)? {
             i += 1;
         }
-        *get_mut(&mut out, j)? = finite("value", value(i, point))?;
+        *get_mut(out, j)? = finite("value", value(i, point))?;
     }
     Ok(())
 }

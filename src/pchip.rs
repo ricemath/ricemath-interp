@@ -68,11 +68,11 @@ pub fn pchip_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error
     } else {
         let h_next = *get(x, 2)? - *get(x, 1)?;
         let m_next = (*get(y, 2)? - *get(y, 1)?) / h_next;
-        *get_mut(&mut d, 0)? = end_slope(h_left, h_next, m_left, m_next);
+        *get_mut(d, 0)? = end_slope(h_left, h_next, m_left, m_next);
         for k in 1..n - 1 {
             let h_right = *get(x, k + 1)? - *get(x, k)?;
             let m_right = (*get(y, k + 1)? - *get(y, k)?) / h_right;
-            *get_mut(&mut d, k)? = if sign(m_left) * sign(m_right) <= 0 {
+            *get_mut(d, k)? = if sign(m_left) * sign(m_right) <= 0 {
                 T::ZERO
             } else {
                 let w1 = T::TWO * h_right + h_left;
@@ -84,7 +84,7 @@ pub fn pchip_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error
         }
         let h_previous = *get(x, n - 2)? - *get(x, n - 3)?;
         let m_previous = (*get(y, n - 2)? - *get(y, n - 3)?) / h_previous;
-        *get_mut(&mut d, n - 1)? = end_slope(h_left, h_previous, m_left, m_previous);
+        *get_mut(d, n - 1)? = end_slope(h_left, h_previous, m_left, m_previous);
     }
     crate::error::all_finite("d", d)
 }
