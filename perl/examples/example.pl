@@ -1,3 +1,5 @@
+package main;
+
 use strict;
 use warnings;
 use Math::RiceMath::Interp qw(check_grid find_interval pchip_slopes cubic_spline_slopes bilinear);
@@ -30,3 +32,5 @@ if ( !eval { check_grid( 'x', \@bad, 2 ); 1 } ) {
         print 'error: ', ref $error, "\n";
     }
 }
+
+1;
