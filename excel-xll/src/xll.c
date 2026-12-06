@@ -102,7 +102,7 @@ static int32_t lengths(enum Operation op, const size_t *n, size_t *out, size_t *
     return 0;
 }
 static XLOPER12 *calculate(enum Operation op, XLOPER12 **inputs, size_t count, double rule) {
-    double *a[5] = {NULL}; size_t n[5] = {0}; size_t out = 0, nw = 0; int32_t status = 0;
+    double *a[5] = {NULL}; size_t n[5] = {0}; size_t out = 0; size_t nw = 0; int32_t status = 0;
     for (size_t i = 0; i < count && status == 0; ++i) { status = numbers(inputs[i], &a[i], &n[i]); }
     if (status == 0) { status = lengths(op, n, &out, &nw); }
     if (status == 0 && (out == 0 || out > 16384 || nw > 50331648)) { status = RM_INTERP_INVALID_INPUT; }
