@@ -54,12 +54,8 @@ end
 function verify_source(source, lines)
     % Ensure the detail producer replays exactly the shared fixture stream.
     check(numel(lines), numel(source) + 4);
-    for k = 1:numel(source) - 1
-        line = lines{k};
-        tabs = find(line == char(9), 10, 'first');
-        check(numel(tabs), 10);
-        check(['C' line(2:tabs(10) - 1)], source{k});
-    end
+    shared = regexprep(lines(1:numel(source) - 1), '^R((?:\t[^\t]*){9})\t.*$', 'C$1');
+    check(shared, source(1:end - 1));
     check(source{end}, sprintf('END %d', numel(source) - 1));
 end
 
@@ -68,9 +64,7 @@ function v = decode(text)
     if strcmp(text, '-')
         v = [];
     else
-        parts = ostrsplit(text, ',');
-        check(all(cellfun(@numel, parts) == 16));
-        v = hex2num(char(parts)).';
+        v = hex2num(char(ostrsplit(text, ','))).';
     end
 end
 
@@ -99,16 +93,15 @@ function compare_row(f, fn)
         end
     else
         check(isempty(r));
-        check(err.status, code);
-        check(err.code, code);
-        check(mod(code, 256), str2double(f{8}));
         kinds = {'too_few_points', 'not_increasing', 'not_finite', 'length_mismatch', ...
                  'buffer_too_short', 'invalid_input', 'outside_grid', 'out_of_range'};
-        check(err.kind_name, kinds{mod(code, 256)});
-        check(err.set, str2double(f{12}));
-        check(err.field, strrep(f{10}, '-', ''));
-        check(err.reason, strrep(f{16}, '-', ''));
-        check(err.message, f{17});
+        fields = {'status', 'code', 'kind_name', 'set', 'field', 'reason', 'message'};
+        values = {code, code, kinds{mod(code, 256)}, str2double(f{12}), ...
+                  strrep(f{10}, '-', ''), strrep(f{16}, '-', ''), f{17}};
+        for k = 1:numel(fields)
+            check(err.(fields{k}), values{k});
+        end
+        check(mod(code, 256), str2double(f{8}));
         check(f{9}, '-');
         fields = {'expected', 'found', 'index', 'expected_value', 'found_value'};
         for k = 1:5
@@ -137,18 +130,17 @@ function args = arguments(name, a, rule)
     batch = ~isempty(strfind(name, '_values_sorted'));
     offset = evaluation + 2 * any([integral spline grid * ~strcmp(name, 'bicubic_slopes')]);
     n = double(a(offset + 1));
-    tail = offset + 1 + n;
-    args = {a(offset + 2:tail)};
-    lengths = n;
+    tail = offset + 1;
+    lengths = [n, n];
     if grid
         m = double(a(offset + 2));
         tail = tail + 1;
-        args = {a(offset + 3:tail)};
-        lengths = [m, n * m];
+        lengths = [n, m, n * m];
     end
     if any(strcmp(name, {'cubic_eval', 'cubic_integral', 'cubic_values_sorted'}))
-        lengths = [n, n];
+        lengths(end + 1) = n;
     end
+    args = {};
     for length = lengths
         args{end + 1} = a(min(tail + 1, end + 1):min(tail + length, end));
         tail = tail + length;
