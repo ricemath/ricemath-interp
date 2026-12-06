@@ -108,14 +108,10 @@ fn pchip(c: &Case) -> Seen {
             extrapolate: c.extrapolate,
         };
         let mut out = [0.0; 3];
+        let [point, _] = c.point;
         // SAFETY: descriptor arrays are live; out has three exclusive writable elements.
         let status = unsafe {
-            rm_interp_cubic_eval(
-                &raw const curve,
-                *c.point.first().unwrap_or(&0.0),
-                out.as_mut_ptr(),
-                &raw mut detail,
-            )
+            rm_interp_cubic_eval(&raw const curve, point, out.as_mut_ptr(), &raw mut detail)
         };
         seen.note(status, detail);
         seen.bits.extend(out.map(f64::to_bits));
