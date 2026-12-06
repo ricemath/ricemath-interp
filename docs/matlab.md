@@ -2,9 +2,9 @@
 
 ## Status
 
-The `ricemath.interp` functions are not published on Octave Forge or MATLAB File
-Exchange. One MEX gateway calls the Rust core through the [C library](c-api.md).
-The package requires Octave 8.0.0 or later and matches its build platform and ABI.
+The `ricemath.interp` functions are not published on Octave Forge or MATLAB File Exchange.
+One MEX gateway calls the Rust core through the [C library](c-api.md).
+The package requires Octave >= 8.0.0 and matches its build platform and ABI.
 
 ## Build with Octave
 
@@ -121,9 +121,8 @@ still throw in the two-output form. `version` supports both output forms too.
 
 ## Bits
 
-Double results keep the Rust f64 bits; single inputs are rounded to f32 for the
-C call and return with the Rust f32 bits. Fixture replay checks both precisions,
-codes, detail fields, messages and bits against the independent native trace.
+Double results keep Rust f64 bits; single inputs round to f32 and return Rust f32 bits.
+Fixture replay checks precisions, codes, detail fields, messages and bits against the native trace.
 
 ## Lint and tests
 
@@ -138,11 +137,9 @@ Run `nice -n 10 tools/gate.sh` from the checkout. MATLAB steps check:
 Lint exceptions: `% mh:ignore_style -- <reason>` or
 `%| pragma Justify(mh_metric, "<metric>", "<reason>");`. Never hand-edit generated files.
 
-The documentation test uses `evalc`, reports the first differing output line,
-and checks the script block and every `--list` name. The package test builds,
-installs, loads, calls and uninstalls in an isolated Octave process with a temporary
-prefix and package list. `onCleanup` removes temporary folders even after failure.
-The new tests run in under one minute.
+Documentation tests use `evalc`, name differing lines, and check the script and `--list` names.
+Package tests build, install, load, call and uninstall in an isolated Octave process with a temporary prefix and list.
+`onCleanup` removes temporary folders even after failure. New tests run in under one minute.
 
 ## Example
 
