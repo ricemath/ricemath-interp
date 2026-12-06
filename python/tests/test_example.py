@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import os
+import contextlib
+import io
 import re
-import subprocess
-import sys
+import runpy
 from pathlib import Path
 
 import ricemath_interp as rm
@@ -25,19 +25,12 @@ def block_after(path: Path, name: str) -> str:
 
 def test_example_output_equals_document() -> None:
     """Given the example, when run, then its output equals the block of docs/python.md."""
-    env = os.environ.copy()
-    env["PYTHONPATH"] = str(ROOT / "python") + os.pathsep + env.get("PYTHONPATH", "")
-    run = subprocess.run(
-        [sys.executable, str(EXAMPLE)],
-        capture_output=True,
-        check=True,
-        env=env,
-        text=True,
-        timeout=30,
-    )
+    captured = io.StringIO()
+    with contextlib.redirect_stdout(captured):
+        runpy.run_path(str(EXAMPLE), run_name="__main__")
     expected = block_after(ROOT / "docs" / "python.md", "python/examples/example.py")
     assert expected
-    assert run.stdout == expected
+    assert captured.getvalue() == expected
 
 
 def test_document_block_equals_c_block() -> None:

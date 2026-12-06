@@ -3,10 +3,6 @@
 //! Design points I4 and I5 (`PLAN.md`). Every method calls [`check_grid`] and
 //! [`check_values`] in the order of its parameters, so the first bad input names the error.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::error::{Error, check_point};
 use crate::float::Float;
 
@@ -71,7 +67,7 @@ pub fn check_grid<T: Float>(name: &'static str, x: &[T], min_points: usize) -> R
             return Err(Error::NotFinite { name, index: i });
         }
         // both points are finite here, so `<=` is the negation of `>`
-        if i > 0 && v <= x[i - 1] {
+        if i > 0 && v <= *get(x, i - 1)? {
             return Err(Error::NotIncreasing { name, index: i });
         }
     }
@@ -153,16 +149,16 @@ pub fn check_values<T: Float>(name: &'static str, v: &[T], len: usize) -> Result
 /// - [`Extrapolate`]: the rule for points outside the grid in the evaluators.
 pub fn find_interval<T: Float>(x: &[T], t: T) -> usize {
     let n = x.len();
-    if n < 2 || t < x[0] {
+    if n < 2 || x.first().is_some_and(|&first| t < first) {
         return 0;
     }
-    if t >= x[n - 1] {
+    if x.last().is_some_and(|&last| t >= last) {
         return n - 2;
     }
     let (mut lo, mut hi) = (0, n - 1);
     while hi - lo > 1 {
         let mid = lo + (hi - lo) / 2;
-        if x[mid] <= t {
+        if x.get(mid).is_some_and(|&value| value <= t) {
             lo = mid;
         } else {
             hi = mid;
@@ -181,16 +177,52 @@ pub(crate) fn locate<T: Float>(
     extrapolate: Extrapolate,
 ) -> Result<usize, Error> {
     check_point(name, t)?;
-    if extrapolate == Extrapolate::Error && (t < x[0] || t > x[x.len() - 1]) {
+    if extrapolate == Extrapolate::Error && (t < *get(x, 0)? || t > *get(x, x.len() - 1)?) {
         return Err(Error::OutsideGrid);
     }
     Ok(find_interval(x, t))
+}
+
+// Bounds failures here indicate an inconsistent internal index after input validation.
+// Keep them fallible so malformed indices cannot cause a panic.
+pub(crate) fn get<T, I: core::slice::SliceIndex<[T]>>(
+    values: &[T],
+    index: I,
+) -> Result<&I::Output, Error> {
+    values.get(index).ok_or(Error::InvalidInput {
+        name: "index",
+        reason: "outside validated slice",
+    })
+}
+
+pub(crate) fn get_mut<T, I: core::slice::SliceIndex<[T]>>(
+    values: &mut [T],
+    index: I,
+) -> Result<&mut I::Output, Error> {
+    values.get_mut(index).ok_or(Error::InvalidInput {
+        name: "index",
+        reason: "outside validated slice",
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::{Extrapolate, check_grid, check_values, find_interval, locate};
     use crate::error::Error;
+
+    #[test]
+    fn checked_access_rejects_invalid_indices_and_ranges() {
+        let mut values = [1_u32, 2];
+        assert_eq!(super::get(&values, 1), Ok(&2));
+        assert_eq!(super::get(&values, ..2), Ok(values.as_slice()));
+        assert!(super::get(&values, 2).is_err());
+        assert!(super::get(&values, ..3).is_err());
+        assert!(super::get_mut(&mut values, 2).is_err());
+        assert!(super::get_mut(&mut values, ..3).is_err());
+        assert_eq!(values, [1, 2]);
+        *super::get_mut(&mut values, 1).unwrap() = 3;
+        assert_eq!(values, [1, 3]);
+    }
 
     #[test]
     fn grid_checks_in_order() {

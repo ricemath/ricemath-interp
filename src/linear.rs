@@ -3,12 +3,9 @@
 //! The same calculation in Python: `linear_local`, `linear_antiderivative` and
 //! `linear_integral` in `tools/oracle/methods.py`.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::error::{Error, finite};
 use crate::float::Float;
+use crate::grid::get;
 use crate::grid::{Extrapolate, check_grid, check_values, find_interval, locate};
 
 /// The broken line through the points `(x_i, y_i)`.
@@ -187,11 +184,11 @@ impl<'a, T: Float> Linear<'a, T> {
     /// - [`linear_values_sorted`](crate::linear_values_sorted): values at many sorted points.
     pub fn eval(&self, t: T) -> Result<[T; 2], Error> {
         let i = locate("t", self.x, t, self.extrapolate)?;
-        let h = self.x[i + 1] - self.x[i];
-        let dy = self.y[i + 1] - self.y[i];
-        let s = (t - self.x[i]) / h;
+        let h = *get(self.x, i + 1)? - *get(self.x, i)?;
+        let dy = *get(self.y, i + 1)? - *get(self.y, i)?;
+        let s = (t - *get(self.x, i)?) / h;
         Ok([
-            finite("value", self.y[i] + s * dy)?,
+            finite("value", *get(self.y, i)? + s * dy)?,
             finite("value", dy / h)?,
         ])
     }
@@ -304,30 +301,36 @@ impl<'a, T: Float> Linear<'a, T> {
         locate("a", self.x, a, self.extrapolate)?;
         locate("b", self.x, b, self.extrapolate)?;
         let r = if b < a {
-            -self.integral_up(b, a)
+            -self.integral_up(b, a)?
         } else {
-            self.integral_up(a, b)
+            self.integral_up(a, b)?
         };
         finite("value", r)
     }
 
-    fn integral_up(&self, a: T, b: T) -> T {
+    fn integral_up(&self, a: T, b: T) -> Result<T, Error> {
         let ia = find_interval(self.x, a);
         let ib = find_interval(self.x, b);
         if ia == ib {
-            return self.part(ia, b - self.x[ia]) - self.part(ia, a - self.x[ia]);
+            return Ok(
+                self.part(ia, b - *get(self.x, ia)?)? - self.part(ia, a - *get(self.x, ia)?)?
+            );
         }
-        let full = |i: usize| (self.x[i + 1] - self.x[i]) * (self.y[i] + self.y[i + 1]) / T::TWO;
-        let mut total = full(ia) - self.part(ia, a - self.x[ia]);
+        let full = |i: usize| -> Result<T, Error> {
+            Ok((*get(self.x, i + 1)? - *get(self.x, i)?)
+                * (*get(self.y, i)? + *get(self.y, i + 1)?)
+                / T::TWO)
+        };
+        let mut total = full(ia)? - self.part(ia, a - *get(self.x, ia)?)?;
         for i in ia + 1..ib {
-            total += full(i);
+            total += full(i)?;
         }
-        total + self.part(ib, b - self.x[ib])
+        Ok(total + self.part(ib, b - *get(self.x, ib)?)?)
     }
 
-    fn part(&self, i: usize, u: T) -> T {
-        let h = self.x[i + 1] - self.x[i];
-        u * (self.y[i] + (u / h) * (self.y[i + 1] - self.y[i]) / T::TWO)
+    fn part(&self, i: usize, u: T) -> Result<T, Error> {
+        let h = *get(self.x, i + 1)? - *get(self.x, i)?;
+        Ok(u * (*get(self.y, i)? + (u / h) * (*get(self.y, i + 1)? - *get(self.y, i)?) / T::TWO))
     }
 }
 
