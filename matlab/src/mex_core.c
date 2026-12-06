@@ -146,25 +146,28 @@ static const mxArray *shape_owner(const mxArray *const *args, size_t n)
     return owner;
 }
 
+static int descriptor_argument(const rm_entry *e)
+{
+    return e->grid != 0 || e->buffer == 3 || strstr(e->name, "_eval") != NULL ||
+           strstr(e->name, "_integral") != NULL;
+}
+
 static int32_t length_error(const rm_entry *e, const rm_ctx *c, rm_interp_error_detail *d)
 {
     const char *fields[] = {"x", "y", "d", "slopes"};
     for (size_t i = 1; i < e->narr; i++) {
         if (e->buffer == 3 && i + 1U == e->narr) { continue; }
         size_t expected = c->len[0];
-        if (e->grid != 0) {
-            if (i == 1U) { continue; }
-            expected *= c->len[1];
-            if (i == 3U) { expected *= 3U; }
-        }
+        if (e->grid != 0 && i == 1U) { continue; }
+        if (e->grid != 0) { expected *= c->len[1]; }
+        if (i == 3U) { expected *= 3U; }
         if (c->len[i] == expected) { continue; }
         const size_t minimum = strcmp(e->name, "periodic_spline_slopes") == 0 ? 3U : 2U;
         int32_t st = rm_interp_check_grid(c->a64[0], c->len[0], minimum, d);
         if (st != 0) { return st; }
         const char *field = e->grid != 0 && i == 2U ? "z" : fields[i];
         d->code = RM_INTERP_LENGTH_MISMATCH + 256 *
-            ((e->grid != 0 || e->buffer == 3 || strstr(e->name, "_eval") != NULL ||
-              strstr(e->name, "_integral") != NULL) ? 1 : (int32_t)(i + 1U));
+            (descriptor_argument(e) != 0 ? 1 : (int32_t)(i + 1U));
         d->set = RM_INTERP_DETAIL_EXPECTED | RM_INTERP_DETAIL_FOUND;
         d->expected = (uint64_t)expected;
         d->found = (uint64_t)c->len[i];
@@ -245,6 +248,13 @@ static mxArray *call_buffer(const rm_entry *e, rm_ctx *c,
     return finish_result(res, st, &d, err);
 }
 
+static void copy_point(const rm_entry *e, double *const *data, size_t k, const double *o)
+{
+    for (size_t m = 0; m < 3U && m < e->nout; m++) {
+        if (data[m] != NULL) { data[m][k] = o[m]; }
+    }
+}
+
 static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs, mxArray **err)
 {
     rm_ctx c;
@@ -292,9 +302,7 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs, mxArra
             free_arrays(e, &c);
             return finish_result(result, st, &d, err);
         }
-        for (size_t m = 0; m < 3U && m < e->nout; m++) {
-            if (data[m] != NULL) { data[m][k] = o[m]; }
-        }
+        copy_point(e, data, k, o);
     }
     free_arrays(e, &c);
     return result;

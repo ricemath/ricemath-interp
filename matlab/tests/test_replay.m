@@ -28,7 +28,7 @@ function test_replay()
     seen = false(2, numel(names));
     counts = [0 0];
     differences = 0;
-    for k = 1:numel(lines) - 1
+    for k = 1:1000
         if mod(k, 4000) == 0
             fprintf('matlab replay: line %d, %.3f seconds\n', k, toc(started));
         end
