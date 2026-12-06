@@ -65,11 +65,14 @@ impl Row<'_> {
     }
 
     fn required(&self, column: &str) -> TestResult<&str> {
-        self.get(column).ok_or_else(|| format!("missing {column}").into())
+        self.get(column)
+            .ok_or_else(|| format!("missing {column}").into())
     }
 
     fn number<T: Float>(&self, column: &str) -> TestResult<T> {
-        Ok(T::from_f64(self.get(column).map_or(Ok(0.0), str::parse::<f64>)?))
+        Ok(T::from_f64(
+            self.get(column).map_or(Ok(0.0), str::parse::<f64>)?,
+        ))
     }
 
     fn list<T: Float>(&self, column: &str) -> TestResult<Vec<T>> {
@@ -78,7 +81,6 @@ impl Row<'_> {
             v => v.split(',').map(|n| Ok(T::from_f64(n.parse()?))).collect(),
         }
     }
-
 }
 
 #[derive(Default)]
@@ -88,7 +90,11 @@ struct Counts {
     errors: usize,
 }
 
-fn replay(name: &str, text: &str, run: impl Fn(&Row<'_>, bool) -> TestResult<(bool, Vec<String>)>) -> TestResult<()> {
+fn replay(
+    name: &str,
+    text: &str,
+    run: impl Fn(&Row<'_>, bool) -> TestResult<(bool, Vec<String>)>,
+) -> TestResult<()> {
     let start = std::time::Instant::now();
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     let columns: Vec<_> = lines.next().ok_or("missing columns")?.split('\t').collect();
@@ -120,16 +126,20 @@ fn replay(name: &str, text: &str, run: impl Fn(&Row<'_>, bool) -> TestResult<(bo
     }
     let mut total = Counts::default();
     for (item, c) in counts {
-        writeln!(std::io::stdout(),
+        writeln!(
+            std::io::stdout(),
             "{name} {item}: replayed={} skipped={} errors={}",
-            c.replayed, c.skipped, c.errors
+            c.replayed,
+            c.skipped,
+            c.errors
         )?;
         assert!(c.replayed > 0, "{name}: {item} has no replayed rows");
         total.replayed += c.replayed;
         total.skipped += c.skipped;
         total.errors += c.errors;
     }
-    writeln!(std::io::stdout(),
+    writeln!(
+        std::io::stdout(),
         "{name}: replayed={} skipped={} errors={} seconds={:.6}",
         total.replayed,
         total.skipped,
@@ -152,10 +162,17 @@ fn replay(name: &str, text: &str, run: impl Fn(&Row<'_>, bool) -> TestResult<(bo
 }
 
 /// Rows of the items `linear` and `hermite`, keyed by `(item, case, ext)`.
-fn batch_groups(text: &str) -> TestResult<BTreeMap<(&str, &str, &str), Vec<Vec<&str>>>> {
+type BatchGroups<'a> = BTreeMap<(&'a str, &'a str, &'a str), Vec<Vec<&'a str>>>;
+
+fn batch_groups(text: &str) -> TestResult<BatchGroups<'_>> {
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     let columns: Vec<_> = lines.next().ok_or("missing columns")?.split('\t').collect();
-    let at = |name: &str| columns.iter().position(|&c| c == name).ok_or("missing column");
+    let at = |name: &str| {
+        columns
+            .iter()
+            .position(|&c| c == name)
+            .ok_or("missing column")
+    };
     let mut groups = BTreeMap::<_, Vec<Vec<&str>>>::new();
     for line in lines {
         let cells: Vec<_> = line.split('\t').collect();
@@ -240,6 +257,114 @@ macro_rules! precision {
                 Ok((error, differences))
             }
 
+            fn solve_local(
+                item: &str,
+                x: &[$t],
+                y: &[$t],
+                d: &mut [$t],
+                cd: &mut [$t],
+            ) -> TestResult<(Result<(), Error>, Call)> {
+                let n = x.len();
+                let (core, status);
+                // SAFETY: the caller provides live, disjoint n-element input and output slices.
+                unsafe {
+                    match item {
+                        "pchip" => {
+                            core = pchip::pchip_slopes(x, y, d);
+                            status = with_detail!(
+                                detail,
+                                $pc(x.as_ptr(), y.as_ptr(), n, cd.as_mut_ptr(), detail,)
+                            );
+                        }
+                        "akima" => {
+                            core = akima::akima_slopes(x, y, d);
+                            status = with_detail!(
+                                detail,
+                                $ak(x.as_ptr(), y.as_ptr(), n, cd.as_mut_ptr(), detail,)
+                            );
+                        }
+                        "makima" => {
+                            core = akima::makima_slopes(x, y, d);
+                            status = with_detail!(
+                                detail,
+                                $mk(x.as_ptr(), y.as_ptr(), n, cd.as_mut_ptr(), detail,)
+                            );
+                        }
+                        _ => return Err(format!("unknown local slope item {item}").into()),
+                    }
+                }
+                Ok((core, status))
+            }
+
+            fn solve(
+                item: &str,
+                x: &[$t],
+                y: &[$t],
+                extra: &[$t],
+                d: &mut [$t],
+                cd: &mut [$t],
+            ) -> TestResult<(Result<(), Error>, Call)> {
+                let n = x.len();
+                let mut work = vec![<$t>::default(); 2 * n];
+                let mut cwork = vec![<$t>::default(); 2 * n];
+                let (core, status);
+                // SAFETY: x/y have n live aligned elements (including non-null empty Vec pointers).
+                // d/cd have n writable elements; work/cwork have 2*n. All buffers are disjoint.
+                unsafe {
+                    match item {
+                        "spline_not_a_knot" | "spline_natural" | "spline_clamped"
+                        | "spline_second" => {
+                            let kind = match item {
+                                "spline_not_a_knot" => 0,
+                                "spline_natural" => 1,
+                                "spline_clamped" => 2,
+                                _ => 3,
+                            };
+                            let left = extra.first().copied().unwrap_or(0.0);
+                            let right = extra.get(1).copied().unwrap_or(0.0);
+                            core = spline::cubic_spline_slopes(
+                                x,
+                                y,
+                                end_from_code(kind, left, right).ok_or("unknown end kind")?,
+                                &mut work,
+                                d,
+                            );
+                            status = with_detail!(
+                                detail,
+                                $cs(
+                                    x.as_ptr(),
+                                    y.as_ptr(),
+                                    n,
+                                    RmInterpEnd { kind, left, right },
+                                    cwork.as_mut_ptr(),
+                                    cd.as_mut_ptr(),
+                                    detail,
+                                )
+                            );
+                        }
+                        "spline_periodic" => {
+                            core = periodic::periodic_spline_slopes(x, y, &mut work, d);
+                            status = with_detail!(
+                                detail,
+                                $ps(
+                                    x.as_ptr(),
+                                    y.as_ptr(),
+                                    n,
+                                    cwork.as_mut_ptr(),
+                                    cd.as_mut_ptr(),
+                                    detail,
+                                )
+                            );
+                        }
+                        "pchip" | "akima" | "makima" => {
+                            return solve_local(item, x, y, d, cd);
+                        }
+                        _ => return Err(format!("unknown item {item}").into()),
+                    }
+                }
+                Ok((core, status))
+            }
+
             fn run(row: &Row<'_>, slope_file: bool) -> TestResult<(bool, Vec<String>)> {
                 let item = row.required("item")?;
                 let x = row.list::<$t>("x")?;
@@ -255,86 +380,12 @@ macro_rules! precision {
                 }
                 let mut d = vec![<$t>::default(); n];
                 let mut cd = vec![<$t>::default(); n];
-                let mut work = vec![<$t>::default(); 2 * n];
-                let mut cwork = vec![<$t>::default(); 2 * n];
                 let mut differences = Vec::new();
                 if item == "hermite" {
                     d.copy_from_slice(&extra);
                     cd.copy_from_slice(&extra);
                 } else if item != "linear" {
-                    let (core, status);
-                    // SAFETY: x/y have n live aligned elements (including non-null empty Vec pointers).
-                    // d/cd have n writable elements; work/cwork have 2*n. All buffers are disjoint.
-                    unsafe {
-                        match item {
-                            "spline_not_a_knot" | "spline_natural" | "spline_clamped"
-                            | "spline_second" => {
-                                let kind = match item {
-                                    "spline_not_a_knot" => 0,
-                                    "spline_natural" => 1,
-                                    "spline_clamped" => 2,
-                                    _ => 3,
-                                };
-                                let left = extra.first().copied().unwrap_or(0.0);
-                                let right = extra.get(1).copied().unwrap_or(0.0);
-                                core = spline::cubic_spline_slopes(
-                                    &x,
-                                    &y,
-                                    end_from_code(kind, left, right).ok_or("unknown end kind")?,
-                                    &mut work,
-                                    &mut d,
-                                );
-                                status = with_detail!(
-                                    detail,
-                                    $cs(
-                                        x.as_ptr(),
-                                        y.as_ptr(),
-                                        n,
-                                        RmInterpEnd { kind, left, right },
-                                        cwork.as_mut_ptr(),
-                                        cd.as_mut_ptr(),
-                                        detail,
-                                    )
-                                );
-                            }
-                            "spline_periodic" => {
-                                core = periodic::periodic_spline_slopes(&x, &y, &mut work, &mut d);
-                                status = with_detail!(
-                                    detail,
-                                    $ps(
-                                        x.as_ptr(),
-                                        y.as_ptr(),
-                                        n,
-                                        cwork.as_mut_ptr(),
-                                        cd.as_mut_ptr(),
-                                        detail,
-                                    )
-                                );
-                            }
-                            "pchip" => {
-                                core = pchip::pchip_slopes(&x, &y, &mut d);
-                                status = with_detail!(
-                                    detail,
-                                    $pc(x.as_ptr(), y.as_ptr(), n, cd.as_mut_ptr(), detail,)
-                                );
-                            }
-                            "akima" => {
-                                core = akima::akima_slopes(&x, &y, &mut d);
-                                status = with_detail!(
-                                    detail,
-                                    $ak(x.as_ptr(), y.as_ptr(), n, cd.as_mut_ptr(), detail,)
-                                );
-                            }
-                            "makima" => {
-                                core = akima::makima_slopes(&x, &y, &mut d);
-                                status = with_detail!(
-                                    detail,
-                                    $mk(x.as_ptr(), y.as_ptr(), n, cd.as_mut_ptr(), detail,)
-                                );
-                            }
-                            _ => return Err(format!("unknown item {item}").into()),
-                        }
-                    }
+                    let (core, status) = solve(item, &x, &y, &extra, &mut d, &mut cd)?;
                     let (error, diff) = compare(
                         core.map(|()| d.clone()),
                         status,
@@ -352,6 +403,19 @@ macro_rules! precision {
                     }
                 }
                 assert!(!slope_file, "unexpected slope item {item}");
+                let (error, diff) = evaluate(row, item, &x, &y, &d, &cd)?;
+                differences.extend(diff);
+                Ok((error, differences))
+            }
+
+            fn evaluate(
+                row: &Row<'_>,
+                item: &str,
+                x: &[$t],
+                y: &[$t],
+                d: &[$t],
+                cd: &[$t],
+            ) -> TestResult<(bool, Vec<String>)> {
                 let extrapolate = i32::from(row.get("ext") != Some("error"));
                 let ext = if extrapolate == 0 {
                     Extrapolate::Error
@@ -362,7 +426,7 @@ macro_rules! precision {
                     x: x.as_ptr(),
                     y: y.as_ptr(),
                     d: cd.as_ptr(),
-                    n,
+                    n: x.len(),
                     extrapolate,
                 };
                 let integral = row.get("a").is_some();
@@ -377,7 +441,7 @@ macro_rules! precision {
                 // buffer. out has three aligned writable elements and overlaps no input.
                 unsafe {
                     if item == "linear" {
-                        let line = Linear::new(&x, &y, ext);
+                        let line = Linear::new(x, y, ext);
                         if integral {
                             core = line.and_then(|c| c.integral(a, b)).map(|v| vec![v]);
                             status =
@@ -389,7 +453,7 @@ macro_rules! precision {
                             len = 2;
                         }
                     } else {
-                        let cubic = PiecewiseCubic::new(&x, &y, &d, ext);
+                        let cubic = PiecewiseCubic::new(x, y, d, ext);
                         if integral {
                             core = cubic.and_then(|c| c.integral(a, b)).map(|v| vec![v]);
                             status =
@@ -413,8 +477,7 @@ macro_rules! precision {
                     },
                     true,
                 )?;
-                differences.extend(diff);
-                Ok((error, differences))
+                Ok((error, diff))
             }
 
             fn run_grid(row: &Row<'_>, _: bool) -> TestResult<(bool, Vec<String>)> {
@@ -504,6 +567,82 @@ macro_rules! precision {
                 replay($grids, text, run_grid)
             }
 
+            fn run_batch(
+                rows: &[Row<'_>],
+                item: &str,
+                rule: &str,
+            ) -> TestResult<Option<(bool, Vec<String>)>> {
+                let first = rows.first().ok_or("empty batch group")?;
+                let same = ["x", "y", "extra"]
+                    .iter()
+                    .all(|&c| rows.iter().all(|r| r.get(c) == first.get(c)));
+                let x = first.list::<$t>("x")?;
+                let y = first.list::<$t>("y")?;
+                let extra = first.list::<$t>("extra")?;
+                let cubic = item == "hermite";
+                let n = x.len();
+                if !same || y.len() != n || (cubic && extra.len() != n) {
+                    return Ok(None);
+                }
+                let ext = if rule == "error" {
+                    Extrapolate::Error
+                } else {
+                    Extrapolate::EndPiece
+                };
+                let mut t: Vec<$t> = rows
+                    .iter()
+                    .map(|r| r.number::<$t>("t"))
+                    .collect::<TestResult<Vec<_>>>()?
+                    .into_iter()
+                    .filter(|t| t.is_finite())
+                    .collect();
+                t.sort_by(<$t>::total_cmp);
+                let mut out = vec![<$t>::from_f64(99.0); t.len()];
+                let core = if cubic {
+                    let Ok(c) = PiecewiseCubic::new(&x, &y, &extra, ext) else {
+                        return Ok(None);
+                    };
+                    batch::cubic_values_sorted(&c, &t, &mut out)
+                } else {
+                    let Ok(c) = Linear::new(&x, &y, ext) else {
+                        return Ok(None);
+                    };
+                    batch::linear_values_sorted(&c, &t, &mut out)
+                };
+                let curve = RmInterpCurve {
+                    x: x.as_ptr(),
+                    y: y.as_ptr(),
+                    d: if cubic {
+                        extra.as_ptr()
+                    } else {
+                        core::ptr::null()
+                    },
+                    n,
+                    extrapolate: i32::from(rule != "error"),
+                };
+                let call = if cubic { $cv } else { $lv };
+                let mut cout = vec![<$t>::from_f64(99.0); t.len()];
+                // SAFETY: curve arrays and t are live; cout has t.len() disjoint writable elements.
+                let status = unsafe {
+                    with_detail!(
+                        detail,
+                        call(&curve, t.as_ptr(), t.len(), cout.as_mut_ptr(), detail,)
+                    )
+                };
+                let args = &["curve", "t", "m", "out"];
+                let (error, mut differences) =
+                    compare(core.map(|()| out.clone()), status, &cout, args, true)?;
+                // After an error, the values before the bad point (and the rest) also agree.
+                if out
+                    .iter()
+                    .map(|v| v.to_bits())
+                    .ne(cout.iter().map(|v| v.to_bits()))
+                {
+                    differences.push(format!("values {cout:?} != {out:?}"));
+                }
+                Ok(Some((error, differences)))
+            }
+
             #[test]
             fn sorted_batch() -> TestResult<()> {
                 let start = std::time::Instant::now();
@@ -525,74 +664,9 @@ macro_rules! precision {
                             cells,
                         })
                         .collect();
-                    let first = rows.first().ok_or("empty batch group")?;
-                    let same = ["x", "y", "extra"]
-                        .iter()
-                        .all(|&c| rows.iter().all(|r| r.get(c) == first.get(c)));
-                    let x = first.list::<$t>("x")?;
-                    let y = first.list::<$t>("y")?;
-                    let extra = first.list::<$t>("extra")?;
-                    let cubic = item == "hermite";
-                    let n = x.len();
-                    if !same || y.len() != n || (cubic && extra.len() != n) {
+                    let Some((error, differences)) = run_batch(&rows, item, rule)? else {
                         continue;
-                    }
-                    let ext = if rule == "error" {
-                        Extrapolate::Error
-                    } else {
-                        Extrapolate::EndPiece
                     };
-                    let mut t: Vec<$t> = rows
-                        .iter()
-                        .map(|r| r.number::<$t>("t"))
-                        .collect::<TestResult<Vec<_>>>()?
-                        .into_iter()
-                        .filter(|t| t.is_finite())
-                        .collect();
-                    t.sort_by(<$t>::total_cmp);
-                    let mut out = vec![<$t>::from_f64(99.0); t.len()];
-                    let core = if cubic {
-                        let Ok(c) = PiecewiseCubic::new(&x, &y, &extra, ext) else {
-                            continue;
-                        };
-                        batch::cubic_values_sorted(&c, &t, &mut out)
-                    } else {
-                        let Ok(c) = Linear::new(&x, &y, ext) else {
-                            continue;
-                        };
-                        batch::linear_values_sorted(&c, &t, &mut out)
-                    };
-                    let curve = RmInterpCurve {
-                        x: x.as_ptr(),
-                        y: y.as_ptr(),
-                        d: if cubic {
-                            extra.as_ptr()
-                        } else {
-                            core::ptr::null()
-                        },
-                        n,
-                        extrapolate: i32::from(rule != "error"),
-                    };
-                    let call = if cubic { $cv } else { $lv };
-                    let mut cout = vec![<$t>::from_f64(99.0); t.len()];
-                    // SAFETY: curve arrays and t are live; cout has t.len() disjoint writable elements.
-                    let status = unsafe {
-                        with_detail!(
-                            detail,
-                            call(&curve, t.as_ptr(), t.len(), cout.as_mut_ptr(), detail,)
-                        )
-                    };
-                    let args = &["curve", "t", "m", "out"];
-                    let (error, mut differences) =
-                        compare(core.map(|()| out.clone()), status, &cout, args, true)?;
-                    // After an error, the values before the bad point (and the rest) also agree.
-                    if out
-                        .iter()
-                        .map(|v| v.to_bits())
-                        .ne(cout.iter().map(|v| v.to_bits()))
-                    {
-                        differences.push(format!("values {cout:?} != {out:?}"));
-                    }
                     failed.extend(
                         differences
                             .into_iter()
@@ -601,7 +675,8 @@ macro_rules! precision {
                     *counts.entry((item, rule)).or_default() += 1;
                     errors += usize::from(error);
                 }
-                writeln!(std::io::stdout(),
+                writeln!(
+                    std::io::stdout(),
                     "{} batch groups={counts:?} errors={errors} seconds={:.6}",
                     $points,
                     start.elapsed().as_secs_f64()

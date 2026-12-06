@@ -28,7 +28,10 @@ fn values() -> [f64; 30] {
     let mut z = [0.0; 30];
     for (i, row) in z.chunks_exact_mut(Y.len()).enumerate() {
         for (j, v) in row.iter_mut().enumerate() {
-            let (i, j) = (f64::from(u32::try_from(i).unwrap()), f64::from(u32::try_from(j).unwrap()));
+            let (i, j) = (
+                f64::from(u32::try_from(i).unwrap()),
+                f64::from(u32::try_from(j).unwrap()),
+            );
             *v = i * i - 3.0 * j * j + i * j;
         }
     }

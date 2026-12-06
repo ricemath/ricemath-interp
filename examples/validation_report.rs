@@ -19,7 +19,9 @@ use ricemath_interp::spline::{EndCondition, cubic_spline_slopes};
 use ricemath_interp::{Error, Float, Linear, PiecewiseCubic};
 
 fn main() -> Result<(), Box<dyn core::error::Error>> {
-    let path = env::args().nth(1).ok_or("usage: validation_report <output-path>")?;
+    let path = env::args()
+        .nth(1)
+        .ok_or("usage: validation_report <output-path>")?;
     let text = report_text();
     if let Some(parent) = Path::new(&path).parent()
         && !parent.as_os_str().is_empty()
@@ -93,20 +95,8 @@ fn report_text() -> String {
 }
 
 fn basic_reports(lines: &mut Vec<String>) {
-    push(
-        lines,
-        "linear",
-        "points",
-        "f64",
-        linear_points::<f64>(),
-    );
-    push(
-        lines,
-        "linear",
-        "points",
-        "f32",
-        linear_points::<f32>(),
-    );
+    push(lines, "linear", "points", "f64", linear_points::<f64>());
+    push(lines, "linear", "points", "f32", linear_points::<f32>());
     push(
         lines,
         "linear",
@@ -121,20 +111,8 @@ fn basic_reports(lines: &mut Vec<String>) {
         "f32",
         linear_integrals::<f32>(),
     );
-    push(
-        lines,
-        "hermite",
-        "points",
-        "f64",
-        hermite_points::<f64>(),
-    );
-    push(
-        lines,
-        "hermite",
-        "points",
-        "f32",
-        hermite_points::<f32>(),
-    );
+    push(lines, "hermite", "points", "f64", hermite_points::<f64>());
+    push(lines, "hermite", "points", "f32", hermite_points::<f32>());
     push(
         lines,
         "hermite",
@@ -247,14 +225,31 @@ fn spline_end<T: Float>(item: &str, c: &common::Input<T>) -> Result<EndCondition
         "spline_not_a_knot" => EndCondition::NotAKnot,
         "spline_natural" => EndCondition::Natural,
         "spline_clamped" => EndCondition::Clamped {
-            left: *c.extra.first().ok_or(Error::InvalidInput { name: "extra", reason: "missing end value" })?,
-            right: *c.extra.get(1).ok_or(Error::InvalidInput { name: "extra", reason: "missing end value" })?,
+            left: *c.extra.first().ok_or(Error::InvalidInput {
+                name: "extra",
+                reason: "missing end value",
+            })?,
+            right: *c.extra.get(1).ok_or(Error::InvalidInput {
+                name: "extra",
+                reason: "missing end value",
+            })?,
         },
         "spline_second" => EndCondition::SecondDerivative {
-            left: *c.extra.first().ok_or(Error::InvalidInput { name: "extra", reason: "missing end value" })?,
-            right: *c.extra.get(1).ok_or(Error::InvalidInput { name: "extra", reason: "missing end value" })?,
+            left: *c.extra.first().ok_or(Error::InvalidInput {
+                name: "extra",
+                reason: "missing end value",
+            })?,
+            right: *c.extra.get(1).ok_or(Error::InvalidInput {
+                name: "extra",
+                reason: "missing end value",
+            })?,
         },
-        _ => return Err(Error::InvalidInput { name: "item", reason: "unknown spline item" }),
+        _ => {
+            return Err(Error::InvalidInput {
+                name: "item",
+                reason: "unknown spline item",
+            });
+        }
     })
 }
 

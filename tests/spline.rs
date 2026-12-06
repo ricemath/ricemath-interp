@@ -16,7 +16,12 @@ fn end<T: Float>(item: &str, c: &common::Input<T>) -> Result<EndCondition<T>, Er
             left: c.extra[0],
             right: c.extra[1],
         },
-        _ => return Err(Error::InvalidInput { name: "item", reason: "unknown spline item" }),
+        _ => {
+            return Err(Error::InvalidInput {
+                name: "item",
+                reason: "unknown spline item",
+            });
+        }
     })
 }
 
