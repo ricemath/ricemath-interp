@@ -48,9 +48,7 @@ Each line: the candidate, the draft file, and what must be decided before work s
    point) and for a `y` that is not monotone (`InvalidInput y`).
 5. Candidate 4, `proposed/bilinear_values.yaml`: decide whether a checked grid type comes first (PLAN.md,
    "not measured") and the output order (row-major as `z`).
-6. Candidate 8, `proposed/cubic_roots.yaml`: decide the cubic solver (closed form or monotone bisection on the
-   piece), the rule for double roots, and the output size bound (3 per piece, so the caller gives `3 (n-1)`).
-7. Candidate 13, `proposed/barycentric_values.yaml`: decide the owning crate before any work.
 
-Not drafted (need a decision first): 3 (needs 2 and a root rule), 6 (public enum change), 9 to 12 (large, need
-research and owner checks listed in the table), 14 and 15 (owned by other crates).
+Not drafted (need a decision first): 3 (needs 2 and a root rule), 6 (public enum change), 8 (cubic roots: decide
+the solver, the double-root rule and the output bound of 3 per piece), 9 to 12 (large, need research and owner
+checks listed in the table), 13 (decide the owning crate first), 14 and 15 (owned by other crates).
