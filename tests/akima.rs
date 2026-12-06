@@ -206,6 +206,10 @@ fn slope_slice_of_the_wrong_length() {
 // Given the shared replay routes, when run here, then oracle and scale checks pass.
 #[test]
 fn complementary_fixture_routes() {
+    let report = common::replay_integrals::<f64, _>("hermite", |c| {
+        PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.integral(c.a, c.b)
+    });
+    assert!(report.max_ratio <= 1.0);
     let report = common::replay_grid2d::<f64, _>("bilinear", |c| {
         ricemath_interp::bilinear::bilinear(&c.x, &c.y, &c.z, c.p, c.ext)
     });

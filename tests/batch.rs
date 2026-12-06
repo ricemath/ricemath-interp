@@ -198,7 +198,7 @@ fn complementary_fixture_routes() {
     });
     assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
     let report = common::replay_integrals::<f64, _>("hermite", |c| {
-        ricemath_interp::PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.integral(c.a, c.b)
+        PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.integral(c.a, c.b)
     });
     assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
     let report = common::replay_grid2d::<f64, _>("bilinear", |c| {
