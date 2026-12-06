@@ -14,3 +14,4 @@ The writable cache override resolved Staticcheck; Go lint now reports zero issue
 Go race tests and one-shot benchmarks passed. The gate is cross-compiling the Go bindings for its configured target matrix before the Perl, MATLAB, and Excel checks.
 The Go cross-build matrix is still running without reported errors. No code changes have been made since the successful focused tests and lint checks.
 - 2026-12-06T06:10:18Z launcher: no commit for 60 s; 609 s elapsed. Files changed so far: docs/worker-notes/demand-bd846bb80e2d413b82d78ba2fffc5067.md, src/spline.rs, tools/lint/baseline.txt.
+All Go cross-builds passed. Perl passed all 151 tests, MATLAB generated-file and lint checks passed, and Octave tests have started successfully.
