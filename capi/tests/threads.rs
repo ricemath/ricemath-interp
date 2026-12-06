@@ -36,17 +36,24 @@ fn cases(text: &str, item: &str) -> TestResult<Vec<Case>> {
     for line in lines {
         let cells: Vec<_> = line.split('\t').collect();
         assert_eq!(cells.len(), columns.len(), "{line}");
-        let get = |name: &str| columns.iter().position(|&c| c == name).and_then(|i| cells.get(i).copied());
+        let get = |name: &str| {
+            columns
+                .iter()
+                .position(|&c| c == name)
+                .and_then(|i| cells.get(i).copied())
+        };
         if get("item") != Some(item) {
             continue;
         }
-        let list = |name: &str| -> TestResult<Vec<f64>> { Ok(match get(name) {
-            None | Some("-") => Vec::new(),
-            Some(v) => v
-                .split(',')
-                .map(str::parse::<f64>)
-                .collect::<Result<Vec<_>, _>>()?,
-        }) };
+        let list = |name: &str| -> TestResult<Vec<f64>> {
+            Ok(match get(name) {
+                None | Some("-") => Vec::new(),
+                Some(v) => v
+                    .split(',')
+                    .map(str::parse::<f64>)
+                    .collect::<Result<Vec<_>, _>>()?,
+            })
+        };
         let number = |name: &str| get(name).map_or(Ok(0.0), str::parse::<f64>);
         let (x, y, z) = (list("x")?, list("y")?, list("z")?);
         // The C ABI cannot express lengths that disagree.
@@ -102,8 +109,14 @@ fn pchip(c: &Case) -> Seen {
         };
         let mut out = [0.0; 3];
         // SAFETY: descriptor arrays are live; out has three exclusive writable elements.
-        let status =
-            unsafe { rm_interp_cubic_eval(&raw const curve, *c.point.first().unwrap_or(&0.0), out.as_mut_ptr(), &raw mut detail) };
+        let status = unsafe {
+            rm_interp_cubic_eval(
+                &raw const curve,
+                *c.point.first().unwrap_or(&0.0),
+                out.as_mut_ptr(),
+                &raw mut detail,
+            )
+        };
         seen.note(status, detail);
         seen.bits.extend(out.map(f64::to_bits));
     }
@@ -168,7 +181,11 @@ fn four_threads_match_one_thread() -> TestResult<()> {
                 for step in 0..5 * work.len() {
                     let row = (start + step) % work.len();
                     let (call, c) = work.get(row).unwrap();
-                    assert_eq!(&call(c), expected.get(row).unwrap(), "thread {thread}, row {row}");
+                    assert_eq!(
+                        &call(c),
+                        expected.get(row).unwrap(),
+                        "thread {thread}, row {row}"
+                    );
                 }
             });
         }
