@@ -89,6 +89,7 @@ function compare_row(f, fn)
     [r, err] = fn(args{:});
     code = str2double(f{11});
     if code == 0
+        check(str2double(f{8}), 0);
         check(isempty(err));
         if isstruct(r)
             values = struct2cell(r);
