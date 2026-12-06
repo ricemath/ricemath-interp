@@ -43,11 +43,8 @@ static int32_t numbers(XLOPER12 *input, double **data, size_t *n) {
     XLOPER12 *release[] = {&coerced}; (void)call_excel(xlFree, NULL, 1, release);
     return status;
 }
-#define UDF(fn, id, shape, help) fn,
-enum Operation {
-#include "udf_list.h"
-};
-#undef UDF
+enum Operation { check_grid, check_values, find_interval, akima_slopes, makima_slopes,
+    bilinear, pchip_slopes, periodic_spline_slopes, cubic_spline_slopes, bicubic_slopes, bicubic };
 static XLOPER12 *evaluate(enum Operation operation, XLOPER12 *input, double arg) {
     double *data = NULL; double number = 1; size_t n = 0; size_t count = 0; size_t index = 0;
     int32_t status = numbers(input, &data, &n);
