@@ -210,113 +210,113 @@ mod tests { use super::*; use core::ffi::CStr;
     macro_rules! grid_batch_cases {
         ($test:ident, $t:ty, $linear:ident, $cubic:ident, $bilinear:ident, $slopes:ident, $bicubic:ident) => {
             mod $test {
-            use super::*;
-            #[test]
-            fn batch() {
-                use ricemath_interp::batch;
+                use super::*;
+                #[test]
+                fn batch() {
+                    use ricemath_interp::batch;
 
-                let (x, y, d): ([$t; 3], [$t; 3], [$t; 3]) = ([0.0, 1.0, 3.0], [1.0, 3.0, 2.0], [2.0, 0.5, -1.0]);
-                let mut c = RmInterpCurve { x: x.as_ptr(), y: y.as_ptr(), d: d.as_ptr(), n: 3, extrapolate: 1 };
-                let t: [$t; 7] = [-0.5, 0.0, 0.5, 1.0, 2.5, 3.0, 3.5];
-                let line = Linear::new(&x, &y, Extrapolate::EndPiece).unwrap();
-                let cubic = PiecewiseCubic::new(&x, &y, &d, Extrapolate::EndPiece).unwrap();
-                let mut out: [$t; 7] = [99.0; 7];
-                let mut expected: [$t; 7] = [0.0; 7];
-                // SAFETY: arrays have the documented capacities and disjoint writable storage;
-                // null pointers and excessive counts are rejected before creating slices.
-                unsafe {
-                    for (kind, call) in [$linear, $cubic].into_iter().enumerate() {
-                        let is_cubic = kind == 1;
-                        if is_cubic { batch::cubic_values_sorted(&cubic, &t, &mut expected).unwrap(); }
-                        else { batch::linear_values_sorted(&line, &t, &mut expected).unwrap(); }
-                        assert_eq!(call(&c, t.as_ptr(), 7, out.as_mut_ptr(), core::ptr::null_mut()), 0);
-                        assert_eq!(out.map(<$t>::to_bits), expected.map(<$t>::to_bits));
-                        for (i, point) in t.into_iter().enumerate() {
-                            let value = if is_cubic { cubic.value(point) } else { line.value(point) }.unwrap();
-                            assert_eq!(out[i].to_bits(), value.to_bits());
-                        }
-                        out.fill(99.0);
-                        assert_eq!(call(&c, [0.5, 0.25].as_ptr(), 2, out.as_mut_ptr(), core::ptr::null_mut()), 518);
-                        assert_eq!(out[0].to_bits(), expected[2].to_bits()); assert_eq!(out[1], 99.0);
-                        assert_eq!(call(&c, t.as_ptr(), 0, out.as_mut_ptr(), core::ptr::null_mut()), 0);
-                        for (cp, tp, op, name) in [(core::ptr::null(), t.as_ptr(), out.as_mut_ptr(), "curve"),
-                            (&c, core::ptr::null(), out.as_mut_ptr(), "t"), (&c, t.as_ptr(), core::ptr::null_mut(), "out")] {
-                            assert_eq!(call(cp, tp, 0, op, core::ptr::null_mut()), 9 + 256 * (if name == "curve" { 1 } else if name == "t" { 2 } else { 4 }));
-                        }
-                        assert_eq!(call(&c, t.as_ptr(), usize::MAX, out.as_mut_ptr(), core::ptr::null_mut()), 774);
-                    }
-                    c.d = core::ptr::null();
-                    assert_eq!($linear(&c, t.as_ptr(), 7, out.as_mut_ptr(), core::ptr::null_mut()), 0);
-                    assert_eq!($cubic(&c, t.as_ptr(), 7, out.as_mut_ptr(), core::ptr::null_mut()), 265);
-                }
-            }
-            #[test]
-            fn grid() {
-                use ricemath_interp::bicubic;
-                type GridCall = fn(*const RmInterpGrid2<$t>, *mut $t, *mut $t, *mut $t, *mut RmInterpErrorDetail) -> i32;
-                let mut out: [$t; 7] = [99.0; 7];
-                // SAFETY: arrays have documented capacities and disjoint writable storage;
-                // null pointers and excessive counts are rejected before creating slices.
-                unsafe {
-                    let (x, y, z): ([$t; 2], [$t; 2], [$t; 4]) = ([0.0, 1.0], [0.0, 2.0], [2.0, 8.0, 1.0, 7.0]);
-                    let grid = RmInterpGrid2 { x: x.as_ptr(), nx: 2, y: y.as_ptr(), ny: 2, z: z.as_ptr() };
-                    assert_eq!($bilinear(&grid, 0.5, 1.0, 0, out.as_mut_ptr(), core::ptr::null_mut()), 0);
-                    assert_eq!(&out[..3], &[4.5, -1.0, 3.0]);
-                    let (x, y): ([$t; 4], [$t; 3]) = ([0.0, 1.0, 2.0, 3.0], [0.0, 0.5, 2.0]);
-                    let z: [$t; 12] = core::array::from_fn(|i| x[i / 3] * x[i / 3] * y[i % 3] + y[i % 3]);
-                    let mut grid = RmInterpGrid2 { x: x.as_ptr(), nx: 4, y: y.as_ptr(), ny: 3, z: z.as_ptr() };
-                    let (mut work, mut slopes, mut reference): ([$t; 12], [$t; 36], [$t; 36]) = ([0.0; 12], [0.0; 36], [0.0; 36]);
-                    bicubic::bicubic_slopes(&x, &y, &z, &mut work, &mut reference).unwrap();
-                    assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr(), core::ptr::null_mut()), 0);
-                    assert_eq!(slopes.map(<$t>::to_bits), reference.map(<$t>::to_bits));
-                    for p in [[1.5, 1.0], [3.5, -1.0]] {
-                        let expected = bicubic::bicubic(&x, &y, &z, &reference, p, Extrapolate::EndPiece).unwrap();
-                        assert_eq!($bicubic(&grid, slopes.as_ptr(), p[0], p[1], 1, out.as_mut_ptr(), core::ptr::null_mut()), 0);
-                        assert_eq!([out[0],out[1],out[2]].map(<$t>::to_bits), expected.map(<$t>::to_bits));
-                    }
-                    assert_eq!($bicubic(&grid, slopes.as_ptr(), 3.5, -1.0, 0, out.as_mut_ptr(), core::ptr::null_mut()), 7);
-                    assert_eq!($bilinear(&grid, 0.5, 1.0, 2, out.as_mut_ptr(), core::ptr::null_mut()), 1030);
-                    grid.nx = 1;
-                    assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr(), core::ptr::null_mut()), 257);
-                    grid.nx = usize::MAX;
-                    assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr(), core::ptr::null_mut()), 262);
-                    grid.nx = 4;
-                    for (gp, wp, name) in [(core::ptr::null(), work.as_mut_ptr(), "grid"), (&grid, core::ptr::null_mut(), "work")] {
-                        assert_eq!($slopes(gp, wp, slopes.as_mut_ptr(), core::ptr::null_mut()), if name == "grid" { 265 } else { 521 });
-                    }
-                    
-                    let calls: [GridCall; 3] = [|g,_,_,o,_| $bilinear(g,3.5,-1.0,0,o, core::ptr::null_mut()),
-                        |g,w,s,_,_| $slopes(g,w,s, core::ptr::null_mut()), |g,_,s,o,_| $bicubic(g,s,3.5,-1.0,0,o, core::ptr::null_mut())];
-                    for (kind, call) in calls.into_iter().enumerate() {
-                        grid.nx = 4;
-                        if kind != 1 {
+                    let (x, y, d): ([$t; 3], [$t; 3], [$t; 3]) = ([0.0, 1.0, 3.0], [1.0, 3.0, 2.0], [2.0, 0.5, -1.0]);
+                    let mut c = RmInterpCurve { x: x.as_ptr(), y: y.as_ptr(), d: d.as_ptr(), n: 3, extrapolate: 1 };
+                    let t: [$t; 7] = [-0.5, 0.0, 0.5, 1.0, 2.5, 3.0, 3.5];
+                    let line = Linear::new(&x, &y, Extrapolate::EndPiece).unwrap();
+                    let cubic = PiecewiseCubic::new(&x, &y, &d, Extrapolate::EndPiece).unwrap();
+                    let mut out: [$t; 7] = [99.0; 7];
+                    let mut expected: [$t; 7] = [0.0; 7];
+                    // SAFETY: arrays have the documented capacities and disjoint writable storage;
+                    // null pointers and excessive counts are rejected before creating slices.
+                    unsafe {
+                        for (kind, call) in [$linear, $cubic].into_iter().enumerate() {
+                            let is_cubic = kind == 1;
+                            if is_cubic { batch::cubic_values_sorted(&cubic, &t, &mut expected).unwrap(); }
+                            else { batch::linear_values_sorted(&line, &t, &mut expected).unwrap(); }
+                            assert_eq!(call(&c, t.as_ptr(), 7, out.as_mut_ptr(), core::ptr::null_mut()), 0);
+                            assert_eq!(out.map(<$t>::to_bits), expected.map(<$t>::to_bits));
+                            for (i, point) in t.into_iter().enumerate() {
+                                let value = if is_cubic { cubic.value(point) } else { line.value(point) }.unwrap();
+                                assert_eq!(out[i].to_bits(), value.to_bits());
+                            }
                             out.fill(99.0);
-                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr(), core::ptr::null_mut()), 7);
-                            assert_eq!(out, [99.0; 7]);
-                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),core::ptr::null_mut(), core::ptr::null_mut()), if kind == 0 { 1289 } else { 1545 });
+                            assert_eq!(call(&c, [0.5, 0.25].as_ptr(), 2, out.as_mut_ptr(), core::ptr::null_mut()), 518);
+                            assert_eq!(out[0].to_bits(), expected[2].to_bits()); assert_eq!(out[1], 99.0);
+                            assert_eq!(call(&c, t.as_ptr(), 0, out.as_mut_ptr(), core::ptr::null_mut()), 0);
+                            for (cp, tp, op, name) in [(core::ptr::null(), t.as_ptr(), out.as_mut_ptr(), "curve"),
+                                (&c, core::ptr::null(), out.as_mut_ptr(), "t"), (&c, t.as_ptr(), core::ptr::null_mut(), "out")] {
+                                assert_eq!(call(cp, tp, 0, op, core::ptr::null_mut()), 9 + 256 * (if name == "curve" { 1 } else if name == "t" { 2 } else { 4 }));
+                            }
+                            assert_eq!(call(&c, t.as_ptr(), usize::MAX, out.as_mut_ptr(), core::ptr::null_mut()), 774);
                         }
-                        if kind != 0 {
-                            assert_eq!(call(&grid,work.as_mut_ptr(),core::ptr::null_mut(),out.as_mut_ptr(), core::ptr::null_mut()), if kind == 1 { 777 } else { 521 });
-                        }
-                        for n in [0, 1] {
-                            grid.nx = n;
-                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr(), core::ptr::null_mut()), 257);
-                        }
-                        grid.nx = 4;
-                        for field in 0..3 {
-                            let mut bad = grid;
-                            match field { 0 => { bad.x = core::ptr::null(); },
-                                1 => { bad.y = core::ptr::null(); }, _ => { bad.z = core::ptr::null(); } };
-                            assert_eq!(call(&bad,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr(), core::ptr::null_mut()), 265);
-                        }
-                        for (nx,ny) in [(usize::MAX,3), (4,usize::MAX), (isize::MAX as usize / size_of::<$t>(),3)] {
-                            grid.nx = nx; grid.ny = ny;
-                            assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr(), core::ptr::null_mut()), 262);
-                        }
-                        grid.ny = 3;
+                        c.d = core::ptr::null();
+                        assert_eq!($linear(&c, t.as_ptr(), 7, out.as_mut_ptr(), core::ptr::null_mut()), 0);
+                        assert_eq!($cubic(&c, t.as_ptr(), 7, out.as_mut_ptr(), core::ptr::null_mut()), 265);
                     }
                 }
-            }
+                #[test]
+                fn grid() {
+                    use ricemath_interp::bicubic;
+                    type GridCall = fn(*const RmInterpGrid2<$t>, *mut $t, *mut $t, *mut $t, *mut RmInterpErrorDetail) -> i32;
+                    let mut out: [$t; 7] = [99.0; 7];
+                    // SAFETY: arrays have documented capacities and disjoint writable storage;
+                    // null pointers and excessive counts are rejected before creating slices.
+                    unsafe {
+                        let (x, y, z): ([$t; 2], [$t; 2], [$t; 4]) = ([0.0, 1.0], [0.0, 2.0], [2.0, 8.0, 1.0, 7.0]);
+                        let grid = RmInterpGrid2 { x: x.as_ptr(), nx: 2, y: y.as_ptr(), ny: 2, z: z.as_ptr() };
+                        assert_eq!($bilinear(&grid, 0.5, 1.0, 0, out.as_mut_ptr(), core::ptr::null_mut()), 0);
+                        assert_eq!(&out[..3], &[4.5, -1.0, 3.0]);
+                        let (x, y): ([$t; 4], [$t; 3]) = ([0.0, 1.0, 2.0, 3.0], [0.0, 0.5, 2.0]);
+                        let z: [$t; 12] = core::array::from_fn(|i| x[i / 3] * x[i / 3] * y[i % 3] + y[i % 3]);
+                        let mut grid = RmInterpGrid2 { x: x.as_ptr(), nx: 4, y: y.as_ptr(), ny: 3, z: z.as_ptr() };
+                        let (mut work, mut slopes, mut reference): ([$t; 12], [$t; 36], [$t; 36]) = ([0.0; 12], [0.0; 36], [0.0; 36]);
+                        bicubic::bicubic_slopes(&x, &y, &z, &mut work, &mut reference).unwrap();
+                        assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr(), core::ptr::null_mut()), 0);
+                        assert_eq!(slopes.map(<$t>::to_bits), reference.map(<$t>::to_bits));
+                        for p in [[1.5, 1.0], [3.5, -1.0]] {
+                            let expected = bicubic::bicubic(&x, &y, &z, &reference, p, Extrapolate::EndPiece).unwrap();
+                            assert_eq!($bicubic(&grid, slopes.as_ptr(), p[0], p[1], 1, out.as_mut_ptr(), core::ptr::null_mut()), 0);
+                            assert_eq!([out[0],out[1],out[2]].map(<$t>::to_bits), expected.map(<$t>::to_bits));
+                        }
+                        assert_eq!($bicubic(&grid, slopes.as_ptr(), 3.5, -1.0, 0, out.as_mut_ptr(), core::ptr::null_mut()), 7);
+                        assert_eq!($bilinear(&grid, 0.5, 1.0, 2, out.as_mut_ptr(), core::ptr::null_mut()), 1030);
+                        grid.nx = 1;
+                        assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr(), core::ptr::null_mut()), 257);
+                        grid.nx = usize::MAX;
+                        assert_eq!($slopes(&grid, work.as_mut_ptr(), slopes.as_mut_ptr(), core::ptr::null_mut()), 262);
+                        grid.nx = 4;
+                        for (gp, wp, name) in [(core::ptr::null(), work.as_mut_ptr(), "grid"), (&grid, core::ptr::null_mut(), "work")] {
+                            assert_eq!($slopes(gp, wp, slopes.as_mut_ptr(), core::ptr::null_mut()), if name == "grid" { 265 } else { 521 });
+                        }
+
+                        let calls: [GridCall; 3] = [|g,_,_,o,_| $bilinear(g,3.5,-1.0,0,o, core::ptr::null_mut()),
+                            |g,w,s,_,_| $slopes(g,w,s, core::ptr::null_mut()), |g,_,s,o,_| $bicubic(g,s,3.5,-1.0,0,o, core::ptr::null_mut())];
+                        for (kind, call) in calls.into_iter().enumerate() {
+                            grid.nx = 4;
+                            if kind != 1 {
+                                out.fill(99.0);
+                                assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr(), core::ptr::null_mut()), 7);
+                                assert_eq!(out, [99.0; 7]);
+                                assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),core::ptr::null_mut(), core::ptr::null_mut()), if kind == 0 { 1289 } else { 1545 });
+                            }
+                            if kind != 0 {
+                                assert_eq!(call(&grid,work.as_mut_ptr(),core::ptr::null_mut(),out.as_mut_ptr(), core::ptr::null_mut()), if kind == 1 { 777 } else { 521 });
+                            }
+                            for n in [0, 1] {
+                                grid.nx = n;
+                                assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr(), core::ptr::null_mut()), 257);
+                            }
+                            grid.nx = 4;
+                            for field in 0..3 {
+                                let mut bad = grid;
+                                match field { 0 => { bad.x = core::ptr::null(); },
+                                    1 => { bad.y = core::ptr::null(); }, _ => { bad.z = core::ptr::null(); } };
+                                assert_eq!(call(&bad,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr(), core::ptr::null_mut()), 265);
+                            }
+                            for (nx,ny) in [(usize::MAX,3), (4,usize::MAX), (isize::MAX as usize / size_of::<$t>(),3)] {
+                                grid.nx = nx; grid.ny = ny;
+                                assert_eq!(call(&grid,work.as_mut_ptr(),slopes.as_mut_ptr(),out.as_mut_ptr(), core::ptr::null_mut()), 262);
+                            }
+                            grid.ny = 3;
+                        }
+                    }
+                }
             }
         };
     }
@@ -387,7 +387,7 @@ mod tests { use super::*; use core::ffi::CStr;
                     end = RmInterpEnd::default();
                     let bad_y: [$t; 5] = [1.0, <$t>::NAN, 2.0, 2.0, 0.0];
                     // A common call table exercises every pointer and small-count boundary.
-                    
+
                     let calls: [Call; 5] = [
                         |x,y,n,e,w,d,_| $cs(x,y,n,e,w,d, core::ptr::null_mut()), |x,y,n,_,w,d,_| $ps(x,y,n,w,d, core::ptr::null_mut()),
                         |x,y,n,_,_,d,_| $pc(x,y,n,d, core::ptr::null_mut()), |x,y,n,_,_,d,_| $ak(x,y,n,d, core::ptr::null_mut()), |x,y,n,_,_,d,_| $mk(x,y,n,d, core::ptr::null_mut())];
