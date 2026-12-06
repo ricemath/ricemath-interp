@@ -12,3 +12,4 @@ Go race tests and benchmark smoke runs passed. Gate is building the configured c
 Configured Go cross builds remain in progress without errors; no source changes since the passing Rust and fixture checks. Continuing to wait for the full gate.
 Go cross-platform builds and all 151 Perl tests passed. MATLAB generated-file and lint checks passed; MEX/Octave checks are running.
 Octave checks passed (9/9 and 12/12), and all 17 Excel Node tests passed including 7,210 native f64 traces with equal bits. Gate is completing the Excel builds.
+Gate reached the XLL Wine harness after all preceding checks passed, then Wine failed creating its server directory under read-only /run/user/1000. Rerunning with XDG_RUNTIME_DIR under target/ as well as the writable cache.
