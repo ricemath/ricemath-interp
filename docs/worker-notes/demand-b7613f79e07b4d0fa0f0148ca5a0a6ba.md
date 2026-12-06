@@ -2,3 +2,4 @@ I will inspect the MATLAB binding and repository rules, then add the authorized 
 I will begin with tests that fail while those files are absent, then implement the example and temporary package build.
 I will verify the example text, package installation, README-only addition, and run tools/gate.sh.
 The existing gate discovers every test_*.m automatically; Octave, mkoctfile, and all miss_hit tools are installed. I am checking package metadata rules and writing the two failing tests next.
+Both new tests fail on the absent deliverables as intended. Octave tries to create its default package-list file while restoring a missing list, so I will isolate package commands in a child Octave process with temporary configuration as well as prefix/list paths.

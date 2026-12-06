@@ -1,0 +1,10 @@
+Name: ricemath-interp
+Version: 0.1.0
+Date: 2026-12-06
+Author: Copyright (c) 2026 Kevin J. Rice
+Maintainer: Copyright (c) 2026 Kevin J. Rice
+Title: Linear and Cubic Interpolation
+Description: MATLAB/Octave functions over the RiceMath interpolation C library.
+ Supports linear, cubic spline, PCHIP, Akima, makima and rectilinear grids.
+Depends: octave (>= 8.0.0)
+License: MIT OR Apache-2.0
