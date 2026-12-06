@@ -152,9 +152,22 @@ static int descriptor_argument(const rm_entry *e)
            strstr(e->name, "_integral") != NULL;
 }
 
-static int32_t length_error(const rm_entry *e, const rm_ctx *c, rm_interp_error_detail *d)
+static int32_t length_detail(const rm_entry *e, const rm_ctx *c, size_t i,
+                              size_t expected, rm_interp_error_detail *d)
 {
     const char *fields[] = {"x", "y", "d", "slopes"};
+        const char *field = e->grid != 0 && i == 2U ? "z" : fields[i];
+        d->code = RM_INTERP_LENGTH_MISMATCH + 256 *
+            (descriptor_argument(e) != 0 ? 1 : (int32_t)(i + 1U));
+        d->set = RM_INTERP_DETAIL_EXPECTED | RM_INTERP_DETAIL_FOUND;
+        d->expected = (uint64_t)expected;
+        d->found = (uint64_t)c->len[i];
+        (void)snprintf(d->field, sizeof d->field, "%s", field);
+    return d->code;
+}
+
+static int32_t length_error(const rm_entry *e, const rm_ctx *c, rm_interp_error_detail *d)
+{
     for (size_t i = 1; i < e->narr; i++) {
         if (e->buffer == 3 && i + 1U == e->narr) { continue; }
         size_t expected = c->len[0];
@@ -165,14 +178,7 @@ static int32_t length_error(const rm_entry *e, const rm_ctx *c, rm_interp_error_
         const size_t minimum = strcmp(e->name, "periodic_spline_slopes") == 0 ? 3U : 2U;
         int32_t st = rm_interp_check_grid(c->a64[0], c->len[0], minimum, d);
         if (st != 0) { return st; }
-        const char *field = e->grid != 0 && i == 2U ? "z" : fields[i];
-        d->code = RM_INTERP_LENGTH_MISMATCH + 256 *
-            (descriptor_argument(e) != 0 ? 1 : (int32_t)(i + 1U));
-        d->set = RM_INTERP_DETAIL_EXPECTED | RM_INTERP_DETAIL_FOUND;
-        d->expected = (uint64_t)expected;
-        d->found = (uint64_t)c->len[i];
-        (void)snprintf(d->field, sizeof d->field, "%s", field);
-        return d->code;
+        return length_detail(e, c, i, expected, d);
     }
     return 0;
 }
