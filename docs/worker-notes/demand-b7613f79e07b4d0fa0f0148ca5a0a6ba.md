@@ -3,3 +3,4 @@ I will begin with tests that fail while those files are absent, then implement t
 I will verify the example text, package installation, README-only addition, and run tools/gate.sh.
 The existing gate discovers every test_*.m automatically; Octave, mkoctfile, and all miss_hit tools are installed. I am checking package metadata rules and writing the two failing tests next.
 Both new tests fail on the absent deliverables as intended. Octave tries to create its default package-list file while restoring a missing list, so I will isolate package commands in a child Octave process with temporary configuration as well as prefix/list paths.
+Added the example, package metadata/builder and full API/build documentation. The package test now runs in a fresh Octave process with a temporary configuration directory; next I am resolving focused-test and lint findings before the full gate.
