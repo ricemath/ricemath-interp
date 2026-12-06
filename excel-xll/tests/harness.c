@@ -81,7 +81,7 @@ static void new_udfs(HMODULE module) {
         check(status == 0); check(equal_output(invoke(module, procedures[i] + 4, args, k, 0), status, expected, 5));
     }
     double z[25]; double slopes[75];
-    for (size_t i = 0; i < 25; ++i) { z[i] = (double)(i / 5) + (double)(i % 5); }
+    for (size_t i = 0; i < 5; ++i) { for (size_t j = 0; j < 5; ++j) { z[5 * i + j] = (double)i + (double)j; } }
     rm_interp_grid2 grid = {x, 5, x, 5, z};
     check(rm_interp_bicubic_slopes(&grid, work, slopes, NULL) == 0);
     args[0] = 5; args[1] = 5; memcpy(args + 2, x, sizeof(x)); memcpy(args + 7, x, sizeof(x)); memcpy(args + 12, z, sizeof(z));
