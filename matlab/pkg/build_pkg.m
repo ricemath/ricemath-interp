@@ -6,6 +6,16 @@ function archive = build_pkg(out_dir, mex_file)
     if ~exist(mex_file, 'file')
         error('ricemath:pkg:missing_mex', 'MEX file does not exist: %s', mex_file);
     end
+    out_dir = make_absolute_filename(out_dir);
+    ancestor = out_dir;
+    while ~exist(ancestor, 'dir')
+        ancestor = fileparts(ancestor);
+    end
+    ancestor = canonicalize_file_name(ancestor);
+    root = canonicalize_file_name(root);
+    if strcmp(ancestor, root) || strncmp(ancestor, [root filesep()], numel(root) + 1)
+        error('ricemath:pkg:output_in_tree', 'out_dir must be outside the checkout');
+    end
     if ~exist(out_dir, 'dir')
         mkdir(out_dir);
     end
@@ -24,6 +34,7 @@ function archive = build_pkg(out_dir, mex_file)
     copyfile(mex_file, fullfile(inst, ['ricemath_interp_mex.' mexext()]));
     copyfile(fullfile(root, 'matlab', 'pkg', 'DESCRIPTION'), stage);
     copyfile(fullfile(root, 'LICENSE-MIT'), fullfile(stage, 'COPYING'));
+    copyfile(fullfile(root, 'LICENSE-MIT'), stage);
     copyfile(fullfile(root, 'LICENSE-APACHE'), stage);
     command = ['python3 -I ' shell_quote(fullfile(root, 'tools', 'matlab', 'gen_mex.py')) ...
                ' --list'];

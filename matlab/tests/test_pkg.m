@@ -32,7 +32,25 @@ function test_pkg(folder, mex_file)
     assert(fileread(fullfile(stage, 'COPYING')), fileread(fullfile(root, 'LICENSE-MIT')));
     assert(fileread(fullfile(stage, 'LICENSE-APACHE')), ...
            fileread(fullfile(root, 'LICENSE-APACHE')));
-    assert(~isempty(strfind(fileread(fullfile(stage, 'INDEX')), 'ricemath.interp.bilinear')));
+    description = fileread(fullfile(stage, 'DESCRIPTION'));
+    assert(~isempty(strfind(description, ['Version: ' tok{1}])));
+    licence = fileread(fullfile(root, 'LICENSE-MIT'));
+    holder = regexp(licence, 'Copyright[^\n]+', 'match', 'once');
+    assert(~isempty(strfind(description, ['Author: ' holder])));
+    assert(~isempty(strfind(description, ['Maintainer: ' holder])));
+    assert(fileread(fullfile(stage, 'LICENSE-MIT')), licence);
+    [status, names] = system('python3 -I tools/matlab/gen_mex.py --list');
+    assert(status, 0);
+    names = strsplit(strtrim(names), sprintf('\n'));
+    index = fileread(fullfile(stage, 'INDEX'));
+    for k = 1:numel(names)
+        assert(~isempty(strfind(index, [' ricemath.interp.' names{k} sprintf('\n')])));
+    end
+    forbidden = fullfile(root, 'matlab', 'pkg', 'must_not_be_created');
+    fail('build_pkg(forbidden, mex_file)', 'out_dir must be outside the checkout');
+    assert(~exist(forbidden, 'dir'));
+    fail('build_pkg(folder, fullfile(folder, ''missing.mex''))', 'MEX file does not exist');
+
     pkg('prefix', fullfile(folder, 'installed'), fullfile(folder, 'arch'));
     pkg('local_list', fullfile(folder, 'packages'));
     pkg('install', '-local', archive);

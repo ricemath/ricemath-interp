@@ -38,8 +38,8 @@ pkg('load', 'ricemath-interp');
 `ricemath-interp-0.1.0.tar.gz`. It stages the MATLAB sources, generated package
 wrappers, supplied MEX file, DESCRIPTION, generated INDEX and both licences
 under `out_dir`, removes its staging directory, and leaves the tarball there.
-It never writes into the checkout unless the caller selects an output directory
-inside it. Python 3 supplies the generator's `--list` when building; installing
+It rejects output directories inside the checkout, including existing symlink
+paths into the checkout. Python 3 supplies the generator's `--list` when building; installing
 and using the resulting package needs neither Python nor Rust. The installer uses
 Octave's usual local prefix and package list unless the caller sets `pkg prefix`
 and `pkg local_list`. Use `pkg uninstall -local ricemath-interp` to remove it.
