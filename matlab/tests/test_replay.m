@@ -135,7 +135,7 @@ function args = arguments(name, a, rule)
     evaluation = ~isempty(strfind(name, '_eval'));
     spline = strcmp(name, 'cubic_spline_slopes');
     batch = ~isempty(strfind(name, '_values_sorted'));
-    offset = evaluation + 2 * (integral || spline || (grid && ~strcmp(name, 'bicubic_slopes')));
+    offset = evaluation + 2 * any([integral spline grid * ~strcmp(name, 'bicubic_slopes')]);
     n = double(a(offset + 1));
     tail = offset + 1 + n;
     args = {a(offset + 2:tail)};
@@ -146,7 +146,7 @@ function args = arguments(name, a, rule)
         args = {a(offset + 3:tail)};
         lengths = [m, n * m];
     end
-    if strncmp(name, 'cubic_', 6) && ~spline
+    if any(strcmp(name, {'cubic_eval', 'cubic_integral', 'cubic_values_sorted'}))
         lengths = [n, n];
     end
     for length = lengths
@@ -161,7 +161,7 @@ function args = arguments(name, a, rule)
     end
     if spline
         args = [args, {rule, a(1), a(2)}];
-    elseif evaluation || integral || batch || offset > 0
+    elseif any([offset batch])
         args = [args, num2cell(a(1:offset)), {rule}];
     end
 end
