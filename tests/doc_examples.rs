@@ -24,7 +24,12 @@ fn readme_rust_blocks_match_executed_examples() {
     assert_eq!(blocks.len(), 1);
     for block in blocks {
         let body = block.split("```").next().unwrap();
-        let indented: String = body.lines().map(|line| format!("    {line}\n")).collect();
+        let indented = body.lines().fold(String::new(), |mut text, line| {
+            text.push_str("    ");
+            text.push_str(line);
+            text.push('\n');
+            text
+        });
         assert!(
             tests.contains(&indented),
             "README example differs from its test"
@@ -89,7 +94,12 @@ fn guide_pages_have_sections_and_executed_rust_blocks() {
         let (_, block) = text.split_once("```rust\n").expect("one Rust example");
         let (body, rest) = block.split_once("```").expect("closed Rust block");
         assert!(!rest.contains("```rust"), "{page}: one example per page");
-        let indented: String = body.lines().map(|line| format!("    {line}\n")).collect();
+        let indented = body.lines().fold(String::new(), |mut text, line| {
+            text.push_str("    ");
+            text.push_str(line);
+            text.push('\n');
+            text
+        });
         let name = format!("fn {}_block_1()", page.replace('-', "_"));
         let executed = tests.split_once(&name).expect("named example test").1;
         assert!(executed.starts_with(&format!(
@@ -275,4 +285,27 @@ fn interpolate_a_rectilinear_grid_block_1() -> Result<(), ricemath_interp::Error
     assert_eq!(linear, [4.5, -1.0, 3.0]);
     assert_eq!(cubic, linear);
     Ok(())
+}
+
+// Given the shared replay routes, when run here, then oracle and scale checks pass.
+#[test]
+fn complementary_fixture_routes() {
+    let report = common::replay_slopes::<f64, _>("pchip", |c| {
+        let mut d = vec![0.0; c.x.len()];
+        ricemath_interp::pchip::pchip_slopes(&c.x, &c.y, &mut d)?;
+        Ok(d)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
+    let report = common::replay_points::<f64, _>("hermite", |c| {
+        ricemath_interp::PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.eval(c.t)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
+    let report = common::replay_integrals::<f64, _>("hermite", |c| {
+        ricemath_interp::PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.integral(c.a, c.b)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
+    let report = common::replay_grid2d::<f64, _>("bilinear", |c| {
+        ricemath_interp::bilinear::bilinear(&c.x, &c.y, &c.z, c.p, c.ext)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
 }

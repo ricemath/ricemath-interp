@@ -43,7 +43,7 @@ fn the_left_piece_at_a_knot_fails() {
         let cubic = PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?;
         let r = cubic.eval(c.t)?;
         let i = find_interval(&c.x, c.t);
-        if i > 0 && c.t == c.x[i] {
+        if i > 0 && c.t.partial_cmp(&c.x[i]) == Some(core::cmp::Ordering::Equal) {
             let j = i - 1..i + 1;
             let left = PiecewiseCubic::new(&c.x[j.clone()], &c.y[j.clone()], &c.extra[j], c.ext)?;
             return Ok([r[0], r[1], left.eval(c.t)?[2]]);
@@ -92,4 +92,19 @@ fn the_error_code_text() {
         common::code(&Error::OutOfRange { name: "d" }),
         "OutOfRange:d"
     );
+}
+
+// Given the shared replay routes, when run here, then oracle and scale checks pass.
+#[test]
+fn complementary_fixture_routes() {
+    let report = common::replay_slopes::<f64, _>("pchip", |c| {
+        let mut d = vec![0.0; c.x.len()];
+        ricemath_interp::pchip::pchip_slopes(&c.x, &c.y, &mut d)?;
+        Ok(d)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
+    let report = common::replay_grid2d::<f64, _>("bilinear", |c| {
+        ricemath_interp::bilinear::bilinear(&c.x, &c.y, &c.z, c.p, c.ext)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
 }
