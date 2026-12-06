@@ -12,3 +12,4 @@ The no_std tests, Rust docs, microcontroller build, and C smoke tests passed. We
 The gate stopped at Staticcheck because its default cache is outside writable roots. Rerunning the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target to resolve this environment-only failure.
 The writable cache override resolved Staticcheck; Go lint now reports zero issues. The repeated Rust/C/wasm checks passed, and the gate is running Go race tests and remaining binding checks.
 Go race tests and one-shot benchmarks passed. The gate is cross-compiling the Go bindings for its configured target matrix before the Perl, MATLAB, and Excel checks.
+The Go cross-build matrix is still running without reported errors. No code changes have been made since the successful focused tests and lint checks.
