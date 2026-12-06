@@ -146,6 +146,29 @@ static const mxArray *shape_owner(const mxArray *const *args, size_t n)
     return owner;
 }
 
+static int32_t length_mismatch(const rm_entry *e, const rm_ctx *c, size_t i,
+                                size_t expected, rm_interp_error_detail *d)
+{
+    for (size_t axis = 0; axis < (e->grid != 0 ? 2U : 1U); axis++) {
+        const size_t minimum = strcmp(e->name, "periodic_spline_slopes") == 0 ? 3U : 2U;
+        const int32_t st = c->f32 != 0 ?
+            rm_interp_check_grid_f32(c->a32[axis], c->len[axis], minimum, d) :
+            rm_interp_check_grid(c->a64[axis], c->len[axis], minimum, d);
+        if (st != 0) {
+            if (axis == 1U) { (void)snprintf(d->field, sizeof d->field, "y"); }
+            return st;
+        }
+    }
+    const char *fields[] = {"x", "y", "d", "slopes"};
+    d->code = RM_INTERP_LENGTH_MISMATCH + 256 *
+        ((e->grid != 0 || e->buffer == 3 || (e->buffer == 0 && e->nscal != 0U)) ? 1 : (int32_t)(i + 1U));
+    d->set = RM_INTERP_DETAIL_EXPECTED | RM_INTERP_DETAIL_FOUND;
+    d->expected = (uint64_t)expected;
+    d->found = (uint64_t)c->len[i];
+    (void)snprintf(d->field, sizeof d->field, "%s", e->grid != 0 && i == 2U ? "z" : fields[i]);
+    return d->code;
+}
+
 static int32_t length_error(const rm_entry *e, const rm_ctx *c, rm_interp_error_detail *d)
 {
     for (size_t i = 1; i < e->narr; i++) {
@@ -159,24 +182,7 @@ static int32_t length_error(const rm_entry *e, const rm_ctx *c, rm_interp_error_
         }
         const size_t expected = c->len[0] * factor * blocks;
         if (c->len[i] == expected) { continue; }
-        for (size_t axis = 0; axis < (e->grid != 0 ? 2U : 1U); axis++) {
-            const size_t minimum = strcmp(e->name, "periodic_spline_slopes") == 0 ? 3U : 2U;
-            const int32_t st = c->f32 != 0 ?
-                rm_interp_check_grid_f32(c->a32[axis], c->len[axis], minimum, d) :
-                rm_interp_check_grid(c->a64[axis], c->len[axis], minimum, d);
-            if (st != 0) {
-                if (axis == 1U) { (void)snprintf(d->field, sizeof d->field, "y"); }
-                return st;
-            }
-        }
-        const char *fields[] = {"x", "y", "d", "slopes"};
-        d->code = RM_INTERP_LENGTH_MISMATCH + 256 *
-            ((e->grid != 0 || e->buffer == 3 || (e->buffer == 0 && e->nscal != 0U)) ? 1 : (int32_t)(i + 1U));
-        d->set = RM_INTERP_DETAIL_EXPECTED | RM_INTERP_DETAIL_FOUND;
-        d->expected = (uint64_t)expected;
-        d->found = (uint64_t)c->len[i];
-        (void)snprintf(d->field, sizeof d->field, "%s", e->grid != 0 && i == 2U ? "z" : fields[i]);
-        return d->code;
+        return length_mismatch(e, c, i, expected, d);
     }
     return 0;
 }
@@ -252,6 +258,13 @@ static mxArray *call_buffer(const rm_entry *e, rm_ctx *c,
     return finish_result(res, st, &d, err);
 }
 
+static void copy_point(const rm_entry *e, double *const *data, size_t k, const double *o)
+{
+    for (size_t m = 0; m < 3U && m < e->nout; m++) {
+        if (data[m] != NULL) { data[m][k] = o[m]; }
+    }
+}
+
 static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs, mxArray **err)
 {
     rm_ctx c;
@@ -299,9 +312,7 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs, mxArra
             free_arrays(e, &c);
             return finish_result(result, st, &d, err);
         }
-        for (size_t m = 0; m < 3U && m < e->nout; m++) {
-            if (data[m] != NULL) { data[m][k] = o[m]; }
-        }
+        copy_point(e, data, k, o);
     }
     free_arrays(e, &c);
     return result;
