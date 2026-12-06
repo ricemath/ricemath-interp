@@ -1,7 +1,6 @@
 //! Replay of the fixture items `akima` and `makima` (f64 and f32) and the properties of
 //! `spec/akima_slopes.yaml` and `spec/makima_slopes.yaml`.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_interp::akima::{akima_slopes, makima_slopes};
@@ -202,4 +201,17 @@ fn slope_slice_of_the_wrong_length() {
     };
     assert_eq!(akima_slopes(&x, &y, &mut d), Err(err));
     assert_eq!(makima_slopes(&x, &y, &mut d), Err(err));
+}
+
+// Given the shared replay routes, when run here, then oracle and scale checks pass.
+#[test]
+fn complementary_fixture_routes() {
+    let report = common::replay_integrals::<f64, _>("hermite", |c| {
+        PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.integral(c.a, c.b)
+    });
+    assert!(report.max_ratio <= 1.0);
+    let report = common::replay_grid2d::<f64, _>("bilinear", |c| {
+        ricemath_interp::bilinear::bilinear(&c.x, &c.y, &c.z, c.p, c.ext)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
 }
