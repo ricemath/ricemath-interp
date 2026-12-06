@@ -203,7 +203,7 @@ def wrapper(name: str, spec: tuple) -> str:
     what, arrays, scalars = spec[0], spec[1].split(), spec[2].split()
     args = arrays + scalars + (["extrapolate"] if spec[3] else [])
     shown = ", ".join(args[:-1] if spec[3] else args)
-    lines = [f"function out = {name}({', '.join(args)})",
+    lines = [f"function [out, err] = {name}({', '.join(args)})",
              f"%{name.upper()} {what}.", f"%   out = ricemath.interp.{name}({shown})"]
     if spec[3]:
         lines.append(f"%   out = ricemath.interp.{name}({shown}, extrapolate)")
@@ -218,14 +218,18 @@ def wrapper(name: str, spec: tuple) -> str:
                           subsequent_indent="%     ")
     lines += ["%", f"%   Outputs: {outs}. {spec[6]}", "%",
               "%   Errors: identifier ricemath:interp:<kind>, kind one of:", *kinds,
-              "%   The message holds the detail text of the C library.", "%",
+              "%   [out, err] returns [] and C error details on failure; err is [] on success.",
+              "%   One output throws with the Rust Display message.", "%",
               "%   " + COPY]
     if spec[3]:
         lines += ["  if nargin < " + str(len(args)), "    extrapolate = 0;", "  end"]
     if spec[5] in {"grid", "grid_slopes"}:
         lines.append(PRE["grid"].rstrip("\n"))
     call = f"ricemath_interp_call('{name}', {', '.join(args)})"
-    lines.append(f"  out = logical({call});" if not spec[4] else f"  out = {call};")
+    lines += ["  if nargout > 1", f"    [out, err] = {call};", "  else",
+              f"    out = {call};", "  end"]
+    if not spec[4]:
+        lines += ["  if ~isempty(out)", "    out = logical(out);", "  end"]
     return mstyle("\n".join(lines) + "\nend\n")
 
 
@@ -249,9 +253,9 @@ def files() -> dict:
     for name in bound:
         res[f"+ricemath/+interp/{name}.m"] = wrapper(name, SPEC[name])
     res["+ricemath/+interp/version.m"] = mstyle(
-        "function v = version()\n%VERSION Version of the C library.\n"
+        "function [v, err] = version()\n%VERSION Version of the C library.\n"
         "%   v = ricemath.interp.version()\n%\n%   " + COPY +
-        "\n  v = ricemath_interp_call('version');\nend\n")
+        "\n  [v, err] = ricemath_interp_call('version');\nend\n")
     return res
 
 
