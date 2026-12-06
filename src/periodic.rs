@@ -90,8 +90,8 @@ pub fn periodic_spline_slopes<T: Float>(
         });
     }
     let m = n - 1;
-    let (a0, b0, c0, r0) = row(x, y, 0);
-    let (al, bl, cl, rl) = row(x, y, m - 1);
+    let (a0, b0, c0, r0) = row(x, y, 0)?;
+    let (al, bl, cl, rl) = row(x, y, m - 1)?;
     if m == 2 {
         let p = c0 + a0;
         let q = al + cl;
@@ -100,13 +100,13 @@ pub fn periodic_spline_slopes<T: Float>(
         *get_mut(d, 1)? = (b0 * rl - q * r0) / det;
     } else {
         let gamma = -b0;
-        let (cp, z) = get(work, ..2 * n)?.split_at_mut(n);
+        let (cp, z) = get_mut(work, ..2 * n)?.split_at_mut(n);
         let den = b0 - gamma;
         *get_mut(cp, 0)? = c0 / den;
         *get_mut(d, 0)? = r0 / den;
         *get_mut(z, 0)? = gamma / den;
         for i in 1..m {
-            let (a, mut b, c, r) = row(x, y, i);
+            let (a, mut b, c, r) = row(x, y, i)?;
             let (super_diagonal, u) = if i == m - 1 {
                 b -= a0 * cl / gamma;
                 (T::ZERO, cl)
@@ -132,11 +132,11 @@ pub fn periodic_spline_slopes<T: Float>(
 }
 
 // The four coefficients of one row; the left piece wraps at the first knot.
-fn row<T: Float>(x: &[T], y: &[T], i: usize) -> (T, T, T, T) {
+fn row<T: Float>(x: &[T], y: &[T], i: usize) -> Result<(T, T, T, T), Error> {
     let left = if i == 0 { x.len() - 2 } else { i - 1 };
     let h = *get(x, i + 1)? - *get(x, i)?;
     let hl = *get(x, left + 1)? - *get(x, left)?;
     let s = (*get(y, i + 1)? - *get(y, i)?) / h;
     let sl = (*get(y, left + 1)? - *get(y, left)?) / hl;
-    (h, T::TWO * (hl + h), hl, T::THREE * (h * sl + hl * s))
+    Ok((h, T::TWO * (hl + h), hl, T::THREE * (h * sl + hl * s)))
 }

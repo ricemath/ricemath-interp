@@ -372,42 +372,42 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
         locate("a", self.x, a, self.extrapolate)?;
         locate("b", self.x, b, self.extrapolate)?;
         let r = if b < a {
-            -self.integral_up(b, a)
+            -self.integral_up(b, a)?
         } else {
-            self.integral_up(a, b)
+            self.integral_up(a, b)?
         };
         finite("value", r)
     }
 
-    fn integral_up(&self, a: T, b: T) -> T {
+    fn integral_up(&self, a: T, b: T) -> Result<T, Error> {
         let ia = crate::grid::find_interval(self.x, a);
         let ib = crate::grid::find_interval(self.x, b);
         if ia == ib {
-            return self.part(ia, b - *get(self.x, ia)?) - self.part(ia, a - *get(self.x, ia)?);
+            return Ok(self.part(ia, b - *get(self.x, ia)?)? - self.part(ia, a - *get(self.x, ia)?)?);
         }
-        let mut total = self.full(ia) - self.part(ia, a - *get(self.x, ia)?);
+        let mut total = self.full(ia)? - self.part(ia, a - *get(self.x, ia)?)?;
         for i in ia + 1..ib {
-            total += self.full(i);
+            total += self.full(i)?;
         }
-        total + self.part(ib, b - *get(self.x, ib)?)
+        Ok(total + self.part(ib, b - *get(self.x, ib)?)?)
     }
 
     /// The integral of piece `i` from `x_i` to `x_i + u`.
-    fn part(&self, i: usize, u: T) -> T {
+    fn part(&self, i: usize, u: T) -> Result<T, Error> {
         let (y0, d0, d1) = (*get(self.y, i)?, *get(self.d, i)?, *get(self.d, i + 1)?);
         let h = *get(self.x, i + 1)? - *get(self.x, i)?;
         let delta = (*get(self.y, i + 1)? - y0) / h;
         let c2 = (T::THREE * delta - T::TWO * d0 - d1) / h;
         let c3 = (d0 + d1 - T::TWO * delta) / (h * h);
         let four = T::TWO + T::TWO;
-        u * (y0 + u * (d0 / T::TWO + u * (c2 / T::THREE + u * c3 / four)))
+        Ok(u * (y0 + u * (d0 / T::TWO + u * (c2 / T::THREE + u * c3 / four))))
     }
 
     /// The integral of the whole piece `i`.
-    fn full(&self, i: usize) -> T {
+    fn full(&self, i: usize) -> Result<T, Error> {
         let h = *get(self.x, i + 1)? - *get(self.x, i)?;
         let twelve = T::from_u32(12);
-        h * (*get(self.y, i)? + *get(self.y, i + 1)?) / T::TWO + h * h * (*get(self.d, i)? - *get(self.d, i + 1)?) / twelve
+        Ok(h * (*get(self.y, i)? + *get(self.y, i + 1)?) / T::TWO + h * h * (*get(self.d, i)? - *get(self.d, i + 1)?) / twelve)
     }
 }
 
