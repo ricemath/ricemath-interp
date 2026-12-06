@@ -156,13 +156,13 @@ static int32_t length_detail(const rm_entry *e, const rm_ctx *c, size_t i,
                               size_t expected, rm_interp_error_detail *d)
 {
     const char *fields[] = {"x", "y", "d", "slopes"};
-        const char *field = e->grid != 0 && i == 2U ? "z" : fields[i];
-        d->code = RM_INTERP_LENGTH_MISMATCH + 256 *
-            (descriptor_argument(e) != 0 ? 1 : (int32_t)(i + 1U));
-        d->set = RM_INTERP_DETAIL_EXPECTED | RM_INTERP_DETAIL_FOUND;
-        d->expected = (uint64_t)expected;
-        d->found = (uint64_t)c->len[i];
-        (void)snprintf(d->field, sizeof d->field, "%s", field);
+    const char *field = e->grid != 0 && i == 2U ? "z" : fields[i];
+    d->code = RM_INTERP_LENGTH_MISMATCH + 256 *
+        (descriptor_argument(e) != 0 ? 1 : (int32_t)(i + 1U));
+    d->set = RM_INTERP_DETAIL_EXPECTED | RM_INTERP_DETAIL_FOUND;
+    d->expected = (uint64_t)expected;
+    d->found = (uint64_t)c->len[i];
+    (void)snprintf(d->field, sizeof d->field, "%s", field);
     return d->code;
 }
 
