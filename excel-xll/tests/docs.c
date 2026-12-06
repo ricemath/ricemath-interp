@@ -1,4 +1,5 @@
-/* Documentation contract, included in the console host like fixture replay. */
+/* Documentation contract and fixture replay for the console host. */
+#include "replay.c"
 static int docs_line(FILE *file, char *line, size_t capacity) {
     if (fgets(line, (int)capacity, file) == NULL) { return 0; }
     line[strcspn(line, "\r\n")] = '\0'; return 1;
@@ -35,16 +36,16 @@ static void docs_examples(HMODULE module, char lines[4][512]) {
                 invoke(module, "pchip_slopes", bad, 7, 0));
     for (size_t i = 0; i < 4; ++i) { (void)puts(lines[i]); }
 }
-static void docs_compare(FILE *file, char expected[4][512], unsigned line_number) {
+static void docs_compare(FILE *file, const char *expected, unsigned line_number) {
     char line[1024];
     if (!docs_line(file, line, sizeof(line)) || strcmp(line, "```text") != 0) {
         (void)fprintf(stderr, "docs/excel-xll.md:%u: expected text fence\n", line_number + 1); check(0); return;
     }
     for (size_t i = 0; i < 4; ++i) {
         line[0] = '\0';
-        if (!docs_line(file, line, sizeof(line)) || strcmp(line, expected[i]) != 0) {
+        if (!docs_line(file, line, sizeof(line)) || strcmp(line, expected + i * 512) != 0) {
             (void)fprintf(stderr, "docs/excel-xll.md:%u: first differing line\n  document: %s\n  XLL: %s\n",
-                          line_number + 2 + (unsigned)i, line, expected[i]); check(0); return;
+                          line_number + 2 + (unsigned)i, line, expected + i * 512); check(0); return;
         }
     }
     if (!docs_line(file, line, sizeof(line)) || strcmp(line, "```") != 0) {
@@ -65,7 +66,7 @@ static void docs_check(HMODULE module) {
             if (strncmp(line, name, strlen(name)) == 0) { ++documented[i]; }
         }
         if (strcmp(line, "<!-- expected output of the XLL harness example -->") == 0) {
-            ++marker; docs_compare(file, expected, line_number); line_number += 6;
+            ++marker; docs_compare(file, (const char *)expected, line_number); line_number += 6;
         }
     }
     check(ferror(file) == 0); check(fclose(file) == 0); check(marker == 1);
