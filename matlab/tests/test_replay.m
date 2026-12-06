@@ -23,6 +23,8 @@ function test_replay()
     fprintf('matlab replay: loaded %d records in %.3f seconds\n', numel(lines) - 1, toc(total));
     started = tic();
     names = ricemath_interp_mex('functions');
+    functions = cellfun(@(name) str2func(['ricemath.interp.' name]), names, ...
+                        'UniformOutput', false);
     seen = false(2, numel(names));
     counts = [0 0];
     differences = 0;
@@ -39,7 +41,7 @@ function test_replay()
         seen(row, index) = true;
         counts(row) = counts(row) + 1;
         try
-            compare_row(f);
+            compare_row(f, functions{index});
         catch failure
             differences = differences + 1;
             if differences <= 10
@@ -76,14 +78,14 @@ function v = decode(text)
     end
 end
 
-function compare_row(f)
+function compare_row(f, fn)
     % Each R row retains the ten shared columns followed by C detail fields.
     a = decode(f{7});
     if strcmp(f{2}, 'f32')
         a = single(a);
     end
     args = arguments(f{5}, a, str2double(f{6}));
-    [r, err] = feval(['ricemath.interp.' f{5}], args{:});
+    [r, err] = fn(args{:});
     code = str2double(f{11});
     if code == 0
         check(isempty(err));
