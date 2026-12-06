@@ -40,6 +40,10 @@ static XLOPER12 *invoke_interval(HMODULE module, const double *a, size_t count) 
     Interval fn = NULL; LOAD(fn, module, "xll_find_interval"); if (fn == NULL || count < 1) { return NULL; }
     XLOPER12 cells[8192]; XLOPER12 v = operand(a + 1, count - 1, cells); return fn(&v, a[0]);
 }
+static XLOPER12 take_operand(const double *a, size_t count, size_t *offset, size_t wanted, XLOPER12 *cells) {
+    size_t n = count - *offset; if (n > wanted) { n = wanted; }
+    XLOPER12 v = operand(a + *offset, n, cells); *offset += n; return v;
+}
 static XLOPER12 *invoke(HMODULE module, const char *name, const double *a, size_t count, int rule) {
     if (strcmp(name, "find_interval") == 0) { return invoke_interval(module, a, count); }
     XLOPER12 cells[8192]; XLOPER12 v[5]; size_t n = 0; size_t ny = 0;
@@ -50,15 +54,14 @@ static XLOPER12 *invoke(HMODULE module, const char *name, const double *a, size_
     char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", name);
     if (!take_count(a, count, &offset, &n)) { return NULL; }
     ny = n; if ((grid || grid_slopes) && !take_count(a, count, &offset, &ny)) { return NULL; }
-    if (offset + n + ny > count) { check(0); return NULL; }
-    v[0] = operand(a + offset, n, cells); offset += n;
-    v[1] = operand(a + offset, ny, cells + n); offset += ny;
+    v[0] = take_operand(a, count, &offset, n, cells);
+    v[1] = take_operand(a, count, &offset, ny, cells + n);
     const double end[] = {(double)rule, a[0], count > 1 ? a[1] : 0}; XLOPER12 ec[3];
     v[2] = operand(end, 3, ec);
     if (!grid && !grid_slopes) { return invoke_slope(module, symbol, v, spline); }
     size_t nz = n * ny;
-    if (offset + nz > count || n + ny + 4 * nz > 8192) { check(0); return NULL; }
-    v[2] = operand(a + offset, nz, cells + n + ny); offset += nz;
+    if (n + ny + 4 * nz > 8192) { check(0); return NULL; }
+    v[2] = take_operand(a, count, &offset, nz, cells + n + ny);
     XLOPER12 pc[2]; v[3] = operand(a, 2, pc);
     if (strcmp(name, "bicubic") == 0) { v[4] = operand(a + offset, count - offset, cells + n + ny + nz); }
     int shape = grid ? 1 : 0; if (strcmp(name, "bicubic") == 0) { shape = 2; }
