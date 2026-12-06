@@ -1,9 +1,4 @@
 //! Executable README and guide examples, navigation, and root API index checks.
-#![expect(
-    clippy::format_collect,
-    reason = "lint standard v1 baseline: test file, refactory clears it"
-)]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 #[test]

@@ -1,11 +1,6 @@
 //! The replay helpers reject wrong results: each test gives them a broken function and expects
 //! the panic with the list of failed rows.
 
-#![expect(
-    clippy::float_cmp,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_interp::{Error, Extrapolate, Linear, PiecewiseCubic, find_interval};

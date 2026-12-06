@@ -1,11 +1,4 @@
 //! Error codes travel across threads; concurrent calls match a sequential run.
-#![expect(
-    clippy::borrow_as_ptr,
-    clippy::expect_used,
-    clippy::indexing_slicing,
-    trivial_casts,
-    reason = "lint standard v1 baseline: test file, refactory clears it"
-)]
 
 use ricemath_interp_capi::*;
 use std::sync::Barrier;
