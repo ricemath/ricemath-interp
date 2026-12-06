@@ -6,7 +6,7 @@ typedef XLOPER12 *(WINAPI *SplineCall)(XLOPER12 *, XLOPER12 *, XLOPER12 *);
 typedef XLOPER12 *(WINAPI *GridCall)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
 typedef XLOPER12 *(WINAPI *BicubicCall)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
 typedef XLOPER12 *(WINAPI *GridSlopeCall)(XLOPER12 *, XLOPER12 *, XLOPER12 *);
-static XLOPER12 operand(double *values, size_t n, XLOPER12 *cells) {
+static XLOPER12 operand(const double *values, size_t n, XLOPER12 *cells) {
     for (size_t i = 0; i < n; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = values[i]; }
     XLOPER12 v = {0}; v.xltype = xltypeMulti; v.val.array.rows = 1;
     v.val.array.columns = (int32_t)n; v.val.array.lparray = cells; return v;
@@ -23,75 +23,79 @@ static size_t decode(char *text, double *values, size_t capacity) {
     }
     check(next == NULL); return n;
 }
-static XLOPER12 *invoke(HMODULE module, const char *name, double *a, size_t count, int rule) {
-    XLOPER12 cells[8192]; XLOPER12 v[5]; size_t n = 0, ny = 0, offset = 0;
-    if (strcmp(name, "find_interval") == 0) {
-        Interval fn = NULL; LOAD(fn, module, "xll_find_interval");
-        if (fn == NULL || count < 1) { return NULL; }
-        v[0] = operand(a + 1, count - 1, cells); return fn(&v[0], a[0]);
-    }
+static XLOPER12 *invoke_slope(HMODULE module, const char *symbol, XLOPER12 *v, int spline) {
+    if (spline) { SplineCall fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1], &v[2]); }
+    SlopeCall fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1]);
+}
+static XLOPER12 *invoke_grid(HMODULE module, const char *symbol, XLOPER12 *v, int shape, int rule) {
+    if (shape == 0) { GridSlopeCall fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1], &v[2]); }
+    if (shape == 1) { GridCall fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1], &v[2], &v[3], (double)rule); }
+    BicubicCall fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1], &v[2], &v[4], &v[3], (double)rule);
+}
+static int take_count(const double *a, size_t count, size_t *offset, size_t *n) {
+    if (*offset >= count || !(a[*offset] >= 0 && a[*offset] <= 1024)) { check(0); return 0; }
+    *n = (size_t)a[(*offset)++]; return 1;
+}
+static XLOPER12 *invoke(HMODULE module, const char *name, const double *a, size_t count, int rule) {
+    XLOPER12 cells[8192]; XLOPER12 v[5]; size_t n = 0; size_t ny = 0;
     int spline = strcmp(name, "cubic_spline_slopes") == 0;
     int grid = strcmp(name, "bilinear") == 0 || strcmp(name, "bicubic") == 0;
     int grid_slopes = strcmp(name, "bicubic_slopes") == 0;
-    size_t prefix = grid ? 2 : (spline ? 2 : 0);
-    if (count <= prefix || !(a[prefix] >= 0 && a[prefix] <= 1024)) { check(0); return NULL; }
-    n = (size_t)a[prefix]; offset = prefix + 1;
-    if (grid || grid_slopes) {
-        if (count <= offset || !(a[offset] >= 0 && a[offset] <= 1024)) { check(0); return NULL; }
-        ny = (size_t)a[offset++];
-    } else { ny = n; }
+    size_t offset = grid || spline ? 2 : 0;
+    char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", name);
+    if (strcmp(name, "find_interval") == 0) {
+        Interval fn = NULL; LOAD(fn, module, symbol); if (fn == NULL || count < 1) { return NULL; }
+        v[0] = operand(a + 1, count - 1, cells); return fn(&v[0], a[0]);
+    }
+    if (!take_count(a, count, &offset, &n)) { return NULL; }
+    ny = n; if ((grid || grid_slopes) && !take_count(a, count, &offset, &ny)) { return NULL; }
     if (offset + n + ny > count) { check(0); return NULL; }
     v[0] = operand(a + offset, n, cells); offset += n;
     v[1] = operand(a + offset, ny, cells + n); offset += ny;
-    char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", name);
-    if (!grid && !grid_slopes) {
-        if (spline) {
-            double end[] = {(double)rule, a[0], a[1]}; XLOPER12 ec[3]; v[2] = operand(end, 3, ec);
-            SplineCall fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1], &v[2]);
-        }
-        SlopeCall fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1]);
-    }
+    double end[] = {(double)rule, a[0], count > 1 ? a[1] : 0}; XLOPER12 ec[3];
+    v[2] = operand(end, 3, ec);
+    if (!grid && !grid_slopes) { return invoke_slope(module, symbol, v, spline); }
     size_t nz = n * ny;
     if (offset + nz > count || n + ny + 4 * nz > 8192) { check(0); return NULL; }
     v[2] = operand(a + offset, nz, cells + n + ny); offset += nz;
-    if (grid_slopes) { GridSlopeCall fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1], &v[2]); }
     XLOPER12 pc[2]; v[3] = operand(a, 2, pc);
-    if (strcmp(name, "bilinear") == 0) {
-        GridCall fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1], &v[2], &v[3], (double)rule);
-    }
-    if (offset + 3 * nz != count) { check(0); return NULL; }
-    v[4] = operand(a + offset, 3 * nz, cells + n + ny + nz);
-    BicubicCall fn = NULL; LOAD(fn, module, symbol);
-    return fn == NULL ? NULL : fn(&v[0], &v[1], &v[2], &v[4], &v[3], (double)rule);
+    if (strcmp(name, "bicubic") == 0) { v[4] = operand(a + offset, count - offset, cells + n + ny + nz); }
+    int shape = grid ? 1 : 0; if (strcmp(name, "bicubic") == 0) { shape = 2; }
+    return invoke_grid(module, symbol, v, shape, rule);
+}
+static int same_bits(double a, double b) {
+    uint64_t ab = 0; uint64_t bb = 0; memcpy(&ab, &a, sizeof(ab)); memcpy(&bb, &b, sizeof(bb)); return ab == bb;
 }
 static int equal_output(const XLOPER12 *out, int status, const double *expected, size_t n) {
     if (out == NULL) { return 0; }
     if (status != 0) { int kind = rm_interp_error_kind(status); return out->xltype == xltypeErr && out->val.err == (kind >= 1 && kind <= 8 ? xlerrNum : xlerrValue); }
-    if (out->xltype == xltypeNum) { return n == 1 && memcmp(&out->val.num, expected, sizeof(double)) == 0; }
+    if (out->xltype == xltypeNum) { return n == 1 && same_bits(out->val.num, expected[0]); }
     if (out->xltype != xltypeMulti || out->val.array.rows != 1 || out->val.array.columns != (int32_t)n || out->val.array.lparray == NULL) { return 0; }
     for (size_t i = 0; i < n; ++i) {
         const XLOPER12 *cell = &out->val.array.lparray[i];
-        if (cell->xltype != xltypeNum || memcmp(&cell->val.num, &expected[i], sizeof(double)) != 0) { return 0; }
+        if (cell->xltype != xltypeNum || !same_bits(cell->val.num, expected[i])) { return 0; }
     }
     return 1;
 }
+static int split_record(char *line, char **fields) {
+    char *p = line; size_t columns = 0;
+    while (columns < 10) { fields[columns++] = p; char *tab = strchr(p, '\t'); if (tab == NULL) { break; } *tab = '\0'; p = tab + 1; }
+    return columns == 10 && (strcmp(fields[0], "C") == 0 || strcmp(fields[0], "R") == 0);
+}
 static void replay(HMODULE module, const char *path) {
     FILE *file = fopen(path, "r"); if (file == NULL) { (void)fprintf(stderr, "missing results: %s\n", path); check(0); return; }
-    char line[262144]; unsigned total = 0, played = 0, skipped = 0, differences = 0, end = 0; int ended = 0;
+    char line[262144]; unsigned total = 0; unsigned played = 0; unsigned skipped = 0; unsigned differences = 0; unsigned end = 0; int ended = 0;
     while (fgets(line, sizeof(line), file) != NULL) {
         if (ended) { check(0); break; }
-        if (sscanf(line, "END %u", &end) == 1) { ended = 1; continue; }
-        char *fields[10]; char *p = line; size_t columns = 0;
-        while (columns < 10) { fields[columns++] = p; char *tab = strchr(p, '\t'); if (tab == NULL) { break; } *tab = '\0'; p = tab + 1; }
-        if (columns != 10 || (strcmp(fields[0], "C") != 0 && strcmp(fields[0], "R") != 0)) { check(0); continue; }
+        if (strncmp(line, "END ", 4) == 0) { end = (unsigned)strtoul(line + 4, NULL, 10); ended = 1; continue; }
+        char *fields[10]; if (!split_record(line, fields)) { check(0); continue; }
         ++total; if (strcmp(fields[1], "f64") != 0) { continue; }
         char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", fields[4]);
         if (GetProcAddress(module, symbol) == NULL) { ++skipped; continue; }
-        double args[8192], expected[8192]; size_t na = decode(fields[6], args, 8192), ne = decode(fields[8], expected, 8192);
-        XLOPER12 *out = invoke(module, fields[4], args, na, atoi(fields[5])); ++played;
-        if (!equal_output(out, atoi(fields[7]), expected, ne)) {
-            if (++differences <= 10) { (void)fprintf(stderr, "%s %s %s: replay difference\n", fields[2], fields[3], fields[4]); }
-        }
+        double args[8192]; double expected[8192]; size_t na = decode(fields[6], args, 8192); size_t ne = decode(fields[8], expected, 8192);
+        const XLOPER12 *out = invoke(module, fields[4], args, na, (int)strtol(fields[5], NULL, 10)); ++played;
+        if (equal_output(out, (int)strtol(fields[7], NULL, 10), expected, ne)) { continue; }
+        if (++differences <= 10) { (void)fprintf(stderr, "%s %s %s: replay difference\n", fields[2], fields[3], fields[4]); }
     }
     check(ferror(file) == 0); check(fclose(file) == 0); check(ended && total == end && played > 0); check(differences == 0);
     (void)printf("XLL replay: %u lines, %u replayed, %u unregistered f64, %u differences\n", total, played, skipped, differences);
