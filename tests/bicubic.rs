@@ -1,5 +1,4 @@
 //! Bicubic fixture replays, tensor polynomial, node, slope, and buffer properties.
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_interp::bicubic::{bicubic, bicubic_slopes};
