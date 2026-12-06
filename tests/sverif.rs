@@ -26,7 +26,7 @@ fn finite_extreme_linear_endpoint_is_preserved() {
 #[test]
 fn all_error_variants_are_reachable() {
     let errors = [
-        ricemath_interp::check_grid("x", &[] as &[f64], 2).unwrap_err(),
+        ricemath_interp::check_grid::<f64>("x", &[], 2).unwrap_err(),
         ricemath_interp::check_grid("x", &[0.0, 0.0], 2).unwrap_err(),
         ricemath_interp::check_grid("x", &[0.0, f64::NAN], 2).unwrap_err(),
         ricemath_interp::check_values("y", &[0.0], 2).unwrap_err(),
