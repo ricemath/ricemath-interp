@@ -12,3 +12,4 @@ Go race tests and single-run benchmarks passed. The gate is cross-compiling the 
 Perl passed all 151 tests; MATLAB lint, generated-header comparison, MEX build, and Octave tests passed. The gate is checking Excel bindings and the remaining release checks.
 The second gate passed through Excel and XLL cross-build/lint, then Wine could not create its runtime server directory outside writable paths. I will rerun with XDG_RUNTIME_DIR under target/ as well as the writable cache.
 The gate with both writable environment directories has again passed Rust, C, WebAssembly, Go, and Perl checks and reached MATLAB. The implementation and baseline are unchanged while validation completes.
+- 2026-12-06T06:35:01Z launcher: no commit for 60 s; 604 s elapsed. Files changed so far: capi/src/lib.rs, docs/worker-notes/demand-10e150325dc84f2d85ffdcc4ac4dd519.md, tools/lint/baseline.txt, wasm/src/lib.rs.
