@@ -5,3 +5,4 @@ Initial clippy passed with exceptions; removing them exposed unused shared route
 Focused tests passed (64 tests across eight files); clippy and lint policy pass with nine targeted exceptions removed (baseline 12 to 3). Full gate has passed fixture integrity and Rust lint checks and is continuing.
 Reviewed the complete diff against the initial checkout: only the nine listed tests, baseline, and required notes changed; public API files, fixture bytes, and numerical operations are unchanged. Workspace tests are passing so far.
 Full workspace tests and validation report comparison passed; gate is running no-default-features tests, with no failures so far. No further implementation changes are needed.
+No-default-features tests, documentation, microcontroller build, and C smoke checks passed. WebAssembly replay passed 14,059 calls with equal bits; gate continues through other language bindings.
