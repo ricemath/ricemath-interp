@@ -14,7 +14,7 @@ function test_docs(document)
     assert(numel(start) == 1, 'expected exactly one example output marker');
     block = regexp(document(start:end), '```text\n([\s\S]*?)```', 'tokens', 'once');
     assert(~isempty(block), 'missing example output block');
-    actual = evalc('run(script)');
+    actual = evalc('eval(fileread(script))');
     want = strsplit(block{1}, sprintf('\n'), 'CollapseDelimiters', false);
     got = strsplit(actual, sprintf('\n'), 'CollapseDelimiters', false);
     for k = 1:max(numel(want), numel(got))

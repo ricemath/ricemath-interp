@@ -25,7 +25,8 @@ CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex \
 In Octave, still from the repository root:
 
 ```matlab
-addpath('matlab/src', 'matlab/generated', 'target/matlab');
+addpath(fullfile(pwd(), 'matlab/src'), fullfile(pwd(), 'matlab/generated'), ...
+        fullfile(pwd(), 'target/matlab'));
 run('matlab/examples/example.m');
 addpath('matlab/pkg');
 archive = build_pkg(tempname(), fullfile(pwd(), 'target/matlab/ricemath_interp_mex.mex'));
@@ -53,7 +54,8 @@ mex('-R2017b', '-Icapi/include', '-Imatlab/src', '-Imatlab/generated', ...
     'matlab/src/mex_core.c', 'target/release/libricemath_interp_capi.a', ...
     '-ldl', '-lpthread', '-lm', '-outdir', 'target/matlab', ...
     '-output', 'ricemath_interp_mex');
-addpath('matlab/src', 'matlab/generated', 'target/matlab');
+addpath(fullfile(pwd(), 'matlab/src'), fullfile(pwd(), 'matlab/generated'), ...
+        fullfile(pwd(), 'target/matlab'));
 ```
 
 Adapt the static-library filename and system link libraries for other platforms.
@@ -189,4 +191,10 @@ fprintf('outside: code=%.12g %s\n', err.code, err.kind_name);
 
 <!-- expected output of matlab/examples/example.m -->
 ```text
+spline slopes: 4.75 -0.125 -1.25 7.75
+cubic value, d1, d2: 0.75 1.375 4.5
+pchip single slopes: 3.5 0 0 4
+linear values: 2 3 5
+bilinear value, dx, dy: 4 -1 3
+outside: code=7 outside_grid
 ```
