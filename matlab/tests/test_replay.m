@@ -1,6 +1,5 @@
 function test_replay()
     % TEST_REPLAY Replay every native trace through the public package wrappers.
-    %   Given RICEMATH_INTERP_RESULTS, compare bits, statuses and every detail field.
     %   Copyright (c) 2026 Kevin J. Rice
     started = tic();
     path = getenv('RICEMATH_INTERP_RESULTS');
@@ -9,8 +8,7 @@ function test_replay()
     end
     source = textscan(fileread(path), '%s', 'Delimiter', '\n', 'Whitespace', '');
     source = source{1};
-    % The shared gate stream keeps its C format for other bindings. Request its
-    % extended R records in memory, and verify that the shared records agree.
+    % Extend the shared C stream with native details, then check its shared columns.
     if strncmp(source{1}, 'C', 1)
         [status, text] = system('target/debug/examples/fixture_results --matlab');
         check(status, 0);
@@ -69,7 +67,6 @@ function v = decode(text)
 end
 
 function compare_row(f, fn)
-    % Each R row retains the ten shared columns followed by C detail fields.
     a = decode(f{7});
     if strcmp(f{2}, 'f32')
         a = single(a);
@@ -84,7 +81,6 @@ function compare_row(f, fn)
             values = struct2cell(r);
             r = [values{:}];
         end
-        % Checks return logical true, while the native packed ABI has no result.
         if strncmp(f{5}, 'check_', 6)
             check(r);
             check(f{9}, '-');
@@ -159,13 +155,11 @@ function args = arguments(name, a, rule)
 end
 
 function check(actual, expected)
-    % A small exact comparator keeps the full replay within the test time budget.
     if nargin == 1
-        equal = all(actual(:));
-    else
-        equal = isequal(actual(:), expected(:));
+        actual = all(actual(:));
+        expected = true;
     end
-    if ~equal
+    if ~isequal(actual(:), expected(:))
         error('test:replay_difference', 'native and wrapper values differ');
     end
 end
