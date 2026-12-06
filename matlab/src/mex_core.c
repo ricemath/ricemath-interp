@@ -48,20 +48,20 @@ static mxArray *error_result(int32_t st, const rm_interp_error_detail *d)
     char text[256];
     const int32_t kind = rm_interp_error_kind(st);
     switch (kind) {
-    case RM_INTERP_TOO_FEW_POINTS:
-        (void)snprintf(text, sizeof text, "grid %s has %" PRIu64 " points, needs at least %" PRIu64,
-                       d->field, d->found, d->expected); break;
     case RM_INTERP_NOT_INCREASING:
         (void)snprintf(text, sizeof text, "grid %s is not strictly increasing at index %" PRIu64,
                        d->field, d->index); break;
     case RM_INTERP_NOT_FINITE:
         (void)snprintf(text, sizeof text, "%s[%" PRIu64 "] is not finite", d->field, d->index); break;
+    case RM_INTERP_TOO_FEW_POINTS:
     case RM_INTERP_LENGTH_MISMATCH:
-        (void)snprintf(text, sizeof text, "%s has length %" PRIu64 ", expected %" PRIu64,
-                       d->field, d->found, d->expected); break;
     case RM_INTERP_BUFFER_TOO_SHORT:
-        (void)snprintf(text, sizeof text, "%s has length %" PRIu64 ", needs at least %" PRIu64,
-                       d->field, d->found, d->expected); break;
+        (void)snprintf(text, sizeof text, "%s%s has %s%" PRIu64 "%s, %s %" PRIu64,
+                       kind == RM_INTERP_TOO_FEW_POINTS ? "grid " : "", d->field,
+                       kind == RM_INTERP_TOO_FEW_POINTS ? "" : "length ", d->found,
+                       kind == RM_INTERP_TOO_FEW_POINTS ? " points" : "",
+                       kind == RM_INTERP_LENGTH_MISMATCH ? "expected" : "needs at least", d->expected);
+        break;
     case RM_INTERP_INVALID_INPUT:
         (void)snprintf(text, sizeof text, "invalid input %s: %s", d->field, d->reason); break;
     case RM_INTERP_OUTSIDE_GRID:

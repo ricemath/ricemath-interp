@@ -1,9 +1,5 @@
-function test_errors()
-    % TEST_ERRORS Both public output forms preserve C error details and Display text.
-    %   Copyright (c) 2026 Kevin J. Rice
-    disp('run test(''test_errors'')');
-end
-
+% TEST_ERRORS Both public output forms preserve C error details and Display text.
+% Copyright (c) 2026 Kevin J. Rice
 %!test
 %! cases = {
 %!   'check_grid', {[], 2}, 257, 'too_few_points', ...
@@ -43,7 +39,6 @@ end
 %! assert(isempty(err)); assert(isa(r.value, 'single'));
 %! [r, err] = ricemath.interp.version();
 %! assert(ischar(r)); assert(isempty(err));
-
 %!test
 %! [r, err] = ricemath.interp.linear_eval([0 1], [0 1], [0.25 NaN 0.75]);
 %! assert(isempty(r)); assert(err.field, 't'); assert(err.reason, 'must be finite');
