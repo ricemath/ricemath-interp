@@ -1,0 +1,22 @@
+# Draft spec of one proposed public item; not checked by tools/check_specs.py (not in spec/).
+name: cubic_cumulative_integral
+kind: fn
+module: cubic
+status: proposed
+row: EXPAND-CUBIC-CUMULATIVE-INTEGRAL
+signature: "pub fn cubic_cumulative_integral<T: Float>(x: &[T], y: &[T], d: &[T], out: &mut [T]) -> Result<(), Error>"
+summary: "The integral of the Hermite cubic from x_0 to each knot: out[0] = 0, out[k] = out[k-1] + whole-piece integral."
+fixture: "new generated file in tests/fixtures, added by the row with its MANIFEST line"
+formulas: "out[k] = out[k-1] + h_(k-1) (y_(k-1) + y_k)/2 + h_(k-1)^2 (d_(k-1) - d_k)/12 (I6 of PLAN.md); out.len() == x.len() else LengthMismatch out; a result that is not finite gives OutOfRange value"
+citations:
+  - source: "Textbook numerical analysis of piecewise polynomial interpolation (see PROVENANCE.md)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational sums of the whole-piece integrals, rounded to binary64"
+    test: tests/cumulative.rs
+  - route: P
+    what: "out[k] equals the definite integral of PiecewiseCubic from x_0 to x_k (the existing integral fixtures); scale rule: values times 2 give results times 2"
+    test: tests/cumulative.rs
+types: [f32, f64]
