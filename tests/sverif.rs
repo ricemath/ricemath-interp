@@ -28,7 +28,6 @@ fn fresh_slopes<T: Float>(item: &str, c: &common::Input<T>) -> Vec<T> {
                     left: c.extra[0],
                     right: c.extra[1],
                 },
-                "spline_not_a_knot" => EndCondition::NotAKnot,
                 _ => EndCondition::NotAKnot,
             };
             ricemath_interp::spline::cubic_spline_slopes(&c.x, &c.y, end, &mut work, &mut d)
@@ -74,8 +73,8 @@ fn fresh_result<T: Float>(
                         },
                     );
                     let result = curve.eval(c.t);
-                    if let Ok(v) = result {
-                        assert_eq!(out[0], v[0]);
+                    if let Ok([v, _]) = result {
+                        assert_eq!(out[0], v);
                     }
                     result.map(Vec::from)
                 }
