@@ -1,0 +1,22 @@
+# Draft spec of one proposed public item; not checked by tools/check_specs.py (not in spec/).
+name: bilinear_values
+kind: fn
+module: bilinear
+status: proposed
+row: EXPAND-GRID-BATCH
+signature: "pub fn bilinear_values<T: Float>(x: &[T], y: &[T], z: &[T], tx: &[T], ty: &[T], out: &mut [T]) -> Result<(), Error>"
+summary: "Bilinear values on the grid of points (tx_a, ty_b): out[a * ty.len() + b]. bicubic_values follows as a second function."
+fixture: "reuses the bilinear rows of tests/fixtures/grid2d.tsv; no new file expected"
+formulas: "out[a * ty.len() + b] = bilinear(x, y, z, tx_a, ty_b) (spec/bilinear.yaml); grid checked once; out.len() == tx.len() * ty.len() else LengthMismatch out"
+citations:
+  - source: "scipy.interpolate.RegularGridInterpolator (public documentation; not read)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "the value column of the bilinear rows of grid2d.tsv, rounded to binary64"
+    test: tests/bilinear_values.rs
+  - route: P
+    what: "each output equals the single-point bilinear result (equal bits)"
+    test: tests/bilinear_values.rs
+types: [f32, f64]
