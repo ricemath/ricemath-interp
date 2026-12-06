@@ -1,16 +1,27 @@
-function test_pkg()
+function test_pkg(folder, mex_file)
     % TEST_PKG Build, install and load a package without the checkout on the path.
     %   Copyright (c) 2026 Kevin J. Rice
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-    saved_path = path();
-    saved_list = pkg('local_list');
-    [saved_prefix, saved_arch] = pkg('prefix');
-    folder = tempname();
-    mkdir(folder);
-    cleanup = onCleanup(@() restore_package(folder, saved_path, saved_list, ...
-                                           saved_prefix, saved_arch));
+    if nargin == 0
+        folder = tempname();
+        mkdir(folder);
+        saved_config = getenv('XDG_CONFIG_HOME');
+        cleanup = onCleanup(@() restore_package(folder, saved_config));
+        setenv('XDG_CONFIG_HOME', fullfile(folder, 'config'));
+        expression = sprintf('addpath(''%s''); test_pkg(''%s'', ''%s'');', ...
+                             strrep(fileparts(mfilename('fullpath')), char(39), [char(39) char(39)]), ...
+                             strrep(folder, char(39), [char(39) char(39)]), ...
+                             strrep(which('ricemath_interp_mex'), char(39), [char(39) char(39)]));
+        command = ['octave --no-gui --no-window-system --norc --quiet --eval ' ...
+                   shell_quote(expression)];
+        [status, output] = system(command);
+        assert(status == 0, 'isolated package test failed: %s', output);
+        clear cleanup;
+        assert(~exist(folder, 'dir'));
+        return
+    end
     addpath(fullfile(root, 'matlab', 'pkg'));
-    archive = build_pkg(folder, which('ricemath_interp_mex'));
+    archive = build_pkg(folder, mex_file);
     assert(exist(archive, 'file'), 2);
     unpacked = fullfile(folder, 'unpacked');
     untar(archive, unpacked);
@@ -24,9 +35,6 @@ function test_pkg()
     pkg('prefix', fullfile(folder, 'installed'), fullfile(folder, 'arch'));
     pkg('local_list', fullfile(folder, 'packages'));
     pkg('install', '-local', archive);
-    rmpath(fullfile(root, 'matlab', 'src'), fullfile(root, 'matlab', 'generated'), ...
-           fileparts(which('ricemath_interp_mex')));
-    clear ricemath_interp_mex;
     pkg('load', 'ricemath-interp');
     assert(strncmp(which('ricemath_interp_mex'), folder, numel(folder)));
     r = ricemath.interp.linear_eval([0 1], [0 2], 0.5);
@@ -34,19 +42,19 @@ function test_pkg()
     assert(r.derivative, 2);
     pkg('unload', 'ricemath-interp');
     pkg('uninstall', '-local', 'ricemath-interp');
-    clear cleanup;
-    assert(~exist(folder, 'dir'));
 end
 
-function restore_package(folder, saved_path, saved_list, saved_prefix, saved_arch)
-    % Restore process settings even when package installation or a call fails.
-    clear ricemath_interp_mex;
-    path(saved_path);
-    pkg('local_list', saved_list);
-    pkg('prefix', saved_prefix, saved_arch);
+function restore_package(folder, saved_config)
+    % The child owns package settings; the parent restores its environment.
+    setenv('XDG_CONFIG_HOME', saved_config);
     if exist(folder, 'dir')
         rmdir(folder, 's');
     end
+end
+
+function quoted = shell_quote(value)
+    quoted = [char(39) strrep(value, char(39), [char(39) '"' char(39) '"' char(39)]) ...
+              char(39)];
 end
 
 %!test
