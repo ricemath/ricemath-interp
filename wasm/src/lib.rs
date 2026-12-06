@@ -268,11 +268,6 @@ fn addr<T>(p: *const T) -> u32 {
 fn len_u32(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)
 }
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "lint standard v1 baseline: range and integrality are checked first, refactory clears it"
-)]
 fn count(v: f64) -> Result<usize, Fault> {
     if (0.0..=f64::from(MAX_COUNT)).contains(&v) && v.trunc().to_bits() == v.to_bits() {
         Ok(v as usize)
