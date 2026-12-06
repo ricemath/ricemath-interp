@@ -14,7 +14,10 @@ function test_replay()
         check(status, 0);
         lines = textscan(text, '%s', 'Delimiter', '\n', 'Whitespace', '');
         lines = lines{1};
-        verify_source(source, lines);
+        check(numel(lines), numel(source) + 4);
+        shared = regexprep(lines(1:end - 5), '^R((?:\t[^\t]*){9})\t.*$', 'C$1');
+        check(shared, source(1:end - 1));
+        check(source{end}, sprintf('END %d', numel(source) - 1));
     else
         lines = source;
     end
@@ -47,14 +50,6 @@ function test_replay()
             sum(counts), counts(1), counts(2), differences, toc(started));
     check(all(seen(:)));
     check(differences, 0);
-end
-
-function verify_source(source, lines)
-    % Ensure the detail producer replays exactly the shared fixture stream.
-    check(numel(lines), numel(source) + 4);
-    shared = regexprep(lines(1:numel(source) - 1), '^R((?:\t[^\t]*){9})\t.*$', 'C$1');
-    check(shared, source(1:end - 1));
-    check(source{end}, sprintf('END %d', numel(source) - 1));
 end
 
 function v = decode(text)

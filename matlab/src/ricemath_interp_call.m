@@ -1,8 +1,6 @@
 function [out, err] = ricemath_interp_call(name, varargin)
     % RICEMATH_INTERP_CALL Call one function of the C library through the MEX gateway.
-    %   out = ricemath_interp_call(name, arg1, ...) checks the inputs (real floating-point
-    %   arrays), calls ricemath_interp_mex in double, or in single when any input is
-    %   single, and gives single results for single input.
+    %   Real floating-point inputs use double, or single when any input is single.
     %
     %   [out, err] returns [] and the C error details for a C failure; err is []
     %   on success. With one output, a C failure throws ricemath:interp:<kind>
@@ -34,10 +32,7 @@ function [out, err] = ricemath_interp_call(name, varargin)
     end
     if use_single
         if isstruct(out)
-            names = fieldnames(out);
-            for k = 1:numel(names)
-                out.(names{k}) = single(out.(names{k}));
-            end
+            out = structfun(@single, out, 'UniformOutput', false);
         else
             out = single(out);
         end
