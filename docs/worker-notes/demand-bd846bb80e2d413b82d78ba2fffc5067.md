@@ -15,3 +15,4 @@ Go race tests and one-shot benchmarks passed. The gate is cross-compiling the Go
 The Go cross-build matrix is still running without reported errors. No code changes have been made since the successful focused tests and lint checks.
 - 2026-12-06T06:10:18Z launcher: no commit for 60 s; 609 s elapsed. Files changed so far: docs/worker-notes/demand-bd846bb80e2d413b82d78ba2fffc5067.md, src/spline.rs, tools/lint/baseline.txt.
 All Go cross-builds passed. Perl passed all 151 tests, MATLAB generated-file and lint checks passed, and Octave tests have started successfully.
+Octave tests passed, and all 17 Excel tests passed with 7,210 f64 replay lines matching native bits. The gate is now running XLL cross-build and checks.
