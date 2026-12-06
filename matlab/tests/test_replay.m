@@ -1,0 +1,188 @@
+function test_replay()
+    % TEST_REPLAY Replay every native trace through the public package wrappers.
+    %   Given RICEMATH_INTERP_RESULTS, compare bits, statuses and every detail field.
+    %   Copyright (c) 2026 Kevin J. Rice
+    path = getenv('RICEMATH_INTERP_RESULTS');
+    if isempty(path)
+        error('test:missing_results', 'RICEMATH_INTERP_RESULTS must name the native results');
+    end
+    source = strsplit(strtrim(fileread(path)), "\n");
+    % The shared gate stream keeps its C format for other bindings. Request its
+    % extended R records in memory, and verify that the shared records agree.
+    if strncmp(source{1}, 'C', 1)
+        [status, text] = system('target/debug/examples/fixture_results --matlab');
+        assert(status, 0);
+        lines = strsplit(strtrim(text), "\n");
+        verify_source(source, lines);
+    else
+        lines = source;
+    end
+    started = tic();
+    names = ricemath_interp_mex('functions');
+    seen = false(2, numel(names));
+    counts = [0 0]; differences = 0;
+    for k = 1:numel(lines) - 1
+        f = strsplit(lines{k}, "\t");
+        assert(numel(f), 17); assert(f{1}, 'R');
+        row = 1 + strcmp(f{2}, 'f32');
+        index = find(strcmp(f{5}, names));
+        assert(~isempty(index)); seen(row, index) = true; counts(row) = counts(row) + 1;
+        try
+            compare_row(f);
+        catch failure
+            differences = differences + 1;
+            if differences <= 10
+                fprintf('line %d %s: %s\n', k, f{5}, failure.message);
+            end
+        end
+    end
+    assert(lines{end}, sprintf('END %d', sum(counts)));
+    fprintf('matlab replay: %d lines (f64 %d, f32 %d), %d differences, %.3f seconds\n', ...
+            sum(counts), counts(1), counts(2), differences, toc(started));
+    assert(all(seen(:))); assert(differences, 0);
+end
+
+function verify_source(source, lines)
+    % Ensure the detail producer replays exactly the shared fixture stream.
+    assert(numel(lines), numel(source) + 4);
+    for k = 1:numel(source) - 1
+        f = strsplit(lines{k}, "\t"); f{1} = 'C';
+        assert(strjoin(f(1:10), "\t"), source{k});
+    end
+    assert(source{end}, sprintf('END %d', numel(source) - 1));
+end
+
+function v = decode(text)
+    % A dash denotes no elements, including on an error row.
+    if strcmp(text, '-')
+        v = [];
+    else
+        parts = strsplit(text, ',');
+        assert(all(cellfun(@numel, parts) == 16));
+        v = hex2num(char(parts)).';
+    end
+end
+
+function compare_row(f)
+    % Each R row retains the ten shared columns followed by C detail fields.
+    a = decode(f{7});
+    if strcmp(f{2}, 'f32')
+        a = single(a);
+    end
+    args = arguments(f{5}, a, str2double(f{6}));
+    [r, err] = feval(['ricemath.interp.' f{5}], args{:});
+    code = str2double(f{11});
+    if code == 0
+        assert(isempty(err));
+        if isstruct(r)
+            values = struct2cell(r); r = [values{:}];
+        end
+        % Checks return logical true, while the native packed ABI has no result.
+        if strncmp(f{5}, 'check_', 6)
+            assert(r); assert(f{9}, '-');
+        else
+            assert(typecast(double(r(:).'), 'uint64'), typecast(decode(f{9}), 'uint64'));
+        end
+    else
+        assert(isempty(r)); assert(err.status, code); assert(err.code, code);
+        assert(mod(code, 256), str2double(f{8}));
+        assert(err.set, str2double(f{12}));
+        assert(err.field, empty_text(f{10})); assert(err.reason, empty_text(f{16}));
+        assert(err.message, f{17}); assert(f{9}, '-');
+        fields = {'expected', 'found', 'index', 'expected_value', 'found_value'};
+        for k = 1:5
+            present = k <= 3 && ~strcmp(f{12 + min(k, 3)}, '-');
+            assert(isfield(err, fields{k}), present);
+            if present
+                assert(err.(fields{k}), uint64(str2double(f{12 + k})));
+            end
+        end
+    end
+end
+
+function text = empty_text(text)
+    % Text uses the same absent-field sentinel as numeric lists.
+    if strcmp(text, '-')
+        text = '';
+    end
+end
+
+function args = arguments(name, a, rule)
+    % Convert the native packed call into the public wrapper's argument list.
+    switch name
+        case 'check_grid'
+            args = {a(2:end), a(1)};
+        case 'check_values'
+            args = {a};
+        case 'find_interval'
+            args = {a(2:end), a(1)};
+        case {'bilinear', 'bicubic', 'bicubic_slopes'}
+            args = grid_arguments(name, a, rule);
+        otherwise
+            args = curve_arguments(name, a, rule);
+    end
+end
+
+function args = grid_arguments(name, a, rule)
+    % MATLAB's first axis is contiguous; the C grid has its second axis contiguous.
+    offset = 2 * ~strcmp(name, 'bicubic_slopes');
+    n = double(a(offset + 1)); m = double(a(offset + 2));
+    tail = offset + 2 + n + m;
+    args = {a(offset + 3:offset + 2 + n), a(offset + 3 + n:tail), ...
+            reshape(a(tail + 1:tail + n * m), m, n).'};
+    if strcmp(name, 'bicubic')
+        args{end + 1} = a(tail + n * m + 1:end);
+    end
+    if offset ~= 0
+        args = [args, {a(1), a(2), rule}];
+    end
+end
+
+function args = curve_arguments(name, a, rule)
+    % A short value slice consumes the tail, as in the native fixture producer.
+    offset = 0;
+    if any(strcmp(name, {'linear_eval', 'cubic_eval'}))
+        offset = 1;
+    elseif any(strcmp(name, {'linear_integral', 'cubic_integral', 'cubic_spline_slopes'}))
+        offset = 2;
+    end
+    n = double(a(offset + 1)); tail = offset + 1 + n;
+    args = {a(offset + 2:tail), a(tail + 1:min(tail + n, end))};
+    tail = tail + n;
+    cubic = any(strcmp(name, {'cubic_eval', 'cubic_integral', 'cubic_values_sorted'}));
+    if cubic
+        args{end + 1} = a(min(tail + 1, end + 1):min(tail + n, end)); tail = tail + n;
+    end
+    args = curve_tail(args, name, a, tail, rule);
+end
+
+function args = curve_tail(args, name, a, tail, rule)
+    % Scalar arguments precede the packed arrays and follow them in the public API.
+    if strcmp(name, 'cubic_spline_slopes')
+        args = [args, {rule, a(1), a(2)}];
+    elseif any(strcmp(name, {'linear_values_sorted', 'cubic_values_sorted'}))
+        args = [args, {a(tail + 1:end), rule}];
+    elseif any(strcmp(name, {'linear_integral', 'cubic_integral'}))
+        args = [args, {a(1), a(2), rule}];
+    elseif any(strcmp(name, {'linear_eval', 'cubic_eval'}))
+        args = [args, {a(1), rule}];
+    end
+end
+
+%!test
+%! saved = getenv('RICEMATH_INTERP_RESULTS');
+%! unwind_protect
+%!   setenv('RICEMATH_INTERP_RESULTS', '');
+%!   caught = false;
+%!   try
+%!     test_replay();
+%!   catch failure
+%!     caught = true;
+%!     assert(~isempty(strfind(failure.message, 'RICEMATH_INTERP_RESULTS')));
+%!   end
+%!   assert(caught);
+%! unwind_protect_cleanup
+%!   setenv('RICEMATH_INTERP_RESULTS', saved);
+%! end_unwind_protect
+%!test
+%! test_replay();
