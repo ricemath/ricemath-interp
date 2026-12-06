@@ -211,6 +211,20 @@ mod tests {
     use crate::error::Error;
 
     #[test]
+    fn checked_access_rejects_invalid_indices_and_ranges() {
+        let mut values = [1_u32, 2];
+        assert_eq!(super::get(&values, 1), Ok(&2));
+        assert_eq!(super::get(&values, ..2), Ok(values.as_slice()));
+        assert!(super::get(&values, 2).is_err());
+        assert!(super::get(&values, ..3).is_err());
+        assert!(super::get_mut(&mut values, 2).is_err());
+        assert!(super::get_mut(&mut values, ..3).is_err());
+        assert_eq!(values, [1, 2]);
+        *super::get_mut(&mut values, 1).unwrap() = 3;
+        assert_eq!(values, [1, 3]);
+    }
+
+    #[test]
     fn grid_checks_in_order() {
         assert_eq!(
             check_grid("x", &[1.0_f64], 2),

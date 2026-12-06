@@ -196,7 +196,7 @@ mod tests {
         for bits in [0, 1, 0x007f_ffff, 0x0080_0000, 0x3f80_0000, 0x3f80_0001] {
             let lo = f64::from(f32::from_bits(bits));
             let hi = f64::from(f32::from_bits(bits + 1));
-            let midpoint = (lo + hi) / 2.0;
+            let midpoint = lo.midpoint(hi);
             let even = bits + (bits & 1);
             assert_eq!(<f32 as Float>::from_f64(midpoint).to_bits(), even);
             assert_eq!(
@@ -213,7 +213,7 @@ mod tests {
         for (value, expected) in [
             (0, 0.0_f32),
             (16_777_217, 16_777_216.0),
-            (u32::MAX, 4_294_967_296.0),
+            (u32::MAX, f32::from_bits(0x4f80_0000)),
         ] {
             assert_eq!(
                 <f32 as Float>::from_u32(value).to_bits(),
