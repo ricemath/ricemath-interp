@@ -1,3 +1,4 @@
 I will inspect the repository plan and the listed C API and WebAssembly lint sites.
 I will preserve public signatures and arithmetic order while replacing the listed lint exceptions.
 I will update only the matching baseline counts and record focused checks and the project gate.
+Removing the seven expectations exposed macro-generated C tests, not detail_layout alone; clippy now provides the failing regression check. I will type the test data and call tables, split the batch/grid cases, and check count conversion boundaries.
