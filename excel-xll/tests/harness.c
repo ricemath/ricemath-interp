@@ -94,7 +94,15 @@ static void new_udfs(HMODULE module) {
     check(equal_output(invoke(module, "bicubic", args, 114, 0), 0, expected, 3));
     GridCall bilinear_fn = NULL; LOAD(bilinear_fn, module, "xll_bilinear");
     XLOPER12 cells[5]; XLOPER12 a = operand(x, 5, cells);
-    if (bilinear_fn != NULL) { result(bilinear_fn(&a, &a, &a, &a, 0.5), 0, xlerrNum); }
+    if (bilinear_fn != NULL) {
+        result(bilinear_fn(&a, &a, &a, &a, 0.5), 0, xlerrNum);
+        XLOPER12 zcells[25]; XLOPER12 pcells[2];
+        XLOPER12 zv = operand(z, 25, zcells); XLOPER12 pv = operand(args, 2, pcells);
+        result(bilinear_fn(&a, &a, &zv, &pv, 0.5), 0, xlerrNum);
+    }
+    SplineCall spline_fn = NULL; LOAD(spline_fn, module, "xll_cubic_spline_slopes");
+    const double bad_end[] = {1.5, 0, 0}; XLOPER12 ecells[3]; XLOPER12 ev = operand(bad_end, 3, ecells);
+    if (spline_fn != NULL) { result(spline_fn(&a, &a, &ev), 0, xlerrNum); }
     SlopeCall pchip_fn = NULL; LOAD(pchip_fn, module, "xll_pchip_slopes");
     if (pchip_fn != NULL) { result(pchip_fn(&a, NULL), 0, xlerrNum); }
 }
