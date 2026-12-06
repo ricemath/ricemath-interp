@@ -175,3 +175,9 @@ Excel formula followed by its result. Numbers use 12 significant digits
 Excel locale settings can require different formula separators.
 
 <!-- expected output of the XLL harness example -->
+```text
+=INTERP.AKIMA_SLOPES({0,1,2},{0,1,4}) | 0, 2, 4
+=INTERP.PCHIP_SLOPES({0,1,2},{0,1,4}) | 0, 1.5, 4
+=INTERP.BILINEAR({0,1},{0,1},{0,2;1,3},{0.25,0.5},0) | 1.25, 1, 2
+=INTERP.PCHIP_SLOPES({0,0,2},{0,1,4}) | #NUM!
+```
