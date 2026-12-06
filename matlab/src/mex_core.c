@@ -176,7 +176,7 @@ static int32_t length_error(const rm_entry *e, const rm_ctx *c, rm_interp_error_
         }
         const char *fields[] = {"x", "y", "d", "slopes"};
         d->code = RM_INTERP_LENGTH_MISMATCH + 256 *
-            ((e->grid != 0 || e->buffer == 3 || e->nscal != 0U) ? 1 : (int32_t)(i + 1U));
+            ((e->grid != 0 || e->buffer == 3 || (e->buffer == 0 && e->nscal != 0U)) ? 1 : (int32_t)(i + 1U));
         d->set = RM_INTERP_DETAIL_EXPECTED | RM_INTERP_DETAIL_FOUND;
         d->expected = (uint64_t)expected;
         d->found = (uint64_t)c->len[i];
