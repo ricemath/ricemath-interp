@@ -96,15 +96,15 @@ pub fn periodic_spline_slopes<T: Float>(
         let p = c0 + a0;
         let q = al + cl;
         let det = b0 * bl - p * q;
-        *get_mut(&mut d, 0)? = (r0 * bl - p * rl) / det;
-        *get_mut(&mut d, 1)? = (b0 * rl - q * r0) / det;
+        *get_mut(d, 0)? = (r0 * bl - p * rl) / det;
+        *get_mut(d, 1)? = (b0 * rl - q * r0) / det;
     } else {
         let gamma = -b0;
         let (cp, z) = get(work, ..2 * n)?.split_at_mut(n);
         let den = b0 - gamma;
-        *get_mut(&mut cp, 0)? = c0 / den;
-        *get_mut(&mut d, 0)? = r0 / den;
-        *get_mut(&mut z, 0)? = gamma / den;
+        *get_mut(cp, 0)? = c0 / den;
+        *get_mut(d, 0)? = r0 / den;
+        *get_mut(z, 0)? = gamma / den;
         for i in 1..m {
             let (a, mut b, c, r) = row(x, y, i);
             let (super_diagonal, u) = if i == m - 1 {
@@ -114,20 +114,20 @@ pub fn periodic_spline_slopes<T: Float>(
                 (c, T::ZERO)
             };
             let den = b - a * *get(cp, i - 1)?;
-            *get_mut(&mut cp, i)? = super_diagonal / den;
-            *get_mut(&mut d, i)? = (r - a * *get(d, i - 1)?) / den;
-            *get_mut(&mut z, i)? = (u - a * *get(z, i - 1)?) / den;
+            *get_mut(cp, i)? = super_diagonal / den;
+            *get_mut(d, i)? = (r - a * *get(d, i - 1)?) / den;
+            *get_mut(z, i)? = (u - a * *get(z, i - 1)?) / den;
         }
         for i in (0..m - 1).rev() {
-            *get_mut(&mut d, i)? -= *get(cp, i)? * *get(d, i + 1)?;
-            *get_mut(&mut z, i)? -= *get(cp, i)? * *get(z, i + 1)?;
+            *get_mut(d, i)? -= *get(cp, i)? * *get(d, i + 1)?;
+            *get_mut(z, i)? -= *get(cp, i)? * *get(z, i + 1)?;
         }
         let fact = (*get(d, 0)? + a0 * *get(d, m - 1)? / gamma) / (T::ONE + *get(z, 0)? + a0 * *get(z, m - 1)? / gamma);
         for i in 0..m {
-            *get_mut(&mut d, i)? -= fact * *get(z, i)?;
+            *get_mut(d, i)? -= fact * *get(z, i)?;
         }
     }
-    *get_mut(&mut d, n - 1)? = *get(d, 0)?;
+    *get_mut(d, n - 1)? = *get(d, 0)?;
     all_finite("d", d)
 }
 

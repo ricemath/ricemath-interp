@@ -79,18 +79,18 @@ pub fn bicubic_slopes<T: Float>(
     let range = |_| Error::OutOfRange { name: "slopes" };
     for j in 0..ny {
         for i in 0..nx {
-            *get_mut(&mut line, i)? = *get(z, i * ny + j)?;
+            *get_mut(line, i)? = *get(z, i * ny + j)?;
         }
         cubic_spline_slopes(
             x,
             get(line, ..nx)?,
             EndCondition::NotAKnot,
             scratch,
-            get_mut(&mut d, ..nx)?,
+            get_mut(d, ..nx)?,
         )
         .map_err(range)?;
         for i in 0..nx {
-            *get_mut(&mut zx, i * ny + j)? = *get(d, i)?;
+            *get_mut(zx, i * ny + j)? = *get(d, i)?;
         }
     }
     for i in 0..nx {
@@ -100,7 +100,7 @@ pub fn bicubic_slopes<T: Float>(
             get(z, row.clone())?,
             EndCondition::NotAKnot,
             scratch,
-            get_mut(&mut zy, row.clone())?,
+            get_mut(zy, row.clone())?,
         )
         .map_err(range)?;
         cubic_spline_slopes(
@@ -108,7 +108,7 @@ pub fn bicubic_slopes<T: Float>(
             get(zx, row.clone())?,
             EndCondition::NotAKnot,
             scratch,
-            get_mut(&mut zxy, row)?,
+            get_mut(zxy, row)?,
         )
         .map_err(range)?;
     }
