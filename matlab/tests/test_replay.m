@@ -28,11 +28,11 @@ function test_replay()
     seen = false(2, numel(names));
     counts = [0 0];
     differences = 0;
-    for k = 1:1000
+    for k = 1:numel(lines) - 1
         if mod(k, 4000) == 0
             fprintf('matlab replay: line %d, %.3f seconds\n', k, toc(started));
         end
-        f = strsplit(lines{k}, "\t");
+        f = ostrsplit(lines{k}, "\t");
         check(numel(f), 17);
         check(f{1}, 'R');
         row = 1 + strcmp(f{2}, 'f32');
@@ -60,7 +60,7 @@ function verify_source(source, lines)
     % Ensure the detail producer replays exactly the shared fixture stream.
     check(numel(lines), numel(source) + 4);
     for k = 1:numel(source) - 1
-        f = strsplit(lines{k}, "\t");
+        f = ostrsplit(lines{k}, "\t");
         f{1} = 'C';
         check(strjoin(f(1:10), "\t"), source{k});
     end
@@ -72,7 +72,7 @@ function v = decode(text)
     if strcmp(text, '-')
         v = [];
     else
-        parts = strsplit(text, ',');
+        parts = ostrsplit(text, ',');
         check(all(cellfun(@numel, parts) == 16));
         v = hex2num(char(parts)).';
     end
@@ -201,7 +201,11 @@ function check(actual, expected)
     if nargin == 1
         equal = all(actual(:));
     else
-        equal = isequal(actual, expected);
+        if ischar(actual)
+            equal = strcmp(actual, expected);
+        else
+            equal = numel(actual) == numel(expected) && all(actual(:) == expected(:));
+        end
     end
     if ~equal
         error('test:replay_difference', 'native and wrapper values differ');
