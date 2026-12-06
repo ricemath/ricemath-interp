@@ -1,0 +1,22 @@
+# Draft spec of one proposed public item; not checked by tools/check_specs.py (not in spec/).
+name: linear_inverse_sorted
+kind: fn
+module: batch
+status: proposed
+row: EXPAND-LINEAR-INVERSE
+signature: "pub fn linear_inverse_sorted<T: Float>(x: &[T], y: &[T], v: &[T], out: &mut [T]) -> Result<(), Error>"
+summary: "The point t with y(t) = v for the piecewise linear interpolant of a monotone y, for sorted values v."
+fixture: "new generated file in tests/fixtures, added by the row with its MANIFEST line"
+formulas: "on the piece with y_i <= v <= y_(i+1) (y increasing): t = x_i + (v - y_i) (x_(i+1) - x_i)/(y_(i+1) - y_i); a flat piece gives its first point (open: owner decision); y not monotone gives InvalidInput y; v outside [y_0, y_(n-1)] gives OutsideGrid"
+citations:
+  - source: "numpy.interp used with swapped arguments (public documentation; not read)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational solution of the linear piece, rounded to binary64"
+    test: tests/inverse.rs
+  - route: P
+    what: "Linear::value(out_j) reproduces v_j within the scale tolerance; positions times 2 give results times 2"
+    test: tests/inverse.rs
+types: [f32, f64]

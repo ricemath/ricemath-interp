@@ -1,0 +1,25 @@
+# Draft spec of one proposed public item; not checked by tools/check_specs.py (not in spec/).
+name: cubic_roots
+kind: fn
+module: cubic
+status: proposed
+row: EXPAND-CUBIC-ROOTS
+signature: "pub fn cubic_roots<T: Float>(x: &[T], y: &[T], d: &[T], level: T, out: &mut [T]) -> Result<usize, Error>"
+summary: "The points in [x_0, x_(n-1)] where the Hermite cubic equals level, in increasing order; returns the count written."
+fixture: "new generated file in tests/fixtures, added by the row with its MANIFEST line"
+formulas: "on each piece solve y_i + u (d_i + u (c2 + u c3)) = level for u in [0, h] (I6 of PLAN.md); at most 3 roots per piece, so out.len() >= 3 (n - 1) else BufferTooShort out; a root shared by two pieces is written once; double roots and flat pieces: open, owner decision"
+citations:
+  - source: "scipy.interpolate.PPoly.roots and solve (public documentation; not read)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational roots for data built from chosen rational roots, plus a sign-change count in fractions.Fraction"
+    test: tests/roots.rs
+  - route: S
+    what: "mpmath polyroots at 60 digits on each piece"
+    test: tests/roots.rs
+  - route: P
+    what: "PiecewiseCubic::value(root) - level is within the scale tolerance; the roots increase; the count equals the exact sign-change count for simple roots"
+    test: tests/roots.rs
+types: [f32, f64]
