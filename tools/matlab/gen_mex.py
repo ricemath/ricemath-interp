@@ -115,10 +115,10 @@ def buffer_body(name: str, kind: str, ty: str, sfx: str, a: list) -> list:
     if kind == "slopes":
         args = f"{a[0]}, {a[1]}, c->len[0]"
         if name == "cubic_spline_slopes":
-            lines += [("if (!(c->s[0] >= 0.0 && c->s[0] <= 3.0) || "
-                      "c->s[0] != (double)(int32_t)c->s[0]) { mxFree(o); "
-                      "return RM_INTERP_INVALID_INPUT; }"),
-                      (f"rm_interp_end{sfx} end = {{(int32_t)c->s[0], "
+            lines += ["int32_t end_kind;", ("if (!(c->s[0] >= 0.0 && c->s[0] <= 3.0) || "
+                      "c->s[0] != (double)(int32_t)c->s[0]) { end_kind = -1; } "
+                      "else { end_kind = (int32_t)c->s[0]; }"),
+                      (f"rm_interp_end{sfx} end = {{end_kind, "
                       f"({ty})c->s[1], ({ty})c->s[2]}};")]
             args += ", end"
         if "spline" in name:

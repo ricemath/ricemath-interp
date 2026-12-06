@@ -6,8 +6,9 @@ static int32_t ad_cubic_spline_slopes(const rm_ctx *c, rm_interp_error_detail *d
     out[0] = 1.0;
     if (c->f32 != 0) {
         float *o = (float *)mxCalloc(c->count + 1U, sizeof(float));
-        if (!(c->s[0] >= 0.0 && c->s[0] <= 3.0) || c->s[0] != (double)(int32_t)c->s[0]) { mxFree(o); return RM_INTERP_INVALID_INPUT; }
-        rm_interp_end_f32 end = {(int32_t)c->s[0], (float)c->s[1], (float)c->s[2]};
+        int32_t end_kind;
+        if (!(c->s[0] >= 0.0 && c->s[0] <= 3.0) || c->s[0] != (double)(int32_t)c->s[0]) { end_kind = -1; } else { end_kind = (int32_t)c->s[0]; }
+        rm_interp_end_f32 end = {end_kind, (float)c->s[1], (float)c->s[2]};
         float *work = (float *)mxCalloc(c->len[0] + 1U, sizeof(float));
         int32_t st = rm_interp_cubic_spline_slopes_f32(c->a32[0], c->a32[1], c->len[0], end, work, o, d);
         for (size_t i = 0; i < c->count; i++) { out[i] = (double)o[i]; }
@@ -17,8 +18,9 @@ static int32_t ad_cubic_spline_slopes(const rm_ctx *c, rm_interp_error_detail *d
     }
     {
         double *o = (double *)mxCalloc(c->count + 1U, sizeof(double));
-        if (!(c->s[0] >= 0.0 && c->s[0] <= 3.0) || c->s[0] != (double)(int32_t)c->s[0]) { mxFree(o); return RM_INTERP_INVALID_INPUT; }
-        rm_interp_end end = {(int32_t)c->s[0], (double)c->s[1], (double)c->s[2]};
+        int32_t end_kind;
+        if (!(c->s[0] >= 0.0 && c->s[0] <= 3.0) || c->s[0] != (double)(int32_t)c->s[0]) { end_kind = -1; } else { end_kind = (int32_t)c->s[0]; }
+        rm_interp_end end = {end_kind, (double)c->s[1], (double)c->s[2]};
         double *work = (double *)mxCalloc(c->len[0] + 1U, sizeof(double));
         int32_t st = rm_interp_cubic_spline_slopes(c->a64[0], c->a64[1], c->len[0], end, work, o, d);
         for (size_t i = 0; i < c->count; i++) { out[i] = (double)o[i]; }
