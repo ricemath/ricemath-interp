@@ -38,6 +38,59 @@ fn fresh_slopes<T: Float>(item: &str, c: &common::Input<T>) -> Vec<T> {
     d
 }
 
+fn fresh_result<T: Float>(
+    row: &common::Row,
+    c: &common::Input<T>,
+    d: Vec<T>,
+) -> Result<Vec<T>, Error> {
+    let item = row.get("item");
+    match row.get("kind") {
+        "slopes" => Ok(d),
+        "grid2d" if item == "bilinear" => {
+            ricemath_interp::bilinear::bilinear(&c.x, &c.y, &c.z, c.p, c.ext).map(Vec::from)
+        }
+        "grid2d" => {
+            let mut slopes = vec![T::ZERO; 3 * c.z.len()];
+            ricemath_interp::bicubic::bicubic_slopes(
+                &c.x,
+                &c.y,
+                &c.z,
+                &mut vec![T::ZERO; 3 * c.x.len().max(c.y.len())],
+                &mut slopes,
+            )
+            .unwrap();
+            ricemath_interp::bicubic::bicubic(&c.x, &c.y, &c.z, &slopes, c.p, c.ext).map(Vec::from)
+        }
+        kind => {
+            if item == "linear" {
+                let curve = Linear::new(&c.x, &c.y, c.ext).unwrap();
+                if kind == "integrals" {
+                    curve.integral(c.a, c.b).map(|v| vec![v])
+                } else {
+                    let mut out = [T::ZERO];
+                    ricemath_interp::linear_values_sorted(&curve, &[c.t], &mut out).unwrap_or_else(
+                        |_| {
+                            out[0] = T::ZERO;
+                        },
+                    );
+                    let result = curve.eval(c.t);
+                    if let Ok(v) = result {
+                        assert_eq!(out[0], v[0]);
+                    }
+                    result.map(Vec::from)
+                }
+            } else {
+                let curve = PiecewiseCubic::new(&c.x, &c.y, &d, c.ext).unwrap();
+                if kind == "integrals" {
+                    curve.integral(c.a, c.b).map(|v| vec![v])
+                } else {
+                    curve.eval(c.t).map(Vec::from)
+                }
+            }
+        }
+    }
+}
+
 fn fresh<T: Float>(precision: &str) {
     let rows = common::read_rows("../sverif/generated/fresh_points.tsv");
     for mut row in rows.into_iter().filter(|r| r.get("type") == precision) {
@@ -51,42 +104,7 @@ fn fresh<T: Float>(precision: &str) {
         let c = common::input::<T>(&row, 1.0, 1.0);
         let item = row.get("item");
         let d = fresh_slopes(item, &c);
-        let got: Result<Vec<T>, Error> = match row.get("kind") {
-            "slopes" => Ok(d),
-            "grid2d" if item == "bilinear" => {
-                ricemath_interp::bilinear::bilinear(&c.x, &c.y, &c.z, c.p, c.ext).map(Vec::from)
-            }
-            "grid2d" => {
-                let mut slopes = vec![T::ZERO; 3 * c.z.len()];
-                ricemath_interp::bicubic::bicubic_slopes(
-                    &c.x,
-                    &c.y,
-                    &c.z,
-                    &mut vec![T::ZERO; 3 * c.x.len().max(c.y.len())],
-                    &mut slopes,
-                )
-                .unwrap();
-                ricemath_interp::bicubic::bicubic(&c.x, &c.y, &c.z, &slopes, c.p, c.ext)
-                    .map(Vec::from)
-            }
-            kind => {
-                if item == "linear" {
-                    let curve = Linear::new(&c.x, &c.y, c.ext).unwrap();
-                    if kind == "integrals" {
-                        curve.integral(c.a, c.b).map(|v| vec![v])
-                    } else {
-                        curve.eval(c.t).map(Vec::from)
-                    }
-                } else {
-                    let curve = PiecewiseCubic::new(&c.x, &c.y, &d, c.ext).unwrap();
-                    if kind == "integrals" {
-                        curve.integral(c.a, c.b).map(|v| vec![v])
-                    } else {
-                        curve.eval(c.t).map(Vec::from)
-                    }
-                }
-            }
-        };
+        let got = fresh_result(&row, &c, d);
         if let Some(error) = row.error() {
             assert_eq!(common::code(&got.unwrap_err()), error);
             continue;
@@ -116,7 +134,6 @@ fn fresh<T: Float>(precision: &str) {
                 "{precision} {item} {row:?}: {actual:?} vs {expected}"
             );
         }
-
     }
 }
 #[test]
