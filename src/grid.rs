@@ -183,6 +183,28 @@ pub(crate) fn locate<T: Float>(
     Ok(find_interval(x, t))
 }
 
+// Bounds failures here indicate an inconsistent internal index after input validation.
+// Keep them fallible so malformed indices cannot cause a panic.
+pub(crate) fn get<T, I: core::slice::SliceIndex<[T]>>(
+    values: &[T],
+    index: I,
+) -> Result<&I::Output, Error> {
+    values.get(index).ok_or(Error::InvalidInput {
+        name: "index",
+        reason: "outside validated slice",
+    })
+}
+
+pub(crate) fn get_mut<T, I: core::slice::SliceIndex<[T]>>(
+    values: &mut [T],
+    index: I,
+) -> Result<&mut I::Output, Error> {
+    values.get_mut(index).ok_or(Error::InvalidInput {
+        name: "index",
+        reason: "outside validated slice",
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Extrapolate, check_grid, check_values, find_interval, locate};

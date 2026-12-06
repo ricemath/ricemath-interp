@@ -1,5 +1,6 @@
 //! Periodic C2 cubic spline slopes from a cyclic tridiagonal system.
 
+use crate::grid::{get, get_mut};
 use crate::error::all_finite;
 use crate::grid::{check_grid, check_values};
 use crate::{Error, Float};
@@ -68,7 +69,7 @@ pub fn periodic_spline_slopes<T: Float>(
     check_grid("x", x, 3)?;
     let n = x.len();
     check_values("y", y, n)?;
-    if y[0] != y[n - 1] {
+    if *get(y, 0)? != *get(y, n - 1)? {
         return Err(Error::InvalidInput {
             name: "y",
             reason: "endpoint values must be equal",
@@ -95,15 +96,15 @@ pub fn periodic_spline_slopes<T: Float>(
         let p = c0 + a0;
         let q = al + cl;
         let det = b0 * bl - p * q;
-        d[0] = (r0 * bl - p * rl) / det;
-        d[1] = (b0 * rl - q * r0) / det;
+        *get_mut(&mut d, 0)? = (r0 * bl - p * rl) / det;
+        *get_mut(&mut d, 1)? = (b0 * rl - q * r0) / det;
     } else {
         let gamma = -b0;
-        let (cp, z) = work[..2 * n].split_at_mut(n);
+        let (cp, z) = get(work, ..2 * n)?.split_at_mut(n);
         let den = b0 - gamma;
-        cp[0] = c0 / den;
-        d[0] = r0 / den;
-        z[0] = gamma / den;
+        *get_mut(&mut cp, 0)? = c0 / den;
+        *get_mut(&mut d, 0)? = r0 / den;
+        *get_mut(&mut z, 0)? = gamma / den;
         for i in 1..m {
             let (a, mut b, c, r) = row(x, y, i);
             let (super_diagonal, u) = if i == m - 1 {
@@ -112,30 +113,30 @@ pub fn periodic_spline_slopes<T: Float>(
             } else {
                 (c, T::ZERO)
             };
-            let den = b - a * cp[i - 1];
-            cp[i] = super_diagonal / den;
-            d[i] = (r - a * d[i - 1]) / den;
-            z[i] = (u - a * z[i - 1]) / den;
+            let den = b - a * *get(cp, i - 1)?;
+            *get_mut(&mut cp, i)? = super_diagonal / den;
+            *get_mut(&mut d, i)? = (r - a * *get(d, i - 1)?) / den;
+            *get_mut(&mut z, i)? = (u - a * *get(z, i - 1)?) / den;
         }
         for i in (0..m - 1).rev() {
-            d[i] -= cp[i] * d[i + 1];
-            z[i] -= cp[i] * z[i + 1];
+            *get_mut(&mut d, i)? -= *get(cp, i)? * *get(d, i + 1)?;
+            *get_mut(&mut z, i)? -= *get(cp, i)? * *get(z, i + 1)?;
         }
-        let fact = (d[0] + a0 * d[m - 1] / gamma) / (T::ONE + z[0] + a0 * z[m - 1] / gamma);
+        let fact = (*get(d, 0)? + a0 * *get(d, m - 1)? / gamma) / (T::ONE + *get(z, 0)? + a0 * *get(z, m - 1)? / gamma);
         for i in 0..m {
-            d[i] -= fact * z[i];
+            *get_mut(&mut d, i)? -= fact * *get(z, i)?;
         }
     }
-    d[n - 1] = d[0];
+    *get_mut(&mut d, n - 1)? = *get(d, 0)?;
     all_finite("d", d)
 }
 
 // The four coefficients of one row; the left piece wraps at the first knot.
 fn row<T: Float>(x: &[T], y: &[T], i: usize) -> (T, T, T, T) {
     let left = if i == 0 { x.len() - 2 } else { i - 1 };
-    let h = x[i + 1] - x[i];
-    let hl = x[left + 1] - x[left];
-    let s = (y[i + 1] - y[i]) / h;
-    let sl = (y[left + 1] - y[left]) / hl;
+    let h = *get(x, i + 1)? - *get(x, i)?;
+    let hl = *get(x, left + 1)? - *get(x, left)?;
+    let s = (*get(y, i + 1)? - *get(y, i)?) / h;
+    let sl = (*get(y, left + 1)? - *get(y, left)?) / hl;
     (h, T::TWO * (hl + h), hl, T::THREE * (h * sl + hl * s))
 }

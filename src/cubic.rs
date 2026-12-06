@@ -6,6 +6,7 @@
 //! curve. The same calculation in Python: `hermite_local`, `hermite_antiderivative`,
 //! `hermite_full` and `hermite_integral` in `tools/oracle/methods.py`.
 
+use crate::grid::get;
 use crate::error::{Error, finite};
 use crate::float::Float;
 use crate::grid::{Extrapolate, check_grid, check_values, locate};
@@ -228,9 +229,9 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     pub fn eval(&self, t: T) -> Result<[T; 3], Error> {
         let i = locate("t", self.x, t, self.extrapolate)?;
         let [v, v1, v2] = hermite_local(
-            [self.x[i], self.x[i + 1]],
-            [self.y[i], self.y[i + 1]],
-            [self.d[i], self.d[i + 1]],
+            [*get(self.x, i)?, *get(self.x, i + 1)?],
+            [*get(self.y, i)?, *get(self.y, i + 1)?],
+            [*get(self.d, i)?, *get(self.d, i + 1)?],
             t,
         );
         Ok([
@@ -382,20 +383,20 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
         let ia = crate::grid::find_interval(self.x, a);
         let ib = crate::grid::find_interval(self.x, b);
         if ia == ib {
-            return self.part(ia, b - self.x[ia]) - self.part(ia, a - self.x[ia]);
+            return self.part(ia, b - *get(self.x, ia)?) - self.part(ia, a - *get(self.x, ia)?);
         }
-        let mut total = self.full(ia) - self.part(ia, a - self.x[ia]);
+        let mut total = self.full(ia) - self.part(ia, a - *get(self.x, ia)?);
         for i in ia + 1..ib {
             total += self.full(i);
         }
-        total + self.part(ib, b - self.x[ib])
+        total + self.part(ib, b - *get(self.x, ib)?)
     }
 
     /// The integral of piece `i` from `x_i` to `x_i + u`.
     fn part(&self, i: usize, u: T) -> T {
-        let (y0, d0, d1) = (self.y[i], self.d[i], self.d[i + 1]);
-        let h = self.x[i + 1] - self.x[i];
-        let delta = (self.y[i + 1] - y0) / h;
+        let (y0, d0, d1) = (*get(self.y, i)?, *get(self.d, i)?, *get(self.d, i + 1)?);
+        let h = *get(self.x, i + 1)? - *get(self.x, i)?;
+        let delta = (*get(self.y, i + 1)? - y0) / h;
         let c2 = (T::THREE * delta - T::TWO * d0 - d1) / h;
         let c3 = (d0 + d1 - T::TWO * delta) / (h * h);
         let four = T::TWO + T::TWO;
@@ -404,9 +405,9 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
 
     /// The integral of the whole piece `i`.
     fn full(&self, i: usize) -> T {
-        let h = self.x[i + 1] - self.x[i];
+        let h = *get(self.x, i + 1)? - *get(self.x, i)?;
         let twelve = T::from_u32(12);
-        h * (self.y[i] + self.y[i + 1]) / T::TWO + h * h * (self.d[i] - self.d[i + 1]) / twelve
+        h * (*get(self.y, i)? + *get(self.y, i + 1)?) / T::TWO + h * h * (*get(self.d, i)? - *get(self.d, i + 1)?) / twelve
     }
 }
 

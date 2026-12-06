@@ -1,5 +1,6 @@
 //! Evaluation at sorted points with one forward walk over the pieces, without allocation.
 
+use crate::grid::{get, get_mut};
 use crate::cubic::hermite_local;
 use crate::error::{check_point, finite};
 use crate::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
@@ -51,7 +52,7 @@ pub fn cubic_values_sorted<T: Float>(
 ) -> Result<(), Error> {
     let (x, y, d) = (c.knots(), c.values(), c.slopes());
     walk(x, c.extrapolate(), t, out, |i, point| {
-        hermite_local([x[i], x[i + 1]], [y[i], y[i + 1]], [d[i], d[i + 1]], point)[0]
+        hermite_local([*get(x, i)?, *get(x, i + 1)?], [*get(y, i)?, *get(y, i + 1)?], [*get(d, i)?, *get(d, i + 1)?], point)[0]
     })
 }
 
@@ -99,10 +100,10 @@ pub fn linear_values_sorted<T: Float>(
 ) -> Result<(), Error> {
     let (x, y) = (line.knots(), line.values());
     walk(x, line.extrapolate(), t, out, |i, point| {
-        let h = x[i + 1] - x[i];
-        let dy = y[i + 1] - y[i];
-        let s = (point - x[i]) / h;
-        y[i] + s * dy
+        let h = *get(x, i + 1)? - *get(x, i)?;
+        let dy = *get(y, i + 1)? - *get(y, i)?;
+        let s = (point - *get(x, i)?) / h;
+        *get(y, i)? + s * dy
     })
 }
 
@@ -123,19 +124,19 @@ fn walk<T: Float>(
     let mut i = 0;
     for (j, &point) in t.iter().enumerate() {
         check_point("t", point)?;
-        if j > 0 && point < t[j - 1] {
+        if j > 0 && point < *get(t, j - 1)? {
             return Err(Error::InvalidInput {
                 name: "t",
                 reason: "must be nondecreasing",
             });
         }
-        if ext == Extrapolate::Error && (point < x[0] || point > x[x.len() - 1]) {
+        if ext == Extrapolate::Error && (point < *get(x, 0)? || point > *get(x, x.len() - 1)?) {
             return Err(Error::OutsideGrid);
         }
-        while i < x.len() - 2 && point >= x[i + 1] {
+        while i < x.len() - 2 && point >= *get(x, i + 1)? {
             i += 1;
         }
-        out[j] = finite("value", value(i, point))?;
+        *get_mut(&mut out, j)? = finite("value", value(i, point))?;
     }
     Ok(())
 }

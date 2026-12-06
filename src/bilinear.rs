@@ -1,5 +1,6 @@
 //! Bilinear interpolation and first partial derivatives on a rectilinear grid.
 
+use crate::grid::get;
 use crate::error::{check_point, finite};
 use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 
@@ -61,20 +62,20 @@ pub fn bilinear<T: Float>(
     check_point("p", p[0])?;
     check_point("p", p[1])?;
     if extrapolate == Extrapolate::Error
-        && (p[0] < x[0] || p[0] > x[x.len() - 1] || p[1] < y[0] || p[1] > y[ny - 1])
+        && (p[0] < *get(x, 0)? || p[0] > *get(x, x.len() - 1)? || p[1] < *get(y, 0)? || p[1] > *get(y, ny - 1)?)
     {
         return Err(Error::OutsideGrid);
     }
     let i = find_interval(x, p[0]);
     let j = find_interval(y, p[1]);
-    let hx = x[i + 1] - x[i];
-    let hy = y[j + 1] - y[j];
-    let z00 = z[i * ny + j];
-    let z01 = z[i * ny + j + 1];
-    let z10 = z[(i + 1) * ny + j];
-    let z11 = z[(i + 1) * ny + j + 1];
-    let sx = (p[0] - x[i]) / hx;
-    let sy = (p[1] - y[j]) / hy;
+    let hx = *get(x, i + 1)? - *get(x, i)?;
+    let hy = *get(y, j + 1)? - *get(y, j)?;
+    let z00 = *get(z, i * ny + j)?;
+    let z01 = *get(z, i * ny + j + 1)?;
+    let z10 = *get(z, (i + 1) * ny + j)?;
+    let z11 = *get(z, (i + 1) * ny + j + 1)?;
+    let sx = (p[0] - *get(x, i)?) / hx;
+    let sy = (p[1] - *get(y, j)?) / hy;
     let a = z00 + sx * (z10 - z00);
     let b = z01 + sx * (z11 - z01);
     let value = a + sy * (b - a);

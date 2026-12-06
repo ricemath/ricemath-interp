@@ -4,6 +4,7 @@
 //! evaluates the cubic. The same calculation, in the same order, is `akima` in
 //! `tools/oracle/methods.py` (design point I9 of `PLAN.md`).
 
+use crate::grid::{get, get_mut};
 use crate::error::{Error, all_finite};
 use crate::float::Float;
 use crate::grid::{check_grid, check_values};
@@ -125,12 +126,12 @@ fn slopes<T: Float>(x: &[T], y: &[T], d: &mut [T], modified: bool) -> Result<(),
         });
     }
     if n == 2 {
-        let s = (y[1] - y[0]) / (x[1] - x[0]);
-        d[0] = s;
-        d[1] = s;
+        let s = (*get(y, 1)? - *get(y, 0)?) / (*get(x, 1)? - *get(x, 0)?);
+        *get_mut(&mut d, 0)? = s;
+        *get_mut(&mut d, 1)? = s;
         return all_finite("d", d);
     }
-    let secant = |j: usize| (y[j + 1] - y[j]) / (x[j + 1] - x[j]);
+    let secant = |j: usize| (*get(y, j + 1)? - *get(y, j)?) / (*get(x, j + 1)? - *get(x, j)?);
     let m0 = secant(0);
     let m1 = secant(1);
     // m_(-1) = 2 m_0 - m_1, then m_(-2) = 2 m_(-1) - m_0. Same order as the oracle.
@@ -149,7 +150,7 @@ fn slopes<T: Float>(x: &[T], y: &[T], d: &mut [T], modified: bool) -> Result<(),
         };
         w = [w[1], w[2], w[3], next];
     }
-    last[0] = weighted(w[0], w[1], w[2], w[3], modified);
+    *get_mut(&mut last, 0)? = weighted(w[0], w[1], w[2], w[3], modified);
     all_finite("d", d)
 }
 
