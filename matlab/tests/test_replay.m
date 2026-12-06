@@ -105,6 +105,9 @@ function compare_row(f, fn)
         check(err.status, code);
         check(err.code, code);
         check(mod(code, 256), str2double(f{8}));
+        kinds = {'too_few_points', 'not_increasing', 'not_finite', 'length_mismatch', ...
+                 'buffer_too_short', 'invalid_input', 'outside_grid', 'out_of_range'};
+        check(err.kind_name, kinds{mod(code, 256)});
         check(err.set, str2double(f{12}));
         check(err.field, empty_text(f{10}));
         check(err.reason, empty_text(f{16}));
