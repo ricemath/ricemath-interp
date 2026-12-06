@@ -1,9 +1,5 @@
 //! Allocation-free C2 cubic spline slopes with four end conditions.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::{Error, Float, check_grid, check_values};
 
 /// The end condition of a cubic spline (the periodic spline has its own function,
