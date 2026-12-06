@@ -1,4 +1,4 @@
-function out = linear_eval(x, y, t, extrapolate)
+function [out, err] = linear_eval(x, y, t, extrapolate)
     % LINEAR_EVAL Evaluate a linear interpolant.
     %   out = ricemath.interp.linear_eval(x, y, t)
     %   out = ricemath.interp.linear_eval(x, y, t, extrapolate)
@@ -15,11 +15,16 @@ function out = linear_eval(x, y, t, extrapolate)
     %     too_few_points, not_increasing, not_finite, length_mismatch,
     %     buffer_too_short, invalid_input, outside_grid, out_of_range, null_pointer,
     %     panic, unknown_error
-    %   The message holds the detail text of the C library.
+    %   [out, err] returns [] and C error details on failure; err is [] on success.
+    %   One output throws with the Rust Display message.
     %
     %   Copyright (c) 2026 Kevin J. Rice
     if nargin < 4
         extrapolate = 0;
     end
-    out = ricemath_interp_call('linear_eval', x, y, t, extrapolate);
+    if nargout > 1
+        [out, err] = ricemath_interp_call('linear_eval', x, y, t, extrapolate);
+    else
+        out = ricemath_interp_call('linear_eval', x, y, t, extrapolate);
+    end
 end
