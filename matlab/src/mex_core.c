@@ -223,7 +223,8 @@ static void free_arrays(const rm_entry *e, rm_ctx *c)
 static mxArray *call_buffer(const rm_entry *e, rm_ctx *c,
                             const double *const *sp, const size_t *slen, mxArray **err)
 {
-    for (size_t j = 0; j < e->nscal; j++) {
+    for (size_t j = 0; j < 3U && j < e->nscal; j++) {
+        if (sp[j] == NULL) { fail("invalid_input", "missing scalar input"); return NULL; }
         if (slen[j] != 1U) { fail("invalid_input", "end values must be scalar"); }
         c->s[j] = sp[j][0];
     }
@@ -260,7 +261,7 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs, mxArra
     static const double zero = 0.0;
     const double *sp[3] = {&zero, &zero, &zero};
     size_t slen[3] = {1, 1, 1};
-    for (size_t j = 0; j < e->nscal; j++) {
+    for (size_t j = 0; j < 3U && j < e->nscal; j++) {
         sp[j] = real_array(sc[j], &slen[j]);
     }
     if (e->has_ext != 0) {
@@ -283,7 +284,7 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs, mxArra
         rm_interp_error_detail d;
         double o[3] = {0.0, 0.0, 0.0};
         (void)memset(&d, 0, sizeof d);
-        for (size_t j = 0; j < e->nscal; j++) {
+        for (size_t j = 0; j < 3U && j < e->nscal; j++) {
             c.s[j] = sp[j][slen[j] == 1U ? 0U : k];
         }
         const int32_t st = e->fn(&c, &d, o);
@@ -292,7 +293,7 @@ static mxArray *call_entry(const rm_entry *e, const mxArray *const *prhs, mxArra
             return finish_result(result, st, &d, err);
         }
         for (size_t m = 0; m < 3U && m < e->nout; m++) {
-            data[m][k] = o[m];
+            if (data[m] != NULL) { data[m][k] = o[m]; }
         }
     }
     free_arrays(e, &c);

@@ -2,6 +2,7 @@ function test_replay()
     % TEST_REPLAY Replay every native trace through the public package wrappers.
     %   Given RICEMATH_INTERP_RESULTS, compare bits, statuses and every detail field.
     %   Copyright (c) 2026 Kevin J. Rice
+    total = tic();
     path = getenv('RICEMATH_INTERP_RESULTS');
     if isempty(path)
         error('test:missing_results', 'RICEMATH_INTERP_RESULTS must name the native results');
@@ -19,12 +20,16 @@ function test_replay()
     else
         lines = source;
     end
+    fprintf('matlab replay: loaded %d records in %.3f seconds\n', numel(lines) - 1, toc(total));
     started = tic();
     names = ricemath_interp_mex('functions');
     seen = false(2, numel(names));
     counts = [0 0];
     differences = 0;
     for k = 1:numel(lines) - 1
+        if mod(k, 4000) == 0
+            fprintf('matlab replay: line %d, %.3f seconds\n', k, toc(started));
+        end
         f = strsplit(lines{k}, "\t");
         check(numel(f), 17);
         check(f{1}, 'R');
