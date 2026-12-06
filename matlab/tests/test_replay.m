@@ -12,7 +12,7 @@ function test_replay()
     % extended R records in memory, and verify that the shared records agree.
     if strncmp(source{1}, 'C', 1)
         [status, text] = system('target/debug/examples/fixture_results --matlab');
-        assert(status, 0);
+        check(status, 0);
         lines = textscan(text, '%s', 'Delimiter', '\n', 'Whitespace', '');
         lines = lines{1};
         verify_source(source, lines);
@@ -26,11 +26,11 @@ function test_replay()
     differences = 0;
     for k = 1:numel(lines) - 1
         f = strsplit(lines{k}, "\t");
-        assert(numel(f), 17);
-        assert(f{1}, 'R');
+        check(numel(f), 17);
+        check(f{1}, 'R');
         row = 1 + strcmp(f{2}, 'f32');
         index = find(strcmp(f{5}, names));
-        assert(~isempty(index));
+        check(~isempty(index));
         seen(row, index) = true;
         counts(row) = counts(row) + 1;
         try
@@ -42,22 +42,22 @@ function test_replay()
             end
         end
     end
-    assert(lines{end}, sprintf('END %d', sum(counts)));
+    check(lines{end}, sprintf('END %d', sum(counts)));
     fprintf('matlab replay: %d lines (f64 %d, f32 %d), %d differences, %.3f seconds\n', ...
             sum(counts), counts(1), counts(2), differences, toc(started));
-    assert(all(seen(:)));
-    assert(differences, 0);
+    check(all(seen(:)));
+    check(differences, 0);
 end
 
 function verify_source(source, lines)
     % Ensure the detail producer replays exactly the shared fixture stream.
-    assert(numel(lines), numel(source) + 4);
+    check(numel(lines), numel(source) + 4);
     for k = 1:numel(source) - 1
         f = strsplit(lines{k}, "\t");
         f{1} = 'C';
-        assert(strjoin(f(1:10), "\t"), source{k});
+        check(strjoin(f(1:10), "\t"), source{k});
     end
-    assert(source{end}, sprintf('END %d', numel(source) - 1));
+    check(source{end}, sprintf('END %d', numel(source) - 1));
 end
 
 function v = decode(text)
@@ -66,7 +66,7 @@ function v = decode(text)
         v = [];
     else
         parts = strsplit(text, ',');
-        assert(all(cellfun(@numel, parts) == 16));
+        check(all(cellfun(@numel, parts) == 16));
         v = hex2num(char(parts)).';
     end
 end
@@ -81,34 +81,34 @@ function compare_row(f)
     [r, err] = feval(['ricemath.interp.' f{5}], args{:});
     code = str2double(f{11});
     if code == 0
-        assert(isempty(err));
+        check(isempty(err));
         if isstruct(r)
             values = struct2cell(r);
             r = [values{:}];
         end
         % Checks return logical true, while the native packed ABI has no result.
         if strncmp(f{5}, 'check_', 6)
-            assert(r);
-            assert(f{9}, '-');
+            check(r);
+            check(f{9}, '-');
         else
-            assert(typecast(double(r(:).'), 'uint64'), typecast(decode(f{9}), 'uint64'));
+            check(typecast(double(r(:).'), 'uint64'), typecast(decode(f{9}), 'uint64'));
         end
     else
-        assert(isempty(r));
-        assert(err.status, code);
-        assert(err.code, code);
-        assert(mod(code, 256), str2double(f{8}));
-        assert(err.set, str2double(f{12}));
-        assert(err.field, empty_text(f{10}));
-        assert(err.reason, empty_text(f{16}));
-        assert(err.message, f{17});
-        assert(f{9}, '-');
+        check(isempty(r));
+        check(err.status, code);
+        check(err.code, code);
+        check(mod(code, 256), str2double(f{8}));
+        check(err.set, str2double(f{12}));
+        check(err.field, empty_text(f{10}));
+        check(err.reason, empty_text(f{16}));
+        check(err.message, f{17});
+        check(f{9}, '-');
         fields = {'expected', 'found', 'index', 'expected_value', 'found_value'};
         for k = 1:5
             present = k <= 3 && ~strcmp(f{12 + min(k, 3)}, '-');
-            assert(isfield(err, fields{k}), present);
+            check(isfield(err, fields{k}), present);
             if present
-                assert(err.(fields{k}), uint64(str2double(f{12 + k})));
+                check(err.(fields{k}), uint64(str2double(f{12 + k})));
             end
         end
     end
@@ -186,6 +186,18 @@ function args = curve_tail(args, name, a, tail, rule)
         args = [args, {a(1), a(2), rule}];
     elseif any(strcmp(name, {'linear_eval', 'cubic_eval'}))
         args = [args, {a(1), rule}];
+    end
+end
+
+function check(actual, expected)
+    % A small exact comparator keeps the full replay within the test time budget.
+    if nargin == 1
+        equal = all(actual(:));
+    else
+        equal = isequal(actual, expected);
+    end
+    if ~equal
+        error('test:replay_difference', 'native and wrapper values differ');
     end
 end
 
