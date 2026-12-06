@@ -17,7 +17,7 @@ function [out, err] = bicubic_slopes(x, y, z)
     %   One output throws with the Rust Display message.
     %
     %   Copyright (c) 2026 Kevin J. Rice
-    if ~isequal(size(z), [numel(x), numel(y)])
+    if numel(z) == numel(x) * numel(y) && ~isequal(size(z), [numel(x), numel(y)])
         error('ricemath:interp:length_mismatch', 'z must be numel(x)-by-numel(y)');
     end
     z = z.';

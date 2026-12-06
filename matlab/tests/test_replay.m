@@ -6,13 +6,15 @@ function test_replay()
     if isempty(path)
         error('test:missing_results', 'RICEMATH_INTERP_RESULTS must name the native results');
     end
-    source = strsplit(strtrim(fileread(path)), "\n");
+    source = textscan(fileread(path), '%s', 'Delimiter', '\n', 'Whitespace', '');
+    source = source{1};
     % The shared gate stream keeps its C format for other bindings. Request its
     % extended R records in memory, and verify that the shared records agree.
     if strncmp(source{1}, 'C', 1)
         [status, text] = system('target/debug/examples/fixture_results --matlab');
         assert(status, 0);
-        lines = strsplit(strtrim(text), "\n");
+        lines = textscan(text, '%s', 'Delimiter', '\n', 'Whitespace', '');
+        lines = lines{1};
         verify_source(source, lines);
     else
         lines = source;
@@ -141,8 +143,11 @@ function args = grid_arguments(name, a, rule)
     n = double(a(offset + 1));
     m = double(a(offset + 2));
     tail = offset + 2 + n + m;
-    args = {a(offset + 3:offset + 2 + n), a(offset + 3 + n:tail), ...
-            reshape(a(tail + 1:tail + n * m), m, n).'};
+    z = a(tail + 1:min(tail + n * m, end));
+    if numel(z) == n * m
+        z = reshape(z, m, n).';
+    end
+    args = {a(offset + 3:offset + 2 + n), a(offset + 3 + n:tail), z};
     if strcmp(name, 'bicubic')
         args{end + 1} = a(tail + n * m + 1:end);
     end

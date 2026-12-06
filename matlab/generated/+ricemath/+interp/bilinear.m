@@ -24,7 +24,7 @@ function [out, err] = bilinear(x, y, z, px, py, extrapolate)
     if nargin < 6
         extrapolate = 0;
     end
-    if ~isequal(size(z), [numel(x), numel(y)])
+    if numel(z) == numel(x) * numel(y) && ~isequal(size(z), [numel(x), numel(y)])
         error('ricemath:interp:length_mismatch', 'z must be numel(x)-by-numel(y)');
     end
     z = z.';
