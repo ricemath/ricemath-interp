@@ -18,78 +18,21 @@ use ricemath_interp::periodic::periodic_spline_slopes;
 use ricemath_interp::spline::{EndCondition, cubic_spline_slopes};
 use ricemath_interp::{Error, Float, Linear, PiecewiseCubic};
 
-fn main() {
-    let path = env::args()
-        .nth(1)
-        .expect("usage: validation_report <output-path>");
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let path = env::args().nth(1).ok_or("usage: validation_report <output-path>")?;
     let text = report_text();
     if let Some(parent) = Path::new(&path).parent()
         && !parent.as_os_str().is_empty()
     {
-        fs::create_dir_all(parent)
-            .unwrap_or_else(|e| panic!("cannot create {}: {e}", parent.display()));
+        fs::create_dir_all(parent)?;
     }
-    fs::write(&path, text).unwrap_or_else(|e| panic!("cannot write {path}: {e}"));
+    fs::write(&path, text)?;
+    Ok(())
 }
 
 fn report_text() -> String {
     let mut lines = Vec::new();
-    push(
-        &mut lines,
-        "linear",
-        "points",
-        "f64",
-        linear_points::<f64>(),
-    );
-    push(
-        &mut lines,
-        "linear",
-        "points",
-        "f32",
-        linear_points::<f32>(),
-    );
-    push(
-        &mut lines,
-        "linear",
-        "integrals",
-        "f64",
-        linear_integrals::<f64>(),
-    );
-    push(
-        &mut lines,
-        "linear",
-        "integrals",
-        "f32",
-        linear_integrals::<f32>(),
-    );
-    push(
-        &mut lines,
-        "hermite",
-        "points",
-        "f64",
-        hermite_points::<f64>(),
-    );
-    push(
-        &mut lines,
-        "hermite",
-        "points",
-        "f32",
-        hermite_points::<f32>(),
-    );
-    push(
-        &mut lines,
-        "hermite",
-        "integrals",
-        "f64",
-        hermite_integrals::<f64>(),
-    );
-    push(
-        &mut lines,
-        "hermite",
-        "integrals",
-        "f32",
-        hermite_integrals::<f32>(),
-    );
+    basic_reports(&mut lines);
     for item in [
         "spline_not_a_knot",
         "spline_natural",
@@ -147,6 +90,65 @@ fn report_text() -> String {
     text.push_str(&lines.join(",\n"));
     text.push_str("\n]\n");
     text
+}
+
+fn basic_reports(lines: &mut Vec<String>) {
+    push(
+        lines,
+        "linear",
+        "points",
+        "f64",
+        linear_points::<f64>(),
+    );
+    push(
+        lines,
+        "linear",
+        "points",
+        "f32",
+        linear_points::<f32>(),
+    );
+    push(
+        lines,
+        "linear",
+        "integrals",
+        "f64",
+        linear_integrals::<f64>(),
+    );
+    push(
+        lines,
+        "linear",
+        "integrals",
+        "f32",
+        linear_integrals::<f32>(),
+    );
+    push(
+        lines,
+        "hermite",
+        "points",
+        "f64",
+        hermite_points::<f64>(),
+    );
+    push(
+        lines,
+        "hermite",
+        "points",
+        "f32",
+        hermite_points::<f32>(),
+    );
+    push(
+        lines,
+        "hermite",
+        "integrals",
+        "f64",
+        hermite_integrals::<f64>(),
+    );
+    push(
+        lines,
+        "hermite",
+        "integrals",
+        "f32",
+        hermite_integrals::<f32>(),
+    );
 }
 
 fn push(lines: &mut Vec<String>, item: &str, file: &str, ty: &str, report: common::Report) {
@@ -240,20 +242,20 @@ fn hermite_integrals<T: Float>() -> common::Report {
     })
 }
 
-fn spline_end<T: Float>(item: &str, c: &common::Input<T>) -> EndCondition<T> {
-    match item {
+fn spline_end<T: Float>(item: &str, c: &common::Input<T>) -> Result<EndCondition<T>, Error> {
+    Ok(match item {
         "spline_not_a_knot" => EndCondition::NotAKnot,
         "spline_natural" => EndCondition::Natural,
         "spline_clamped" => EndCondition::Clamped {
-            left: c.extra[0],
-            right: c.extra[1],
+            left: *c.extra.get(0).ok_or(Error::InvalidInput { name: "extra", reason: "missing end value" })?,
+            right: *c.extra.get(1).ok_or(Error::InvalidInput { name: "extra", reason: "missing end value" })?,
         },
         "spline_second" => EndCondition::SecondDerivative {
-            left: c.extra[0],
-            right: c.extra[1],
+            left: *c.extra.get(0).ok_or(Error::InvalidInput { name: "extra", reason: "missing end value" })?,
+            right: *c.extra.get(1).ok_or(Error::InvalidInput { name: "extra", reason: "missing end value" })?,
         },
-        _ => unreachable!(),
-    }
+        _ => return Err(Error::InvalidInput { name: "item", reason: "unknown spline item" }),
+    })
 }
 
 fn spline_d<T: Float>(item: &str, c: &common::Input<T>) -> Result<Vec<T>, Error> {
@@ -261,7 +263,7 @@ fn spline_d<T: Float>(item: &str, c: &common::Input<T>) -> Result<Vec<T>, Error>
     cubic_spline_slopes(
         &c.x,
         &c.y,
-        spline_end(item, c),
+        spline_end(item, c)?,
         &mut vec![T::ZERO; c.x.len()],
         &mut d,
     )?;

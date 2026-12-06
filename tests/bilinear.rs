@@ -28,7 +28,7 @@ fn values() -> [f64; 30] {
     let mut z = [0.0; 30];
     for (i, row) in z.chunks_exact_mut(Y.len()).enumerate() {
         for (j, v) in row.iter_mut().enumerate() {
-            let (i, j) = (i as f64, j as f64);
+            let (i, j) = (f64::from(u32::try_from(i).unwrap()), f64::from(u32::try_from(j).unwrap()));
             *v = i * i - 3.0 * j * j + i * j;
         }
     }
@@ -130,4 +130,23 @@ fn nonfinite_value_or_either_partial_is_out_of_range() {
         ),
         err
     );
+}
+
+// Given the shared replay routes, when run here, then oracle and scale checks pass.
+#[test]
+fn complementary_fixture_routes() {
+    let report = common::replay_slopes::<f64, _>("pchip", |c| {
+        let mut d = vec![0.0; c.x.len()];
+        ricemath_interp::pchip::pchip_slopes(&c.x, &c.y, &mut d)?;
+        Ok(d)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
+    let report = common::replay_points::<f64, _>("hermite", |c| {
+        ricemath_interp::PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.eval(c.t)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
+    let report = common::replay_integrals::<f64, _>("hermite", |c| {
+        ricemath_interp::PiecewiseCubic::new(&c.x, &c.y, &c.extra, c.ext)?.integral(c.a, c.b)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
 }

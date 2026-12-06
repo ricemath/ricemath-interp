@@ -202,3 +202,12 @@ fn slope_slice_of_the_wrong_length() {
     assert_eq!(akima_slopes(&x, &y, &mut d), Err(err));
     assert_eq!(makima_slopes(&x, &y, &mut d), Err(err));
 }
+
+// Given the shared replay routes, when run here, then oracle and scale checks pass.
+#[test]
+fn complementary_fixture_routes() {
+    let report = common::replay_grid2d::<f64, _>("bilinear", |c| {
+        ricemath_interp::bilinear::bilinear(&c.x, &c.y, &c.z, c.p, c.ext)
+    });
+    assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
+}
