@@ -5,6 +5,15 @@ use ricemath_interp_wasm::{FUNCTION_NAMES, Fault, call, error_record};
 use std::collections::HashMap;
 use std::io::Write;
 
+#[derive(Debug)]
+struct CallFault(Fault);
+impl core::fmt::Display for CallFault {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "{:?}", self.0)
+    }
+}
+impl core::error::Error for CallFault {}
+
 type TraceResult<T> = Result<T, Box<dyn core::error::Error>>;
 
 fn code(e: &Error) -> String {
@@ -66,7 +75,7 @@ impl Trace<'_> {
             if name.is_empty() { "-" } else { &name }
         )?;
         *self.count += 1;
-        result.map(|()| out).map_err(Into::into)
+        result.map(|()| out).map_err(|e| CallFault(e).into())
     }
 }
 struct Row<'a>(HashMap<&'a str, &'a str>);
@@ -184,8 +193,8 @@ fn replay<T: Float>(file: &str, text: &str, count: &mut usize) -> TraceResult<us
         let result = replay_row::<T>(file, &row, &mut trace);
         let valid = match &result {
             Ok(()) => row.get("error") == "-",
-            Err(e) => match e.downcast_ref::<Fault>() {
-                Some(Fault::Core(e)) => code(e) == row.get("error"),
+            Err(e) => match e.downcast_ref::<CallFault>() {
+                Some(CallFault(Fault::Core(e))) => code(e) == row.get("error"),
                 _ => false,
             },
         };

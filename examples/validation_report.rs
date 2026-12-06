@@ -247,11 +247,11 @@ fn spline_end<T: Float>(item: &str, c: &common::Input<T>) -> Result<EndCondition
         "spline_not_a_knot" => EndCondition::NotAKnot,
         "spline_natural" => EndCondition::Natural,
         "spline_clamped" => EndCondition::Clamped {
-            left: *c.extra.get(0).ok_or(Error::InvalidInput { name: "extra", reason: "missing end value" })?,
+            left: *c.extra.first().ok_or(Error::InvalidInput { name: "extra", reason: "missing end value" })?,
             right: *c.extra.get(1).ok_or(Error::InvalidInput { name: "extra", reason: "missing end value" })?,
         },
         "spline_second" => EndCondition::SecondDerivative {
-            left: *c.extra.get(0).ok_or(Error::InvalidInput { name: "extra", reason: "missing end value" })?,
+            left: *c.extra.first().ok_or(Error::InvalidInput { name: "extra", reason: "missing end value" })?,
             right: *c.extra.get(1).ok_or(Error::InvalidInput { name: "extra", reason: "missing end value" })?,
         },
         _ => return Err(Error::InvalidInput { name: "item", reason: "unknown spline item" }),
