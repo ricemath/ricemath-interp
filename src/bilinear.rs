@@ -1,7 +1,7 @@
 //! Bilinear interpolation and first partial derivatives on a rectilinear grid.
 
-use crate::grid::get;
 use crate::error::{check_point, finite};
+use crate::grid::get;
 use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 
 /// Returns `[value, dz/dx, dz/dy]` at `p` without allocating.
@@ -62,7 +62,10 @@ pub fn bilinear<T: Float>(
     check_point("p", p[0])?;
     check_point("p", p[1])?;
     if extrapolate == Extrapolate::Error
-        && (p[0] < *get(x, 0)? || p[0] > *get(x, x.len() - 1)? || p[1] < *get(y, 0)? || p[1] > *get(y, ny - 1)?)
+        && (p[0] < *get(x, 0)?
+            || p[0] > *get(x, x.len() - 1)?
+            || p[1] < *get(y, 0)?
+            || p[1] > *get(y, ny - 1)?)
     {
         return Err(Error::OutsideGrid);
     }

@@ -1,8 +1,8 @@
 //! Evaluation at sorted points with one forward walk over the pieces, without allocation.
 
-use crate::grid::{get, get_mut};
 use crate::cubic::hermite_local;
 use crate::error::{check_point, finite};
+use crate::grid::{get, get_mut};
 use crate::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 
 /// Writes a piecewise cubic's values at nondecreasing points `t` into `out`.
@@ -52,7 +52,12 @@ pub fn cubic_values_sorted<T: Float>(
 ) -> Result<(), Error> {
     let (x, y, d) = (c.knots(), c.values(), c.slopes());
     walk(x, c.extrapolate(), t, out, |i, point| {
-        Ok(hermite_local([*get(x, i)?, *get(x, i + 1)?], [*get(y, i)?, *get(y, i + 1)?], [*get(d, i)?, *get(d, i + 1)?], point)[0])
+        Ok(hermite_local(
+            [*get(x, i)?, *get(x, i + 1)?],
+            [*get(y, i)?, *get(y, i + 1)?],
+            [*get(d, i)?, *get(d, i + 1)?],
+            point,
+        )[0])
     })
 }
 

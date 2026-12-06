@@ -402,7 +402,8 @@ def self_test(root: Path) -> list[str]:
                 (
                     "src/lib.rs",
                     lambda text: (
-                        text + '\n#[expect(dead_code, /* reason = "probe" */)]\nfn lint_probe() {}\n'
+                        text
+                        + '\n#[expect(dead_code, /* reason = "probe" */)]\nfn lint_probe() {}\n'
                     ),
                 ),
                 (
