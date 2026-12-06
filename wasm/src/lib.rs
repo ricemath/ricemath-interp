@@ -54,6 +54,28 @@ mod tests {
     }
     #[test] fn double_curves() { curves::<f64>(); }
     #[test] fn single_curves() { curves::<f32>(); }
+    #[test] fn count_boundaries() {
+        for n in [0, 1, 2, 3, MAX_COUNT - 1, MAX_COUNT] {
+            assert_eq!(count(f64::from(n)).unwrap(), usize::try_from(n).unwrap());
+        }
+        assert_eq!(count(-0.0).unwrap(), 0);
+        for exponent in 0..=24 {
+            let n = 1_u32 << exponent;
+            for n in [n - 1, n, (n + 1).min(MAX_COUNT)] {
+                assert_eq!(count(f64::from(n)).unwrap(), usize::try_from(n).unwrap());
+            }
+            let v = f64::from(n);
+            for adjacent in [f64::from_bits(v.to_bits() - 1), f64::from_bits(v.to_bits() + 1)] {
+                assert!(matches!(count(adjacent), Err(Fault::BadCall(
+                    "count must be an integer from 0 to 16777216"))));
+            }
+        }
+        for v in [-1.0, 0.5, f64::from(MAX_COUNT + 1), f64::MIN_POSITIVE,
+            f64::from_bits(1), -f64::from_bits(1), f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(matches!(count(v), Err(Fault::BadCall(
+                "count must be an integer from 0 to 16777216"))));
+        }
+    }
     #[test] fn errors_and_reset() {
         let (status, out, _) = invoke::<f64>(5, 0, &[4., 3., 0., 1., 3., 1., 3., 2., 2., 0.5, -1.]);
         assert_eq!(status, 7); assert_eq!(out, Vec::<f64>::new());
@@ -268,14 +290,19 @@ fn addr<T>(p: *const T) -> u32 {
 fn len_u32(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)
 }
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "lint standard v1 baseline: range and integrality are checked first, refactory clears it"
-)]
 fn count(v: f64) -> Result<usize, Fault> {
     if (0.0..=f64::from(MAX_COUNT)).contains(&v) && v.trunc().to_bits() == v.to_bits() {
-        Ok(v as usize)
+        if v == 0.0 {
+            return Ok(0);
+        }
+        // A nonzero validated count is a normal f64 in [1, 2^24]. Recover
+        // its integer significand and shift by 52 minus its unbiased exponent.
+        // The shift is in [28, 52], and no fractional bits remain after validation.
+        let bits = v.to_bits();
+        let significand = (bits & ((1_u64 << 52) - 1)) | (1_u64 << 52);
+        let integer = significand >> (1075 - (bits >> 52));
+        usize::try_from(integer)
+            .map_err(|_| Fault::BadCall("count must be an integer from 0 to 16777216"))
     } else {
         Err(Fault::BadCall(
             "count must be an integer from 0 to 16777216",
