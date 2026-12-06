@@ -12,9 +12,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Callable
     from types import ModuleType
-
 ROOT = Path(__file__).resolve().parents[2]
-
 
 def upstream_value(
     oracle: ModuleType,
@@ -33,7 +31,6 @@ def upstream_value(
             float(upstream.integrate(float(record["a"]), float(record["b"])))
         )
     return oracle.fmt_list(upstream(x, 1))
-
 
 def main() -> None:
     """Replay new grids through the existing O/S/X generator stages."""
