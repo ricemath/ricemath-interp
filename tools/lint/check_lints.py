@@ -439,12 +439,13 @@ def self_test(root: Path) -> list[str]:
         for name, mutate in mutations:
             path = copy / name
             original = path.read_text()
-            path.write_text(mutate(original))
+            mutated = mutate(original)
+            path.write_text(mutated)
             policy = Policy(copy, use_ruff=False)
             path.write_text(original)
             if not policy.faults:
                 return [f"check_lints: {name}: self-test mutation was accepted"]
-            if name == "src/lib.rs" and '/* reason = "probe" */' in mutate(original) and not any(
+            if name == "src/lib.rs" and '/* reason = "probe" */' in mutated and not any(
                 "expect attribute requires a reason string" in fault for fault in policy.faults
             ):
                 return ["check_lints: commented reason was not diagnosed"]
