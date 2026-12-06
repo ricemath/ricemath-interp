@@ -36,23 +36,24 @@ static int take_count(const double *a, size_t count, size_t *offset, size_t *n) 
     if (*offset >= count || !(a[*offset] >= 0 && a[*offset] <= 1024)) { check(0); return 0; }
     *n = (size_t)a[(*offset)++]; return 1;
 }
+static XLOPER12 *invoke_interval(HMODULE module, const double *a, size_t count) {
+    Interval fn = NULL; LOAD(fn, module, "xll_find_interval"); if (fn == NULL || count < 1) { return NULL; }
+    XLOPER12 cells[8192]; XLOPER12 v = operand(a + 1, count - 1, cells); return fn(&v, a[0]);
+}
 static XLOPER12 *invoke(HMODULE module, const char *name, const double *a, size_t count, int rule) {
+    if (strcmp(name, "find_interval") == 0) { return invoke_interval(module, a, count); }
     XLOPER12 cells[8192]; XLOPER12 v[5]; size_t n = 0; size_t ny = 0;
     int spline = strcmp(name, "cubic_spline_slopes") == 0;
     int grid = strcmp(name, "bilinear") == 0 || strcmp(name, "bicubic") == 0;
     int grid_slopes = strcmp(name, "bicubic_slopes") == 0;
     size_t offset = grid || spline ? 2 : 0;
     char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", name);
-    if (strcmp(name, "find_interval") == 0) {
-        Interval fn = NULL; LOAD(fn, module, symbol); if (fn == NULL || count < 1) { return NULL; }
-        v[0] = operand(a + 1, count - 1, cells); return fn(&v[0], a[0]);
-    }
     if (!take_count(a, count, &offset, &n)) { return NULL; }
     ny = n; if ((grid || grid_slopes) && !take_count(a, count, &offset, &ny)) { return NULL; }
     if (offset + n + ny > count) { check(0); return NULL; }
     v[0] = operand(a + offset, n, cells); offset += n;
     v[1] = operand(a + offset, ny, cells + n); offset += ny;
-    double end[] = {(double)rule, a[0], count > 1 ? a[1] : 0}; XLOPER12 ec[3];
+    const double end[] = {(double)rule, a[0], count > 1 ? a[1] : 0}; XLOPER12 ec[3];
     v[2] = operand(end, 3, ec);
     if (!grid && !grid_slopes) { return invoke_slope(module, symbol, v, spline); }
     size_t nz = n * ny;
