@@ -10,3 +10,4 @@ The gate passed Clippy with warnings denied, baseline validation, fixture hashes
 Workspace Rust, C binding, wasm binding, and documentation tests passed, including the C fixture replays. The validation report matches exactly; the gate is now checking no_std mode.
 The no_std tests, Rust docs, microcontroller build, and C smoke tests passed. WebAssembly replay matched native bits for all 14,059 calls; Go and the remaining binding checks are running.
 The gate stopped at Staticcheck because its default cache is outside writable roots. Rerunning the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target to resolve this environment-only failure.
+The writable cache override resolved Staticcheck; Go lint now reports zero issues. The repeated Rust/C/wasm checks passed, and the gate is running Go race tests and remaining binding checks.
