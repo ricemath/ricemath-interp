@@ -1,5 +1,4 @@
 //! Given the repository, the policy and isolated mutation checks must pass.
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 #[test]

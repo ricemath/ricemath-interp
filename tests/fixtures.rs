@@ -2,7 +2,6 @@
 //! value row has a tolerance factor of at least 64 and its scale columns, and the inputs of
 //! every row can be read.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 const ONE_D: [&str; 10] = [
