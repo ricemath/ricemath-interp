@@ -23,7 +23,7 @@ TITLE: Complete independent edge and binding verification
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-F3: no ignored tests to enable. May change tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/, capi/tests/, go/*_test.go, go/cgo/*_test.go, python/tests/, wasm/tests/, docs/sverif/. Limits: tests only. Complete the exact SKIPPED probes recorded in report.md without widening tolerances; split remaining work at a useful boundary if writing exceeds 40 minutes.
+F3: no ignored tests to enable. May change tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/, capi/tests/, go/*_test.go, go/cgo/*_test.go, python/tests/, wasm/tests/, matlab/tests/test_pkg.m, docs/sverif/. Diagnose the local-TMPDIR packaging conflict recorded under D7.11. Limits: tests only. Complete the exact SKIPPED probes recorded in report.md without widening tolerances; split remaining work at a useful boundary if writing exceeds 40 minutes.
 Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
 CRITERIA:
 1. Given skipped edge/property matrices, when independent probes run, then every completed check records observable evidence in tests/sverif.rs and report.md, each test under one minute.
