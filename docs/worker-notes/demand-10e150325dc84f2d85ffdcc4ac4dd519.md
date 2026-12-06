@@ -7,3 +7,4 @@ The full gate passed prerequisite checks, fixture hashes, documentation, formatt
 The gate passed Rust tests in both feature modes, docs, the microcontroller build, all 399 C smoke checks, and 14,059 WebAssembly fixture calls with equal bits. Remaining binding checks are running; the new count boundary test finishes in under one second.
 The first gate stopped because staticcheck used a cache outside writable paths. I restarted the unchanged gate with XDG_CACHE_HOME under target/ so lint tools can cache within the checkout.
 The gate restart passed the same Rust/C/WebAssembly checks and Go staticcheck/golangci-lint reports zero issues with the writable cache. Go race tests and the remaining binding checks are next.
+Go race tests and single-run benchmarks passed. The gate is cross-compiling the Go bindings for its required target matrix; no code changes or new failures since the restart.
