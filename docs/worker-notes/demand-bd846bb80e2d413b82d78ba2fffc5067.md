@@ -9,3 +9,4 @@ The gate passed Clippy with warnings denied, baseline validation, fixture hashes
 - 2026-12-06T06:04:12Z launcher: no commit for 60 s; 243 s elapsed. Files changed so far: docs/worker-notes/demand-bd846bb80e2d413b82d78ba2fffc5067.md, src/spline.rs, tools/lint/baseline.txt.
 Workspace Rust, C binding, wasm binding, and documentation tests passed, including the C fixture replays. The validation report matches exactly; the gate is now checking no_std mode.
 The no_std tests, Rust docs, microcontroller build, and C smoke tests passed. WebAssembly replay matched native bits for all 14,059 calls; Go and the remaining binding checks are running.
+The gate stopped at Staticcheck because its default cache is outside writable roots. Rerunning the unchanged gate with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target to resolve this environment-only failure.
