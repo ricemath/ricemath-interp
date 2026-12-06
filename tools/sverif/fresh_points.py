@@ -105,6 +105,10 @@ def main() -> None:
                 ).run():
                     record = dict(zip(oracle.COLUMNS["grid2d"], row, strict=True))
                     record.update(kind="grid2d", type=precision, upstream="-")
+                    upstream = vars(runner).get("sp")
+                    if upstream is not None and record["error"] == "-":
+                        value = upstream(float(record["px"]), float(record["py"]))
+                        record["upstream"] = oracle.fmt(float(value))
                     lines.append("\t".join(str(record.get(c, "-")) for c in columns))
             assert methods.find_interval(x, x[-1]) == len(x) - 2
     assert not stats.x_differ, stats.x_differ
