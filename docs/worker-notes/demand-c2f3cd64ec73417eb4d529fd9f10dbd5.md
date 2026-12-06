@@ -10,3 +10,4 @@ Gate stopped at staticcheck because its default cache directory is read-only. Re
 Gate rerun passed Go static analysis with zero issues after cache redirection; Go race tests and benchmarks are running. All earlier checks passed again.
 Go race tests and benchmark smoke runs passed. Gate is building the configured cross-platform Go targets with the new writable cache.
 Configured Go cross builds remain in progress without errors; no source changes since the passing Rust and fixture checks. Continuing to wait for the full gate.
+Go cross-platform builds and all 151 Perl tests passed. MATLAB generated-file and lint checks passed; MEX/Octave checks are running.
