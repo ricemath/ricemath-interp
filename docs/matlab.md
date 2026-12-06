@@ -19,8 +19,6 @@ CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex \
   -o target/matlab/ricemath_interp_mex.mex
 ```
 
-In Octave, still from the repository root:
-
 ```matlab
 addpath(fullfile(pwd(), 'matlab/src'), fullfile(pwd(), 'matlab/generated'), ...
         fullfile(pwd(), 'target/matlab'));
@@ -92,30 +90,28 @@ sparse and text inputs raise an error. Any `single` argument selects the f32 C
 export and single numeric results; otherwise calls use double. Validation results
 remain logical; error details retain their types. Names serve both precisions.
 
-`x`, `y`, `d` and `slopes` are vectors except that grid `z` must be an
-`numel(x)`-by-`numel(y)` matrix with `z(i,j)` at `(x(i),y(j))`. Wrappers transpose
+`x`, `y`, `d` and `slopes` are vectors. Grid `z` is a `numel(x)`-by-`numel(y)`
+matrix with `z(i,j)` at `(x(i),y(j))`. Wrappers transpose
 `z` for the C row-major layout. Bicubic slopes remain in the opaque column layout
 returned by `bicubic_slopes`; pass them back unchanged. Grids must be finite and
 strictly increasing, with at least two points (three for periodic splines).
 Periodic endpoint values must match exactly; queries do not wrap.
 
-Spline `kind` is 0 for not-a-knot, 1 for natural, 2 for clamped first derivatives,
-or 3 for specified second derivatives. Supply scalar `left` and `right` in all
-four cases (zero is suitable for the unused values of kinds 0 and 1).
-`extrapolate` is optional and defaults to 0 (error outside); 1 evaluates the end
-piece. Scalar query arguments broadcast against arrays of matching size:
-`t` determines evaluation shape, while `a,b` or `px,py` share the first nonscalar
-argument's shape. The structs are scalar structs containing arrays. Sorted batch
-queries must be nondecreasing vectors; batch and slope results are columns.
+Spline `kind`: 0 = not-a-knot, 1 = natural, 2 = clamped first derivatives,
+3 = specified second derivatives. Always supply scalar `left` and `right`
+(use zero for the unused values of kinds 0 and 1).
+Optional `extrapolate` defaults to 0 (error outside); 1 evaluates the end piece.
+Scalar queries broadcast against matching arrays: `t` sets evaluation shape;
+`a,b` or `px,py` use the first nonscalar argument's shape. Scalar structs hold
+arrays. Sorted queries must be nondecreasing vectors; batch and slopes are columns.
 
-With one output, `out = ricemath.interp.linear_eval(x,y,t)` throws on failure
-with the Rust Display message. Identifiers have the prefix `ricemath:interp:`
-and a kind from `too_few_points`, `not_increasing`, `not_finite`,
+One output, `out = ricemath.interp.linear_eval(x,y,t)`, throws the Rust Display
+message on failure. Identifiers use `ricemath:interp:` followed by `too_few_points`, `not_increasing`, `not_finite`,
 `length_mismatch`, `buffer_too_short`, `invalid_input`, `outside_grid`,
 `out_of_range`, `null_pointer`, `panic`, or `unknown_error`.
 
-With two outputs, `[out,err] = ricemath.interp.linear_eval(x,y,t)` returns
-`err = []` on success. A C failure returns `out = []` and an error struct with
+Two outputs, `[out,err] = ricemath.interp.linear_eval(x,y,t)`, returns `err = []`
+on success. A C failure returns `out = []` and an error struct with
 `status`, `code` (the complete C code), `kind_name`, `message`, `set`, `field`, and
 `reason`. Optional fields `expected`, `found`, `index` are uint64 counts or
 zero-based indices; `expected_value`, `found_value` are double values. A field
@@ -131,7 +127,7 @@ codes, detail fields, messages and bits against the independent native trace.
 
 ## Lint and tests
 
-Run `nice -n 10 tools/gate.sh` from the checkout. Its MATLAB steps check:
+Run `nice -n 10 tools/gate.sh` from the checkout. MATLAB steps check:
 
 - Generated files against the C header with `python3 -I tools/matlab/gen_mex.py --check`.
 - `mh_style matlab`, `mh_lint matlab`, and `mh_metric --ci matlab` (MISS_HIT).
@@ -139,9 +135,8 @@ Run `nice -n 10 tools/gate.sh` from the checkout. Its MATLAB steps check:
 - The MEX build and `matlab/tests/run_tests.m`, including the native fixture
   replay, array shapes, both error forms, documentation and package installation.
 
-A lint exception must be `% mh:ignore_style -- <reason>` or
-`%| pragma Justify(mh_metric, "<metric>", "<reason>");`. Generated files come
-from the generator; do not edit them by hand.
+Lint exceptions: `% mh:ignore_style -- <reason>` or
+`%| pragma Justify(mh_metric, "<metric>", "<reason>");`. Never hand-edit generated files.
 
 The documentation test uses `evalc`, reports the first differing output line,
 and checks the script block and every `--list` name. The package test builds,
