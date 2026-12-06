@@ -181,6 +181,48 @@ mod tests {
     }
 
     #[test]
+    fn narrowing_preserves_binary32_and_rounds_halfway_to_even() {
+        // Given representable values, widening and narrowing preserves their bits.
+        for exponent in 0..255_u32 {
+            for fraction in [0, 1, 0x003f_ffff, 0x007f_ffff] {
+                for sign in [0, 0x8000_0000] {
+                    let bits = sign | (exponent << 23) | fraction;
+                    let value = f32::from_bits(bits);
+                    assert_eq!(<f32 as Float>::from_f64(f64::from(value)).to_bits(), bits);
+                }
+            }
+        }
+        // Given adjacent values, exact halfway inputs choose the even significand.
+        for bits in [0, 1, 0x007f_ffff, 0x0080_0000, 0x3f80_0000, 0x3f80_0001] {
+            let lo = f64::from(f32::from_bits(bits));
+            let hi = f64::from(f32::from_bits(bits + 1));
+            let midpoint = (lo + hi) / 2.0;
+            let even = bits + (bits & 1);
+            assert_eq!(<f32 as Float>::from_f64(midpoint).to_bits(), even);
+            assert_eq!(
+                <f32 as Float>::from_f64(-midpoint).to_bits(),
+                even | 0x8000_0000
+            );
+        }
+        assert_eq!(
+            <f32 as Float>::from_f64(f64::MAX).to_bits(),
+            f32::INFINITY.to_bits()
+        );
+        assert_eq!(<f32 as Float>::from_f64(f64::MIN_POSITIVE).to_bits(), 0);
+        assert!(<f32 as Float>::from_f64(f64::NAN).is_nan());
+        for (value, expected) in [
+            (0, 0.0_f32),
+            (16_777_217, 16_777_216.0),
+            (u32::MAX, 4_294_967_296.0),
+        ] {
+            assert_eq!(
+                <f32 as Float>::from_u32(value).to_bits(),
+                expected.to_bits()
+            );
+        }
+    }
+
+    #[test]
     fn constants_conversions_and_flags() {
         assert_eq!(<f32 as Float>::from_f64(0.1), 0.1_f32);
         assert_eq!(<f64 as Float>::from_u32(7), 7.0);
@@ -188,12 +230,15 @@ mod tests {
         assert!(Float::is_nan(f64::NAN));
         assert!(!Float::is_finite(f32::INFINITY));
         assert_eq!(<f64 as Float>::MANTISSA_DIGITS, 53);
-        assert_eq!(<f32 as Float>::THREE, 3.0);
+        assert_eq!(<f32 as Float>::THREE.to_bits(), 3.0_f32.to_bits());
         assert_eq!(
             <f64 as Float>::MIN_POSITIVE.to_bits(),
             f64::MIN_POSITIVE.to_bits()
         );
         assert_eq!(<f32 as Float>::MAX.to_bits(), f32::MAX.to_bits());
-        assert_eq!(<f64 as Float>::HALF + <f64 as Float>::HALF, 1.0);
+        assert_eq!(
+            (<f64 as Float>::HALF + <f64 as Float>::HALF).to_bits(),
+            1.0_f64.to_bits()
+        );
     }
 }
