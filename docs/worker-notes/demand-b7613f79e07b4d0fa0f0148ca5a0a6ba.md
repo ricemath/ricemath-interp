@@ -4,3 +4,4 @@ Run the focused Octave tests and the configured project gate to verify the resul
 The 413-line finding includes the 200-line document and README bullet; condensed documentation prose without changing the example or implementation. Focused Octave tests and the full gate are now running.
 Focused documentation and package tests passed, including changed-output rejection and isolated package installation; kept additional budget headroom for this required note. The full gate is still running.
 The gate passed Rust/C/Wasm checks but staticcheck could not write its default cache in the sandbox; rerunning with XDG_CACHE_HOME under /tmp, without repository configuration changes.
+The writable-cache gate rerun passed Go lint, tests and cross builds; remaining binding checks are running. Task files now total 392 lines including the document and README addition.
