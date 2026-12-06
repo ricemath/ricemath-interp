@@ -146,30 +146,6 @@ static const mxArray *shape_owner(const mxArray *const *args, size_t n)
     return owner;
 }
 
-static int32_t length_detail(const rm_entry *e, const rm_ctx *c, size_t i,
-                              size_t expected, rm_interp_error_detail *d)
-{
-    const char *fields[] = {"x", "y", "d", "slopes"};
-    const char *field = e->grid != 0 && i == 2U ? "z" : fields[i];
-    d->code = RM_INTERP_LENGTH_MISMATCH + 256 *
-        ((e->grid != 0 || e->buffer == 3 || e->nscal != 0U) ? 1 : (int32_t)(i + 1U));
-    d->set = RM_INTERP_DETAIL_EXPECTED | RM_INTERP_DETAIL_FOUND;
-    d->expected = (uint64_t)expected;
-    d->found = (uint64_t)c->len[i];
-    (void)snprintf(d->field, sizeof d->field, "%s", field);
-    return d->code;
-}
-
-static int32_t length_grid(const rm_ctx *c, size_t axis, size_t minimum,
-                            rm_interp_error_detail *d)
-{
-    int32_t st = c->f32 != 0 ?
-        rm_interp_check_grid_f32(c->a32[axis], c->len[axis], minimum, d) :
-        rm_interp_check_grid(c->a64[axis], c->len[axis], minimum, d);
-    if (st != 0 && axis == 1U) { (void)snprintf(d->field, sizeof d->field, "y"); }
-    return st;
-}
-
 static size_t required_length(const rm_entry *e, const rm_ctx *c, size_t i)
 {
     const size_t factor = e->grid != 0 ? c->len[1] : 1U;
@@ -188,14 +164,24 @@ static int32_t length_error(const rm_entry *e, const rm_ctx *c, rm_interp_error_
         if (e->grid != 0 && i == 1U) { continue; }
         const size_t expected = required_length(e, c, i);
         if (c->len[i] == expected) { continue; }
-        const size_t minimum = strcmp(e->name, "periodic_spline_slopes") == 0 ? 3U : 2U;
-        int32_t st = length_grid(c, 0, minimum, d);
-        if (st != 0) { return st; }
-        if (e->grid != 0) {
-            st = length_grid(c, 1, 2, d);
-            if (st != 0) { return st; }
+        for (size_t axis = 0; axis < (e->grid != 0 ? 2U : 1U); axis++) {
+            const size_t minimum = strcmp(e->name, "periodic_spline_slopes") == 0 ? 3U : 2U;
+            const int32_t st = c->f32 != 0 ?
+                rm_interp_check_grid_f32(c->a32[axis], c->len[axis], minimum, d) :
+                rm_interp_check_grid(c->a64[axis], c->len[axis], minimum, d);
+            if (st != 0) {
+                if (axis == 1U) { (void)snprintf(d->field, sizeof d->field, "y"); }
+                return st;
+            }
         }
-        return length_detail(e, c, i, expected, d);
+        const char *fields[] = {"x", "y", "d", "slopes"};
+        d->code = RM_INTERP_LENGTH_MISMATCH + 256 *
+            ((e->grid != 0 || e->buffer == 3 || e->nscal != 0U) ? 1 : (int32_t)(i + 1U));
+        d->set = RM_INTERP_DETAIL_EXPECTED | RM_INTERP_DETAIL_FOUND;
+        d->expected = (uint64_t)expected;
+        d->found = (uint64_t)c->len[i];
+        (void)snprintf(d->field, sizeof d->field, "%s", e->grid != 0 && i == 2U ? "z" : fields[i]);
+        return d->code;
     }
     return 0;
 }
