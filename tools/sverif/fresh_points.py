@@ -6,17 +6,26 @@ import argparse
 import importlib
 import sys
 from datetime import UTC, datetime
+from itertools import chain
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from types import ModuleType
 ROOT = Path(__file__).resolve().parents[2]
 
+
+class _Upstream(Protocol):
+    """Callable route X interpolator with an antiderivative operation."""
+
+    __call__: Callable
+    integrate: Callable
+
+
 def upstream_value(
     oracle: ModuleType,
-    upstream: Callable | None,
+    upstream: _Upstream | None,
     kind: str,
     record: dict[str, str],
     x: list[float],
@@ -43,7 +52,7 @@ def main() -> None:
     sys.path.insert(0, str(ROOT / "tools/oracle"))
     oracle = importlib.import_module("gen_fixtures")
     methods = importlib.import_module("methods")
-    columns = list(dict.fromkeys(c for cols in oracle.COLUMNS.values() for c in cols))
+    columns = list(dict.fromkeys(chain.from_iterable(oracle.COLUMNS.values())))
     columns.remove("k")
     columns += ["kind", "type", "upstream", "k"]
     lines = [
@@ -78,7 +87,7 @@ def main() -> None:
                 "second": (0.625, -0.25),
             }
             for item in oracle.ITEMS_1D:
-                current = dict(case)
+                current = case.copy()
                 if item == "spline_periodic":
                     current["y"] = [*y[:-1], y[0]]
                 groups = vars(oracle)["_OneDCase"](
