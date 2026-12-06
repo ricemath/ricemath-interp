@@ -5,10 +5,34 @@ from __future__ import annotations
 import argparse
 import importlib
 import sys
-from datetime import date
+from datetime import UTC, datetime
 from pathlib import Path
+from types import ModuleType
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def upstream_value(
+    oracle: ModuleType,
+    upstream: Callable | None,
+    kind: str,
+    record: dict[str, str],
+    x: list[float],
+) -> str:
+    """Return a route X value where the generator has a compatible interpolator."""
+    if upstream is None or record["error"] != "-":
+        return "-"
+    if kind == "points":
+        return oracle.fmt(float(upstream(float(record["t"]))))
+    if kind == "integrals":
+        return oracle.fmt(
+            float(upstream.integrate(float(record["a"]), float(record["b"])))
+        )
+    return oracle.fmt_list(upstream(x, 1))
 
 
 def main() -> None:
@@ -24,8 +48,10 @@ def main() -> None:
     columns.remove("k")
     columns += ["kind", "type", "upstream", "k"]
     lines = [
-        f"# generator: tools/sverif/fresh_points.py {date.today()} "
-        f"mpmath {oracle.mpmath.__version__} upstream {oracle.scipy.__version__}",
+        (
+            f"# generator: tools/sverif/fresh_points.py {datetime.now(UTC).date()} "
+            f"mpmath {oracle.mpmath.__version__} upstream {oracle.scipy.__version__}"
+        ),
         "\t".join(columns),
     ]
     stats = oracle.Stats()
@@ -34,38 +60,52 @@ def main() -> None:
         suffix = "_f32" if precision == "f32" else ""
         for kind in oracle.COLUMNS:
             text = (ROOT / f"tests/fixtures/{kind}{suffix}.tsv").read_text()
-            rows = [line.split("\t") for line in text.splitlines() if not line.startswith("#")]
+            rows = [
+                line.split("\t")
+                for line in text.splitlines()
+                if not line.startswith("#")
+            ]
             old_grids.update(tuple(map(float, r[2].split(","))) for r in rows[1:])
         for seed in range(6):
             x = [-1.8125 + seed / 64 + i * (0.6875 + i / 32) for i in range(6)]
             assert tuple(oracle.rnd(v, precision) for v in x) not in old_grids
             y = [((i * 7 + seed * 3) % 13 - 6) / 8 for i in range(6)]
-            case = {"case": f"fresh-{seed}", "x": x, "y": y, "d": y,
-                    "clamp": (0.375, -0.875), "second": (0.625, -0.25)}
+            case = {
+                "case": f"fresh-{seed}",
+                "x": x,
+                "y": y,
+                "d": y,
+                "clamp": (0.375, -0.875),
+                "second": (0.625, -0.25),
+            }
             for item in oracle.ITEMS_1D:
                 current = dict(case)
                 if item == "spline_periodic":
                     current["y"] = [*y[:-1], y[0]]
-                groups = oracle._OneDCase(precision, stats, item, current, 2).run()[:3]
+                groups = vars(oracle)["_OneDCase"](
+                    precision, stats, item, current, 2
+                ).run()[:3]
                 extra = oracle.end_of(item, current)
                 upstream = oracle.scipy_1d(item, x, current["y"], extra)
-                for kind, rows in zip(("slopes", "points", "integrals"), groups, strict=True):
+                for kind, rows in zip(
+                    ("slopes", "points", "integrals"), groups, strict=True
+                ):
                     for row in rows:
                         record = dict(zip(oracle.COLUMNS[kind], row, strict=True))
                         record.update(kind=kind, type=precision, upstream="-")
-                        if upstream is not None and record["error"] == "-":
-                            if kind == "points":
-                                record["upstream"] = oracle.fmt(float(upstream(float(record["t"]))))
-                            elif kind == "integrals":
-                                record["upstream"] = oracle.fmt(float(upstream.integrate(float(record["a"]), float(record["b"]))))
-                            else:
-                                record["upstream"] = oracle.fmt_list(upstream(x, 1))
-                        lines.append("\t".join(str(record.get(c, "-")) for c in columns))
+                        record["upstream"] = upstream_value(
+                            oracle, upstream, kind, record, x
+                        )
+                        lines.append(
+                            "\t".join(str(record.get(c, "-")) for c in columns)
+                        )
             gy = [v + 0.09375 for v in x]
             z = [a * b / 8 + a * a / 16 - b / 4 for a in x for b in gy]
             for item in oracle.ITEMS_2D:
                 grid = {"case": f"fresh-{seed}", "x": x, "y": gy, "z": z}
-                for row in oracle._TwoDCase(precision, stats, item, grid).run():
+                for row in vars(oracle)["_TwoDCase"](
+                    precision, stats, item, grid
+                ).run():
                     record = dict(zip(oracle.COLUMNS["grid2d"], row, strict=True))
                     record.update(kind="grid2d", type=precision, upstream="-")
                     lines.append("\t".join(str(record.get(c, "-")) for c in columns))

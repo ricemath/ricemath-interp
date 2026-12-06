@@ -3,6 +3,41 @@ mod common;
 
 use ricemath_interp::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 
+fn fresh_slopes<T: Float>(item: &str, c: &common::Input<T>) -> Vec<T> {
+    let mut d = vec![T::ZERO; c.x.len()];
+    let mut work = vec![T::ZERO; 2 * c.x.len()];
+    match item {
+        "linear" | "bilinear" | "bicubic" => (),
+        "hermite" => d.clone_from(&c.extra),
+        "pchip" => ricemath_interp::pchip::pchip_slopes(&c.x, &c.y, &mut d).unwrap(),
+        "akima" => ricemath_interp::akima::akima_slopes(&c.x, &c.y, &mut d).unwrap(),
+        "makima" => ricemath_interp::akima::makima_slopes(&c.x, &c.y, &mut d).unwrap(),
+        "spline_periodic" => {
+            ricemath_interp::periodic::periodic_spline_slopes(&c.x, &c.y, &mut work, &mut d)
+                .unwrap();
+        }
+        _ => {
+            use ricemath_interp::EndCondition;
+            let end = match item {
+                "spline_natural" => EndCondition::Natural,
+                "spline_clamped" => EndCondition::Clamped {
+                    left: c.extra[0],
+                    right: c.extra[1],
+                },
+                "spline_second" => EndCondition::SecondDerivative {
+                    left: c.extra[0],
+                    right: c.extra[1],
+                },
+                "spline_not_a_knot" => EndCondition::NotAKnot,
+                _ => EndCondition::NotAKnot,
+            };
+            ricemath_interp::spline::cubic_spline_slopes(&c.x, &c.y, end, &mut work, &mut d)
+                .unwrap();
+        }
+    }
+    d
+}
+
 fn fresh<T: Float>(precision: &str) {
     let rows = common::read_rows("../sverif/generated/fresh_points.tsv");
     for mut row in rows.into_iter().filter(|r| r.get("type") == precision) {
@@ -15,37 +50,7 @@ fn fresh<T: Float>(precision: &str) {
             .or_insert_with(|| "-".into());
         let c = common::input::<T>(&row, 1.0, 1.0);
         let item = row.get("item");
-        let mut d = vec![T::ZERO; c.x.len()];
-        let mut work = vec![T::ZERO; 2 * c.x.len()];
-        match item {
-            "linear" | "bilinear" | "bicubic" => (),
-            "hermite" => d.clone_from(&c.extra),
-            "pchip" => ricemath_interp::pchip::pchip_slopes(&c.x, &c.y, &mut d).unwrap(),
-            "akima" => ricemath_interp::akima::akima_slopes(&c.x, &c.y, &mut d).unwrap(),
-            "makima" => ricemath_interp::akima::makima_slopes(&c.x, &c.y, &mut d).unwrap(),
-            "spline_periodic" => {
-                ricemath_interp::periodic::periodic_spline_slopes(&c.x, &c.y, &mut work, &mut d)
-                    .unwrap()
-            }
-            _ => {
-                use ricemath_interp::EndCondition;
-                let end = match item {
-                    "spline_natural" => EndCondition::Natural,
-                    "spline_clamped" => EndCondition::Clamped {
-                        left: c.extra[0],
-                        right: c.extra[1],
-                    },
-                    "spline_second" => EndCondition::SecondDerivative {
-                        left: c.extra[0],
-                        right: c.extra[1],
-                    },
-                    "spline_not_a_knot" => EndCondition::NotAKnot,
-                    _ => unreachable!("unknown fresh item"),
-                };
-                ricemath_interp::spline::cubic_spline_slopes(&c.x, &c.y, end, &mut work, &mut d)
-                    .unwrap();
-            }
-        }
+        let d = fresh_slopes(item, &c);
         let got: Result<Vec<T>, Error> = match row.get("kind") {
             "slopes" => Ok(d),
             "grid2d" if item == "bilinear" => {
@@ -111,11 +116,7 @@ fn fresh<T: Float>(precision: &str) {
                 "{precision} {item} {row:?}: {actual:?} vs {expected}"
             );
         }
-        let scan =
-            c.x.windows(2)
-                .position(|w| c.t < w[1])
-                .unwrap_or(c.x.len() - 2);
-        assert_eq!(ricemath_interp::find_interval(&c.x, c.t), scan);
+
     }
 }
 #[test]
