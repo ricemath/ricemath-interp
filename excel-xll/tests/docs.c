@@ -1,5 +1,4 @@
 /* Documentation contract and fixture replay for the console host. */
-#include "replay.c"
 static int docs_line(FILE *file, char *line, size_t capacity) {
     if (fgets(line, (int)capacity, file) == NULL) { return 0; }
     line[strcspn(line, "\r\n")] = '\0'; return 1;
