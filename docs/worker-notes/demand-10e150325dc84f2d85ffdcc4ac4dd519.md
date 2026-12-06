@@ -9,3 +9,4 @@ The first gate stopped because staticcheck used a cache outside writable paths. 
 The gate restart passed the same Rust/C/WebAssembly checks and Go staticcheck/golangci-lint reports zero issues with the writable cache. Go race tests and the remaining binding checks are next.
 Go race tests and single-run benchmarks passed. The gate is cross-compiling the Go bindings for its required target matrix; no code changes or new failures since the restart.
 - 2026-12-06T06:32:00Z launcher: no commit for 60 s; 423 s elapsed. Files changed so far: capi/src/lib.rs, docs/worker-notes/demand-10e150325dc84f2d85ffdcc4ac4dd519.md, tools/lint/baseline.txt, wasm/src/lib.rs.
+Perl passed all 151 tests; MATLAB lint, generated-header comparison, MEX build, and Octave tests passed. The gate is checking Excel bindings and the remaining release checks.
