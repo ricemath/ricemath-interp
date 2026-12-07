@@ -433,6 +433,7 @@ pub(crate) fn hermite_local<T: Float>(x: [T; 2], y: [T; 2], d: [T; 2], t: T) -> 
     let square = h * h;
     if !square.is_finite()
         || square < T::MIN_POSITIVE
+        || (y[1] != y[0] && delta.abs() < T::MIN_POSITIVE)
         || !c2.is_finite()
         || !c3.is_finite()
         || (n2 != T::ZERO && c2.abs() < T::MIN_POSITIVE)
