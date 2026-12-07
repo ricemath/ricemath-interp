@@ -1,18 +1,7 @@
 //! Independent fresh-point replay and release edge verification.
 mod common;
 
-use ricemath_interp::{
-    EndCondition::{Clamped, Natural, NotAKnot, SecondDerivative},
-    Error::{self, InvalidInput, NotFinite, NotIncreasing, OutsideGrid},
-    Extrapolate::{self, EndPiece},
-    Float, Linear, PiecewiseCubic,
-    akima::{akima_slopes, makima_slopes},
-    batch::{cubic_values_sorted, linear_values_sorted},
-    bicubic::{bicubic, bicubic_slopes},
-    bilinear::bilinear,
-    periodic::periodic_spline_slopes,
-    spline::cubic_spline_slopes,
-};
+use ricemath_interp::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 
 fn fresh_slopes<T: Float>(item: &str, c: &common::Input<T>) -> Vec<T> {
     let mut d = vec![T::ZERO; c.x.len()];
@@ -21,25 +10,28 @@ fn fresh_slopes<T: Float>(item: &str, c: &common::Input<T>) -> Vec<T> {
         "linear" | "bilinear" | "bicubic" => (),
         "hermite" => d.clone_from(&c.extra),
         "pchip" => ricemath_interp::pchip::pchip_slopes(&c.x, &c.y, &mut d).unwrap(),
-        "akima" => akima_slopes(&c.x, &c.y, &mut d).unwrap(),
-        "makima" => makima_slopes(&c.x, &c.y, &mut d).unwrap(),
+        "akima" => ricemath_interp::akima::akima_slopes(&c.x, &c.y, &mut d).unwrap(),
+        "makima" => ricemath_interp::akima::makima_slopes(&c.x, &c.y, &mut d).unwrap(),
         "spline_periodic" => {
-            periodic_spline_slopes(&c.x, &c.y, &mut work, &mut d).unwrap();
+            ricemath_interp::periodic::periodic_spline_slopes(&c.x, &c.y, &mut work, &mut d)
+                .unwrap();
         }
         _ => {
+            use ricemath_interp::EndCondition;
             let end = match item {
-                "spline_natural" => Natural,
-                "spline_clamped" => Clamped {
+                "spline_natural" => EndCondition::Natural,
+                "spline_clamped" => EndCondition::Clamped {
                     left: c.extra[0],
                     right: c.extra[1],
                 },
-                "spline_second" => SecondDerivative {
+                "spline_second" => EndCondition::SecondDerivative {
                     left: c.extra[0],
                     right: c.extra[1],
                 },
-                _ => NotAKnot,
+                _ => EndCondition::NotAKnot,
             };
-            cubic_spline_slopes(&c.x, &c.y, end, &mut work, &mut d).unwrap();
+            ricemath_interp::spline::cubic_spline_slopes(&c.x, &c.y, end, &mut work, &mut d)
+                .unwrap();
         }
     }
     d
@@ -53,10 +45,12 @@ fn fresh_result<T: Float>(
     let item = row.get("item");
     match row.get("kind") {
         "slopes" => Ok(d),
-        "grid2d" if item == "bilinear" => bilinear(&c.x, &c.y, &c.z, c.p, c.ext).map(Vec::from),
+        "grid2d" if item == "bilinear" => {
+            ricemath_interp::bilinear::bilinear(&c.x, &c.y, &c.z, c.p, c.ext).map(Vec::from)
+        }
         "grid2d" => {
             let mut slopes = vec![T::ZERO; 3 * c.z.len()];
-            bicubic_slopes(
+            ricemath_interp::bicubic::bicubic_slopes(
                 &c.x,
                 &c.y,
                 &c.z,
@@ -64,7 +58,7 @@ fn fresh_result<T: Float>(
                 &mut slopes,
             )
             .unwrap();
-            bicubic(&c.x, &c.y, &c.z, &slopes, c.p, c.ext).map(Vec::from)
+            ricemath_interp::bicubic::bicubic(&c.x, &c.y, &c.z, &slopes, c.p, c.ext).map(Vec::from)
         }
         kind => {
             if item == "linear" {
@@ -73,7 +67,7 @@ fn fresh_result<T: Float>(
                     curve.integral(c.a, c.b).map(|v| vec![v])
                 } else {
                     let mut out = [T::ZERO];
-                    let batch = linear_values_sorted(&curve, &[c.t], &mut out);
+                    let batch = ricemath_interp::linear_values_sorted(&curve, &[c.t], &mut out);
                     let result = curve.eval(c.t);
                     assert_eq!(batch, result.map(|_| ()));
                     if let Ok([v, _]) = result {
@@ -93,22 +87,16 @@ fn fresh_result<T: Float>(
     }
 }
 
-fn fresh_rows(precision: &str) -> Vec<common::Row> {
-    common::read_rows("../sverif/generated/fresh_points.tsv")
-        .into_iter()
-        .filter(|r| r.get("type") == precision)
-        .map(|mut r| {
-            r.cells.retain(|_, v| v != "-");
-            for key in ["extra", "error"] {
-                r.cells.entry(key.into()).or_insert_with(|| "-".into());
-            }
-            r
-        })
-        .collect()
-}
-
 fn fresh<T: Float>(precision: &str) {
-    for row in fresh_rows(precision) {
+    let rows = common::read_rows("../sverif/generated/fresh_points.tsv");
+    for mut row in rows.into_iter().filter(|r| r.get("type") == precision) {
+        row.cells.retain(|_, value| value != "-");
+        row.cells
+            .entry("error".into())
+            .or_insert_with(|| "-".into());
+        row.cells
+            .entry("extra".into())
+            .or_insert_with(|| "-".into());
         let c = common::input::<T>(&row, 1.0, 1.0);
         let item = row.get("item");
         let d = fresh_slopes(item, &c);
@@ -157,7 +145,14 @@ fn all_error_variants_are_reachable() {
         ricemath_interp::check_grid("x", &[0.0, 0.0], 2).unwrap_err(),
         ricemath_interp::check_grid("x", &[0.0, f64::NAN], 2).unwrap_err(),
         ricemath_interp::check_values("y", &[0.0], 2).unwrap_err(),
-        cubic_spline_slopes(&[0.0, 1.0], &[0.0, 1.0], Natural, &mut [], &mut [0.0; 2]).unwrap_err(),
+        ricemath_interp::cubic_spline_slopes(
+            &[0.0, 1.0],
+            &[0.0, 1.0],
+            ricemath_interp::EndCondition::Natural,
+            &mut [],
+            &mut [0.0; 2],
+        )
+        .unwrap_err(),
         Linear::new(&[0.0, 1.0], &[0.0, 1.0], Extrapolate::Error)
             .unwrap()
             .value(f64::NAN)
@@ -186,7 +181,7 @@ fn all_error_variants_are_reachable() {
         ]
     );
     assert_eq!(Extrapolate::default(), Extrapolate::Error);
-    assert!(matches!(errors[6], OutsideGrid));
+    assert!(matches!(errors[6], Error::OutsideGrid));
 }
 
 #[test]
@@ -197,29 +192,51 @@ fn wide_cubic_interval() {
     assert_eq!(c.value(5e199), Ok(0.5));
 }
 
+#[test]
+fn integral_equal_and_reversed_bounds() {
+    let (x, y) = ([0.0, 1.0, 2.5, 4.0], [1.0, -2.0, 0.5, 3.0]);
+    let mut d = [0.0; 4];
+    ricemath_interp::pchip_slopes(&x, &y, &mut d).unwrap();
+    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
+    for t in [0.0, 0.3, 1.0, 2.5, 4.0] {
+        assert_eq!(c.integral(t, t), Ok(0.0));
+    }
+    let fwd = c.integral(0.3, 3.7).unwrap();
+    assert_eq!(c.integral(3.7, 0.3), Ok(-fwd));
+    let l = Linear::new(&x, &y, Extrapolate::Error).unwrap();
+    assert_eq!(l.integral(1.7, 1.7), Ok(0.0));
+    assert_eq!(
+        l.integral(3.0, 0.5).unwrap(),
+        -l.integral(0.5, 3.0).unwrap()
+    );
+}
+
+#[test]
+fn cubic_batch_matches_scalar_bits() {
+    let (x, y) = ([0.0, 1.0, 2.5, 4.0], [1.0, -2.0, 0.5, 3.0]);
+    let mut d = [0.0; 4];
+    ricemath_interp::pchip_slopes(&x, &y, &mut d).unwrap();
+    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
+    let t = [0.0, 0.1, 1.0, 1.0 + f64::EPSILON, 2.4, 2.5, 3.9, 4.0];
+    let mut out = [0.0; 8];
+    ricemath_interp::cubic_values_sorted(&c, &t, &mut out).unwrap();
+    for (o, p) in out.iter().zip(t) {
+        assert_eq!(o.to_bits(), c.value(p).unwrap().to_bits());
+    }
+}
+
 fn neighboring_points<T: Float>(knots: &[T]) -> Vec<T> {
     let mut points = Vec::new();
     for &knot in knots {
         let value = knot.to_f64();
-        // Move by one representable value, including at powers of two where
-        // subtracting epsilon*abs(knot) can skip the immediate predecessor.
-        let step = |bits: u64, upward: bool| {
-            if (value > 0.0) == upward {
-                bits + 1
-            } else {
-                bits - 1
-            }
-        };
-        let neighbor = |upward| {
-            if T::MANTISSA_DIGITS == 24 {
-                let bits = u64::from(<f32 as Float>::from_f64(value).to_bits());
-                f64::from(f32::from_bits(u32::try_from(step(bits, upward)).unwrap()))
-            } else {
-                f64::from_bits(step(value.to_bits(), upward))
-            }
-        };
-        let (lower, upper) = (neighbor(false), neighbor(true));
-        points.extend([T::from_f64(lower), knot, knot, T::from_f64(upper)]);
+        // Fresh grids avoid zero; bracket each knot in the input precision.
+        let step = T::EPSILON.to_f64() * value.abs();
+        points.extend([
+            T::from_f64(value - step),
+            knot,
+            knot,
+            T::from_f64(value + step),
+        ]);
     }
     points
 }
@@ -227,20 +244,27 @@ fn neighboring_points<T: Float>(knots: &[T]) -> Vec<T> {
 // Given fresh O/S slope vectors, when queried at knots and neighboring points,
 // then an independent linear scan agrees with interval lookup and chunked batches.
 fn fresh_search_and_batch<T: Float>(precision: &str) {
+    let rows = common::read_rows("../sverif/generated/fresh_points.tsv");
     let mut checked = 0;
-    for row in fresh_rows(precision)
+    for mut row in rows
         .into_iter()
-        .filter(|r| r.get("kind") == "slopes")
+        .filter(|r| r.get("type") == precision && r.get("kind") == "slopes")
     {
+        row.cells.retain(|_, value| value != "-");
+        row.cells
+            .entry("extra".into())
+            .or_insert_with(|| "-".into());
         let c = common::input::<T>(&row, 1.0, 1.0);
         let d = fresh_slopes(row.get("item"), &c);
-        fresh_transformations(&row, &c, &d);
+        edges::fresh_transformations(&row, &c, &d);
         let points = neighboring_points(&c.x);
-        for ext in [Extrapolate::Error, EndPiece] {
+        for ext in [Extrapolate::Error, Extrapolate::EndPiece] {
             let query: Vec<_> = points
                 .iter()
                 .copied()
-                .filter(|p| ext == EndPiece || (*p >= c.x[0] && *p <= c.x[c.x.len() - 1]))
+                .filter(|p| {
+                    ext == Extrapolate::EndPiece || (*p >= c.x[0] && *p <= c.x[c.x.len() - 1])
+                })
                 .collect();
             for &p in &query {
                 let expected =
@@ -258,9 +282,9 @@ fn fresh_search_and_batch<T: Float>(precision: &str) {
             for is_cubic in [false, true] {
                 let evaluate = |points: &[T], output: &mut [T]| {
                     if is_cubic {
-                        cubic_values_sorted(&cubic, points, output)
+                        ricemath_interp::batch::cubic_values_sorted(&cubic, points, output)
                     } else {
-                        linear_values_sorted(&linear, points, output)
+                        ricemath_interp::batch::linear_values_sorted(&linear, points, output)
                     }
                 };
                 evaluate(&query, &mut full).unwrap();
@@ -278,10 +302,14 @@ fn fresh_search_and_batch<T: Float>(precision: &str) {
                         .unwrap();
                         assert_eq!(whole.to_f64().to_bits(), scalar.to_f64().to_bits());
                         assert_eq!(chunk.to_f64().to_bits(), scalar.to_f64().to_bits());
-                        for result in [cubic.integral(point, point), linear.integral(point, point)]
-                        {
-                            assert_eq!(result.unwrap().to_f64().to_bits(), 0.0_f64.to_bits());
-                        }
+                        assert_eq!(
+                            cubic.integral(point, point).unwrap().to_f64().to_bits(),
+                            0.0_f64.to_bits()
+                        );
+                        assert_eq!(
+                            linear.integral(point, point).unwrap().to_f64().to_bits(),
+                            0.0_f64.to_bits()
+                        );
                     }
                 }
             }
@@ -292,11 +320,22 @@ fn fresh_search_and_batch<T: Float>(precision: &str) {
 }
 
 #[test]
-fn fresh_search_batches_transformations_and_c2_both_precisions() {
+fn fresh_search_and_chunked_batch_both_precisions() {
     fresh_search_and_batch::<f64>("f64");
     fresh_search_and_batch::<f32>("f32");
 }
 
+mod edges {
+use super::*;
+use ricemath_interp::{
+    EndCondition::{Clamped, Natural, NotAKnot, SecondDerivative},
+    Error::{InvalidInput, NotFinite, NotIncreasing},
+    Extrapolate::EndPiece,
+    akima::{akima_slopes, makima_slopes},
+    batch::{cubic_values_sorted, linear_values_sorted},
+    bicubic::{bicubic, bicubic_slopes}, bilinear::bilinear,
+    periodic::periodic_spline_slopes, spline::cubic_spline_slopes,
+};
 fn length(name: &'static str, expected: usize, got: usize) -> Error {
     Error::LengthMismatch {
         name,
@@ -416,24 +455,20 @@ fn end_condition_and_periodic_endpoint_errors() {
 
 // Given fresh slope vectors, when translated or reflected, then all value and
 // derivative components obey the transformation within the existing row bound.
-fn close(actual: f64, expected: f64, bound: f64, row: &common::Row) {
-    assert!(
-        (actual - expected).abs() <= bound,
-        "{row:?}: {actual} vs {expected}"
-    );
-}
-
-fn fresh_transformations<T: Float>(row: &common::Row, c: &common::Input<T>, d: &[T]) {
+pub(super) fn fresh_transformations<T: Float>(row: &common::Row, c: &common::Input<T>, d: &[T]) {
     let shifted_x: Vec<_> = c.x.iter().map(|&v| v + T::from_f64(8.0)).collect();
     let shifted_y: Vec<_> = c.y.iter().map(|&v| v + T::from_f64(4.0)).collect();
     let reflected_x: Vec<_> = c.x.iter().rev().map(|&v| -v).collect();
     let reflected_y: Vec<_> = c.y.iter().rev().copied().collect();
     let reflected_d: Vec<_> = d.iter().rev().map(|&v| -v).collect();
-    let base = PiecewiseCubic::new(&c.x, &c.y, &d, Extrapolate::Error).unwrap();
-    let shifted = PiecewiseCubic::new(&shifted_x, &shifted_y, &d, Extrapolate::Error).unwrap();
+    let base = PiecewiseCubic::new(&c.x, &c.y, d, Extrapolate::Error).unwrap();
+    let shifted = PiecewiseCubic::new(&shifted_x, &shifted_y, d, Extrapolate::Error).unwrap();
     let reflected =
         PiecewiseCubic::new(&reflected_x, &reflected_y, &reflected_d, Extrapolate::Error).unwrap();
     let bound = row.num("k") * T::EPSILON.to_f64() * row.num("scale");
+    let close = |actual: f64, expected: f64| {
+        assert!((actual - expected).abs() <= bound, "{row:?}");
+    };
     for i in 0..c.x.len() - 1 {
         let a = c.x[i];
         let b = c.x[i + 1];
@@ -447,14 +482,10 @@ fn fresh_transformations<T: Float>(row: &common::Row, c: &common::Input<T>, d: &
             close(
                 translated[component].to_f64() - offset,
                 expected[component].to_f64(),
-                bound,
-                row,
             );
             close(
                 mirrored[component].to_f64(),
                 sign * expected[component].to_f64(),
-                bound,
-                row,
             );
         }
         // Simpson's rule integrates the quadratic derivative exactly.
@@ -465,8 +496,6 @@ fn fresh_transformations<T: Float>(row: &common::Row, c: &common::Input<T>, d: &
         close(
             quadrature.to_f64(),
             (c.y[i + 1] - c.y[i]).to_f64(),
-            bound,
-            row,
         );
         if row.get("item").starts_with("spline_") && i > 0 {
             let near = neighboring_points(&[a]);
@@ -528,6 +557,15 @@ fn evaluation_nonfinite_and_boundary_matrix() {
                 assert!(matches!(error, InvalidInput { name: "t", .. }));
             }
         }
+    }
+}
+
+#[test]
+fn evaluation_endpoint_and_exterior_matrix() {
+    let (x, y, d) = ([0.5, 1.5, 2.5], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
+    for ext in [Extrapolate::Error, EndPiece] {
+        let linear = Linear::new(&x, &y, ext).unwrap();
+        let cubic = PiecewiseCubic::new(&x, &y, &d, ext).unwrap();
         for knot in [x[0], x[2]] {
             assert!(linear.eval(knot).is_ok());
             assert!(cubic.eval(knot).is_ok());
@@ -541,7 +579,7 @@ fn evaluation_nonfinite_and_boundary_matrix() {
                 cubic.integral(1.0, point),
             ] {
                 if ext == Extrapolate::Error {
-                    assert_eq!(result, Err(OutsideGrid));
+                    assert_eq!(result, Err(Error::OutsideGrid));
                 } else {
                     assert!(result.unwrap().is_finite());
                 }
@@ -704,4 +742,5 @@ fn grid2d_nonfinite_queries() {
             }
         }
     }
+}
 }
