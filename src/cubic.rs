@@ -485,10 +485,17 @@ fn hermite_normalized<T: Float>(x: [T; 2], y: [T; 2], d: [T; 2], t: T) -> [T; 3]
     let v1 = six * s * r * delta
         + r * (T::ONE - T::THREE * s) * d[0]
         + s * (T::THREE * s - T::TWO) * d[1];
-    let v2 =
-        (six * (T::ONE - T::TWO * s) * delta + (six * s - four) * d[0] + (six * s - T::TWO) * d[1])
-            / width
-            / factor;
+    let curvature =
+        six * (T::ONE - T::TWO * s) * delta + (six * s - four) * d[0] + (six * s - T::TWO) * d[1];
+    let v2 = if curvature.is_finite() {
+        curvature / width / factor
+    } else {
+        // A wide interval can make the curvature finite even when its
+        // numerator overflows. Scale each slope before applying its weight.
+        six * (T::ONE - T::TWO * s) * (delta / width / factor)
+            + (six * s - four) * (d[0] / width / factor)
+            + (six * s - T::TWO) * (d[1] / width / factor)
+    };
     [v, v1, v2]
 }
 
