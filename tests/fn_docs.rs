@@ -263,7 +263,7 @@ fn given_every_spec_item_when_citations_checked_then_source_locator_and_read_sta
 #[test]
 fn given_citations_key_with_missing_content_when_checked_then_rejected() {
     let ok = "name: X\ncitations:\n  - source: \"S\"\n    locator: \"missing\"\n    read: none\nvalidation:\n";
-    assert!(citation_problems(ok).is_empty());
+    assert_eq!(citation_problems(ok), Vec::<String>::new());
     for bad in [
         "name: X\ncitations:\nvalidation:\n",
         "name: X\ncitations:\n  - source: \"\"\n    locator: \"missing\"\n    read: none\n",
