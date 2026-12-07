@@ -751,3 +751,137 @@ fn large_grid_all_slope_methods() {
         assert!(d.iter().all(|&v| v == 0.0));
     }
 }
+
+// Given conflicting 2-D grid, value and buffer faults, when either evaluator
+// or slope builder runs, then the earliest fault includes its complete fields.
+#[test]
+fn grid2d_error_fields_and_precedence() {
+    use ricemath_interp::bicubic::{bicubic, bicubic_slopes};
+    use ricemath_interp::bilinear::bilinear;
+    let axis = [0.5, 1.5, 2.5];
+    let z = [0.0; 9];
+    let slopes = [0.0; 27];
+    let calls = |x: &[f64], y: &[f64], values: &[f64]| {
+        [
+            bilinear(x, y, values, [1.0, 1.0], Extrapolate::Error).map(|_| ()),
+            bicubic(x, y, values, &[], [1.0, 1.0], Extrapolate::Error).map(|_| ()),
+            bicubic_slopes(x, y, values, &mut [], &mut []),
+        ]
+    };
+    for count in 0..2 {
+        for result in calls(&axis[..count], &[], &[]) {
+            assert_eq!(
+                result,
+                Err(Error::TooFewPoints {
+                    name: "x",
+                    count,
+                    needed: 2
+                })
+            );
+        }
+        for result in calls(&axis, &axis[..count], &[]) {
+            assert_eq!(
+                result,
+                Err(Error::TooFewPoints {
+                    name: "y",
+                    count,
+                    needed: 2
+                })
+            );
+        }
+    }
+    for name in ["x", "y"] {
+        for index in [1, 2] {
+            let mut bad = axis;
+            bad[index] = bad[index - 1];
+            let (x, y) = if name == "x" {
+                (&bad, &axis)
+            } else {
+                (&axis, &bad)
+            };
+            for result in calls(x, y, &[]) {
+                assert_eq!(result, Err(Error::NotIncreasing { name, index }));
+            }
+            for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                bad[index] = value;
+                let (x, y) = if name == "x" {
+                    (&bad, &axis)
+                } else {
+                    (&axis, &bad)
+                };
+                for result in calls(x, y, &[]) {
+                    assert_eq!(result, Err(Error::NotFinite { name, index }));
+                }
+            }
+        }
+    }
+    for result in calls(&axis, &axis, &z[..8]) {
+        assert_eq!(
+            result,
+            Err(Error::LengthMismatch {
+                name: "z",
+                expected: 9,
+                got: 8
+            })
+        );
+    }
+    let mut bad = z;
+    bad[8] = f64::NAN;
+    for result in calls(&axis, &axis, &bad) {
+        assert_eq!(
+            result,
+            Err(Error::NotFinite {
+                name: "z",
+                index: 8
+            })
+        );
+    }
+    assert_eq!(
+        bicubic(
+            &axis,
+            &axis,
+            &z,
+            &slopes[..26],
+            [1.0, 1.0],
+            Extrapolate::Error
+        ),
+        Err(Error::LengthMismatch {
+            name: "slopes",
+            expected: 27,
+            got: 26
+        })
+    );
+    let mut out = slopes;
+    assert_eq!(
+        bicubic_slopes(&axis, &axis, &z, &mut [0.0; 8], &mut out),
+        Err(Error::BufferTooShort {
+            name: "work",
+            needed: 9,
+            got: 8
+        })
+    );
+    bicubic_slopes(&axis, &axis, &z, &mut [0.0; 9], &mut out).unwrap();
+    assert_eq!(out, slopes);
+}
+
+// Given finite 2-D input data and either extrapolation rule, when either
+// coordinate is nonfinite, then both evaluators identify p before arithmetic.
+#[test]
+fn grid2d_nonfinite_queries() {
+    let axis = [0.0, 1.0];
+    let z = [0.0; 4];
+    let slopes = [0.0; 12];
+    for ext in [Extrapolate::Error, Extrapolate::EndPiece] {
+        for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for point in [[value, 0.5], [0.5, value]] {
+                for error in [
+                    ricemath_interp::bilinear::bilinear(&axis, &axis, &z, point, ext).unwrap_err(),
+                    ricemath_interp::bicubic::bicubic(&axis, &axis, &z, &slopes, point, ext)
+                        .unwrap_err(),
+                ] {
+                    assert!(matches!(error, Error::InvalidInput { name: "p", .. }));
+                }
+            }
+        }
+    }
+}
