@@ -2,8 +2,21 @@
 
 ## Status
 
-The package `ricemath_interp` in `python/` is not published: there is no wheel and no upload to PyPI.
-It is used from a checkout of this repository.
+The package `pyrminterp` in `python/` is built as platform wheels with the C library inside.
+The wheels are built by `.github/workflows/wheels.yml`; they are not uploaded to PyPI yet.
+
+## Install
+
+```sh
+pip install pyrminterp
+```
+
+```python
+import pyrminterp
+```
+
+A wheel holds the C library in `pyrminterp/_lib/`, so an installed package needs no build step and no environment variable.
+To build a wheel from a checkout: `python3 -m pip wheel --no-deps -w target/wheels ./python` (needs `cargo`).
 
 ## Why ctypes
 
@@ -16,6 +29,7 @@ It has no dependency, no compiler step and no second copy of the numeric code, s
 2. Put the package on the path: `PYTHONPATH=python`.
 3. To load the library from another place, set `RICEMATH_INTERP_LIB` to its full path.
 
+The import loads the library from `RICEMATH_INTERP_LIB` if it is set, else from `_lib/` next to `_native.py` (installed wheel), else from `target/release/`.
 If the library is not found, the import raises `LibraryNotFoundError`.
 
 ## API
