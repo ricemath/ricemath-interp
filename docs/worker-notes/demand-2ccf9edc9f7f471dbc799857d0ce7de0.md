@@ -2,3 +2,4 @@
 Plan: switch python/pyproject.toml to maturin (pyo3, abi3, module pyrminterp._native_pyo3), make test_replay run via pyo3,
 update wheels.yml to maturin-action with owner pins, gate wheel step builds+installs wheel in fresh venv and runs replay,
 add docs note on ctypes vs pyo3 overhead. Plain pytest (no pytest-bdd per project rules).
+- pyo3 pinned =0.30.1, lockfile regenerated offline, clippy clean. Next: pyproject to maturin.
