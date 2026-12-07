@@ -256,6 +256,7 @@ if command -v maturin >/dev/null 2>&1; then
   mkdir -p target/wheel-run
   (cd target/wheel-run && env -u RICEMATH_INTERP_LIB -u PYTHONPATH -u PYRMINTERP_PYO3_LIB \
     PYRMINTERP_WHEEL="$OLDPWD/$wheels" PYRMINTERP_EXPECT_BACKEND=pyo3 \
+    PYRMINTERP_CAPI_LIB="$OLDPWD/target/release/libricemath_interp_capi.so" \
     RICEMATH_INTERP_RESULTS="$OLDPWD/target/wasm/fixture_results.tsv" \
     "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. \
     "$OLDPWD/python/tests/test_pyo3_wheel.py" "$OLDPWD/python/tests/test_replay.py")

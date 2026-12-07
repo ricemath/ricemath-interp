@@ -49,9 +49,14 @@ def test_wheel_contents() -> None:
     assert "pyrminterp/__init__.pyi" in files
 
 
+CAPI = os.environ.get("PYRMINTERP_CAPI_LIB", "")
+
+
 @needs_wheel
-def test_ctypes_and_pyo3_names_agree() -> None:
+@pytest.mark.skipif(not CAPI, reason="PYRMINTERP_CAPI_LIB names no C library for the ctypes layer")
+def test_ctypes_and_pyo3_names_agree(monkeypatch: pytest.MonkeyPatch) -> None:
     """Given both layers, when public names are compared, then names and signatures agree."""
+    monkeypatch.setenv("RICEMATH_INTERP_LIB", CAPI)
     from pyrminterp import _errors, _functions, _native_pyo3
 
     assert set(_functions.FUNCTIONS) == set(_native_pyo3.FUNCTION_NAMES)
