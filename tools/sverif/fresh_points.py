@@ -38,10 +38,9 @@ def upstream_value(
     if kind == "points":
         return oracle.fmt(float(upstream(float(record["t"]))))
     if kind == "integrals":
-        return oracle.fmt(
-            float(upstream.integrate(float(record["a"]), float(record["b"])))
-        )
+        return oracle.fmt(float(upstream.integrate(float(record["a"]), float(record["b"]))))
     return oracle.fmt_list(upstream(x, 1))
+
 
 PROPS_COLUMNS = ["item", "case", "kind", "x", "y", "z", "extra", "pts", "expect", "scale", "k"]
 PROPS_ITEMS = [
@@ -158,9 +157,7 @@ def _slope_rows(methods: ModuleType) -> list[str]:
                 case = f"n{n}-s{seed}"
                 common = {"x": _fmt(x), "y": _fmt(yy), "extra": _fmt(extra) if extra else "-"}
                 scale = max([1.0, *(abs(float(v)) for v in d)])
-                rows.append(
-                    _row(item, case, "slopes", **common, expect=_fmt(d), scale=scale)
-                )
+                rows.append(_row(item, case, "slopes", **common, expect=_fmt(d), scale=scale))
                 if n >= 4 and item.startswith("spline_") and item != "spline_periodic":
                     scales = _c2_scales(methods, x, yy, _end(item, extra))
                     rows.append(_row(item, case, "c2", **common, expect=_fmt(scales)))
@@ -191,9 +188,7 @@ def _tensor_rows(methods: ModuleType) -> list[str]:
             scale = max([1.0, *(abs(float(v)) for v in flat)])
             case = f"{nx}x{ny}-s{seed}"
             grid = {"x": _fmt(x), "y": _fmt(y), "z": _fmt(z)}
-            rows.append(
-                _row("bicubic", case, "tensor", **grid, expect=_fmt(flat), scale=scale)
-            )
+            rows.append(_row("bicubic", case, "tensor", **grid, expect=_fmt(flat), scale=scale))
             if nx >= 3 and ny >= 3:
                 rows += _gradient_rows(methods, (x, y, z), case)
     return rows
@@ -239,6 +234,15 @@ def slope_props(methods: ModuleType) -> list[str]:
     return [*_slope_rows(methods), *_tensor_rows(methods)]
 
 
+def write_props(oracle: ModuleType, methods: ModuleType) -> None:
+    """Write the slope and surface property references."""
+    props = ROOT / "tests/sverif/generated/slope_props.tsv"
+    version = oracle.mpmath.__version__
+    head = f"# generator: tools/sverif/fresh_points.py slope_props mpmath {version}"
+    body = "\n".join([head, "\t".join(PROPS_COLUMNS), *slope_props(methods)])
+    props.write_text(body + "\n")
+
+
 def main() -> None:
     """Replay new grids through the existing O/S/X generator stages."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -264,11 +268,7 @@ def main() -> None:
         suffix = "_f32" if precision == "f32" else ""
         for kind in oracle.COLUMNS:
             text = (ROOT / f"tests/fixtures/{kind}{suffix}.tsv").read_text()
-            rows = [
-                line.split("\t")
-                for line in text.splitlines()
-                if not line.startswith("#")
-            ]
+            rows = [line.split("\t") for line in text.splitlines() if not line.startswith("#")]
             old_grids.update(tuple(map(float, r[2].split(","))) for r in rows[1:])
         for seed in range(6):
             x = [-1.8125 + seed / 64 + i * (0.6875 + i / 32) for i in range(6)]
@@ -286,23 +286,15 @@ def main() -> None:
                 current = case.copy()
                 if item == "spline_periodic":
                     current["y"] = [*y[:-1], y[0]]
-                groups = vars(oracle)["_OneDCase"](
-                    precision, stats, item, current, 2
-                ).run()[:3]
+                groups = vars(oracle)["_OneDCase"](precision, stats, item, current, 2).run()[:3]
                 extra = oracle.end_of(item, current)
                 upstream = oracle.scipy_1d(item, x, current["y"], extra)
-                for kind, rows in zip(
-                    ("slopes", "points", "integrals"), groups, strict=True
-                ):
+                for kind, rows in zip(("slopes", "points", "integrals"), groups, strict=True):
                     for row in rows:
                         record = dict(zip(oracle.COLUMNS[kind], row, strict=True))
                         record.update(kind=kind, type=precision, upstream="-")
-                        record["upstream"] = upstream_value(
-                            oracle, upstream, kind, record, x
-                        )
-                        lines.append(
-                            "\t".join(str(record.get(c, "-")) for c in columns)
-                        )
+                        record["upstream"] = upstream_value(oracle, upstream, kind, record, x)
+                        lines.append("\t".join(str(record.get(c, "-")) for c in columns))
             gy = [v + 0.09375 for v in x]
             z = [a * b / 8 + a * a / 16 - b / 4 for a in x for b in gy]
             for item in oracle.ITEMS_2D:
@@ -320,11 +312,7 @@ def main() -> None:
     output = ROOT / "tests/sverif/generated/fresh_points.tsv"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text("\n".join(lines) + "\n")
-    props = ROOT / "tests/sverif/generated/slope_props.tsv"
-    version = oracle.mpmath.__version__
-    head = f"# generator: tools/sverif/fresh_points.py slope_props mpmath {version}"
-    body = "\n".join([head, "\t".join(PROPS_COLUMNS), *slope_props(methods)])
-    props.write_text(body + "\n")
+    write_props(oracle, methods)
     print(f"fresh rows: {len(lines) - 2}; X checks: {stats.x_checked}")
 
 
