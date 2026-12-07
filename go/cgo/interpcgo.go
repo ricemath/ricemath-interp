@@ -64,7 +64,8 @@ func status(code C.int32_t, replay func() error, result, input string) error {
 	}
 	kind := int(code) & 255
 	if kind >= 1 && kind <= 8 {
-		if err := replay(); err != nil {
+		err := replay()
+		if err != nil {
 			return err
 		}
 		if kind == 6 {
