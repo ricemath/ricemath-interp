@@ -1,6 +1,24 @@
-/* Fixture trace replay through the loaded Excel entry points. */
-#include <stdlib.h>
+/* Fixture trace replay through the loaded Excel entry points.
+ * harness.c includes this unit after it defines check, LOAD, Checker and Interval.
+ * When the unit is compiled on its own (lint), the block below declares them. */
+#include "xll_abi.h"
+#include "ricemath_interp.h"
 #include <inttypes.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#ifndef LOAD
+void check(int ok);
+typedef XLOPER12 *(WINAPI *Checker)(const XCHAR *, XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *Interval)(XLOPER12 *, double);
+#define LOAD(target, module, name) do { FARPROC proc = GetProcAddress(module, name); \
+    memcpy((void *)&(target), (const void *)&proc, sizeof(target)); check((target) != NULL); } while (0)
+#define REPLAY_UNIT_SHARED __attribute__((unused))
+#else
+#define REPLAY_UNIT_SHARED
+#endif
 typedef XLOPER12 *(WINAPI *SlopeCall)(XLOPER12 *, XLOPER12 *);
 typedef XLOPER12 *(WINAPI *SplineCall)(XLOPER12 *, XLOPER12 *, XLOPER12 *);
 typedef XLOPER12 *(WINAPI *GridCall)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
@@ -52,7 +70,7 @@ static XLOPER12 take_operand(const double *a, size_t count, size_t *offset, size
     size_t n = count - *offset; if (n > wanted) { n = wanted; }
     XLOPER12 v = operand(a + *offset, n, cells); *offset += n; return v;
 }
-static XLOPER12 *invoke(HMODULE module, const char *name, const double *a, size_t count, int rule) {
+REPLAY_UNIT_SHARED static XLOPER12 *invoke(HMODULE module, const char *name, const double *a, size_t count, int rule) {
     if (strncmp(name, "check_", 6) == 0) { return invoke_check(module, name, a, count); }
     if (strcmp(name, "find_interval") == 0) { return invoke_interval(module, a, count); }
     XLOPER12 cells[8192]; XLOPER12 v[5]; size_t n = 0; size_t ny = 0;
@@ -79,7 +97,7 @@ static XLOPER12 *invoke(HMODULE module, const char *name, const double *a, size_
 static int same_bits(double a, double b) {
     uint64_t ab = 0; uint64_t bb = 0; memcpy(&ab, &a, sizeof(ab)); memcpy(&bb, &b, sizeof(bb)); return ab == bb;
 }
-static int equal_output(const XLOPER12 *out, int status, const double *expected, size_t n) {
+REPLAY_UNIT_SHARED static int equal_output(const XLOPER12 *out, int status, const double *expected, size_t n) {
     if (out == NULL) { return 0; }
     if (status != 0) { int kind = rm_interp_error_kind(status); return out->xltype == xltypeErr && out->val.err == (kind >= 1 && kind <= 8 ? xlerrNum : xlerrValue); }
     if (out->xltype == xltypeNum) { return n == 0 ? out->val.num == 1 : n == 1 && same_bits(out->val.num, expected[0]); }
@@ -95,7 +113,7 @@ static int split_record(char *line, char **fields) {
     while (columns < 10) { fields[columns++] = p; char *tab = strchr(p, '\t'); if (tab == NULL) { break; } *tab = '\0'; p = tab + 1; }
     return columns == 10 && (strcmp(fields[0], "C") == 0 || strcmp(fields[0], "R") == 0);
 }
-static void replay(HMODULE module, const char *path) {
+REPLAY_UNIT_SHARED static void replay(HMODULE module, const char *path) {
     FILE *file = fopen(path, "r"); if (file == NULL) { (void)fprintf(stderr, "missing results: %s\n", path); check(0); return; }
     char line[262144]; unsigned total = 0; unsigned played = 0; unsigned skipped = 0; unsigned differences = 0; unsigned end = 0; int ended = 0;
     while (fgets(line, sizeof(line), file) != NULL) {
