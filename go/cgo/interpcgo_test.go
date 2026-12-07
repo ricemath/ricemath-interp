@@ -361,6 +361,134 @@ func benchmarkSlopes(b *testing.B, c bool) {
 		}
 	}
 }
+// kindName maps a returned error to the C kind name of rm_interp_status_name:
+// a Go error type FooBarError becomes foo_bar.
+func kindName(err error) string {
+	if err == nil {
+		return "ok"
+	}
+	v := reflect.ValueOf(err)
+	if v.Kind() != reflect.Pointer || !strings.HasSuffix(v.Elem().Type().Name(), "Error") {
+		return "untyped: " + err.Error()
+	}
+	var b strings.Builder
+	for i, r := range strings.TrimSuffix(v.Elem().Type().Name(), "Error") {
+		if r >= 'A' && r <= 'Z' {
+			if i > 0 {
+				b.WriteByte('_')
+			}
+			r += 'a' - 'A'
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+// probe calls f, turns a panic into a test failure (a crash is a finding) and
+// checks the C kind name of the returned status.
+func probe(t *testing.T, label, want string, f func() error) {
+	t.Helper()
+	var err error
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				t.Errorf("%s: panic %v", label, r)
+			}
+		}()
+		err = f()
+	}()
+	if got := kindName(err); got != want {
+		t.Errorf("%s: kind %q, want %q (error %v)", label, got, want, err)
+	}
+}
+
+func lengthProbes[T interp.Float](t *testing.T) {
+	// A nil slice and an empty slice both have length 0. Go cannot pass an
+	// absent buffer with a non-zero length, and the binding passes a live dummy
+	// pointer for both, so the C null_pointer status cannot be reached from Go.
+	// The nil rows prove that a nil slice behaves as an empty one.
+	slopes := map[string]func(x, y, w, d []T) error{
+		"cubic":    func(x, y, w, d []T) error { return slope(0, x, y, interp.NotAKnot[T](), w, d) },
+		"periodic": func(x, y, w, d []T) error { return slope(1, x, y, interp.NotAKnot[T](), w, d) },
+		"pchip":    func(x, y, w, d []T) error { return slope(2, x, y, interp.NotAKnot[T](), w, d) },
+		"akima":    func(x, y, w, d []T) error { return slope(3, x, y, interp.NotAKnot[T](), w, d) },
+		"makima":   func(x, y, w, d []T) error { return slope(4, x, y, interp.NotAKnot[T](), w, d) },
+	}
+	x, y := []T{0, 1, 2, 3, 4}, []T{1, 2, 0, 2, 1}
+	for name, f := range slopes {
+		probe(t, name+" empty grid", "too_few_points", func() error { return f([]T{}, []T{}, []T{}, []T{}) })
+		probe(t, name+" nil grid", "too_few_points", func() error { return f(nil, nil, nil, nil) })
+		probe(t, name+" empty output", "length_mismatch", func() error { return f(x, y, make([]T, 10), []T{}) })
+		probe(t, name+" nil output", "length_mismatch", func() error { return f(x, y, make([]T, 10), nil) })
+		probe(t, name+" short y", "length_mismatch", func() error { return f(x, y[:4], make([]T, 10), make([]T, 5)) })
+		probe(t, name+" long output", "length_mismatch", func() error { return f(x, y, make([]T, 10), make([]T, 6)) })
+	}
+	for _, name := range []string{"cubic", "periodic"} {
+		probe(t, name+" empty work", "buffer_too_short", func() error { return slopes[name](x, y, []T{}, make([]T, 5)) })
+	}
+	d := make([]T, 5)
+	curves := map[string]func(x, y, d []T) error{
+		"linear value": func(x, y, d []T) error {
+			_, e := curveCall(x, y, d, interp.ExtrapolateError, 0.5, 0, false, false)
+			return e
+		},
+		"linear integral": func(x, y, d []T) error {
+			_, e := curveCall(x, y, d, interp.ExtrapolateError, 0.5, 1, true, false)
+			return e
+		},
+		"cubic value": func(x, y, d []T) error {
+			_, e := curveCall(x, y, d, interp.ExtrapolateError, 0.5, 0, false, true)
+			return e
+		},
+		"cubic integral": func(x, y, d []T) error {
+			_, e := curveCall(x, y, d, interp.ExtrapolateError, 0.5, 1, true, true)
+			return e
+		},
+	}
+	for name, f := range curves {
+		probe(t, name+" empty grid", "too_few_points", func() error { return f([]T{}, []T{}, []T{}) })
+		probe(t, name+" nil grid", "too_few_points", func() error { return f(nil, nil, nil) })
+		probe(t, name+" short y", "length_mismatch", func() error { return f(x, y[:3], d) })
+	}
+	for _, name := range []string{"cubic value", "cubic integral"} {
+		probe(t, name+" empty slopes", "length_mismatch", func() error { return curves[name](x, y, []T{}) })
+		probe(t, name+" nil slopes", "length_mismatch", func() error { return curves[name](x, y, nil) })
+	}
+	gx, gy, z := []T{0, 1}, []T{0, 2}, []T{2, 8, 1, 7}
+	grids := map[string]func(x, y, z, s, w, d []T) error{
+		"bilinear": func(x, y, z, s, w, d []T) error {
+			_, e := grid(0, x, y, z, s, w, d, [2]T{0.5, 1}, interp.ExtrapolateError)
+			return e
+		},
+		"bicubic slopes": func(x, y, z, s, w, d []T) error {
+			_, e := grid(1, x, y, z, s, w, d, [2]T{0.5, 1}, interp.ExtrapolateError)
+			return e
+		},
+		"bicubic": func(x, y, z, s, w, d []T) error {
+			_, e := grid(2, x, y, z, s, w, d, [2]T{0.5, 1}, interp.ExtrapolateError)
+			return e
+		},
+	}
+	w, s := make([]T, 6), make([]T, 12)
+	for name, f := range grids {
+		probe(t, name+" empty grid", "too_few_points", func() error { return f([]T{}, []T{}, []T{}, []T{}, w, []T{}) })
+		probe(t, name+" nil grid", "too_few_points", func() error { return f(nil, nil, nil, nil, w, nil) })
+		probe(t, name+" short z", "length_mismatch", func() error { return f(gx, gy, z[:3], s, w, s) })
+	}
+	probe(t, "bicubic slopes empty output", "length_mismatch", func() error { return grids["bicubic slopes"](gx, gy, z, nil, w, []T{}) })
+	probe(t, "bicubic slopes empty work", "buffer_too_short", func() error { return grids["bicubic slopes"](gx, gy, z, nil, []T{}, s) })
+	probe(t, "bicubic empty slopes", "length_mismatch", func() error { return grids["bicubic"](gx, gy, z, []T{}, w, nil) })
+	probe(t, "check grid empty", "too_few_points", func() error { return checkGrid("x", []T{}, 2) })
+	probe(t, "check values short", "length_mismatch", func() error { return checkValues("v", []T{}, 2) })
+	// The binding still works after the probes.
+	probe(t, "valid pchip after probes", "ok", func() error { return slope(2, x, y, interp.NotAKnot[T](), nil, make([]T, 5)) })
+}
+
+func TestNullAndLengthStatus(t *testing.T) {
+	t.Run("f64", lengthProbes[float64])
+	t.Run("f32", lengthProbes[float32])
+}
+
 func BenchmarkCheckGridGo(b *testing.B)      { benchmarkGrid(b, false) }
 func BenchmarkCheckGridCgo(b *testing.B)     { benchmarkGrid(b, true) }
 func BenchmarkBicubicSlopesGo(b *testing.B)  { benchmarkSlopes(b, false) }
