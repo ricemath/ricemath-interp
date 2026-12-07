@@ -216,7 +216,7 @@ fn sample(kind: i32) -> Option<Failure> {
 
 /// Raise the exception of the representative failure of C status kind `kind` (1 to 11).
 #[pyfunction]
-#[pyo3(pass_module, name = "_raise_status")]
+#[pyo3(pass_module)]
 fn raise_status(m: &Bound<'_, PyModule>, kind: i32) -> PyResult<()> {
     match sample(kind) {
         Some(f) => Err(to_pyerr(m, &f)),
