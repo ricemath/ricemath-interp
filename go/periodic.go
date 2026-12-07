@@ -11,7 +11,7 @@ package interp
 // Errors: TooFewPointsError, NotFiniteError, NotIncreasingError, LengthMismatchError
 // (y or d), InvalidInputError named y (endpoints differ), BufferTooShortError named work,
 // OutOfRangeError named d (a computed slope is not finite).
-func PeriodicSplineSlopes[T Float](x []T, y []T, work []T, d []T) error {
+func PeriodicSplineSlopes[T Float](x, y, work, d []T) error {
 	if err := CheckGrid("x", x, 3); err != nil {
 		return err
 	}
