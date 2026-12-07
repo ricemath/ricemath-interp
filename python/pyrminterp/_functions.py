@@ -4,41 +4,17 @@
 from __future__ import annotations
 
 import ctypes
-import enum
 import inspect
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, NamedTuple
 
 from ._errors import LengthMismatchError, check
 from ._native import LIB, SCALARS, STRUCTS, Detail
+from ._types import EndKind, Extrapolate, Gradient
+
+__all__ = ["FUNCTIONS", "EndKind", "Extrapolate", "Gradient"]
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-
-class Extrapolate(enum.IntEnum):
-    """Rule for a query outside the grid."""
-
-    ERROR = 0
-    END_PIECE = 1
-
-
-class EndKind(enum.IntEnum):
-    """End condition of a cubic spline."""
-
-    NOT_A_KNOT = 0
-    NATURAL = 1
-    CLAMPED = 2
-    SECOND_DERIVATIVE = 3
-
-
-@dataclass(frozen=True)
-class Gradient:
-    """Value of a 2-D interpolant and its two partial derivatives."""
-
-    value: float
-    dx: float
-    dy: float
 
 
 class _Ctx(NamedTuple):

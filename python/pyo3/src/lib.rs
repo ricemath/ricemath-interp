@@ -246,6 +246,7 @@ fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m.add(name, globals.get_item(name)?)?;
     }
     m.add_function(wrap_pyfunction!(raise_status, m)?)?;
+    m.add("__version__", ricemath_interp::VERSION)?;
     api::register(m)?;
     Ok(())
 }
