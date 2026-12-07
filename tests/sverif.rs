@@ -780,7 +780,7 @@ fn edge_slope_outputs<T: Float>() {
         ri::akima_slopes::<T>,
         ri::makima_slopes::<T>,
     ] {
-        assert!(matches!(f(&x, &y, &mut short), Err(lm("d", 4, 3))));
+        assert_eq!(f(&x, &y, &mut short), Err(lm("d", 4, 3)));
     }
 }
 
