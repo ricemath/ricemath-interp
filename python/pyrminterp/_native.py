@@ -11,11 +11,13 @@ _ROOT = Path(__file__).resolve().parents[2]
 _ENV = "RICEMATH_INTERP_LIB"
 _SUFFIX = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
 _PREFIX = "" if sys.platform == "win32" else "lib"
-_DEFAULT = _ROOT / "target" / "release" / f"{_PREFIX}ricemath_interp_capi{_SUFFIX}"
+_NAME = f"{_PREFIX}ricemath_interp_capi{_SUFFIX}"
+_BUNDLED = Path(__file__).resolve().parent / "_lib" / _NAME
+_DEFAULT = _ROOT / "target" / "release" / _NAME
 
 
 class LibraryNotFoundError(OSError):
-    """The C library is in neither of the two places that `load` searches."""
+    """The C library is in none of the three places that `load` searches."""
 
 
 class Detail(ctypes.Structure):
@@ -114,9 +116,14 @@ def _ctype(kind: str, suffix: str) -> type:
 def load() -> ctypes.CDLL:
     """Return the C library with every prototype declared."""
     given = os.environ.get(_ENV)
-    path = Path(given) if given else _DEFAULT
+    if given:
+        path = Path(given)
+    elif _BUNDLED.is_file():
+        path = _BUNDLED
+    else:
+        path = _DEFAULT
     if not path.is_file():
-        msg = f"C library not found: {_ENV}={given!r} or {_DEFAULT}"
+        msg = f"C library not found: {_ENV}={given!r}, {_BUNDLED} or {_DEFAULT}"
         raise LibraryNotFoundError(msg)
     lib = ctypes.CDLL(str(path))
     for base, kinds in PROTOTYPES.items():

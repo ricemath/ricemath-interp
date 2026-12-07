@@ -1,0 +1,59 @@
+# Builds the platform wheels of the Python package pyrminterp (python/) with the C library of
+# capi/ inside, and runs the fixture replay test against each installed wheel. It publishes
+# nothing and uses no secret: the wheels are a workflow artifact only.
+name: wheels
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CIBUILDWHEEL_VERSION: "2.23.3"
+  CIBW_BUILD: "cp312-*"
+  CIBW_ARCHS: "native"
+  CIBW_BUILD_FRONTEND: "pip"
+  CIBW_BEFORE_ALL_LINUX: >-
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.1 &&
+    cd {project} && $HOME/.cargo/bin/cargo run --locked --quiet -p ricemath-interp-wasm --example fixture_results > target-fixture_results.tsv
+  CIBW_BEFORE_ALL_MACOS: >-
+    rustup toolchain install 1.100.1 --profile minimal && rustup default 1.100.1 &&
+    cd {project} && cargo run --locked --quiet -p ricemath-interp-wasm --example fixture_results > target-fixture_results.tsv
+  CIBW_BEFORE_ALL_WINDOWS: >-
+    rustup toolchain install 1.100.1 --profile minimal && rustup default 1.100.1 &&
+    cd {project} && cargo run --locked --quiet -p ricemath-interp-wasm --example fixture_results > target-fixture_results.tsv
+  CIBW_ENVIRONMENT_LINUX: 'PATH="$HOME/.cargo/bin:$PATH"'
+  CIBW_TEST_REQUIRES: "pytest"
+  CIBW_TEST_COMMAND: >-
+    RICEMATH_INTERP_RESULTS={project}/target-fixture_results.tsv
+    python -m pytest -q -p no:cacheprovider --import-mode=importlib {project}/python/tests/test_replay.py
+  CIBW_TEST_COMMAND_WINDOWS: >-
+    set "RICEMATH_INTERP_RESULTS={project}\target-fixture_results.tsv" &&
+    python -m pytest -q -p no:cacheprovider --import-mode=importlib {project}\python\tests\test_replay.py
+jobs:
+  wheels:
+    name: wheels ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04, select: "*-manylinux_x86_64 *-musllinux_x86_64" }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm, select: "*-manylinux_aarch64 *-musllinux_aarch64" }
+          - { name: macos-x86_64, os: macos-13, select: "*-macosx_x86_64" }
+          - { name: macos-arm64, os: macos-14, select: "*-macosx_arm64" }
+          - { name: windows-amd64, os: windows-2022, select: "*-win_amd64" }
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build and test wheels with cibuildwheel
+        shell: bash
+        run: |
+          build=""
+          for pattern in ${{ matrix.select }}; do build="$build cp312${pattern#\*}"; done
+          export CIBW_BUILD="${build# }"
+          pipx run "cibuildwheel==${CIBUILDWHEEL_VERSION}" --output-dir wheelhouse python
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wheels-${{ matrix.name }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error

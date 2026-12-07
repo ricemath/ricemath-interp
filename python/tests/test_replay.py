@@ -8,7 +8,7 @@ import struct
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-import ricemath_interp as rm
+import pyrminterp as rm
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -238,6 +238,32 @@ awk '/^<!-- expected output of wasm\/js\/example.mjs -->$/ { marked = 1; next }
 test -s target/wasm/example.expected
 diff -u target/wasm/example.expected target/wasm/example.actual
 
+step "Python: wheel build, install and replay"
+if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
+  cmp LICENSE-MIT python/LICENSE-MIT
+  cmp LICENSE-APACHE python/LICENSE-APACHE
+  rm -rf target/wheels target/wheel-venv target/wheel-run
+  python3 -m pip wheel --no-deps --no-build-isolation --no-index -w target/wheels ./python
+  wheels=$(find target/wheels -name '*.whl' | sort)
+  [ "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 ] || { printf 'wheel: want exactly one wheel, got:\n%s\n' "$wheels"; exit 1; }
+  case "$(basename "$wheels")" in
+    *-any.whl) echo "wheel: $wheels is -any, want a platform wheel"; exit 1 ;;
+    pyrminterp-0.1.0-py3-none-*.whl) ;;
+    *) echo "wheel: unexpected name $wheels"; exit 1 ;;
+  esac
+  python3 -m zipfile -l "$wheels" | grep -qE '^pyrminterp/_lib/libricemath_interp_capi\.so ' || { echo "wheel: no pyrminterp/_lib/ C library in $wheels"; exit 1; }
+  python3 -m venv --system-site-packages target/wheel-venv
+  target/wheel-venv/bin/python -m pip install --no-deps --no-index "$wheels"
+  [ -f target/wasm/fixture_results.tsv ] || cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/wasm/fixture_results.tsv
+  mkdir -p target/wheel-run
+  (cd target/wheel-run && env -u RICEMATH_INTERP_LIB -u PYTHONPATH RICEMATH_INTERP_RESULTS="$OLDPWD/target/wasm/fixture_results.tsv" \
+    "$OLDPWD/target/wheel-venv/bin/python" -c 'import pyrminterp, sys; p = pyrminterp.__file__; sys.exit(0 if "wheel-venv" in p else "not the installed wheel: " + p)' && \
+    env -u RICEMATH_INTERP_LIB -u PYTHONPATH RICEMATH_INTERP_RESULTS="$OLDPWD/target/wasm/fixture_results.tsv" \
+    "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. "$OLDPWD/python/tests/test_replay.py")
+else
+  echo "SKIPPED: setuptools or wheel is not installed"
+fi
+
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
