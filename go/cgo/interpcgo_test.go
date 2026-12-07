@@ -225,7 +225,7 @@ func agree[T interp.Float](t *testing.T, suffix string, eps float64, load func(s
 	t.Helper()
 	equal, total := 0, 0
 	for _, file := range []string{"points", "slopes", "integrals", "grid2d"} {
-		for _, r := range rows(t, file+suffix) {
+		for _, r := range load(file) {
 			if file == "points" {
 				checkPrimitives[T](t, r)
 			}
