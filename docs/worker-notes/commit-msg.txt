@@ -1,8 +1,11 @@
-INTERP-SVERIF-FIX-R3-1: citation section in each public item doc
+INTERP-SVERIF-FIX-R3-1: check doc citations against the specs
 
-Each public item and method doc in src/ now has a # Citation section that
-repeats the citation entries of its spec (source, locator, read state).
-Error, Float and VERSION have no spec; their section says so. Doc comments
-only, no code line changed.
+tests/fn_docs.rs: three tests. Every public item and method in src/ has a
+# Citation section with source, locator and read state; each equals the
+citation entries of its spec (methods use the spec of their type; Error,
+Float and VERSION have no spec and state no formula, locator missing,
+read none); the checker reports a missing section, a missing locator and
+an invented locator on an unread source. docs/sverif/report.md notes the
+fix in the D6.2 and F2 rows. tools/gate.sh: GATE GREEN.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
