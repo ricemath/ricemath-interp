@@ -18,3 +18,37 @@ pyo3 = { version = "=0.27.1", features = ["abi3-py311", "extension-module"] }
 
 # Its own workspace: the root workspace excludes python/pyo3, and this package keeps its own Cargo.lock.
 [workspace]
+
+# Copy of the lint tables of the root Cargo.toml.
+[lints.rust]
+rust_2018_idioms = { level = "deny", priority = -1 }
+missing_docs = "deny"
+missing_debug_implementations = "deny"
+unreachable_pub = "deny"
+trivial_casts = "deny"
+trivial_numeric_casts = "deny"
+unused_qualifications = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+many_single_char_names = "allow"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+cognitive_complexity = "deny"
+dbg_macro = "deny"
+expect_used = "deny"
+float_cmp_const = "deny"
+indexing_slicing = "deny"
+lossy_float_literal = "deny"
+multiple_unsafe_ops_per_block = "deny"
+panic = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+std_instead_of_core = "deny"
+todo = "deny"
+undocumented_unsafe_blocks = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+unwrap_used = "deny"
