@@ -205,10 +205,13 @@ fn fresh_text(precision: &str) -> TestResult<(String, String)> {
     for line in lines {
         let cells: Vec<_> = line.split('\t').collect();
         assert_eq!(cells.len(), columns.len(), "{line}");
-        if cells[ty] != precision {
+        let (Some(&cell_ty), Some(&cell_kind)) = (cells.get(ty), cells.get(kind)) else {
+            return Err("short row".into());
+        };
+        if cell_ty != precision {
             continue;
         }
-        let target = if cells[kind] == "grid2d" {
+        let target = if cell_kind == "grid2d" {
             &mut grids
         } else {
             &mut curves
