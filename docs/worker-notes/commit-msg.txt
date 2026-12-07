@@ -1,0 +1,6 @@
+INTERP-SVERIF-FIX-R2-6-VALIDATION-AUDIT: split run-path literal in audit self-test
+
+The detector test case named the run directory as one literal, so the
+tracked-text audit matched tests/sverif.rs itself. Split the literal.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
