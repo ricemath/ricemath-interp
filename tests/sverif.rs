@@ -277,18 +277,6 @@ fn fresh_search_and_batch<T: Float>(precision: &str) {
             }
             let cubic = PiecewiseCubic::new(&c.x, &c.y, &d, ext).unwrap();
             let linear = Linear::new(&c.x, &c.y, ext).unwrap();
-            if ext == Extrapolate::Error {
-                for p in [points[0], points[points.len() - 1]] {
-                    for result in [
-                        linear.value(p),
-                        cubic.value(p),
-                        linear.integral(p, c.x[0]),
-                        cubic.integral(c.x[0], p),
-                    ] {
-                        assert_eq!(result, Err(Error::OutsideGrid));
-                    }
-                }
-            }
             let mut full = vec![T::ZERO; query.len()];
             let mut chunks = full.clone();
             for is_cubic in [false, true] {
@@ -480,6 +468,18 @@ mod edges {
         let reflected_y: Vec<_> = c.y.iter().rev().copied().collect();
         let reflected_d: Vec<_> = d.iter().rev().map(|&v| -v).collect();
         let base = PiecewiseCubic::new(&c.x, &c.y, d, Extrapolate::Error).unwrap();
+        let linear = Linear::new(&c.x, &c.y, Extrapolate::Error).unwrap();
+        let neighbors = neighboring_points(&[c.x[0], c.x[c.x.len() - 1]]);
+        for p in [neighbors[0], neighbors[7]] {
+            for result in [
+                linear.value(p),
+                base.value(p),
+                linear.integral(p, c.x[0]),
+                base.integral(c.x[0], p),
+            ] {
+                assert_eq!(result, Err(Error::OutsideGrid));
+            }
+        }
         let shifted = PiecewiseCubic::new(&shifted_x, &shifted_y, d, Extrapolate::Error).unwrap();
         let reflected =
             PiecewiseCubic::new(&reflected_x, &reflected_y, &reflected_d, Extrapolate::Error)
