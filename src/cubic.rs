@@ -424,13 +424,13 @@ pub(crate) fn hermite_local<T: Float>(x: [T; 2], y: [T; 2], d: [T; 2], t: T) -> 
     let h = x[1] - x[0];
     let u = t - x[0];
     let delta = (y[1] - y[0]) / h;
-    let c2 = (T::THREE * delta - T::TWO * d[0] - d[1]) / h;
-    let c3 = (d[0] + d[1] - T::TWO * delta) / (h * h);
+    let n2 = T::THREE * delta - T::TWO * d[0] - d[1];
+    let n3 = d[0] + d[1] - T::TWO * delta;
+    let c2 = n2 / h;
+    let c3 = n3 / (h * h);
     // Dimensional coefficients can overflow or lose significant terms to
     // underflow even when the requested value and derivatives are finite.
     let square = h * h;
-    let n2 = T::THREE * delta - T::TWO * d[0] - d[1];
-    let n3 = d[0] + d[1] - T::TWO * delta;
     if !square.is_finite()
         || square < T::MIN_POSITIVE
         || !c2.is_finite()
@@ -466,18 +466,28 @@ fn hermite_normalized<T: Float>(x: [T; 2], y: [T; 2], d: [T; 2], t: T) -> [T; 3]
     let r = T::ONE - s;
     let six = T::THREE + T::THREE;
     let four = T::TWO + T::TWO;
-    let v = (T::ONE + T::TWO * s) * r * r * y[0]
-        + s * s * (T::THREE - T::TWO * s) * y[1]
-        + ((s * r * r * width) * d[0] - (s * s * r * width) * d[1]) * factor;
-    let v1 = (-(six * s * r) * y[0] / width / factor + (six * s * r) * y[1] / width / factor)
+    let difference = y[1] - y[0];
+    let (base, delta) = if difference.is_finite() {
+        (
+            y[0] + s * s * (T::THREE - T::TWO * s) * difference,
+            difference / width / factor,
+        )
+    } else {
+        // Weight before adding opposite large values; divide before differencing
+        // for their secant, whose magnitude may still be representable.
+        (
+            (T::ONE + T::TWO * s) * r * r * y[0] + s * s * (T::THREE - T::TWO * s) * y[1],
+            y[1] / width / factor - y[0] / width / factor,
+        )
+    };
+    let v = base + ((s * r * r * width) * d[0] - (s * s * r * width) * d[1]) * factor;
+    let v1 = six * s * r * delta
         + r * (T::ONE - T::THREE * s) * d[0]
         + s * (T::THREE * s - T::TWO) * d[1];
-    let v2 = (((six * (T::TWO * s - T::ONE)) * y[0] / width / factor
-        + (six * (T::ONE - T::TWO * s)) * y[1] / width / factor)
-        + (six * s - four) * d[0]
-        + (six * s - T::TWO) * d[1])
-        / width
-        / factor;
+    let v2 =
+        (six * (T::ONE - T::TWO * s) * delta + (six * s - four) * d[0] + (six * s - T::TWO) * d[1])
+            / width
+            / factor;
     [v, v1, v2]
 }
 
