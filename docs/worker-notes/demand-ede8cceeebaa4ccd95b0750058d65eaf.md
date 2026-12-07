@@ -6,3 +6,5 @@ Enabled regression fails as expected (0.0 versus 0.5); added independent scaled-
 Added a normalized Hermite-basis fallback for coefficient range loss, preserving the ordinary local form and shared error checks; now running both focused suites.
 Focused suites pass and gate passed Rust lint checks; extending edge coverage to overflowing endpoint differences and large constants before final validation.
 The added large-constant test exposed derivative-basis overflow; changed derivatives to use the secant and added coverage for secants that underflow while values remain representable.
+All 12 cubic tests and all 4 verification tests pass, including the enabled wide interval regression; the final gate has passed fixture, spec, formatting, and Clippy checks.
+Final gate passed workspace tests and the unchanged validation report; waiting for no_std and cross-language checks, with no further code changes planned.
