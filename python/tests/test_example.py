@@ -8,7 +8,7 @@ import re
 import runpy
 from pathlib import Path
 
-import ricemath_interp as rm
+import pyrminterp as rm
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "python" / "examples" / "example.py"
