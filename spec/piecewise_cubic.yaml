@@ -27,6 +27,6 @@ validation:
     what: "a second calculation in mpmath at 60 digits (the moment form of the spline system, the Hermite basis, a Gauss-Legendre rule on each piece, nested 1-D splines); the generator fails when it differs from route O by more than 1e-40 times the scale of the row; route X (scipy 1.16 in double) is a coarse check inside the generator"
     test: tests/cubic.rs
   - route: P
-    what: "the replay properties of tests/common/mod.rs (the error rows; the scale rule: values times 2 give results times 2, positions times 2 give derivatives times 1/2 and 1/4 and integrals times 2); and in the test file of the row: the value and the slope at each knot but the last are y_i and d_i exactly; the integral from b to a is minus the integral from a to b exactly; the integral is additive within 64 eps; a cubic with its own slopes is reproduced within 16 eps"
+    what: "independent scaled-polynomial values and derivatives, overflowing finite endpoint spans, large constants, underflowing secants, and preserved error names in both precisions; the replay properties of tests/common/mod.rs (the error rows; the scale rule: values times 2 give results times 2, positions times 2 give derivatives times 1/2 and 1/4 and integrals times 2); and in the test file of the row: the value and the slope at each knot but the last are y_i and d_i exactly; the integral from b to a is minus the integral from a to b exactly; the integral is additive within 64 eps; a cubic with its own slopes is reproduced within 16 eps"
     test: tests/cubic.rs
 types: [f32, f64]

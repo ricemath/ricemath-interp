@@ -195,3 +195,22 @@ fn finite_endpoints_with_overflowing_span() {
     overflowing_span::<f64>();
     overflowing_span::<f32>();
 }
+
+fn tiny_values<T: Float>(width: T, height: T) {
+    // Given a secant below the representable range, when evaluated halfway,
+    // then the representable value is retained even though derivatives round to zero.
+    let x = [T::ZERO, width];
+    let y = [T::ZERO, height];
+    let d = [T::ZERO; 2];
+    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
+    assert_eq!(
+        c.eval(width * T::HALF),
+        Ok([height * T::HALF, T::ZERO, T::ZERO])
+    );
+}
+
+#[test]
+fn underflowing_secant_keeps_the_value() {
+    tiny_values(1e100_f64, 1e-300);
+    tiny_values(1e10_f32, 1e-40);
+}
