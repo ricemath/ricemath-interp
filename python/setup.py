@@ -38,7 +38,7 @@ class BuildPyWithLibrary(build_py):
         super().run()
         cargo = os.environ.get("CARGO", "cargo")
         command = [cargo, "build", "--release", "--locked", "-p", CRATE]
-        subprocess.run(command, cwd=ROOT, check=True)
+        subprocess.run(command, cwd=ROOT, check=True)  # noqa: S603 -- fixed argv, no shell
         triple = os.environ.get("CARGO_BUILD_TARGET")
         target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
         release = target / triple / "release" if triple else target / "release"
