@@ -4,7 +4,8 @@
 
 mod common;
 
-use ricemath_interp::{Error, Extrapolate, Float, PiecewiseCubic};
+use ricemath_interp::cubic::PiecewiseCubic;
+use ricemath_interp::{Error, Extrapolate, Float};
 
 fn points<T: Float>() -> common::Report {
     common::replay_points::<T, _>("hermite", |c| {
@@ -98,4 +99,67 @@ fn a_cubic_with_its_own_slopes_is_reproduced() {
             "t = {t}"
         );
     }
+}
+
+fn scaled_cubic<T: Float>(width: T) {
+    // Given q(s) = 2 - s + s^2/2 - s^3/8 on a scaled interval,
+    // when evaluated inside and outside it, then q and its derivatives agree.
+    let x = [T::ZERO, width];
+    let y = [T::TWO, T::from_f64(1.375)];
+    let d = [-T::ONE / width, -T::from_f64(0.375) / width];
+    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::EndPiece)
+        .unwrap();
+    for s in [-0.5, 0.0, 0.25, 0.5, 0.75, 1.0, 1.5] {
+        let t = T::from_f64(s) * width;
+        let expected = [
+            2.0 - s + 0.5 * s * s - 0.125 * s * s * s,
+            (-1.0 + s - 0.375 * s * s) / width.to_f64(),
+            ((1.0 - 0.75 * s) / width.to_f64()) / width.to_f64(),
+        ];
+        let got = c.eval(t).unwrap();
+        assert_eq!(c.value(t), Ok(got[0]));
+        assert_eq!(c.derivative(t), Ok(got[1]));
+        assert_eq!(c.second_derivative(t), Ok(got[2]));
+        for (actual, reference) in got.into_iter().zip(expected) {
+            let rounded = T::from_f64(reference).to_f64();
+            let tolerance = 64.0 * T::EPSILON.to_f64() * rounded.abs()
+                + T::MIN_POSITIVE.to_f64() * T::EPSILON.to_f64();
+            assert!((actual.to_f64() - rounded).abs() <= tolerance,
+                "width={width}, s={s}: {actual} vs {rounded}");
+        }
+    }
+}
+
+#[test]
+fn ordinary_and_extreme_cubic_formulas() {
+    for width in [1.0_f64, 1e-110, 1e110, 1e200] {
+        scaled_cubic(width);
+    }
+    for width in [1.0_f32, 1e-10, 1e-18, 1e10, 1e20] {
+        scaled_cubic(width);
+    }
+}
+
+fn cubic_errors<T: Float>() {
+    // Given finite data with unrepresentable curvature, when evaluated,
+    // then every scalar accessor keeps the shared OutOfRange:value error.
+    let x = [T::ZERO, T::MIN_POSITIVE];
+    let y = [T::ZERO, T::ONE];
+    let d = [T::ZERO; 2];
+    let c = PiecewiseCubic::new(
+        &x, &y, &d, Extrapolate::Error,
+    ).unwrap();
+    let error = Err(Error::OutOfRange { name: "value" });
+    assert_eq!(c.value(T::ZERO), error);
+    assert_eq!(c.derivative(T::ZERO), error);
+    assert_eq!(c.second_derivative(T::ZERO), error);
+    assert_eq!(c.eval(-T::ONE), Err(Error::OutsideGrid));
+    assert!(matches!(c.eval(T::from_f64(f64::NAN)),
+        Err(Error::InvalidInput { name: "t", .. })));
+}
+
+#[test]
+fn extreme_cubic_error_names() {
+    cubic_errors::<f64>();
+    cubic_errors::<f32>();
 }
