@@ -1,0 +1,8 @@
+INTERP-SVERIF-FIX-R3-1: citation section in each public item doc
+
+Each public item and method doc in src/ now has a # Citation section that
+repeats the citation entries of its spec (source, locator, read state).
+Error, Float and VERSION have no spec; their section says so. Doc comments
+only, no code line changed.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
