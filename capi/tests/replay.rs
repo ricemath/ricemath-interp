@@ -194,7 +194,12 @@ fn fresh_text(precision: &str) -> TestResult<(String, String)> {
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     let header = lines.next().ok_or("missing columns")?;
     let columns: Vec<_> = header.split('\t').collect();
-    let at = |name: &str| columns.iter().position(|&c| c == name).ok_or("missing column");
+    let at = |name: &str| {
+        columns
+            .iter()
+            .position(|&c| c == name)
+            .ok_or("missing column")
+    };
     let (kind, ty) = (at("kind")?, at("type")?);
     let (mut curves, mut grids) = (format!("{header}\n"), format!("{header}\n"));
     for line in lines {
@@ -203,7 +208,11 @@ fn fresh_text(precision: &str) -> TestResult<(String, String)> {
         if cells[ty] != precision {
             continue;
         }
-        let target = if cells[kind] == "grid2d" { &mut grids } else { &mut curves };
+        let target = if cells[kind] == "grid2d" {
+            &mut grids
+        } else {
+            &mut curves
+        };
         target.push_str(line);
         target.push('\n');
     }
@@ -720,7 +729,11 @@ macro_rules! precision {
 
             #[test]
             fn fresh_vectors() -> TestResult<()> {
-                let precision = if <$t>::MANTISSA_DIGITS == 24 { "f32" } else { "f64" };
+                let precision = if <$t>::MANTISSA_DIGITS == 24 {
+                    "f32"
+                } else {
+                    "f64"
+                };
                 let (curves, grids) = fresh_text(precision)?;
                 replay("fresh curves", &curves, run)?;
                 replay("fresh grids", &grids, run_grid)
