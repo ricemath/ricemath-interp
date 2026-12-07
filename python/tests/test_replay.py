@@ -209,3 +209,102 @@ def test_every_function_covered() -> None:
     """Given a trace, when checked, then every function is mapped and END matches."""
     rows, end = read_rows()
     check_coverage(rows, end)
+
+
+FRESH = Path(__file__).resolve().parents[2] / "tests" / "sverif" / "generated" / "fresh_points.tsv"
+_VALUES = {
+    "points": (("value", "s0"), ("d1", "s1"), ("d2", "s2")),
+    "integrals": (("integral", "scale"),),
+    "grid2d": (("value", "s0"), ("dx", "sx"), ("dy", "sy")),
+    "slopes": (("slopes", "scale"),),
+}
+_SLOPES = {
+    "pchip": "pchip_slopes",
+    "akima": "akima_slopes",
+    "makima": "makima_slopes",
+    "spline_periodic": "periodic_spline_slopes",
+}
+_ENDS = {"spline_not_a_knot": rm.EndKind.NOT_A_KNOT, "spline_natural": rm.EndKind.NATURAL}
+
+
+def fresh_rows() -> list[dict[str, str]]:
+    """Read the generated fresh cases as dictionaries keyed by column."""
+    lines = [ln for ln in FRESH.read_text(encoding="ascii").splitlines() if not ln.startswith("#")]
+    names = lines[0].split("\t")
+    return [dict(zip(names, ln.split("\t"), strict=True)) for ln in lines[1:]]
+
+
+def numbers(row: dict[str, str], key: str) -> list[float]:
+    """Parse a comma list of decimal numbers; a dash is the empty list."""
+    return [] if row[key] in {"", "-"} else [float(v) for v in row[key].split(",")]
+
+
+def fresh_call(row: dict[str, str]) -> list[float]:
+    """Run one fresh case through the package function of its precision."""
+    suffix = "_f32" if row["type"] == "f32" else ""
+
+    def fn(name: str):  # noqa: ANN202
+        return getattr(rm, name + suffix)
+
+    def one(key: str) -> float:
+        return (numbers(row, key) or [0.0])[0]
+
+    x, y, z, extra = (numbers(row, k) for k in ("x", "y", "z", "extra"))
+    ext = rm.Extrapolate.ERROR if row["ext"] == "error" else rm.Extrapolate.END_PIECE
+    item, kind = row["item"], row["kind"]
+    if kind == "grid2d":
+        p = [one("px"), one("py")]
+        if item == "bilinear":
+            g = fn("bilinear")(x, y, z, p, ext)
+        else:
+            g = fn("bicubic")(x, y, z, fn("bicubic_slopes")(x, y, z), p, ext)
+        return [g.value, g.dx, g.dy]
+    if item == "linear":
+        if kind == "integrals":
+            return [fn("linear_integral")(x, y, one("a"), one("b"), ext)]
+        return list(fn("linear_eval")(x, y, one("t"), ext))
+    if item == "hermite":
+        d = extra
+    elif item in _SLOPES:
+        d = fn(_SLOPES[item])(x, y)
+    elif item == "spline_clamped":
+        d = fn("cubic_spline_slopes")(x, y, (int(rm.EndKind.CLAMPED), extra[0], extra[1]))
+    elif item == "spline_second":
+        d = fn("cubic_spline_slopes")(x, y, (int(rm.EndKind.SECOND_DERIVATIVE), extra[0], extra[1]))
+    else:
+        d = fn("cubic_spline_slopes")(x, y, _ENDS[item])
+    if kind == "slopes":
+        return list(d)
+    if kind == "integrals":
+        return [fn("cubic_integral")(x, y, d, one("a"), one("b"), ext)]
+    return list(fn("cubic_eval")(x, y, d, one("t"), ext))
+
+
+def test_fresh_rows_replay() -> None:
+    """Given fresh cases in both precisions, when replayed, then values and errors agree."""
+    failures: list[str] = []
+    counts: dict[tuple[str, str], int] = {}
+    for row in fresh_rows():
+        eps = 2.0**-23 if row["type"] == "f32" else 2.0**-52
+        counts[row["type"], row["kind"]] = counts.get((row["type"], row["kind"]), 0) + 1
+        try:
+            got, error = fresh_call(row), None
+        except rm.InterpError as caught:
+            got, error = [], caught
+        if row["error"] != "-":
+            if error is None or type(error).__name__ != row["error"] + "Error" or error.kind != 7:
+                failures.append(f"{row['case']} {row['item']}: error {error!r} want {row['error']}")
+            continue
+        if error is not None:
+            failures.append(f"{row['case']} {row['item']}: unexpected {error!r}")
+            continue
+        for j, v in enumerate(got):
+            col = _VALUES[row["kind"]][min(j, len(_VALUES[row["kind"]]) - 1)]
+            want = numbers(row, col[0])
+            if not want:
+                continue
+            bound = float(row["k"]) * eps * float(row[col[1]])
+            if not abs(v - want[min(j, len(want) - 1)]) <= bound:
+                failures.append(f"{row['case']} {row['item']} {col[0]}[{j}]: {v} vs {want}")
+    assert len(counts) == 8, f"expected 4 kinds in two precisions, got {sorted(counts)}"
+    assert not failures, f"{len(failures)} fresh failures (first ten):\n" + "\n".join(failures[:10])
