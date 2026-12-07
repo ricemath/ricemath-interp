@@ -52,6 +52,11 @@ impl<'a, T: Float> Linear<'a, T> {
     /// - [`Error::NotIncreasing`]: a knot is not greater than the knot before it.
     /// - [`Error::LengthMismatch`]: `y.len() != x.len()`.
     ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
     /// # Examples
     ///
     /// ```
@@ -81,6 +86,11 @@ impl<'a, T: Float> Linear<'a, T> {
     /// Use it to read back the grid, for example to find its ends; for the data at the knots
     /// use [`values`](Self::values). No input; the unit is that of the `x` given to `new`.
     ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
     /// # Examples
     ///
     /// ```
@@ -107,6 +117,11 @@ impl<'a, T: Float> Linear<'a, T> {
     /// No input; the unit is that of the `y` given to `new`.
     /// Common mistake: confusing it with `value(t)`, which interpolates.
     ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
     /// # Examples
     ///
     /// ```
@@ -132,6 +147,11 @@ impl<'a, T: Float> Linear<'a, T> {
     /// Use it to ask whether this line rejects outside points ([`Extrapolate::Error`]) or
     /// continues its end pieces ([`Extrapolate::EndPiece`]). No input.
     /// Common mistake: expecting `EndPiece` to hold the end value; it continues the slope.
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -167,6 +187,11 @@ impl<'a, T: Float> Linear<'a, T> {
     /// - [`Error::OutsideGrid`]: `t` is outside `[x_0, x_(n-1)]` and the rule is
     ///   [`Extrapolate::Error`].
     /// - [`Error::OutOfRange`] (name `"value"`): a result is not finite.
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -210,6 +235,11 @@ impl<'a, T: Float> Linear<'a, T> {
     ///   [`Extrapolate::Error`].
     /// - [`Error::OutOfRange`] (name `"value"`): the value or the derivative is not finite.
     ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
     /// # Examples
     ///
     /// ```
@@ -244,6 +274,11 @@ impl<'a, T: Float> Linear<'a, T> {
     /// - [`Error::OutsideGrid`]: `t` is outside the grid and the rule is
     ///   [`Extrapolate::Error`].
     /// - [`Error::OutOfRange`] (name `"value"`): the value or the derivative is not finite.
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -281,6 +316,11 @@ impl<'a, T: Float> Linear<'a, T> {
     /// - [`Error::OutsideGrid`]: a limit is outside the grid and the rule is
     ///   [`Extrapolate::Error`].
     /// - [`Error::OutOfRange`] (name `"value"`): the result is not finite.
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///

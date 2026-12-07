@@ -16,7 +16,8 @@ use crate::{Error, Float};
 /// `x` has length `n >= 3`, `y` and `d` have length `n`, and `work` needs at
 /// least `2 * n` elements. The work contents are overwritten. The resulting
 /// slopes can be passed to [`crate::PiecewiseCubic`]; extrapolation continues
-/// the end piece when requested, rather than repeating the period.
+/// the end piece when requested, rather than repeating the period. This outside rule differs
+/// from scipy, which continues a periodic spline periodically by default (PLAN.md I5).
 ///
 /// # Usage
 ///
@@ -39,6 +40,11 @@ use crate::{Error, Float};
 /// - [`Error::InvalidInput`] (name `"y"`): the two endpoint values differ.
 /// - [`Error::BufferTooShort`] (name `"work"`): `work.len() < 2 * n`.
 /// - [`Error::OutOfRange`] (name `"d"`): a computed slope is not finite.
+///
+/// # Number type (D45)
+///
+/// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+/// so nothing is computed in `f64` and rounded once to `f32`.
 ///
 /// # Examples
 ///

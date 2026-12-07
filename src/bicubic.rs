@@ -30,6 +30,11 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 /// `BufferTooShort`. A spline failure or nonfinite derivative gives
 /// `OutOfRange` with name `slopes`.
 ///
+/// # Number type (D45)
+///
+/// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+/// so nothing is computed in `f64` and rounded once to `f32`.
+///
 /// # Examples
 ///
 /// ```
@@ -121,7 +126,8 @@ pub fn bicubic_slopes<T: Float>(
 /// `slopes` needs `3*N` finite entries, in the `zx`, `zy`, `zxy` blocks
 /// produced by [`bicubic_slopes`]. Hermite cubics along x on both y edges
 /// give values and y slopes; Hermite interpolation along y combines them.
-/// The x derivatives of those edges give `dz/dx` in the same way.
+/// The x derivatives of those edges give `dz/dx` in the same way. The surface is the tensor
+/// product spline; it differs from scipy `RegularGridInterpolator(method='cubic')` (PLAN.md I10).
 ///
 /// # Usage
 ///
@@ -137,6 +143,11 @@ pub fn bicubic_slopes<T: Float>(
 /// `LengthMismatch`). Nonfinite coordinates give `InvalidInput` named `p`;
 /// outside points give `OutsideGrid` with [`Extrapolate::Error`]. Any
 /// nonfinite result gives `OutOfRange` named `value`.
+///
+/// # Number type (D45)
+///
+/// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+/// so nothing is computed in `f64` and rounded once to `f32`.
 ///
 /// # Examples
 ///

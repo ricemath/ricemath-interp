@@ -33,6 +33,11 @@ use crate::{Error, Float, check_grid, check_values};
 /// - [`Error::LengthMismatch`]: `y` or `d` does not have the length of `x`.
 /// - [`Error::OutOfRange`] (name `"d"`): a computed slope is not finite.
 ///
+/// # Number type (D45)
+///
+/// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+/// so nothing is computed in `f64` and rounded once to `f32`.
+///
 /// # Examples
 ///
 /// ```

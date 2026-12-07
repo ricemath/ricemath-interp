@@ -33,6 +33,11 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 /// named `"p"`. Outside points give [`Error::OutsideGrid`] when extrapolation
 /// is `Error`. Any nonfinite result gives [`Error::OutOfRange`] named `"value"`.
 ///
+/// # Number type (D45)
+///
+/// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+/// so nothing is computed in `f64` and rounded once to `f32`.
+///
 /// # Examples
 ///
 /// ```
