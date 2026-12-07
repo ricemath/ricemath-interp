@@ -1,0 +1,65 @@
+"""Check the installed maturin wheel: pyo3 module in use, wheel contents and API parity.
+
+The gate runs this file in a fresh virtual environment with the wheel installed and with
+PYRMINTERP_WHEEL naming the wheel file.
+"""
+
+from __future__ import annotations
+
+import inspect
+import os
+import zipfile
+from pathlib import Path
+
+import pytest
+
+import pyrminterp as rm
+
+WHEEL = os.environ.get("PYRMINTERP_WHEEL", "")
+needs_wheel = pytest.mark.skipif(not WHEEL, reason="PYRMINTERP_WHEEL names no built wheel")
+
+
+@needs_wheel
+def test_installed_wheel_uses_pyo3() -> None:
+    """Given the installed wheel, when pyrminterp is imported, then the pyo3 module is in use."""
+    from pyrminterp import _native_pyo3
+
+    assert rm._BACKEND == "pyo3", rm._BACKEND
+    assert rm._impl is _native_pyo3
+    assert "site-packages" in rm.__file__, rm.__file__
+    origin = Path(_native_pyo3.__file__)
+    assert origin.parent == Path(rm.__file__).parent, origin
+    assert origin.name.endswith(".abi3.so") or origin.suffix == ".pyd", origin.name
+    assert rm.pchip_slopes is _native_pyo3.pchip_slopes
+
+
+@needs_wheel
+def test_wheel_contents() -> None:
+    """Given the built wheel, when its file list is read, then it holds pyo3 abi3 and ctypes."""
+    name = Path(WHEEL).name
+    assert "-cp311-abi3-" in name, name
+    with zipfile.ZipFile(WHEEL) as wheel:
+        files = set(wheel.namelist())
+    native = [f for f in files if f.startswith("pyrminterp/_native_pyo3.")]
+    assert len(native) == 1, sorted(files)
+    assert native[0].endswith((".abi3.so", ".pyd")), native
+    for layer in ("_native.py", "_functions.py", "_errors.py", "_types.py", "__init__.py"):
+        assert f"pyrminterp/{layer}" in files, f"ctypes layer file {layer} missing"
+    assert "pyrminterp/py.typed" in files
+    assert "pyrminterp/__init__.pyi" in files
+
+
+@needs_wheel
+def test_ctypes_and_pyo3_names_agree() -> None:
+    """Given both layers, when public names are compared, then names and signatures agree."""
+    from pyrminterp import _errors, _functions, _native_pyo3
+
+    assert set(_functions.FUNCTIONS) == set(_native_pyo3.FUNCTION_NAMES)
+    for name, function in _functions.FUNCTIONS.items():
+        compiled = getattr(_native_pyo3, name)
+        assert str(inspect.signature(function)) == str(inspect.signature(compiled)), name
+    for name in dir(_errors):
+        if name.endswith("Error") and name != "LibraryNotFoundError":
+            assert hasattr(_native_pyo3, name), name
+            native = getattr(_native_pyo3, name)
+            assert issubclass(native, _native_pyo3.InterpError), name

@@ -208,6 +208,13 @@ def test_fixture_rows_replay() -> None:
     assert not count, f"{count} replay differences (first ten):\n" + "\n".join(differences)
 
 
+def test_backend_in_use() -> None:
+    """Given PYRMINTERP_EXPECT_BACKEND, when the package is imported, then that layer is in use."""
+    want = os.environ.get("PYRMINTERP_EXPECT_BACKEND")
+    if want:
+        assert rm._BACKEND == want, f"backend {rm._BACKEND}, want {want}"
+
+
 def test_every_function_covered() -> None:
     """Given a trace, when checked, then every function is mapped and END matches."""
     rows, end = read_rows()
