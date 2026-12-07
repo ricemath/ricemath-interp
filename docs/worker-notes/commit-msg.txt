@@ -1,0 +1,6 @@
+INTERP-SVERIF-FIX-R3-2: gofmt blank line in cgo length probes
+
+Add the blank line that gofumpt needs between benchmarkSlopes and kindName
+in go/cgo/interpcgo_test.go, so the gate's Go format step prints nothing.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
