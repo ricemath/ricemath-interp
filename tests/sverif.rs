@@ -1,7 +1,15 @@
 //! Independent fresh-point replay and release edge verification.
 mod common;
 
-use ricemath_interp::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
+use ricemath_interp::{
+    EndCondition, Error, Extrapolate, Float, Linear, PiecewiseCubic,
+    akima::{akima_slopes, makima_slopes},
+    batch::{cubic_values_sorted, linear_values_sorted},
+    bicubic::{bicubic, bicubic_slopes},
+    bilinear::bilinear,
+    periodic::periodic_spline_slopes,
+    spline::cubic_spline_slopes,
+};
 
 fn fresh_slopes<T: Float>(item: &str, c: &common::Input<T>) -> Vec<T> {
     let mut d = vec![T::ZERO; c.x.len()];
@@ -10,14 +18,12 @@ fn fresh_slopes<T: Float>(item: &str, c: &common::Input<T>) -> Vec<T> {
         "linear" | "bilinear" | "bicubic" => (),
         "hermite" => d.clone_from(&c.extra),
         "pchip" => ricemath_interp::pchip::pchip_slopes(&c.x, &c.y, &mut d).unwrap(),
-        "akima" => ricemath_interp::akima::akima_slopes(&c.x, &c.y, &mut d).unwrap(),
-        "makima" => ricemath_interp::akima::makima_slopes(&c.x, &c.y, &mut d).unwrap(),
+        "akima" => akima_slopes(&c.x, &c.y, &mut d).unwrap(),
+        "makima" => makima_slopes(&c.x, &c.y, &mut d).unwrap(),
         "spline_periodic" => {
-            ricemath_interp::periodic::periodic_spline_slopes(&c.x, &c.y, &mut work, &mut d)
-                .unwrap();
+            periodic_spline_slopes(&c.x, &c.y, &mut work, &mut d).unwrap();
         }
         _ => {
-            use ricemath_interp::EndCondition;
             let end = match item {
                 "spline_natural" => EndCondition::Natural,
                 "spline_clamped" => EndCondition::Clamped {
@@ -30,8 +36,7 @@ fn fresh_slopes<T: Float>(item: &str, c: &common::Input<T>) -> Vec<T> {
                 },
                 _ => EndCondition::NotAKnot,
             };
-            ricemath_interp::spline::cubic_spline_slopes(&c.x, &c.y, end, &mut work, &mut d)
-                .unwrap();
+            cubic_spline_slopes(&c.x, &c.y, end, &mut work, &mut d).unwrap();
         }
     }
     d
@@ -45,12 +50,10 @@ fn fresh_result<T: Float>(
     let item = row.get("item");
     match row.get("kind") {
         "slopes" => Ok(d),
-        "grid2d" if item == "bilinear" => {
-            ricemath_interp::bilinear::bilinear(&c.x, &c.y, &c.z, c.p, c.ext).map(Vec::from)
-        }
+        "grid2d" if item == "bilinear" => bilinear(&c.x, &c.y, &c.z, c.p, c.ext).map(Vec::from),
         "grid2d" => {
             let mut slopes = vec![T::ZERO; 3 * c.z.len()];
-            ricemath_interp::bicubic::bicubic_slopes(
+            bicubic_slopes(
                 &c.x,
                 &c.y,
                 &c.z,
@@ -58,7 +61,7 @@ fn fresh_result<T: Float>(
                 &mut slopes,
             )
             .unwrap();
-            ricemath_interp::bicubic::bicubic(&c.x, &c.y, &c.z, &slopes, c.p, c.ext).map(Vec::from)
+            bicubic(&c.x, &c.y, &c.z, &slopes, c.p, c.ext).map(Vec::from)
         }
         kind => {
             if item == "linear" {
@@ -148,7 +151,7 @@ fn all_error_variants_are_reachable() {
         ricemath_interp::cubic_spline_slopes(
             &[0.0, 1.0],
             &[0.0, 1.0],
-            ricemath_interp::EndCondition::Natural,
+            EndCondition::Natural,
             &mut [],
             &mut [0.0; 2],
         )
@@ -297,9 +300,9 @@ fn fresh_search_and_batch<T: Float>(precision: &str) {
             for is_cubic in [false, true] {
                 let evaluate = |points: &[T], output: &mut [T]| {
                     if is_cubic {
-                        ricemath_interp::batch::cubic_values_sorted(&cubic, points, output)
+                        cubic_values_sorted(&cubic, points, output)
                     } else {
-                        ricemath_interp::batch::linear_values_sorted(&linear, points, output)
+                        linear_values_sorted(&linear, points, output)
                     }
                 };
                 evaluate(&query, &mut full).unwrap();
@@ -350,17 +353,11 @@ fn slope_call<T: Float>(
     d: &mut [T],
 ) -> Result<(), Error> {
     match method {
-        0 => ricemath_interp::spline::cubic_spline_slopes(
-            x,
-            y,
-            ricemath_interp::EndCondition::Natural,
-            work,
-            d,
-        ),
-        1 => ricemath_interp::periodic::periodic_spline_slopes(x, y, work, d),
+        0 => cubic_spline_slopes(x, y, EndCondition::Natural, work, d),
+        1 => periodic_spline_slopes(x, y, work, d),
         2 => ricemath_interp::pchip::pchip_slopes(x, y, d),
-        3 => ricemath_interp::akima::akima_slopes(x, y, d),
-        _ => ricemath_interp::akima::makima_slopes(x, y, d),
+        3 => akima_slopes(x, y, d),
+        _ => makima_slopes(x, y, d),
     }
 }
 
@@ -453,7 +450,6 @@ fn slope_error_fields_and_precedence_both_precisions() {
 // values differ by one ulp, then validation identifies that input before buffers.
 #[test]
 fn end_condition_and_periodic_endpoint_errors() {
-    use ricemath_interp::EndCondition;
     for nonfinite in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         for (left, right) in [(nonfinite, 0.0), (0.0, nonfinite)] {
             for end in [
@@ -461,13 +457,7 @@ fn end_condition_and_periodic_endpoint_errors() {
                 EndCondition::SecondDerivative { left, right },
             ] {
                 assert!(matches!(
-                    ricemath_interp::spline::cubic_spline_slopes(
-                        &[0.0, 1.0],
-                        &[0.0, 1.0],
-                        end,
-                        &mut [],
-                        &mut []
-                    ),
+                    cubic_spline_slopes(&[0.0, 1.0], &[0.0, 1.0], end, &mut [], &mut []),
                     Err(Error::InvalidInput { name: "end", .. })
                 ));
             }
@@ -478,12 +468,7 @@ fn end_condition_and_periodic_endpoint_errors() {
         f64::from_bits(1.0_f64.to_bits() + 1),
     ] {
         assert!(matches!(
-            ricemath_interp::periodic::periodic_spline_slopes(
-                &[0.0, 1.0, 2.0],
-                &[1.0, 0.0, endpoint],
-                &mut [],
-                &mut []
-            ),
+            periodic_spline_slopes(&[0.0, 1.0, 2.0], &[1.0, 0.0, endpoint], &mut [], &mut []),
             Err(Error::InvalidInput { name: "y", .. })
         ));
     }
@@ -572,7 +557,6 @@ fn fresh_translation_reflection_derivative_integral_and_c2() {
 // then the secant line or interpolating quadratic is reproduced exactly.
 #[test]
 fn short_grid_line_and_parabola() {
-    use ricemath_interp::EndCondition;
     for method in [0, 2, 3, 4] {
         let mut d = [0.0; 2];
         slope_call(method, &[-0.75, 1.25], &[0.5, 3.5], &mut [0.0; 2], &mut d).unwrap();
@@ -580,36 +564,16 @@ fn short_grid_line_and_parabola() {
     }
     for end in [EndCondition::NotAKnot, EndCondition::Natural] {
         let mut d = [0.0; 2];
-        ricemath_interp::spline::cubic_spline_slopes(
-            &[-0.75, 1.25],
-            &[0.5, 3.5],
-            end,
-            &mut [0.0; 2],
-            &mut d,
-        )
-        .unwrap();
+        cubic_spline_slopes(&[-0.75, 1.25], &[0.5, 3.5], end, &mut [0.0; 2], &mut d).unwrap();
         assert_eq!(d, [1.5; 2]);
     }
     let x = [-0.75, 0.25, 1.25];
     let y = x.map(|v| v * v - 0.5 * v + 0.25);
     let mut d = [0.0; 3];
-    ricemath_interp::spline::cubic_spline_slopes(
-        &x,
-        &y,
-        EndCondition::NotAKnot,
-        &mut [0.0; 3],
-        &mut d,
-    )
-    .unwrap();
+    cubic_spline_slopes(&x, &y, EndCondition::NotAKnot, &mut [0.0; 3], &mut d).unwrap();
     assert_eq!(d, x.map(|v| 2.0 * v - 0.5));
     let mut periodic = [0.0; 3];
-    ricemath_interp::periodic::periodic_spline_slopes(
-        &x,
-        &[1.0, 1.0, 1.0],
-        &mut [0.0; 6],
-        &mut periodic,
-    )
-    .unwrap();
+    periodic_spline_slopes(&x, &[1.0, 1.0, 1.0], &mut [0.0; 6], &mut periodic).unwrap();
     assert_eq!(periodic, [0.0; 3]);
 }
 
@@ -642,10 +606,8 @@ fn evaluation_nonfinite_and_boundary_matrix() {
             }
             let mut out = [0.0];
             for error in [
-                ricemath_interp::batch::linear_values_sorted(&linear, &[point], &mut out)
-                    .unwrap_err(),
-                ricemath_interp::batch::cubic_values_sorted(&cubic, &[point], &mut out)
-                    .unwrap_err(),
+                linear_values_sorted(&linear, &[point], &mut out).unwrap_err(),
+                cubic_values_sorted(&cubic, &[point], &mut out).unwrap_err(),
             ] {
                 assert!(matches!(error, Error::InvalidInput { name: "t", .. }));
             }
@@ -686,7 +648,6 @@ fn evaluation_endpoint_and_exterior_matrix() {
 // Given a nonsquare fresh grid, when its axes and row-major data transpose,
 // then both interpolators preserve values and exchange gradient components.
 fn transpose_grid<T: Float>() {
-    use ricemath_interp::bicubic::{bicubic, bicubic_slopes};
     let x = [-1.25, -0.125, 0.75, 2.0].map(T::from_f64);
     let y = [-0.75, 0.25, 1.5].map(T::from_f64);
     let z: Vec<_> = x
@@ -716,7 +677,7 @@ fn transpose_grid<T: Float>() {
                 if cubic {
                     bicubic(a, b, values, slopes, point, Extrapolate::EndPiece)
                 } else {
-                    ricemath_interp::bilinear::bilinear(a, b, values, point, Extrapolate::EndPiece)
+                    bilinear(a, b, values, point, Extrapolate::EndPiece)
                 }
                 .unwrap()
             };
@@ -756,8 +717,7 @@ fn large_grid_all_slope_methods() {
 // or slope builder runs, then the earliest fault includes its complete fields.
 #[test]
 fn grid2d_error_fields_and_precedence() {
-    use ricemath_interp::bicubic::{bicubic, bicubic_slopes};
-    use ricemath_interp::bilinear::bilinear;
+    use bilinear;
     let axis = [0.5, 1.5, 2.5];
     let z = [0.0; 9];
     let slopes = [0.0; 27];
@@ -842,8 +802,7 @@ fn grid2d_error_fields_and_precedence() {
 // then they report the first bad axis and index before invalid data buffers.
 #[test]
 fn grid2d_axis_error_fields() {
-    use ricemath_interp::bicubic::{bicubic, bicubic_slopes};
-    use ricemath_interp::bilinear::bilinear;
+    use bilinear;
     let axis = [0.5, 1.5, 2.5];
     let calls = |x: &[f64], y: &[f64], values: &[f64]| {
         [
@@ -890,9 +849,8 @@ fn grid2d_nonfinite_queries() {
         for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
             for point in [[value, 0.5], [0.5, value]] {
                 for error in [
-                    ricemath_interp::bilinear::bilinear(&axis, &axis, &z, point, ext).unwrap_err(),
-                    ricemath_interp::bicubic::bicubic(&axis, &axis, &z, &slopes, point, ext)
-                        .unwrap_err(),
+                    bilinear(&axis, &axis, &z, point, ext).unwrap_err(),
+                    bicubic(&axis, &axis, &z, &slopes, point, ext).unwrap_err(),
                 ] {
                     assert!(matches!(error, Error::InvalidInput { name: "p", .. }));
                 }
