@@ -5,3 +5,4 @@ First look: baseline.txt has no go entries and neither file has a nolint; checki
 Fixed periodicCase unnamedResult (named results x, y) and CubicSplineSlopes paramTypeCombine; baseline.txt has no go entries so nothing to lower. Running go lint/tests then gate.
 go lint clean, pure go tests pass; cgo needs target/release lib which gate builds. Running tools/gate.sh.
 - 2026-12-07T10:50:51Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-aa1d9b9d936d4041ba4fc262cc113dff.md, go/periodic_test.go, go/spline.go.
+- 2026-12-07T10:51:51Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-aa1d9b9d936d4041ba4fc262cc113dff.md, go/periodic_test.go, go/spline.go.
