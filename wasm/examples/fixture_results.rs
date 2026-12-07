@@ -367,7 +367,9 @@ fn main() -> TraceResult<()> {
             case: "helpers",
             count: &mut count,
         };
-        let probes: [(u32, &[f64]); 9] = [
+        let probes: [(u32, &[f64]); 10] = [
+            // A slope that overflows the precision: out_of_range in both precisions.
+            (9, &[3.0, 0.0, 1.0, 2.0, 0.0, 1e38, -1e38]),
             (0, &[2.0, 0.0, 1.0]),
             (0, &[3.0, 0.0, 1.0]),
             (0, &[2.0, 1.0, 1.0]),
@@ -378,6 +380,7 @@ fn main() -> TraceResult<()> {
             (1, &[f64::INFINITY]),
             (2, &[5.0, 0.0, 1.0]),
         ];
+        let _ = trace.run::<f64>(9, 0, &[3.0, 0.0, 1.0, 2.0, 0.0, 1e308, -1e308]);
         for (f, args) in probes {
             let _ = trace.run::<f64>(f, 0, args);
             let _ = trace.run::<f32>(f, 0, args);
