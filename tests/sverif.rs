@@ -194,3 +194,33 @@ fn wide_cubic_interval() {
         PiecewiseCubic::new(&[0.0, 1e200], &[0.0, 1.0], &[0.0, 0.0], Extrapolate::Error).unwrap();
     assert_eq!(c.value(5e199), Ok(0.5));
 }
+
+#[test]
+fn integral_equal_and_reversed_bounds() {
+    let (x, y) = ([0.0, 1.0, 2.5, 4.0], [1.0, -2.0, 0.5, 3.0]);
+    let mut d = [0.0; 4];
+    ricemath_interp::pchip_slopes(&x, &y, &mut d).unwrap();
+    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
+    for t in [0.0, 0.3, 1.0, 2.5, 4.0] {
+        assert_eq!(c.integral(t, t), Ok(0.0));
+    }
+    let fwd = c.integral(0.3, 3.7).unwrap();
+    assert_eq!(c.integral(3.7, 0.3), Ok(-fwd));
+    let l = Linear::new(&x, &y, Extrapolate::Error).unwrap();
+    assert_eq!(l.integral(1.7, 1.7), Ok(0.0));
+    assert_eq!(l.integral(3.0, 0.5).unwrap(), -l.integral(0.5, 3.0).unwrap());
+}
+
+#[test]
+fn cubic_batch_matches_scalar_bits() {
+    let (x, y) = ([0.0, 1.0, 2.5, 4.0], [1.0, -2.0, 0.5, 3.0]);
+    let mut d = [0.0; 4];
+    ricemath_interp::pchip_slopes(&x, &y, &mut d).unwrap();
+    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
+    let t = [0.0, 0.1, 1.0, 1.0 + f64::EPSILON, 2.4, 2.5, 3.9, 4.0];
+    let mut out = [0.0; 8];
+    ricemath_interp::cubic_values_sorted(&c, &t, &mut out).unwrap();
+    for (o, p) in out.iter().zip(t) {
+        assert_eq!(o.to_bits(), c.value(p).unwrap().to_bits());
+    }
+}
