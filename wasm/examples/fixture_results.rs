@@ -197,7 +197,30 @@ fn slopes<T: Float>(
     Ok(d)
 }
 
+/// Checks a fresh-vector result against the independent reference columns (k * eps * scale).
+fn check_reference<T: Float>(
+    row: &Row<'_>,
+    got: &[f64],
+    columns: &[(&str, &str)],
+) -> TraceResult<()> {
+    let columns: Vec<_> = columns.iter().filter(|(v, _)| row.get(v) != "-").collect();
+    if columns.len() != got.len() {
+        return Err(format!("reference count {} vs result {}", columns.len(), got.len()).into());
+    }
+    for (actual, (value, scale)) in got.iter().zip(columns) {
+        let tolerance = row.num("k")? * T::EPSILON.to_f64() * row.num(scale)?;
+        let expected = row.num(value)?;
+        if (actual - expected).abs() > tolerance {
+            return Err(format!("{value}: {actual} vs reference {expected}").into());
+        }
+    }
+    Ok(())
+}
+
 fn replay_row<T: Float>(file: &str, row: &Row<'_>, trace: &mut Trace<'_>) -> TraceResult<()> {
+    let fresh = file == "fresh";
+    // A fresh row names its table kind in a column; a fixture row names it by file.
+    let file = if fresh { row.get("kind") } else { file };
     let (x, y, extra) = (row.list("x")?, row.list("y")?, row.list("extra")?);
     let n = f64::from(u32::try_from(x.len())?);
     let xy: Vec<_> = x.iter().chain(&y).copied().collect();
@@ -212,11 +235,27 @@ fn replay_row<T: Float>(file: &str, row: &Row<'_>, trace: &mut Trace<'_>) -> Tra
         if item == "bicubic" {
             args.extend(trace.run::<T>(15, 0, &[shape.to_vec(), grid].concat())?);
         }
-        trace.run::<T>(if item == "bilinear" { 14 } else { 16 }, ext, &args)?;
+        let out = trace.run::<T>(if item == "bilinear" { 14 } else { 16 }, ext, &args)?;
+        if fresh {
+            let c = [("value", "s0"), ("dx", "sx"), ("dy", "sy")];
+            check_reference::<T>(row, &out, &c)?;
+        }
         return Ok(());
     }
     let d = slopes::<T>(item, &extra, n, &xy, trace)?;
     if file.starts_with("slopes") {
+        if fresh && row.get("slopes") != "-" {
+            let scale = row.num("scale")?;
+            let want = row.list("slopes")?;
+            if want.len() != d.len() {
+                return Err("fresh slope count".into());
+            }
+            for (a, e) in d.iter().zip(want) {
+                if (a - e).abs() > row.num("k")? * T::EPSILON.to_f64() * scale {
+                    return Err(format!("slope {a} vs reference {e}").into());
+                }
+            }
+        }
         return Ok(());
     }
     let linear = item == "linear";
@@ -226,18 +265,25 @@ fn replay_row<T: Float>(file: &str, row: &Row<'_>, trace: &mut Trace<'_>) -> Tra
         curve.extend(&d);
     }
     if file.starts_with("integrals") {
-        trace.run::<T>(
+        let out = trace.run::<T>(
             if linear { 4 } else { 6 },
             ext,
             &[vec![row.num("a")?, row.num("b")?, n], curve].concat(),
         )?;
+        if fresh {
+            check_reference::<T>(row, &out, &[("integral", "scale")])?;
+        }
     } else {
         let t = row.num("t")?;
-        trace.run::<T>(
+        let out = trace.run::<T>(
             if linear { 3 } else { 5 },
             ext,
             &[vec![t, n], curve.clone()].concat(),
         )?;
+        if fresh {
+            let c = [("value", "s0"), ("d1", "s1"), ("d2", "s2")];
+            check_reference::<T>(row, &out, &c)?;
+        }
         trace.run::<T>(2, 0, &[vec![t], x.clone()].concat())?;
         if matches!(item, "linear" | "hermite") {
             trace.run::<T>(
@@ -262,6 +308,14 @@ fn replay<T: Float>(file: &str, text: &str, count: &mut usize) -> TraceResult<us
             return Err(format!("{file}: row has wrong column count").into());
         }
         let row = Row(head.iter().copied().zip(cells).collect());
+        let precision = if T::MANTISSA_DIGITS == 24 {
+            "f32"
+        } else {
+            "f64"
+        };
+        if file == "fresh" && row.get("type") != precision {
+            continue;
+        }
         let mut trace = Trace {
             file,
             case: row.get("case"),
@@ -302,6 +356,36 @@ fn main() -> TraceResult<()> {
         "integrals_f32",
         "grid2d_f32"
     );
+    if std::env::args().any(|a| a == "--fresh") {
+        let text = include_str!("../../tests/sverif/generated/fresh_points.tsv");
+        failed += replay::<f64>("fresh", text, &mut count)?;
+        failed += replay::<f32>("fresh", text, &mut count)?;
+        // The two grid helpers run on valid and failing inputs; failures are expected here.
+        let nan = f64::NAN;
+        let mut trace = Trace {
+            file: "fresh",
+            case: "helpers",
+            count: &mut count,
+        };
+        let probes: [(u32, &[f64]); 10] = [
+            // A slope that overflows the precision: out_of_range in both precisions.
+            (9, &[3.0, 0.0, 1.0, 2.0, 0.0, 1e38, -1e38]),
+            (0, &[2.0, 0.0, 1.0]),
+            (0, &[3.0, 0.0, 1.0]),
+            (0, &[2.0, 1.0, 1.0]),
+            (0, &[2.0, 0.0, nan]),
+            (0, &[]),
+            (1, &[1.0, 2.0]),
+            (1, &[nan]),
+            (1, &[f64::INFINITY]),
+            (2, &[5.0, 0.0, 1.0]),
+        ];
+        let _ = trace.run::<f64>(9, 0, &[3.0, 0.0, 1.0, 2.0, 0.0, 1e308, -1e308]);
+        for (f, args) in probes {
+            let _ = trace.run::<f64>(f, 0, args);
+            let _ = trace.run::<f32>(f, 0, args);
+        }
+    }
     if std::env::args().any(|a| a == "--matlab") {
         let mut trace = Trace {
             file: "coverage",
