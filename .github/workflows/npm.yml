@@ -1,0 +1,33 @@
+name: npm
+# Publish @ricemath/interp with npm trusted publishing (OIDC). No token secret is used.
+on:
+  push:
+    tags: ['npm-v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install Rust toolchain with the wasm32-unknown-unknown target
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.100.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      # npm trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@11
+      - run: bash wasm/build-npm.sh
+      - name: Replay the recorded results through the wrapper
+        run: |
+          mkdir -p target/wasm
+          cargo run --locked --quiet -p ricemath-interp-wasm --example fixture_results -- --fresh > target/wasm/fresh_results.tsv
+          node wasm/tests/replay.mjs wasm/js/ricemath_interp_wasm.wasm < target/wasm/fresh_results.tsv
+      - run: node --test wasm/tests/package.mjs
+      - run: npm publish --access public
+        working-directory: wasm/js
