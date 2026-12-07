@@ -10,6 +10,8 @@ use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use ricemath_interp::Error;
 
+mod api;
+
 /// The exception classes, written in Python so that each class can have two base classes
 /// (`InterpError` and a built-in exception), as in the ctypes layer.
 const CLASSES: &core::ffi::CStr = cr#"
@@ -161,6 +163,13 @@ fn detail<'py>(py: Python<'py>, f: &Failure) -> PyResult<Bound<'py, PyDict>> {
 /// for the same C status.
 #[must_use]
 pub fn to_pyerr(m: &Bound<'_, PyModule>, f: &Failure) -> PyErr {
+    to_pyerr_code(m, f, status(f))
+}
+
+/// The Python exception of a failure with the complete C status `code` (kind and argument
+/// position), as the C library returns it for the same call.
+#[must_use]
+pub fn to_pyerr_code(m: &Bound<'_, PyModule>, f: &Failure, code: i32) -> PyErr {
     let kind = status(f);
     let build = || -> PyResult<PyErr> {
         let name = usize::try_from(kind)
@@ -169,7 +178,7 @@ pub fn to_pyerr(m: &Bound<'_, PyModule>, f: &Failure) -> PyErr {
             .copied()
             .unwrap_or("UnknownError");
         let class = m.getattr(name)?;
-        let instance = class.call1((kind, detail(m.py(), f)?))?;
+        let instance = class.call1((code, detail(m.py(), f)?))?;
         Ok(PyErr::from_value(instance))
     };
     build().unwrap_or_else(|e| e)
@@ -237,5 +246,6 @@ fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m.add(name, globals.get_item(name)?)?;
     }
     m.add_function(wrap_pyfunction!(raise_status, m)?)?;
+    api::register(m)?;
     Ok(())
 }
