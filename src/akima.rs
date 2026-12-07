@@ -46,6 +46,11 @@ use crate::grid::{get, get_mut};
 /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
 /// so nothing is computed in `f64` and rounded once to `f32`.
 ///
+/// # Citation
+/// - source: `Akima, H. (1970), A new method of interpolation and smooth curve fitting based on local procedures, J. ACM`
+/// - locator: `missing`
+/// - read: `none`
+///
 /// # Examples
 ///
 /// ```
@@ -96,6 +101,11 @@ pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error
 ///
 /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
 /// so nothing is computed in `f64` and rounded once to `f32`.
+///
+/// # Citation
+/// - source: `Moler, C. (2019), Makima piecewise cubic interpolation, MathWorks blog Cleve's Corner`
+/// - locator: `missing`
+/// - read: `none`
 ///
 /// # Examples
 ///
