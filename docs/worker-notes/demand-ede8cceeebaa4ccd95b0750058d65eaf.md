@@ -14,3 +14,4 @@ The cache-adjusted gate has repeated Rust/no_std/C/wasm checks successfully and 
 Go static checks report zero issues and Go/cgo race tests pass; final gate continues through cross builds and the remaining bindings.
 Go cross builds are still running without errors using the writable temporary cache; no additional source changes are needed.
 Go cross builds and all 192 Perl checks pass; MATLAB lint and reported Octave tests pass, and the final gate is continuing.
+MATLAB replay matched 14063 results with zero differences; all 17 Excel tests pass, and the gate has reached XLL build checks.
