@@ -6,3 +6,4 @@ then lower tools/lint/baseline.txt if it lists this file. Keep gate green.
 
 - start: reading tools/gate.sh flags and replay.c
 - 2026-12-07T10:49:19Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-dd6b126adcc7475194436fcb1b6e05ba.md, excel-xll/tests/replay.c.
+- 2026-12-07T10:50:19Z launcher: no commit for 60 s; 180 s elapsed. Files changed so far: docs/worker-notes/demand-dd6b126adcc7475194436fcb1b6e05ba.md, excel-xll/tests/replay.c.
