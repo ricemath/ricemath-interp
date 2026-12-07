@@ -2,7 +2,7 @@
 //! `src/grid.rs` and `src/cubic.rs`. The survivors that no test can see are listed in
 //! `docs/mutants/4-float-grid.md`.
 
-use ricemath_interp::{find_interval, Float};
+use ricemath_interp::{Float, find_interval};
 
 fn narrow(value: f64) -> u32 {
     <f32 as Float>::from_f64(value).to_bits()
@@ -24,10 +24,7 @@ fn nan_payload_keeps_the_top_23_fraction_bits() {
     // Given the top payload bit below the quiet bit, then it becomes binary32 bit 21.
     assert_eq!(narrow(f64_bits(0x7ff, quiet | (1 << 50))), 0x7fe0_0000);
     // Given a negative NaN, then the sign bit is kept.
-    assert_eq!(
-        narrow(-f64_bits(0x7ff, quiet | (1 << 29))),
-        0xffc0_0001
-    );
+    assert_eq!(narrow(-f64_bits(0x7ff, quiet | (1 << 29))), 0xffc0_0001);
 }
 
 #[test]
