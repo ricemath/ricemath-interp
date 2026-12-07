@@ -35,6 +35,12 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
 /// so nothing is computed in `f64` and rounded once to `f32`.
 ///
+/// # Citation
+///
+/// - source: `de Boor, C., A Practical Guide to Splines (tensor product splines)`
+/// - locator: `missing`
+/// - read: `none`
+///
 /// # Examples
 ///
 /// ```
@@ -148,6 +154,12 @@ pub fn bicubic_slopes<T: Float>(
 ///
 /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
 /// so nothing is computed in `f64` and rounded once to `f32`.
+///
+/// # Citation
+///
+/// - source: `de Boor, C., A Practical Guide to Splines (tensor product splines)`
+/// - locator: `missing`
+/// - read: `none`
 ///
 /// # Examples
 ///

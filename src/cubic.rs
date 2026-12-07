@@ -38,6 +38,12 @@ use crate::grid::{Extrapolate, check_grid, check_values, locate};
 /// assert!(c.value(2.5).is_err());
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # Citation
+///
+/// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the cubic Hermite form`
+/// - locator: `missing`
+/// - read: `none`
 #[derive(Clone, Copy, Debug)]
 pub struct PiecewiseCubic<'a, T> {
     x: &'a [T],
@@ -66,6 +72,12 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the cubic Hermite form`
+    /// - locator: `missing`
+    /// - read: `none`
     ///
     /// # Examples
     ///
@@ -110,6 +122,12 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the cubic Hermite form`
+    /// - locator: `missing`
+    /// - read: `none`
+    ///
     /// # Examples
     ///
     /// ```
@@ -140,6 +158,12 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the cubic Hermite form`
+    /// - locator: `missing`
+    /// - read: `none`
     ///
     /// # Examples
     ///
@@ -172,6 +196,12 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the cubic Hermite form`
+    /// - locator: `missing`
+    /// - read: `none`
+    ///
     /// # Examples
     ///
     /// ```
@@ -202,6 +232,12 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the cubic Hermite form`
+    /// - locator: `missing`
+    /// - read: `none`
     ///
     /// # Examples
     ///
@@ -242,6 +278,12 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the cubic Hermite form`
+    /// - locator: `missing`
+    /// - read: `none`
     ///
     /// # Examples
     ///
@@ -291,6 +333,12 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the cubic Hermite form`
+    /// - locator: `missing`
+    /// - read: `none`
+    ///
     /// # Examples
     ///
     /// ```
@@ -324,6 +372,12 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the cubic Hermite form`
+    /// - locator: `missing`
+    /// - read: `none`
     ///
     /// # Examples
     ///
@@ -360,6 +414,12 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the cubic Hermite form`
+    /// - locator: `missing`
+    /// - read: `none`
     ///
     /// # Examples
     ///
@@ -405,6 +465,12 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the cubic Hermite form`
+    /// - locator: `missing`
+    /// - read: `none`
     ///
     /// # Examples
     ///

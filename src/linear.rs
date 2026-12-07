@@ -25,6 +25,12 @@ use crate::grid::{Extrapolate, check_grid, check_values, find_interval, locate};
 /// assert_eq!(line.integral(0.0, 1.0)?, 2.0);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # Citation
+///
+/// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
+/// - locator: `missing`
+/// - read: `none`
 #[derive(Clone, Copy, Debug)]
 pub struct Linear<'a, T> {
     x: &'a [T],
@@ -56,6 +62,12 @@ impl<'a, T: Float> Linear<'a, T> {
     ///
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
+    /// - locator: `missing`
+    /// - read: `none`
     ///
     /// # Examples
     ///
@@ -91,6 +103,12 @@ impl<'a, T: Float> Linear<'a, T> {
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
+    /// - locator: `missing`
+    /// - read: `none`
+    ///
     /// # Examples
     ///
     /// ```
@@ -122,6 +140,12 @@ impl<'a, T: Float> Linear<'a, T> {
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
+    /// - locator: `missing`
+    /// - read: `none`
+    ///
     /// # Examples
     ///
     /// ```
@@ -152,6 +176,12 @@ impl<'a, T: Float> Linear<'a, T> {
     ///
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
+    /// - locator: `missing`
+    /// - read: `none`
     ///
     /// # Examples
     ///
@@ -192,6 +222,12 @@ impl<'a, T: Float> Linear<'a, T> {
     ///
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
+    /// - locator: `missing`
+    /// - read: `none`
     ///
     /// # Examples
     ///
@@ -240,6 +276,12 @@ impl<'a, T: Float> Linear<'a, T> {
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
+    /// - locator: `missing`
+    /// - read: `none`
+    ///
     /// # Examples
     ///
     /// ```
@@ -279,6 +321,12 @@ impl<'a, T: Float> Linear<'a, T> {
     ///
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
+    /// - locator: `missing`
+    /// - read: `none`
     ///
     /// # Examples
     ///
@@ -321,6 +369,12 @@ impl<'a, T: Float> Linear<'a, T> {
     ///
     /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
     /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
+    /// # Citation
+    ///
+    /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
+    /// - locator: `missing`
+    /// - read: `none`
     ///
     /// # Examples
     ///

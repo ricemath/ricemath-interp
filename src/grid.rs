@@ -7,6 +7,12 @@ use crate::error::{Error, check_point};
 use crate::float::Float;
 
 /// What a function does with a point outside `[x_0, x_(n-1)]`.
+///
+/// # Citation
+///
+/// - source: `no formula: the input rules of PLAN.md`
+/// - locator: `missing`
+/// - read: `none`
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Extrapolate {
     /// Return [`Error::OutsideGrid`].
@@ -43,6 +49,12 @@ pub enum Extrapolate {
 ///
 /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
 /// so nothing is computed in `f64` and rounded once to `f32`.
+///
+/// # Citation
+///
+/// - source: `no formula: the input rules of PLAN.md`
+/// - locator: `missing`
+/// - read: `none`
 ///
 /// # Examples
 ///
@@ -98,6 +110,12 @@ pub fn check_grid<T: Float>(name: &'static str, x: &[T], min_points: usize) -> R
 /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
 /// so nothing is computed in `f64` and rounded once to `f32`.
 ///
+/// # Citation
+///
+/// - source: `no formula: the input rules of PLAN.md`
+/// - locator: `missing`
+/// - read: `none`
+///
 /// # Examples
 ///
 /// ```
@@ -145,6 +163,12 @@ pub fn check_values<T: Float>(name: &'static str, v: &[T], len: usize) -> Result
 ///
 /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
 /// so nothing is computed in `f64` and rounded once to `f32`.
+///
+/// # Citation
+///
+/// - source: `binary search (textbook)`
+/// - locator: `missing`
+/// - read: `none`
 ///
 /// # Examples
 ///
