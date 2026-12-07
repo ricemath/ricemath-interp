@@ -36,7 +36,6 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 /// so nothing is computed in `f64` and rounded once to `f32`.
 ///
 /// # Citation
-///
 /// - source: `de Boor, C., A Practical Guide to Splines (tensor product splines)`
 /// - locator: `missing`
 /// - read: `none`
@@ -156,7 +155,6 @@ pub fn bicubic_slopes<T: Float>(
 /// so nothing is computed in `f64` and rounded once to `f32`.
 ///
 /// # Citation
-///
 /// - source: `de Boor, C., A Practical Guide to Splines (tensor product splines)`
 /// - locator: `missing`
 /// - read: `none`

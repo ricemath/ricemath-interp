@@ -39,7 +39,6 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 /// so nothing is computed in `f64` and rounded once to `f32`.
 ///
 /// # Citation
-///
 /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); bilinear interpolation`
 /// - locator: `missing`
 /// - read: `none`

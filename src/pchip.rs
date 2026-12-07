@@ -39,7 +39,6 @@ use crate::{Error, Float, check_grid, check_values};
 /// so nothing is computed in `f64` and rounded once to `f32`.
 ///
 /// # Citation
-///
 /// - source: `Fritsch, F. N. and Carlson, R. E. (1980), Monotone piecewise cubic interpolation, SIAM J. Numer. Anal.`
 /// - locator: `missing`
 /// - read: `none`

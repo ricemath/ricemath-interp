@@ -9,7 +9,6 @@ use crate::float::Float;
 /// Why a function gave no value.
 ///
 /// # Citation
-///
 /// - source: `no formula: the shared API of the crate (no spec in spec/)`
 /// - locator: `missing`
 /// - read: `none`

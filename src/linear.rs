@@ -27,7 +27,6 @@ use crate::grid::{Extrapolate, check_grid, check_values, find_interval, locate};
 /// ```
 ///
 /// # Citation
-///
 /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
 /// - locator: `missing`
 /// - read: `none`
@@ -64,7 +63,6 @@ impl<'a, T: Float> Linear<'a, T> {
     /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Citation
-    ///
     /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
     /// - locator: `missing`
     /// - read: `none`
@@ -104,7 +102,6 @@ impl<'a, T: Float> Linear<'a, T> {
     /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Citation
-    ///
     /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
     /// - locator: `missing`
     /// - read: `none`
@@ -141,7 +138,6 @@ impl<'a, T: Float> Linear<'a, T> {
     /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Citation
-    ///
     /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
     /// - locator: `missing`
     /// - read: `none`
@@ -178,7 +174,6 @@ impl<'a, T: Float> Linear<'a, T> {
     /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Citation
-    ///
     /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
     /// - locator: `missing`
     /// - read: `none`
@@ -224,7 +219,6 @@ impl<'a, T: Float> Linear<'a, T> {
     /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Citation
-    ///
     /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
     /// - locator: `missing`
     /// - read: `none`
@@ -277,7 +271,6 @@ impl<'a, T: Float> Linear<'a, T> {
     /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Citation
-    ///
     /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
     /// - locator: `missing`
     /// - read: `none`
@@ -323,7 +316,6 @@ impl<'a, T: Float> Linear<'a, T> {
     /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Citation
-    ///
     /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
     /// - locator: `missing`
     /// - read: `none`
@@ -371,7 +363,6 @@ impl<'a, T: Float> Linear<'a, T> {
     /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Citation
-    ///
     /// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
     /// - locator: `missing`
     /// - read: `none`
