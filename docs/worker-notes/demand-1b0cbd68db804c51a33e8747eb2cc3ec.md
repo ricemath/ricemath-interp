@@ -22,3 +22,4 @@ Plan: read tests/lint_standard.rs check_lints, adjust python/pyo3/Cargo.toml so 
 - added gate pyo3 step; running full gate
 - 2026-12-07T20:37:38Z launcher: no commit for 60 s; 1088 s elapsed. Files changed so far: docs/worker-notes/demand-1b0cbd68db804c51a33e8747eb2cc3ec.md, python/pyo3/Cargo.toml, python/tests/test_pyo3_package.py, tools/gate.sh.
 - 2026-12-07T20:38:38Z launcher: no commit for 60 s; 1148 s elapsed. Files changed so far: docs/worker-notes/demand-1b0cbd68db804c51a33e8747eb2cc3ec.md, python/pyo3/Cargo.toml, python/tests/test_pyo3_package.py, tools/gate.sh.
+- 2026-12-07T20:39:39Z launcher: no commit for 60 s; 1209 s elapsed. Files changed so far: docs/worker-notes/demand-1b0cbd68db804c51a33e8747eb2cc3ec.md, python/pyo3/Cargo.toml, python/tests/test_pyo3_package.py, tools/gate.sh.
