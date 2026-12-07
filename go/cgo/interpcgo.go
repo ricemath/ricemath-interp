@@ -64,7 +64,8 @@ func status(code C.int32_t, replay func() error, result, input string) error {
 	}
 	kind := int(code) & 255
 	if kind >= 1 && kind <= 8 {
-		if err := replay(); err != nil {
+		err := replay()
+		if err != nil {
 			return err
 		}
 		if kind == 6 {
@@ -261,22 +262,22 @@ func CubicSplineSlopes(x, y []float64, end interp.EndCondition[float64], work, d
 }
 
 // PeriodicSplineSlopes computes Rust slopes; lengths, units and errors match interp.PeriodicSplineSlopes.
-func PeriodicSplineSlopes(x, y []float64, work, d []float64) error {
+func PeriodicSplineSlopes(x, y, work, d []float64) error {
 	return slope(1, x, y, interp.NotAKnot[float64](), work, d)
 }
 
 // PchipSlopes computes Rust slopes; lengths, units and errors match interp.PchipSlopes.
-func PchipSlopes(x, y []float64, d []float64) error {
+func PchipSlopes(x, y, d []float64) error {
 	return slope(2, x, y, interp.NotAKnot[float64](), nil, d)
 }
 
 // AkimaSlopes computes Rust slopes; lengths, units and errors match interp.AkimaSlopes.
-func AkimaSlopes(x, y []float64, d []float64) error {
+func AkimaSlopes(x, y, d []float64) error {
 	return slope(3, x, y, interp.NotAKnot[float64](), nil, d)
 }
 
 // MakimaSlopes computes Rust slopes; lengths, units and errors match interp.MakimaSlopes.
-func MakimaSlopes(x, y []float64, d []float64) error {
+func MakimaSlopes(x, y, d []float64) error {
 	return slope(4, x, y, interp.NotAKnot[float64](), nil, d)
 }
 
@@ -286,7 +287,7 @@ func Bilinear(x, y, z []float64, p [2]float64, extrapolate interp.Extrapolate) (
 }
 
 // Bicubic returns Rust value and partial derivatives; checks and units match interp.Bicubic.
-func Bicubic(x, y, z []float64, slopes []float64, p [2]float64, extrapolate interp.Extrapolate) ([3]float64, error) {
+func Bicubic(x, y, z, slopes []float64, p [2]float64, extrapolate interp.Extrapolate) ([3]float64, error) {
 	return grid(2, x, y, z, slopes, nil, nil, p, extrapolate)
 }
 
@@ -313,22 +314,22 @@ func CubicSplineSlopesF32(x, y []float32, end interp.EndCondition[float32], work
 }
 
 // PeriodicSplineSlopesF32 computes Rust slopes; lengths, units and errors match interp.PeriodicSplineSlopes.
-func PeriodicSplineSlopesF32(x, y []float32, work, d []float32) error {
+func PeriodicSplineSlopesF32(x, y, work, d []float32) error {
 	return slope(1, x, y, interp.NotAKnot[float32](), work, d)
 }
 
 // PchipSlopesF32 computes Rust slopes; lengths, units and errors match interp.PchipSlopes.
-func PchipSlopesF32(x, y []float32, d []float32) error {
+func PchipSlopesF32(x, y, d []float32) error {
 	return slope(2, x, y, interp.NotAKnot[float32](), nil, d)
 }
 
 // AkimaSlopesF32 computes Rust slopes; lengths, units and errors match interp.AkimaSlopes.
-func AkimaSlopesF32(x, y []float32, d []float32) error {
+func AkimaSlopesF32(x, y, d []float32) error {
 	return slope(3, x, y, interp.NotAKnot[float32](), nil, d)
 }
 
 // MakimaSlopesF32 computes Rust slopes; lengths, units and errors match interp.MakimaSlopes.
-func MakimaSlopesF32(x, y []float32, d []float32) error {
+func MakimaSlopesF32(x, y, d []float32) error {
 	return slope(4, x, y, interp.NotAKnot[float32](), nil, d)
 }
 
@@ -338,7 +339,7 @@ func BilinearF32(x, y, z []float32, p [2]float32, extrapolate interp.Extrapolate
 }
 
 // BicubicF32 returns Rust value and partial derivatives; checks and units match interp.Bicubic.
-func BicubicF32(x, y, z []float32, slopes []float32, p [2]float32, extrapolate interp.Extrapolate) ([3]float32, error) {
+func BicubicF32(x, y, z, slopes []float32, p [2]float32, extrapolate interp.Extrapolate) ([3]float32, error) {
 	return grid(2, x, y, z, slopes, nil, nil, p, extrapolate)
 }
 
@@ -386,7 +387,7 @@ func NewLinear(x, y []float64, ext interp.Extrapolate) (Linear, error) {
 }
 
 // NewPiecewiseCubic validates and borrows inputs as interp.NewPiecewiseCubic does.
-func NewPiecewiseCubic(x, y []float64, d []float64, ext interp.Extrapolate) (PiecewiseCubic, error) {
+func NewPiecewiseCubic(x, y, d []float64, ext interp.Extrapolate) (PiecewiseCubic, error) {
 	c, e := newCurve(x, y, d, ext, true)
 	return cubic[float64]{c}, e
 }
@@ -398,7 +399,7 @@ func NewLinearF32(x, y []float32, ext interp.Extrapolate) (LinearF32, error) {
 }
 
 // NewPiecewiseCubicF32 validates and borrows inputs as interp.NewPiecewiseCubic does.
-func NewPiecewiseCubicF32(x, y []float32, d []float32, ext interp.Extrapolate) (PiecewiseCubicF32, error) {
+func NewPiecewiseCubicF32(x, y, d []float32, ext interp.Extrapolate) (PiecewiseCubicF32, error) {
 	c, e := newCurve(x, y, d, ext, true)
 	return cubic[float32]{c}, e
 }

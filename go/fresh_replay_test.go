@@ -1,6 +1,7 @@
 package interp
 
 import (
+	"errors"
 	"slices"
 	"testing"
 )
@@ -87,14 +88,22 @@ func freshCompute[T Float](kind string, r row) ([]T, error) {
 		return nil, err
 	}
 	if kind == "integrals" {
-		v, e := obj.(interface{ Integral(T, T) (T, error) }).Integral(in.a, in.b)
+		l, ok := obj.(interface{ Integral(T, T) (T, error) })
+		if !ok {
+			return nil, errors.New("curve has no Integral method")
+		}
+		v, e := l.Integral(in.a, in.b)
 		return []T{v}, e
 	}
 	if l, ok := obj.(interface{ Eval(T) ([2]T, error) }); ok {
 		v, e := l.Eval(in.t)
 		return v[:], e
 	}
-	v, e := obj.(interface{ Eval(T) ([3]T, error) }).Eval(in.t)
+	l, ok := obj.(interface{ Eval(T) ([3]T, error) })
+	if !ok {
+		return nil, errors.New("curve has no Eval method")
+	}
+	v, e := l.Eval(in.t)
 	return v[:], e
 }
 

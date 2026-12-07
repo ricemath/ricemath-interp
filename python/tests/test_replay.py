@@ -6,9 +6,12 @@ import os
 import re
 import struct
 from pathlib import Path
-from typing import NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import ricemath_interp as rm
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # Trace function -> (package function, positions of integer arguments in the packed input).
 FUNCTIONS = {
@@ -239,7 +242,7 @@ def numbers(row: dict[str, str], key: str) -> list[float]:
     return [] if row[key] in {"", "-"} else [float(v) for v in row[key].split(",")]
 
 
-def _fn(row: dict[str, str], name: str):
+def _fn(row: dict[str, str], name: str) -> Callable[..., Any]:
     """Return the package function of the row's precision."""
     return getattr(rm, name + ("_f32" if row["type"] == "f32" else ""))
 
@@ -249,7 +252,9 @@ def _one(row: dict[str, str], key: str) -> float:
     return (numbers(row, key) or [0.0])[0]
 
 
-def _fresh_grid(row: dict[str, str], x, y, z, ext) -> list[float]:
+def _fresh_grid(
+    row: dict[str, str], x: list[float], y: list[float], z: list[float], ext: rm.Extrapolate
+) -> list[float]:
     """Run one fresh two-dimensional grid case."""
     p = [_one(row, "px"), _one(row, "py")]
     if row["item"] == "bilinear":
@@ -259,7 +264,9 @@ def _fresh_grid(row: dict[str, str], x, y, z, ext) -> list[float]:
     return [g.value, g.dx, g.dy]
 
 
-def _fresh_slopes(row: dict[str, str], x, y, extra):
+def _fresh_slopes(
+    row: dict[str, str], x: list[float], y: list[float], extra: list[float]
+) -> list[float]:
     """Compute the slopes of one fresh one-dimensional cubic case."""
     item = row["item"]
     ends = {"spline_clamped": rm.EndKind.CLAMPED, "spline_second": rm.EndKind.SECOND_DERIVATIVE}
@@ -285,7 +292,7 @@ def fresh_call(row: dict[str, str]) -> list[float]:
         return list(_fn(row, "linear_eval")(x, y, _one(row, "t"), ext))
     d = _fresh_slopes(row, x, y, extra)
     if kind == "slopes":
-        return list(d)
+        return d.copy()
     if kind == "integrals":
         return [_fn(row, "cubic_integral")(x, y, d, _one(row, "a"), _one(row, "b"), ext)]
     return list(_fn(row, "cubic_eval")(x, y, d, _one(row, "t"), ext))
@@ -365,7 +372,9 @@ def test_null_and_length_status() -> None:
             label = name + sfx
             _probe(failures, f"{label} empty", "too_few_points", lambda c=call: c([], [], []))
             _probe(failures, f"{label} short y", "length_mismatch", lambda c=call: c(x, y[:4], d))
-            _probe(failures, f"{label} long y", "length_mismatch", lambda c=call: c(x, [*y, 1.0], d))
+            _probe(
+                failures, f"{label} long y", "length_mismatch", lambda c=call: c(x, [*y, 1.0], d)
+            )
             _probe(failures, f"{label} None y", "TypeError", lambda c=call: c(x, None, d))
         for name in ("cubic_eval", "cubic_integral", "cubic_values_sorted"):
             label, call = name + sfx, curves[name]
