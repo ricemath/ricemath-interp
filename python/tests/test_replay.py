@@ -209,3 +209,113 @@ def test_every_function_covered() -> None:
     """Given a trace, when checked, then every function is mapped and END matches."""
     rows, end = read_rows()
     check_coverage(rows, end)
+
+
+FRESH = Path(__file__).resolve().parents[2] / "tests" / "sverif" / "generated" / "fresh_points.tsv"
+_VALUES = {
+    "points": (("value", "s0"), ("d1", "s1"), ("d2", "s2")),
+    "integrals": (("integral", "scale"),),
+    "grid2d": (("value", "s0"), ("dx", "sx"), ("dy", "sy")),
+    "slopes": (("slopes", "scale"),),
+}
+_SLOPES = {
+    "pchip": "pchip_slopes",
+    "akima": "akima_slopes",
+    "makima": "makima_slopes",
+    "spline_periodic": "periodic_spline_slopes",
+}
+_ENDS = {"spline_not_a_knot": rm.EndKind.NOT_A_KNOT, "spline_natural": rm.EndKind.NATURAL}
+
+
+def fresh_rows() -> list[dict[str, str]]:
+    """Read the generated fresh cases as dictionaries keyed by column."""
+    lines = [ln for ln in FRESH.read_text(encoding="ascii").splitlines() if not ln.startswith("#")]
+    names = lines[0].split("\t")
+    return [dict(zip(names, ln.split("\t"), strict=True)) for ln in lines[1:]]
+
+
+def numbers(row: dict[str, str], key: str) -> list[float]:
+    """Parse a comma list of decimal numbers; a dash is the empty list."""
+    return [] if row[key] in {"", "-"} else [float(v) for v in row[key].split(",")]
+
+
+def _fn(row: dict[str, str], name: str):
+    """Return the package function of the row's precision."""
+    return getattr(rm, name + ("_f32" if row["type"] == "f32" else ""))
+
+
+def _one(row: dict[str, str], key: str) -> float:
+    """Return the first number of a column, or zero when it is empty."""
+    return (numbers(row, key) or [0.0])[0]
+
+
+def _fresh_grid(row: dict[str, str], x, y, z, ext) -> list[float]:
+    """Run one fresh two-dimensional grid case."""
+    p = [_one(row, "px"), _one(row, "py")]
+    if row["item"] == "bilinear":
+        g = _fn(row, "bilinear")(x, y, z, p, ext)
+    else:
+        g = _fn(row, "bicubic")(x, y, z, _fn(row, "bicubic_slopes")(x, y, z), p, ext)
+    return [g.value, g.dx, g.dy]
+
+
+def _fresh_slopes(row: dict[str, str], x, y, extra):
+    """Compute the slopes of one fresh one-dimensional cubic case."""
+    item = row["item"]
+    ends = {"spline_clamped": rm.EndKind.CLAMPED, "spline_second": rm.EndKind.SECOND_DERIVATIVE}
+    if item == "hermite":
+        return extra
+    if item in _SLOPES:
+        return _fn(row, _SLOPES[item])(x, y)
+    if item in ends:
+        return _fn(row, "cubic_spline_slopes")(x, y, (int(ends[item]), extra[0], extra[1]))
+    return _fn(row, "cubic_spline_slopes")(x, y, _ENDS[item])
+
+
+def fresh_call(row: dict[str, str]) -> list[float]:
+    """Run one fresh case through the package function of its precision."""
+    x, y, z, extra = (numbers(row, k) for k in ("x", "y", "z", "extra"))
+    ext = rm.Extrapolate.ERROR if row["ext"] == "error" else rm.Extrapolate.END_PIECE
+    item, kind = row["item"], row["kind"]
+    if kind == "grid2d":
+        return _fresh_grid(row, x, y, z, ext)
+    if item == "linear":
+        if kind == "integrals":
+            return [_fn(row, "linear_integral")(x, y, _one(row, "a"), _one(row, "b"), ext)]
+        return list(_fn(row, "linear_eval")(x, y, _one(row, "t"), ext))
+    d = _fresh_slopes(row, x, y, extra)
+    if kind == "slopes":
+        return list(d)
+    if kind == "integrals":
+        return [_fn(row, "cubic_integral")(x, y, d, _one(row, "a"), _one(row, "b"), ext)]
+    return list(_fn(row, "cubic_eval")(x, y, d, _one(row, "t"), ext))
+
+
+def test_fresh_rows_replay() -> None:
+    """Given fresh cases in both precisions, when replayed, then values and errors agree."""
+    failures: list[str] = []
+    counts: dict[tuple[str, str], int] = {}
+    for row in fresh_rows():
+        eps = 2.0**-23 if row["type"] == "f32" else 2.0**-52
+        counts[row["type"], row["kind"]] = counts.get((row["type"], row["kind"]), 0) + 1
+        try:
+            got, error = fresh_call(row), None
+        except rm.InterpError as caught:
+            got, error = [], caught
+        if row["error"] != "-":
+            if error is None or type(error).__name__ != row["error"] + "Error" or error.kind != 7:
+                failures.append(f"{row['case']} {row['item']}: error {error!r} want {row['error']}")
+            continue
+        if error is not None:
+            failures.append(f"{row['case']} {row['item']}: unexpected {error!r}")
+            continue
+        for j, v in enumerate(got):
+            col = _VALUES[row["kind"]][min(j, len(_VALUES[row["kind"]]) - 1)]
+            want = numbers(row, col[0])
+            if not want:
+                continue
+            bound = float(row["k"]) * eps * float(row[col[1]])
+            if not abs(v - want[min(j, len(want) - 1)]) <= bound:
+                failures.append(f"{row['case']} {row['item']} {col[0]}[{j}]: {v} vs {want}")
+    assert len(counts) == 8, f"expected 4 kinds in two precisions, got {sorted(counts)}"
+    assert not failures, f"{len(failures)} fresh failures (first ten):\n" + "\n".join(failures[:10])
