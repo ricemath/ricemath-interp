@@ -258,7 +258,7 @@ else
   if command -v clang-tidy >/dev/null 2>&1; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC -isystem "$OCT_INC"; else echo "SKIPPED: clang-tidy is not installed"; fi
   if command -v cppcheck >/dev/null 2>&1; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $M_INC matlab/src/mex_core.c; else echo "SKIPPED: cppcheck is not installed"; fi
 fi
-step "MATLAB: mkoctfile --mex build and Octave tests"
+step "MATLAB: mkoctfile --mex build and Octave tests with checkout-local TMPDIR"
 if ! command -v octave >/dev/null 2>&1 || ! command -v mkoctfile >/dev/null 2>&1; then
   echo "SKIPPED: octave or mkoctfile is not installed"
 else
@@ -266,7 +266,7 @@ else
   mkdir -p target/matlab
   CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_interp_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_interp_mex.mex
   cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/matlab/fixture_results.tsv
-  RICEMATH_INTERP_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+  TMPDIR="$PWD/target/matlab" RICEMATH_INTERP_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 fi
 echo "MATLAB steps: $((SECONDS - M_T0)) seconds"
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
