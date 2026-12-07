@@ -140,14 +140,13 @@ fn given_public_functions_when_docs_read_then_d45_policy_and_units_and_sources_a
         "akima", "batch", "bicubic", "bilinear", "cubic", "grid", "linear", "pchip", "periodic",
         "spline",
     ] {
-        let src = read(&format!("src/{}.rs", file));
+        let src = read(&format!("src/{file}.rs"));
         let examples = src.matches("/// # Examples").count();
         assert!(examples > 0, "{}", file);
         assert_eq!(
             src.matches("/// # Number type (D45)").count(),
             examples,
-            "{}",
-            file
+            "{file}"
         );
     }
     for spec in [
@@ -157,14 +156,14 @@ fn given_public_functions_when_docs_read_then_d45_policy_and_units_and_sources_a
         "pchip_slopes",
     ] {
         assert!(
-            read(&format!("spec/{}.yaml", spec)).contains("citations"),
+            read(&format!("spec/{spec}.yaml")).contains("citations"),
             "{}",
             spec
         );
     }
     for file in ["periodic", "bicubic", "bilinear", "spline", "akima"] {
-        let src = read(&format!("src/{}.rs", file));
-        assert!(src.contains("unit"), "{}: units", file);
+        let src = read(&format!("src/{file}.rs"));
+        assert!(src.contains("unit"), "{file}: units");
     }
 }
 
