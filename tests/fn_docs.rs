@@ -263,147 +263,96 @@ fn given_every_spec_item_when_citations_checked_then_source_locator_and_read_sta
 /// One citation: source, locator and read state.
 type Citation = (String, String, String);
 
-/// The citation entries of the `citations:` block of one spec text.
-fn spec_citations(spec: &str) -> Vec<Citation> {
-    let Some(block) = spec.split("\ncitations:\n").nth(1) else {
-        return Vec::new();
-    };
-    citation_entries(
-        block
-            .lines()
-            .take_while(|l| l.starts_with(' ') || l.is_empty()),
-    )
-}
-
 /// Reads `- source:`, `locator:` and `read:` lines (YAML or doc list) into entries.
 fn citation_entries<'a>(lines: impl Iterator<Item = &'a str>) -> Vec<Citation> {
     let mut out: Vec<Citation> = Vec::new();
     for line in lines {
-        let l = line.trim().trim_start_matches("- ");
-        let Some((key, value)) = l.split_once(':') else {
+        let Some((key, value)) = line.trim().trim_start_matches("- ").split_once(':') else {
             continue;
         };
         let value = value.trim().trim_matches('`').trim_matches('"').to_string();
-        match key {
-            "source" => out.push((value, String::new(), String::new())),
-            "locator" => {
-                if let Some(e) = out.last_mut() {
-                    e.1 = value;
-                }
+        if key == "source" {
+            out.push((value, String::new(), String::new()));
+        } else if let Some(e) = out.last_mut() {
+            match key {
+                "locator" => e.1 = value,
+                "read" => e.2 = value,
+                _ => {}
             }
-            "read" => {
-                if let Some(e) = out.last_mut() {
-                    e.2 = value;
-                }
-            }
-            _ => {}
         }
     }
     out
 }
 
-/// A public item of a source file: its name, the spec name it answers to, its line and the
-/// entries of the `# Citation` section of its doc (`None` when the doc has no such section).
-struct DocItem {
-    name: String,
-    owner: String,
-    line: usize,
-    citations: Option<Vec<Citation>>,
-}
+/// A public item: name, the spec name it answers to, line, and its `# Citation` entries.
+struct DocItem(String, String, usize, Option<Vec<Citation>>);
 
-/// The name of the type of an `impl` line (`impl<'a, T: Float> Linear<'a, T> {` gives `Linear`).
+/// The type name of an `impl` line (`impl<'a, T: Float> Linear<'a, T> {` gives `Linear`).
 fn impl_type(line: &str) -> String {
     let mut rest = line.trim_start().trim_start_matches("impl");
+    let mut depth = 0;
     if rest.starts_with('<') {
-        let mut depth = 0;
-        for (i, c) in rest.char_indices() {
-            match c {
-                '<' => depth += 1,
-                '>' => depth -= 1,
-                _ => {}
-            }
-            if depth == 0 {
-                rest = &rest[i + 1..];
-                break;
-            }
-        }
+        let end = rest.char_indices().find(|&(_, c)| {
+            depth += i32::from(c == '<') - i32::from(c == '>');
+            depth == 0
+        });
+        rest = &rest[end.map_or(0, |(i, _)| i + 1)..];
     }
-    if let Some((_, after)) = rest.split_once(" for ") {
-        rest = after;
-    }
-    rest.trim_start()
-        .chars()
+    let rest = rest.rsplit(" for ").next().unwrap_or(rest).trim_start();
+    rest.chars()
         .take_while(|c| c.is_alphanumeric() || *c == '_')
         .collect()
 }
 
 /// The name of a public item declared on `line`, if it declares one.
 fn public_item(line: &str) -> Option<String> {
-    let mut rest = line.trim_start().strip_prefix("pub ")?;
-    for word in ["const fn ", "fn ", "struct ", "enum ", "trait ", "const "] {
-        if let Some(r) = rest.strip_prefix(word) {
-            rest = r;
-            let name: String = rest
-                .chars()
-                .take_while(|c| c.is_alphanumeric() || *c == '_')
-                .collect();
-            return (!name.is_empty()).then_some(name);
-        }
-    }
-    None
+    let rest = line.trim_start().strip_prefix("pub ")?;
+    let words = ["const fn ", "fn ", "struct ", "enum ", "trait ", "const "];
+    let rest = words.iter().find_map(|w| rest.strip_prefix(w))?;
+    let name: String = rest
+        .chars()
+        .take_while(|c| c.is_alphanumeric() || *c == '_')
+        .collect();
+    (!name.is_empty()).then_some(name)
 }
 
-/// Lists the public items of one source text with their citation sections. Methods inside an
-/// `impl` answer to the spec of their type; an indented item outside an `impl` is private.
+/// Lists the public items of one source text. Methods inside an `impl` answer to the spec of
+/// their type; an indented item outside an `impl` is private.
 fn doc_items(src: &str) -> Vec<DocItem> {
     let lines: Vec<&str> = src.lines().collect();
-    let mut items = Vec::new();
-    let mut owner: Option<String> = None;
+    let (mut items, mut owner) = (Vec::new(), None::<String>);
     for (i, line) in lines.iter().enumerate() {
         if line.starts_with("impl") {
             owner = Some(impl_type(line));
         } else if line.starts_with('}') {
             owner = None;
         }
-        let Some(name) = public_item(line) else {
+        let indented = line.starts_with(' ');
+        let Some(name) = public_item(line).filter(|_| !indented || owner.is_some()) else {
             continue;
         };
-        let indented = line.starts_with(' ');
-        if indented && owner.is_none() {
-            continue;
-        }
-        let mut start = i;
-        while start > 0 {
-            let prev = lines[start - 1].trim_start();
-            if prev.starts_with("///") || prev.starts_with("#[") {
-                start -= 1;
-            } else {
-                break;
-            }
-        }
-        let doc: Vec<&str> = lines[start..i]
+        let mut doc: Vec<&str> = lines[..i]
             .iter()
-            .filter_map(|l| l.trim_start().strip_prefix("///"))
-            .map(str::trim)
+            .rev()
+            .map(|l| l.trim_start())
+            .take_while(|l| l.starts_with("///") || l.starts_with("#["))
+            .filter_map(|l| l.strip_prefix("///").map(str::trim))
             .collect();
+        doc.reverse();
         let citations = doc.iter().position(|l| *l == "# Citation").map(|at| {
             citation_entries(
                 doc[at + 1..]
                     .iter()
-                    .take_while(|l| !l.starts_with("# "))
-                    .copied(),
+                    .copied()
+                    .take_while(|l| !l.starts_with("# ")),
             )
         });
-        items.push(DocItem {
-            owner: if indented {
-                owner.clone().unwrap_or_default()
-            } else {
-                name.clone()
-            },
-            name,
-            line: i + 1,
-            citations,
-        });
+        let spec = if indented {
+            owner.clone().unwrap_or_default()
+        } else {
+            name.clone()
+        };
+        items.push(DocItem(name, spec, i + 1, citations));
     }
     items
 }
@@ -411,93 +360,85 @@ fn doc_items(src: &str) -> Vec<DocItem> {
 /// Returns one problem line per item whose doc citation is missing or incomplete.
 fn doc_citation_problems(file: &str, src: &str) -> Vec<String> {
     let mut problems = Vec::new();
-    for item in doc_items(src) {
-        let at = format!("{file}:{}: {}", item.line, item.name);
-        let Some(entries) = item.citations else {
-            problems.push(format!("{at}: no # Citation section"));
-            continue;
-        };
-        if entries.is_empty() {
-            problems.push(format!("{at}: # Citation has no source"));
-        }
-        for (source, locator, read) in entries {
-            if source.is_empty() || locator.is_empty() || read.is_empty() {
-                problems.push(format!("{at}: source, locator or read state missing"));
-            } else if read == "none" && locator != "missing" {
-                problems.push(format!("{at}: unread source with locator {locator}"));
-            } else if !["none", "direct", "via"].contains(&read.as_str()) {
-                problems.push(format!("{at}: read state {read} unknown"));
-            }
+    for DocItem(name, _, line, citations) in doc_items(src) {
+        let at = format!("{file}:{line}: {name}");
+        match citations.as_deref() {
+            None => problems.push(format!("{at}: no # Citation section")),
+            Some([]) => problems.push(format!("{at}: # Citation has no source")),
+            Some(entries) => problems.extend(entries.iter().filter_map(|(s, loc, read)| {
+                if s.is_empty() || loc.is_empty() || read.is_empty() {
+                    Some(format!("{at}: source, locator or read state missing"))
+                } else if read == "none" && loc != "missing" {
+                    Some(format!("{at}: unread source with locator {loc}"))
+                } else {
+                    (!["none", "direct", "via"].contains(&read.as_str()))
+                        .then(|| format!("{at}: read state {read} unknown"))
+                }
+            })),
         }
     }
     problems
 }
 
-/// The source files of the crate with their text.
-fn src_files() -> Vec<(String, String)> {
-    let mut files: Vec<(String, String)> =
-        std::fs::read_dir(format!("{}/src", env!("CARGO_MANIFEST_DIR")))
-            .unwrap()
-            .map(|e| e.unwrap().path())
-            .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("rs"))
-            .map(|p| {
-                let name = p.file_name().unwrap().to_string_lossy().into_owned();
-                (format!("src/{name}"), std::fs::read_to_string(&p).unwrap())
-            })
-            .collect();
+/// The files of one crate folder with the given extension, as (path, text), sorted.
+fn dir_files(dir: &str, ext: &str) -> Vec<(String, String)> {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let mut files: Vec<(String, String)> = std::fs::read_dir(format!("{root}/{dir}"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some(ext))
+        .map(|p| {
+            (
+                p.display().to_string(),
+                std::fs::read_to_string(&p).unwrap(),
+            )
+        })
+        .collect();
     files.sort();
     files
 }
 
-/// Items of the shared API with no spec in `spec/`.
-const NO_SPEC: [&str; 3] = ["Error", "Float", "VERSION"];
-
 #[test]
 fn given_every_public_item_and_method_when_doc_read_then_it_has_a_citation_section() {
-    let mut count = 0;
-    let mut problems = Vec::new();
-    for (file, src) in src_files() {
-        count += doc_items(&src).len();
-        problems.extend(doc_citation_problems(&file, &src));
-    }
+    let files = dir_files("src", "rs");
+    let problems: Vec<String> = files
+        .iter()
+        .flat_map(|(f, s)| doc_citation_problems(f, s))
+        .collect();
     assert!(problems.is_empty(), "{problems:#?}");
     // 13 functions, 18 methods, 4 types of the specs, and Error, Float, VERSION.
+    let count: usize = files.iter().map(|(_, s)| doc_items(s).len()).sum();
     assert!(count >= 38, "{count}");
 }
 
 #[test]
 fn given_each_public_item_doc_when_compared_with_its_spec_then_citations_are_equal() {
     let mut specs = std::collections::BTreeMap::new();
-    for entry in std::fs::read_dir(format!("{}/spec", env!("CARGO_MANIFEST_DIR"))).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().and_then(|e| e.to_str()) != Some("yaml") {
-            continue;
-        }
-        let text = std::fs::read_to_string(&path).unwrap();
-        let name = text
+    for (_, text) in dir_files("spec", "yaml") {
+        let name = text.lines().find_map(|l| l.strip_prefix("name:")).unwrap();
+        let block = text.split("\ncitations:\n").nth(1).unwrap_or("");
+        let lines = block
             .lines()
-            .find_map(|l| l.strip_prefix("name:"))
-            .unwrap()
-            .trim()
-            .to_string();
-        specs.insert(name, spec_citations(&text));
+            .take_while(|l| l.starts_with(' ') || l.is_empty());
+        specs.insert(name.trim().to_string(), citation_entries(lines));
     }
     let mut seen = std::collections::BTreeSet::new();
-    for (file, src) in src_files() {
-        for item in doc_items(&src) {
-            let doc = item.citations.unwrap_or_default();
-            if let Some(spec) = specs.get(&item.owner) {
-                assert_eq!(&doc, spec, "{file}:{}: {}", item.line, item.name);
-                seen.insert(item.owner);
+    for (file, src) in dir_files("src", "rs") {
+        for DocItem(name, owner, line, citations) in doc_items(&src) {
+            let doc = citations.unwrap_or_default();
+            if let Some(spec) = specs.get(&owner) {
+                assert_eq!(&doc, spec, "{file}:{line}: {name}");
+                seen.insert(owner);
             } else {
+                // Error, Float and VERSION have no spec and no formula source.
                 assert!(
-                    NO_SPEC.contains(&item.owner.as_str()),
-                    "{file}:{}: {} has no spec",
-                    item.line,
-                    item.name
+                    ["Error", "Float", "VERSION"].contains(&owner.as_str()),
+                    "{name}"
                 );
-                assert_eq!(doc.len(), 1, "{}", item.name);
-                assert!(doc[0].0.starts_with("no formula"), "{}", item.name);
+                assert!(
+                    doc.len() == 1 && doc[0].0.starts_with("no formula"),
+                    "{name}"
+                );
                 assert_eq!((doc[0].1.as_str(), doc[0].2.as_str()), ("missing", "none"));
             }
         }
@@ -511,46 +452,44 @@ fn given_each_public_item_doc_when_compared_with_its_spec_then_citations_are_equ
 
 #[test]
 fn given_doc_without_citation_or_with_invented_locator_when_checked_then_item_reported() {
-    let good = "/// Text.\n///\n/// # Citation\n///\n/// - source: `S`\n/// - locator: `missing`\n/// - read: `none`\n///\n/// # Examples\n#[inline]\npub fn good() {}\n";
-    assert_eq!(
-        doc_citation_problems("src/a.rs", good),
-        Vec::<String>::new()
-    );
-    let cases = [
+    let cite = "/// # Citation\n/// - source: `S`\n";
+    let good =
+        format!("{cite}/// - locator: `missing`\n/// - read: `none`\n#[inline]\npub fn ok() {{}}");
+    assert_eq!(doc_citation_problems("a.rs", &good), Vec::<String>::new());
+    for (src, want) in [
         (
-            "/// Text.\n/// # Examples\npub fn bare() {}\n",
+            "/// Text.\npub fn bare() {}".to_string(),
             "bare: no # Citation",
         ),
         (
-            "/// # Citation\n/// - source: `S`\n/// - locator: `p. 3`\n/// - read: `none`\npub struct Unread;\n",
-            "Unread: unread source with locator p. 3",
+            format!("{cite}/// - locator: `p. 3`\n/// - read: `none`\npub struct U;"),
+            "U: unread source with locator p. 3",
         ),
         (
-            "/// # Citation\n/// - source: `S`\n/// - read: `none`\npub enum NoLoc {}\n",
-            "NoLoc: source, locator or read state missing",
+            format!("{cite}/// - read: `none`\npub enum N {{}}"),
+            "N: source, locator or read state missing",
         ),
         (
-            "/// # Citation\n///\n/// # Examples\npub const EMPTY: u8 = 0;\n",
-            "EMPTY: # Citation has no source",
+            "/// # Citation\n/// # Examples\npub const E: u8 = 0;".to_string(),
+            "E: # Citation has no source",
         ),
         (
-            "impl<'a, T> Thing<'a, T> {\n    /// Doc.\n    pub fn method(&self) {}\n}\n",
-            "method: no # Citation",
+            "impl<'a, T> X<'a, T> {\n    /// Doc.\n    pub fn m(&self) {}\n}".to_string(),
+            "m: no # Citation",
         ),
-    ];
-    for (src, want) in cases {
-        let problems = doc_citation_problems("src/a.rs", src);
+    ] {
+        let problems = doc_citation_problems("a.rs", &src);
         assert!(
             problems.iter().any(|p| p.contains(want)),
             "{want}: {problems:?}"
         );
     }
-    let methods = doc_items(
-        "impl<'a, T: Float> Linear<'a, T> {\n    pub fn new() {}\n}\nmod sealed {\n    pub trait Sealed {}\n}\n",
+    let items = doc_items(
+        "impl<'a, T: Float> Linear<'a, T> {\n    pub fn new() {}\n}\nmod m {\n    pub trait S {}\n}",
     );
-    assert_eq!(methods.len(), 1);
+    assert_eq!(items.len(), 1);
     assert_eq!(
-        (methods[0].name.as_str(), methods[0].owner.as_str()),
+        (items[0].0.as_str(), items[0].1.as_str()),
         ("new", "Linear")
     );
 }
