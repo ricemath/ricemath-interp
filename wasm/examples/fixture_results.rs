@@ -360,6 +360,28 @@ fn main() -> TraceResult<()> {
         let text = include_str!("../../tests/sverif/generated/fresh_points.tsv");
         failed += replay::<f64>("fresh", text, &mut count)?;
         failed += replay::<f32>("fresh", text, &mut count)?;
+        // The two grid helpers run on valid and failing inputs; failures are expected here.
+        let nan = f64::NAN;
+        let mut trace = Trace {
+            file: "fresh",
+            case: "helpers",
+            count: &mut count,
+        };
+        let probes: [(u32, &[f64]); 9] = [
+            (0, &[2.0, 0.0, 1.0]),
+            (0, &[3.0, 0.0, 1.0]),
+            (0, &[2.0, 1.0, 1.0]),
+            (0, &[2.0, 0.0, nan]),
+            (0, &[]),
+            (1, &[1.0, 2.0]),
+            (1, &[nan]),
+            (1, &[f64::INFINITY]),
+            (2, &[5.0, 0.0, 1.0]),
+        ];
+        for (f, args) in probes {
+            let _ = trace.run::<f64>(f, 0, args);
+            let _ = trace.run::<f32>(f, 0, args);
+        }
     }
     if std::env::args().any(|a| a == "--matlab") {
         let mut trace = Trace {
