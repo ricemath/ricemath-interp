@@ -264,6 +264,13 @@ else
   echo "SKIPPED: setuptools or wheel is not installed"
 fi
 
+step "Python: pyo3 package build, clippy and error-class tests (python/pyo3)"
+cargo build --offline --locked $J --manifest-path python/pyo3/Cargo.toml
+cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
+test -f python/pyo3/target/debug/lib_native_pyo3.so
+PYRMINTERP_PYO3_LIB="$PWD/python/pyo3/target/debug/lib_native_pyo3.so" \
+  python3 -m pytest -q -p no:cacheprovider python/tests/test_pyo3_package.py
+
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
