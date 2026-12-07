@@ -229,14 +229,27 @@ fn neighboring_points<T: Float>(knots: &[T]) -> Vec<T> {
     let mut points = Vec::new();
     for &knot in knots {
         let value = knot.to_f64();
-        // Fresh grids avoid zero; bracket each knot in the input precision.
-        let step = T::EPSILON.to_f64() * value.abs();
-        points.extend([
-            T::from_f64(value - step),
-            knot,
-            knot,
-            T::from_f64(value + step),
-        ]);
+        // Move by one representable value, including at powers of two where
+        // subtracting epsilon*abs(knot) can skip the immediate predecessor.
+        let (lower, upper) = if T::MANTISSA_DIGITS == 24 {
+            let value = T::from_f64(value).to_f64() as f32;
+            let bits = value.to_bits();
+            let (lower, upper) = if value > 0.0 {
+                (bits - 1, bits + 1)
+            } else {
+                (bits + 1, bits - 1)
+            };
+            (f64::from(f32::from_bits(lower)), f64::from(f32::from_bits(upper)))
+        } else {
+            let bits = value.to_bits();
+            let (lower, upper) = if value > 0.0 {
+                (bits - 1, bits + 1)
+            } else {
+                (bits + 1, bits - 1)
+            };
+            (f64::from_bits(lower), f64::from_bits(upper))
+        };
+        points.extend([T::from_f64(lower), knot, knot, T::from_f64(upper)]);
     }
     points
 }
