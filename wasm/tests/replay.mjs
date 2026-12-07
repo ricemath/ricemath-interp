@@ -34,6 +34,65 @@ const cString = (address) => {
 for (const [status, name] of STATUS_NAMES) {
   assert.equal(cString(m.exports.rm_interp_wasm_status_name(status)), name, `status name ${status}`);
 }
+// Null and length probes (D5.16). The wasm ABI takes one packed argument array, so a null pointer
+// cannot be expressed: null_pointer is unreachable. An empty array or mismatched lengths reach the
+// module and must come back as an InterpError with the C kind name. A missing array argument fails in
+// the JavaScript wrapper before the module is called (finding F3-W1 in docs/sverif/report.md): the
+// probe records that it is a TypeError and that the module stays usable.
+const probeFailures = [];
+const probe = (label, kind, f) => {
+  try { f(); probeFailures.push(`${label}: no error, want ${kind}`); }
+  catch (e) {
+    const got = e instanceof InterpError ? e.code : `${e?.constructor?.name}`;
+    if (got !== kind) probeFailures.push(`${label}: ${got} (${e.message}), want ${kind}`);
+  }
+};
+for (const type of ['f64', 'f32']) {
+  const f = m[type], x = [0, 1, 2, 3, 4], y = [1, 2, 0, 2, 1], d = [0, 0, 0, 0, 0];
+  const gx = [0, 1], gy = [0, 2], z = [2, 8, 1, 7], s = new Array(12).fill(0);
+  const calls = {
+    cubicSplineSlopes: (x, y) => f.cubicSplineSlopes(x, y),
+    periodicSplineSlopes: (x, y) => f.periodicSplineSlopes(x, y),
+    pchipSlopes: (x, y) => f.pchipSlopes(x, y),
+    akimaSlopes: (x, y) => f.akimaSlopes(x, y),
+    makimaSlopes: (x, y) => f.makimaSlopes(x, y),
+    linearEval: (x, y) => f.linearEval(x, y, 0.5),
+    linearIntegral: (x, y) => f.linearIntegral(x, y, 0.5, 1),
+    cubicEval: (x, y, dd = d) => f.cubicEval(x, y, dd, 0.5),
+    cubicIntegral: (x, y, dd = d) => f.cubicIntegral(x, y, dd, 0.5, 1),
+    linearValuesSorted: (x, y) => f.linearValuesSorted(x, y, [0.5]),
+    cubicValuesSorted: (x, y, dd = d) => f.cubicValuesSorted(x, y, dd, [0.5]),
+  };
+  for (const [name, call] of Object.entries(calls)) {
+    probe(`${type} ${name} empty`, 'too_few_points', () => call([], [], []));
+    probe(`${type} ${name} missing y`, 'TypeError', () => call(x, undefined));
+    // The *ValuesSorted wrappers pack x, y (and d) and t with only n = x.length, so the module reads
+    // the trailing values as t: a mismatched y length cannot be expressed and is not reported
+    // (finding F3-W2 in docs/sverif/report.md). Only the other wrappers are probed for it.
+    if (name.endsWith('ValuesSorted')) continue;
+    probe(`${type} ${name} short y`, 'length_mismatch', () => call(x, y.slice(0, 4)));
+    probe(`${type} ${name} long y`, 'length_mismatch', () => call(x, [...y, 1]));
+  }
+  for (const name of ['cubicEval', 'cubicIntegral', 'cubicValuesSorted']) {
+    probe(`${type} ${name} empty slopes`, 'length_mismatch', () => calls[name](x, y, []));
+    probe(`${type} ${name} missing slopes`, 'TypeError', () => calls[name](x, y, null));
+  }
+  assert.deepEqual(Array.from(f.linearValuesSorted(x, y, [])), [], `${type} empty t is valid`);
+  probe(`${type} checkGrid empty`, 'too_few_points', () => f.checkGrid([], 2));
+  probe(`${type} findInterval empty`, 'too_few_points', () => f.findInterval([], 0.5));
+  probe(`${type} bilinear empty`, 'too_few_points', () => f.bilinear([], [], [], 0.5, 1));
+  probe(`${type} bilinear short z`, 'length_mismatch', () => f.bilinear(gx, gy, z.slice(0, 3), 0.5, 1));
+  probe(`${type} bicubicSlopes empty`, 'too_few_points', () => f.bicubicSlopes([], [], []));
+  probe(`${type} bicubicSlopes short z`, 'length_mismatch', () => f.bicubicSlopes(gx, gy, z.slice(0, 3)));
+  probe(`${type} bicubic empty slopes`, 'length_mismatch', () => f.bicubic(gx, gy, z, [], 0.5, 1));
+  probe(`${type} bicubic short slopes`, 'length_mismatch', () => f.bicubic(gx, gy, z, s.slice(1), 0.5, 1));
+  probe(`${type} bicubic missing z`, 'TypeError', () => f.bicubic(gx, gy, undefined, s, 0.5, 1));
+  probe(`${type} raw call missing args`, 'TypeError', () => f.call('pchip_slopes', undefined));
+  probe(`${type} raw call empty args`, 'bad_call', () => f.call('pchip_slopes', []));
+  // The module stays usable after every failed call.
+  assert.deepEqual(Array.from(f.pchipSlopes([0, 1, 2], [0, 1, 2])), [1, 1, 1], `${type} usable after probes`);
+}
+assert.deepEqual(probeFailures, [], 'null and length probes');
 let count = 0, end, differences = 0, checks = 0;
 const counts = { f64: 0, f32: 0 }, seen = { f64: new Set(), f32: new Set() };
 const statuses = { f64: new Set(), f32: new Set() };

@@ -319,3 +319,90 @@ def test_fresh_rows_replay() -> None:
                 failures.append(f"{row['case']} {row['item']} {col[0]}[{j}]: {v} vs {want}")
     assert len(counts) == 8, f"expected 4 kinds in two precisions, got {sorted(counts)}"
     assert not failures, f"{len(failures)} fresh failures (first ten):\n" + "\n".join(failures[:10])
+
+
+def _probe(failures: list[str], label: str, kind: str, call: object) -> None:
+    """Call `call`; record a failure unless it raises the error of C kind name `kind`."""
+    try:
+        call()  # type: ignore[operator]
+    except rm.InterpError as error:
+        if error.kind_name != kind:
+            failures.append(f"{label}: {error.kind_name} ({error}), want {kind}")
+    except TypeError as error:
+        if kind != "TypeError":
+            failures.append(f"{label}: TypeError ({error}), want {kind}")
+    else:
+        failures.append(f"{label}: no error, want {kind}")
+
+
+def test_null_and_length_status() -> None:
+    """Given empty, mismatched and None inputs, when called, then the C kind name is raised.
+
+    The Python API takes sequences and passes their lengths itself, so a C null pointer with a
+    non-zero length cannot be expressed and null_pointer is unreachable. None where a sequence is
+    expected fails in the package before the C call with TypeError, not an InterpError (finding
+    F3-P1 in docs/sverif/report.md); the probe records that and that the library stays usable.
+    """
+    failures: list[str] = []
+    x, y, d = [0.0, 1.0, 2.0, 3.0, 4.0], [1.0, 2.0, 0.0, 2.0, 1.0], [0.0] * 5
+    gx, gy, z, s = [0.0, 1.0], [0.0, 2.0], [2.0, 8.0, 1.0, 7.0], [0.0] * 12
+    for sfx in ("", "_f32"):
+        f = {name: getattr(rm, name + sfx) for name in FUNCTIONS}
+        curves = {
+            "cubic_spline_slopes": lambda x, y, _d, f=f: f["cubic_spline_slopes"](x, y, 0),
+            "periodic_spline_slopes": lambda x, y, _d, f=f: f["periodic_spline_slopes"](x, y),
+            "pchip_slopes": lambda x, y, _d, f=f: f["pchip_slopes"](x, y),
+            "akima_slopes": lambda x, y, _d, f=f: f["akima_slopes"](x, y),
+            "makima_slopes": lambda x, y, _d, f=f: f["makima_slopes"](x, y),
+            "linear_eval": lambda x, y, _d, f=f: f["linear_eval"](x, y, 0.5),
+            "linear_integral": lambda x, y, _d, f=f: f["linear_integral"](x, y, 0.5, 1.0),
+            "cubic_eval": lambda x, y, d, f=f: f["cubic_eval"](x, y, d, 0.5),
+            "cubic_integral": lambda x, y, d, f=f: f["cubic_integral"](x, y, d, 0.5, 1.0),
+            "linear_values_sorted": lambda x, y, _d, f=f: f["linear_values_sorted"](x, y, [0.5]),
+            "cubic_values_sorted": lambda x, y, d, f=f: f["cubic_values_sorted"](x, y, d, [0.5]),
+        }
+        for name, call in curves.items():
+            label = name + sfx
+            _probe(failures, f"{label} empty", "too_few_points", lambda c=call: c([], [], []))
+            _probe(failures, f"{label} short y", "length_mismatch", lambda c=call: c(x, y[:4], d))
+            _probe(failures, f"{label} long y", "length_mismatch", lambda c=call: c(x, [*y, 1.0], d))
+            _probe(failures, f"{label} None y", "TypeError", lambda c=call: c(x, None, d))
+        for name in ("cubic_eval", "cubic_integral", "cubic_values_sorted"):
+            label, call = name + sfx, curves[name]
+            _probe(failures, f"{label} empty d", "length_mismatch", lambda c=call: c(x, y, []))
+            _probe(failures, f"{label} None d", "TypeError", lambda c=call: c(x, y, None))
+        assert f["linear_values_sorted"](x, y, []) == [], f"empty t is valid{sfx}"
+        probes = {
+            "check_grid empty": ("too_few_points", lambda f=f: f["check_grid"]([], 2)),
+            "check_grid None": ("TypeError", lambda f=f: f["check_grid"](None, 2)),
+            "check_values None": ("TypeError", lambda f=f: f["check_values"](None)),
+            "find_interval empty": ("too_few_points", lambda f=f: f["find_interval"]([], 0.5)),
+            "bilinear empty": ("too_few_points", lambda f=f: f["bilinear"]([], [], [], (0.5, 1.0))),
+            "bilinear short z": (
+                "length_mismatch",
+                lambda f=f: f["bilinear"](gx, gy, z[:3], (0.5, 1.0)),
+            ),
+            "bilinear None z": ("TypeError", lambda f=f: f["bilinear"](gx, gy, None, (0.5, 1.0))),
+            "bicubic_slopes empty": ("too_few_points", lambda f=f: f["bicubic_slopes"]([], [], [])),
+            "bicubic_slopes short z": (
+                "length_mismatch",
+                lambda f=f: f["bicubic_slopes"](gx, gy, z[:3]),
+            ),
+            "bicubic empty slopes": (
+                "length_mismatch",
+                lambda f=f: f["bicubic"](gx, gy, z, [], (0.5, 1.0)),
+            ),
+            "bicubic short slopes": (
+                "length_mismatch",
+                lambda f=f: f["bicubic"](gx, gy, z, s[1:], (0.5, 1.0)),
+            ),
+            "bicubic None slopes": (
+                "TypeError",
+                lambda f=f: f["bicubic"](gx, gy, z, None, (0.5, 1.0)),
+            ),
+        }
+        for label, (kind, call) in probes.items():
+            _probe(failures, label + sfx, kind, call)
+        # The library stays usable after every failed call.
+        assert f["pchip_slopes"]([0.0, 1.0, 2.0], [0.0, 1.0, 2.0]) == [1.0, 1.0, 1.0]
+    assert not failures, f"{len(failures)} probe failures:\n" + "\n".join(failures)
