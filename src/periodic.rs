@@ -16,7 +16,8 @@ use crate::{Error, Float};
 /// `x` has length `n >= 3`, `y` and `d` have length `n`, and `work` needs at
 /// least `2 * n` elements. The work contents are overwritten. The resulting
 /// slopes can be passed to [`crate::PiecewiseCubic`]; extrapolation continues
-/// the end piece when requested, rather than repeating the period.
+/// the end piece when requested, rather than repeating the period. This outside rule differs
+/// from scipy, which continues a periodic spline periodically by default (PLAN.md I5).
 ///
 /// # Usage
 ///
