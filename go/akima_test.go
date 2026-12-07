@@ -7,10 +7,12 @@ import (
 	"testing"
 )
 
-func akimaCoefficients[T Float](in replayInput[T], d []T, i int) (T, T, T) {
-	h := in.x[i+1] - in.x[i]
+func akimaCoefficients[T Float](in replayInput[T], d []T, i int) (h, c2, c3 T) {
+	h = in.x[i+1] - in.x[i]
 	s := (in.y[i+1] - in.y[i]) / h
-	return h, (T(3*s) - T(2*d[i]) - d[i+1]) / h, (d[i] + d[i+1] - T(2*s)) / T(h*h)
+	c2 = (T(3*s) - T(2*d[i]) - d[i+1]) / h
+	c3 = (d[i] + d[i+1] - T(2*s)) / T(h*h)
+	return h, c2, c3
 }
 
 func akimaPoint[T Float](in replayInput[T], d []T) ([3]T, error) {

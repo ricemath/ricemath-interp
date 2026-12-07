@@ -79,10 +79,15 @@ func end[T interp.Float](r row) interp.EndCondition[T] {
 }
 
 func choose[T interp.Float, F any](a, b any) F {
+	pick := a
 	if small[T]() {
-		return b.(F)
+		pick = b
 	}
-	return a.(F)
+	f, ok := pick.(F)
+	if !ok {
+		panic(fmt.Sprintf("choose: %T is not the requested function type", pick))
+	}
+	return f
 }
 
 func publicSlope[T interp.Float](op int, x, y []T, e interp.EndCondition[T], w, d []T) error {
@@ -180,14 +185,22 @@ func replayCurve[T interp.Float](r row, file string, c bool, x, y, d []T, ext in
 		return nil, err
 	}
 	if file == "integrals" {
-		v, e := obj.(interface{ Integral(T, T) (T, error) }).Integral(number[T](r, "a"), number[T](r, "b"))
+		l, ok := obj.(interface{ Integral(T, T) (T, error) })
+		if !ok {
+			return nil, errors.New("curve has no Integral method")
+		}
+		v, e := l.Integral(number[T](r, "a"), number[T](r, "b"))
 		return []T{v}, e
 	}
 	if l, ok := obj.(interface{ Eval(T) ([2]T, error) }); ok {
 		v, e := l.Eval(number[T](r, "t"))
 		return v[:], e
 	}
-	v, e := obj.(interface{ Eval(T) ([3]T, error) }).Eval(number[T](r, "t"))
+	l, ok := obj.(interface{ Eval(T) ([3]T, error) })
+	if !ok {
+		return nil, errors.New("curve has no Eval method")
+	}
+	v, e := l.Eval(number[T](r, "t"))
 	return v[:], e
 }
 
