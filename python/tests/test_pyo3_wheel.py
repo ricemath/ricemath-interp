@@ -62,7 +62,10 @@ def test_ctypes_and_pyo3_names_agree(monkeypatch: pytest.MonkeyPatch) -> None:
     assert set(_functions.FUNCTIONS) == set(_native_pyo3.FUNCTION_NAMES)
     for name, function in _functions.FUNCTIONS.items():
         compiled = getattr(_native_pyo3, name)
-        assert str(inspect.signature(function)) == str(inspect.signature(compiled)), name
+        # Defaults compare by value: the ctypes layer shows IntEnum members, pyo3 their integers.
+        want = [(p.name, p.kind, p.default) for p in inspect.signature(function).parameters.values()]
+        got = [(p.name, p.kind, p.default) for p in inspect.signature(compiled).parameters.values()]
+        assert want == got, name
     for name in dir(_errors):
         if name.endswith("Error") and name != "LibraryNotFoundError":
             assert hasattr(_native_pyo3, name), name
