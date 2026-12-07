@@ -37,7 +37,9 @@ class BuildPyWithLibrary(build_py):
         super().run()
         cargo = os.environ.get("CARGO", "cargo")
         manifest = str(ROOT / "Cargo.toml")
-        self.spawn([cargo, "build", "--release", "--locked", "--manifest-path", manifest, "-p", CRATE])
+        self.spawn(
+            [cargo, "build", "--release", "--locked", "--manifest-path", manifest, "-p", CRATE]
+        )
         triple = os.environ.get("CARGO_BUILD_TARGET")
         target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
         release = target / triple / "release" if triple else target / "release"
