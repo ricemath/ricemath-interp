@@ -581,7 +581,11 @@ fn v<T: Float>(a: &[f64]) -> Vec<T> {
 }
 
 fn base<T: Float>() -> (Vec<T>, Vec<T>, Vec<T>) {
-    (v(&[0.0, 1.0, 2.0, 3.0]), v(&[0.0, 1.0, 0.0, 1.0]), v(&[0.0; 4]))
+    (
+        v(&[0.0, 1.0, 2.0, 3.0]),
+        v(&[0.0, 1.0, 0.0, 1.0]),
+        v(&[0.0; 4]),
+    )
 }
 
 fn edge_constructors<T: Float>() {
@@ -642,6 +646,13 @@ fn edge_constructors<T: Float>() {
             got: 2
         })
     );
+}
+
+fn edge_constructors_values<T: Float>() {
+    let (x, y, d) = base::<T>();
+    let nan = T::from_f64(f64::NAN);
+    let inf = T::from_f64(f64::INFINITY);
+    let new = |x: &[T], y: &[T], d: &[T]| PiecewiseCubic::new(x, y, d, Extrapolate::Error).err();
     let mut ybad = y.clone();
     ybad[2] = nan;
     assert_eq!(
@@ -678,13 +689,10 @@ fn edge_constructors<T: Float>() {
             needed: 2
         })
     );
-
 }
 
 fn edge_end_conditions<T: Float>() {
-    let (x, y, d) = base::<T>();
-    let nan = T::from_f64(f64::NAN);
-    let inf = T::from_f64(f64::INFINITY);
+    let (x, y, _d) = base::<T>();
     // End conditions: every variant, bad end values, buffers, precedence.
     let ends = [
         ri::EndCondition::NotAKnot,
@@ -745,6 +753,12 @@ fn edge_end_conditions<T: Float>() {
             })
         );
     }
+}
+
+fn edge_end_values<T: Float>() {
+    let (x, y, _d) = base::<T>();
+    let nan = T::from_f64(f64::NAN);
+    let inf = T::from_f64(f64::INFINITY);
     for bad in [nan, inf] {
         for end in [
             ri::EndCondition::Clamped {
@@ -777,13 +791,10 @@ fn edge_end_conditions<T: Float>() {
             );
         }
     }
-
 }
 
 fn edge_periodic<T: Float>() {
-    let (x, y, d) = base::<T>();
-    let nan = T::from_f64(f64::NAN);
-    let inf = T::from_f64(f64::INFINITY);
+    let (_x, _y, _d) = base::<T>();
     // Periodic: one-ulp mismatch, buffer 2n, d length.
     let xp = v::<T>(&[0.0, 1.0, 2.0, 3.0]);
     let mut yp = v::<T>(&[0.5, 1.0, 0.25, 0.5]);
@@ -825,13 +836,10 @@ fn edge_periodic<T: Float>() {
             needed: 3
         })
     );
-
 }
 
 fn edge_slope_outputs<T: Float>() {
-    let (x, y, d) = base::<T>();
-    let nan = T::from_f64(f64::NAN);
-    let inf = T::from_f64(f64::INFINITY);
+    let (x, y, _d) = base::<T>();
     // Slope families: short output.
     let mut short = vec![T::ZERO; 3];
     for f in [
@@ -848,7 +856,6 @@ fn edge_slope_outputs<T: Float>() {
             })
         ));
     }
-
 }
 
 fn edge_grid2d<T: Float>() {
@@ -908,6 +915,11 @@ fn edge_grid2d<T: Float>() {
         Extrapolate::EndPiece,
     );
     assert!(r.is_ok());
+}
+
+fn edge_bicubic<T: Float>() {
+    let (gx, gy) = (v::<T>(&[0.0, 1.0]), v::<T>(&[0.0, 1.0, 2.0]));
+    let z = v::<T>(&[0.0, 1.0, 2.0, 1.0, 2.0, 3.0]);
     let s = v::<T>(&[0.0; 18]);
     assert_eq!(
         ri::bicubic(&gx, &gy, &z, &s[..17], [T::ZERO; 2], Extrapolate::Error),
@@ -941,10 +953,13 @@ fn edge_grid2d<T: Float>() {
 
 fn edge_matrix<T: Float>() {
     edge_constructors::<T>();
+    edge_constructors_values::<T>();
     edge_end_conditions::<T>();
+    edge_end_values::<T>();
     edge_periodic::<T>();
     edge_slope_outputs::<T>();
     edge_grid2d::<T>();
+    edge_bicubic::<T>();
 }
 
 #[test]
@@ -1005,10 +1020,13 @@ fn extreme_cases_both_precisions() {
 
 fn many_knots<T: Float>() {
     let n: u32 = 100_001;
+    let len = n as usize;
     let x: Vec<T> = (0..n).map(|i| T::from_f64(f64::from(i))).collect();
-    let y: Vec<T> = (0..n).map(|i| T::from_f64(f64::from((i * 7) % 13))).collect();
-    let mut d = vec![T::ZERO; n];
-    let mut w = vec![T::ZERO; 2 * n];
+    let y: Vec<T> = (0..n)
+        .map(|i| T::from_f64(f64::from((i * 7) % 13)))
+        .collect();
+    let mut d = vec![T::ZERO; len];
+    let mut w = vec![T::ZERO; 2 * len];
     assert_eq!(ri::pchip_slopes(&x, &y, &mut d), Ok(()));
     assert_eq!(ri::akima_slopes(&x, &y, &mut d), Ok(()));
     assert_eq!(ri::makima_slopes(&x, &y, &mut d), Ok(()));
@@ -1017,7 +1035,7 @@ fn many_knots<T: Float>() {
         assert!(d.iter().all(|q| q.is_finite()));
     }
     let mut yp = y.clone();
-    yp[n - 1] = yp[0];
+    yp[len - 1] = yp[0];
     assert_eq!(ri::periodic_spline_slopes(&x, &yp, &mut w, &mut d), Ok(()));
 }
 
