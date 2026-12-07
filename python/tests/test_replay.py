@@ -212,7 +212,8 @@ def test_backend_in_use() -> None:
     """Given PYRMINTERP_EXPECT_BACKEND, when the package is imported, then that layer is in use."""
     want = os.environ.get("PYRMINTERP_EXPECT_BACKEND")
     if want:
-        assert rm._BACKEND == want, f"backend {rm._BACKEND}, want {want}"
+        backend = vars(rm)["_BACKEND"]
+        assert want == backend, f"backend {backend}, want {want}"
 
 
 def test_every_function_covered() -> None:

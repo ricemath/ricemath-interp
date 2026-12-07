@@ -6,6 +6,7 @@ PYRMINTERP_WHEEL naming the wheel file.
 
 from __future__ import annotations
 
+import importlib
 import inspect
 import os
 import zipfile
@@ -22,10 +23,10 @@ needs_wheel = pytest.mark.skipif(not WHEEL, reason="PYRMINTERP_WHEEL names no bu
 @needs_wheel
 def test_installed_wheel_uses_pyo3() -> None:
     """Given the installed wheel, when pyrminterp is imported, then the pyo3 module is in use."""
-    from pyrminterp import _native_pyo3
-
-    assert rm._BACKEND == "pyo3", rm._BACKEND
-    assert rm._impl is _native_pyo3
+    _native_pyo3 = importlib.import_module("pyrminterp._native_pyo3")
+    backend = vars(rm)["_BACKEND"]
+    assert backend == "pyo3", backend
+    assert vars(rm)["_impl"] is _native_pyo3
     assert "site-packages" in rm.__file__, rm.__file__
     origin = Path(_native_pyo3.__file__)
     assert origin.parent == Path(rm.__file__).parent, origin
@@ -57,14 +58,18 @@ CAPI = os.environ.get("PYRMINTERP_CAPI_LIB", "")
 def test_ctypes_and_pyo3_names_agree(monkeypatch: pytest.MonkeyPatch) -> None:
     """Given both layers, when public names are compared, then names and signatures agree."""
     monkeypatch.setenv("RICEMATH_INTERP_LIB", CAPI)
-    from pyrminterp import _errors, _functions, _native_pyo3
+    _errors, _functions, _native_pyo3 = (
+        importlib.import_module(f"pyrminterp.{name}")
+        for name in ("_errors", "_functions", "_native_pyo3")
+    )
 
     assert set(_functions.FUNCTIONS) == set(_native_pyo3.FUNCTION_NAMES)
+    signature = inspect.signature
     for name, function in _functions.FUNCTIONS.items():
         compiled = getattr(_native_pyo3, name)
         # Defaults compare by value: the ctypes layer shows IntEnum members, pyo3 their integers.
-        want = [(p.name, p.kind, p.default) for p in inspect.signature(function).parameters.values()]
-        got = [(p.name, p.kind, p.default) for p in inspect.signature(compiled).parameters.values()]
+        want = [(p.name, p.kind, p.default) for p in signature(function).parameters.values()]
+        got = [(p.name, p.kind, p.default) for p in signature(compiled).parameters.values()]
         assert want == got, name
     for name in dir(_errors):
         if name.endswith("Error") and name != "LibraryNotFoundError":
