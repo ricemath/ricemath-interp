@@ -14,7 +14,7 @@ methods:
   - "pub fn integral(&self, a: T, b: T) -> Result<T, Error>"
 summary: "The piecewise cubic in Hermite form (knots, values, slopes): value, derivatives, integral."
 fixture: "hermite"
-formulas: "on the piece i with h = x_(i+1) - x_i, u = t - x_i, delta = (y_(i+1) - y_i)/h: c2 = (3 delta - 2 d_i - d_(i+1))/h; c3 = (d_i + d_(i+1) - 2 delta)/(h h); value y_i + u (d_i + u (c2 + u c3)); d1 = d_i + u (2 c2 + 3 c3 u); d2 = 2 c2 + 6 c3 u; integral of a whole piece h (y_i + y_(i+1))/2 + h h (d_i - d_(i+1))/12, of a part u (y_i + u (d_i/2 + u (c2/3 + u c3/4)))"
+formulas: "evaluation uses the equivalent normalized Hermite basis in s = u/h when h squared or the dimensional coefficients overflow or underflow, with successive divisions by h for derivatives, all in the caller type; on the piece i with h = x_(i+1) - x_i, u = t - x_i, delta = (y_(i+1) - y_i)/h: c2 = (3 delta - 2 d_i - d_(i+1))/h; c3 = (d_i + d_(i+1) - 2 delta)/(h h); value y_i + u (d_i + u (c2 + u c3)); d1 = d_i + u (2 c2 + 3 c3 u); d2 = 2 c2 + 6 c3 u; integral of a whole piece h (y_i + y_(i+1))/2 + h h (d_i - d_(i+1))/12, of a part u (y_i + u (d_i/2 + u (c2/3 + u c3/4)))"
 citations:
   - source: "Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the cubic Hermite form"
     locator: "missing"

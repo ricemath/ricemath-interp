@@ -107,8 +107,7 @@ fn scaled_cubic<T: Float>(width: T) {
     let x = [T::ZERO, width];
     let y = [T::TWO, T::from_f64(1.375)];
     let d = [-T::ONE / width, -T::from_f64(0.375) / width];
-    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::EndPiece)
-        .unwrap();
+    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::EndPiece).unwrap();
     for s in [-0.5, 0.0, 0.25, 0.5, 0.75, 1.0, 1.5] {
         let t = T::from_f64(s) * width;
         let expected = [
@@ -124,8 +123,10 @@ fn scaled_cubic<T: Float>(width: T) {
             let rounded = T::from_f64(reference).to_f64();
             let tolerance = 64.0 * T::EPSILON.to_f64() * rounded.abs()
                 + T::MIN_POSITIVE.to_f64() * T::EPSILON.to_f64();
-            assert!((actual.to_f64() - rounded).abs() <= tolerance,
-                "width={width}, s={s}: {actual} vs {rounded}");
+            assert!(
+                (actual.to_f64() - rounded).abs() <= tolerance,
+                "width={width}, s={s}: {actual} vs {rounded}"
+            );
         }
     }
 }
@@ -146,16 +147,16 @@ fn cubic_errors<T: Float>() {
     let x = [T::ZERO, T::MIN_POSITIVE];
     let y = [T::ZERO, T::ONE];
     let d = [T::ZERO; 2];
-    let c = PiecewiseCubic::new(
-        &x, &y, &d, Extrapolate::Error,
-    ).unwrap();
+    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
     let error = Err(Error::OutOfRange { name: "value" });
     assert_eq!(c.value(T::ZERO), error);
     assert_eq!(c.derivative(T::ZERO), error);
     assert_eq!(c.second_derivative(T::ZERO), error);
     assert_eq!(c.eval(-T::ONE), Err(Error::OutsideGrid));
-    assert!(matches!(c.eval(T::from_f64(f64::NAN)),
-        Err(Error::InvalidInput { name: "t", .. })));
+    assert!(matches!(
+        c.eval(T::from_f64(f64::NAN)),
+        Err(Error::InvalidInput { name: "t", .. })
+    ));
 }
 
 #[test]

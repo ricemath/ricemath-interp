@@ -22,6 +22,9 @@ use crate::grid::{Extrapolate, check_grid, check_values, locate};
 /// p(t) = y_i + u (d_i + u (c2 + u c3))
 /// ```
 ///
+/// Evaluation uses the equivalent normalized Hermite basis when dimensional
+/// coefficients risk overflow or underflow. Derivatives divide successively by the
+/// interval width, without forming its square. All arithmetic uses the caller's type.
 /// The local form about `x_i` keeps its accuracy far from the origin. The piece of `t` is
 /// given by [`find_interval`](crate::find_interval): at an interior knot the piece on the
 /// right gives the second derivative.
@@ -423,12 +426,59 @@ pub(crate) fn hermite_local<T: Float>(x: [T; 2], y: [T; 2], d: [T; 2], t: T) -> 
     let delta = (y[1] - y[0]) / h;
     let c2 = (T::THREE * delta - T::TWO * d[0] - d[1]) / h;
     let c3 = (d[0] + d[1] - T::TWO * delta) / (h * h);
+    // Dimensional coefficients can overflow or lose significant terms to
+    // underflow even when the requested value and derivatives are finite.
+    let square = h * h;
+    let n2 = T::THREE * delta - T::TWO * d[0] - d[1];
+    let n3 = d[0] + d[1] - T::TWO * delta;
+    if !square.is_finite()
+        || square < T::MIN_POSITIVE
+        || !c2.is_finite()
+        || !c3.is_finite()
+        || (n2 != T::ZERO && c2.abs() < T::MIN_POSITIVE)
+        || (n3 != T::ZERO && c3.abs() < T::MIN_POSITIVE)
+    {
+        return hermite_normalized(x, y, d, t);
+    }
     let six = T::THREE + T::THREE;
     [
         y[0] + u * (d[0] + u * (c2 + u * c3)),
         d[0] + u * (T::TWO * c2 + T::THREE * c3 * u),
         T::TWO * c2 + six * c3 * u,
     ]
+}
+
+// The Hermite basis in s = (t - x0)/h. Form values in value units and
+// divide derivatives successively by h; never form h squared or cubed.
+fn hermite_normalized<T: Float>(x: [T; 2], y: [T; 2], d: [T; 2], t: T) -> [T; 3] {
+    let h = x[1] - x[0];
+    let (width, s, factor) = if h.is_finite() {
+        (h, (t - x[0]) / h, T::ONE)
+    } else {
+        // Finite endpoints may have a difference larger than MAX.
+        let half_width = x[1] * T::HALF - x[0] * T::HALF;
+        (
+            half_width,
+            (t * T::HALF - x[0] * T::HALF) / half_width,
+            T::TWO,
+        )
+    };
+    let r = T::ONE - s;
+    let six = T::THREE + T::THREE;
+    let four = T::TWO + T::TWO;
+    let v = (T::ONE + T::TWO * s) * r * r * y[0]
+        + s * s * (T::THREE - T::TWO * s) * y[1]
+        + ((s * r * r * width) * d[0] - (s * s * r * width) * d[1]) * factor;
+    let v1 = (-(six * s * r) * y[0] / width / factor + (six * s * r) * y[1] / width / factor)
+        + r * (T::ONE - T::THREE * s) * d[0]
+        + s * (T::THREE * s - T::TWO) * d[1];
+    let v2 = (((six * (T::TWO * s - T::ONE)) * y[0] / width / factor
+        + (six * (T::ONE - T::TWO * s)) * y[1] / width / factor)
+        + (six * s - four) * d[0]
+        + (six * s - T::TWO) * d[1])
+        / width
+        / factor;
+    [v, v1, v2]
 }
 
 #[cfg(test)]
