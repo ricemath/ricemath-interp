@@ -202,7 +202,26 @@ func checkPrimitives[T interp.Float](t *testing.T, r row) {
 	}
 }
 
+func freshRows(t testing.TB, kind, precision string) []row {
+	t.Helper()
+	var out []row
+	for _, r := range rows(t, "../sverif/generated/fresh_points") {
+		if r["kind"] == kind && r["type"] == precision {
+			out = append(out, r)
+		}
+	}
+	if len(out) == 0 {
+		t.Fatalf("no fresh %s rows of type %s", kind, precision)
+	}
+	return out
+}
+
 func agreement[T interp.Float](t *testing.T, suffix string, eps float64) {
+	t.Helper()
+	agree[T](t, suffix, eps, func(file string) []row { return rows(t, file+suffix) })
+}
+
+func agree[T interp.Float](t *testing.T, suffix string, eps float64, load func(string) []row) {
 	t.Helper()
 	equal, total := 0, 0
 	for _, file := range []string{"points", "slopes", "integrals", "grid2d"} {
@@ -252,6 +271,12 @@ func agreement[T interp.Float](t *testing.T, suffix string, eps float64) {
 func TestAgreement(t *testing.T) {
 	agreement[float64](t, "", 0x1p-52)
 	agreement[float32](t, "_f32", 0x1p-23)
+}
+
+// TestFreshAgreement replays every generated fresh case in both precisions through the cgo and pure Go paths.
+func TestFreshAgreement(t *testing.T) {
+	agree[float64](t, "fresh f64", 0x1p-52, func(file string) []row { return freshRows(t, file, "f64") })
+	agree[float32](t, "fresh f32", 0x1p-23, func(file string) []row { return freshRows(t, file, "f32") })
 }
 
 func TestConcurrentErrors(t *testing.T) {
