@@ -106,3 +106,38 @@ copy of the original manifest.
 - `tools/oracle/README.md`
 - `tools/oracle/gen_fixtures.py`
 - `tools/oracle/methods.py`
+
+## crates.io package
+
+`Cargo.toml` now holds an `include` list, so the list above is the old package. The gate step
+`crates.io package: file list and size` checks the output of
+`cargo package --list --allow-dirty --offline`. Its output line on this repository:
+
+    crates.io package: 58 files, archive 501183 bytes
+
+Extra paths of the `include` list (the tuple `EXTRA` of the gate step): none. Open point for
+the owner: several tests read files outside the list (see the proof below), and one test needs
+a git checkout, so no `include` list can make the packed copy pass all tests.
+
+Trusted publishing, owner steps after the first publish by hand:
+
+1. crates.io, crate `ricemath-interp`, Settings, Trusted Publishing: add repository
+   `ricemath/ricemath-interp-rust`, workflow `release.yml`, environment `crates-io`.
+2. GitHub, repository settings, Environments: add the environment `crates-io` with
+   required reviewers.
+3. A later version: set the version in `Cargo.toml`, keep the gate green, push the tag
+   `v<version>`. The workflow `.github/workflows/release.yml` checks, then publishes only a
+   version that is not on crates.io.
+
+Proof, run once (not a gate step), with the include list above and no extra path:
+
+- `cargo package --allow-dirty --offline`, last line:
+  ``Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.04s`` (pass).
+- `cargo test --offline` in a copy of `package/ricemath-interp-0.1.0/` of the target folder in
+  a temporary folder outside the repository (removed after the run), last line:
+  ``error: test failed, to rerun pass `--test doc_examples` `` (fail).
+  With `--no-fail-fast` these test files fail: `doc_examples` (reads `docs/guide/`, and the
+  README links reach `docs/`, `spec/`, `capi/`, `wasm/`, `PLAN.md`), `fn_docs` (`tools/lint/`,
+  `spec/`, `PLAN.md`), `lint_standard` (`tools/lint/`, `tools/oracle/`), `oracle_density`
+  (`tools/oracle/`) and `sverif` (`docs/sverif/report.md`, and `git ls-files`, which needs a
+  git checkout). All other test files pass.
