@@ -669,13 +669,13 @@ mod slope_props {
         }
         assert_eq!(families.len(), 8);
         assert!(sizes.contains(&2) && sizes.contains(&3));
-        for n in [2_usize, 3] {
-            let x: Vec<T> = (0..n).map(|i| T::from_f64(i as f64)).collect();
+        for n in [2_u32, 3] {
+            let x: Vec<T> = (0_u32..n).map(T::from_u32).collect();
             let r = periodic_spline_slopes(
                 &x,
-                &vec![T::ZERO; n],
+                &vec![T::ZERO; n as usize],
                 &mut [T::ZERO; 8],
-                &mut vec![T::ZERO; n],
+                &mut vec![T::ZERO; n as usize],
             );
             assert_eq!(r.is_err(), n < 3);
         }
@@ -752,7 +752,7 @@ mod slope_props {
                 "{row:?}: {diff} vs {expect}"
             );
             let (m, h) = (
-                (a.to_f64() + b.to_f64()) / 2.0,
+                f64::midpoint(a.to_f64(), b.to_f64()),
                 (b.to_f64() - a.to_f64()) / 2.0,
             );
             let r = 0.6_f64.sqrt();
@@ -850,14 +850,12 @@ mod slope_props {
             };
             return [T::from_f64(-tiny), T::from_f64(tiny)];
         }
-        let (lo, hi) = if T::MANTISSA_DIGITS == 53 {
-            let (a, b) = (v.to_bits() - 1, v.to_bits() + 1);
-            (f64::from_bits(a), f64::from_bits(b))
-        } else {
-            let f = v as f32;
-            let (a, b) = (f.to_bits() - 1, f.to_bits() + 1);
-            (f64::from(f32::from_bits(a)), f64::from(f32::from_bits(b)))
-        };
+        // A binary32 value held in f64 steps by 2^29 in the f64 bit pattern.
+        let step: u64 = if T::MANTISSA_DIGITS == 53 { 1 } else { 1 << 29 };
+        let (lo, hi) = (
+            f64::from_bits(v.to_bits() - step),
+            f64::from_bits(v.to_bits() + step),
+        );
         if v > 0.0 {
             [T::from_f64(lo), T::from_f64(hi)]
         } else {
