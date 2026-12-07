@@ -102,6 +102,7 @@ pub fn status(f: &Failure) -> i32 {
             Error::InvalidInput { .. } => 6,
             Error::OutsideGrid => 7,
             Error::OutOfRange { .. } => 8,
+            _ => 11,
         },
         Failure::NullPointer(_) => 9,
         Failure::Panic => 10,
@@ -151,7 +152,7 @@ fn detail<'py>(py: Python<'py>, f: &Failure) -> PyResult<Bound<'py, PyDict>> {
             d.set_item("field", name)?;
             d.set_item("reason", "the pointer is null")?;
         }
-        Failure::Core(Error::OutsideGrid) | Failure::Panic | Failure::Unknown => {}
+        Failure::Core(_) | Failure::Panic | Failure::Unknown => {}
     }
     Ok(d)
 }
@@ -182,8 +183,14 @@ fn sample(kind: i32) -> Option<Failure> {
             count: 1,
             needed: 2,
         }),
-        2 => Failure::Core(Error::NotIncreasing { name: "x", index: 1 }),
-        3 => Failure::Core(Error::NotFinite { name: "y", index: 0 }),
+        2 => Failure::Core(Error::NotIncreasing {
+            name: "x",
+            index: 1,
+        }),
+        3 => Failure::Core(Error::NotFinite {
+            name: "y",
+            index: 0,
+        }),
         4 => Failure::Core(Error::LengthMismatch {
             name: "y",
             expected: 3,
@@ -209,23 +216,26 @@ fn sample(kind: i32) -> Option<Failure> {
 
 /// Raise the exception of the representative failure of C status kind `kind` (1 to 11).
 #[pyfunction]
-#[pyo3(pass_module)]
-fn _raise_status(m: &Bound<'_, PyModule>, kind: i32) -> PyResult<()> {
+#[pyo3(pass_module, name = "_raise_status")]
+fn raise_status(m: &Bound<'_, PyModule>, kind: i32) -> PyResult<()> {
     match sample(kind) {
         Some(f) => Err(to_pyerr(m, &f)),
-        None => Err(PyRuntimeError::new_err(format!("no sample failure for kind {kind}"))),
+        None => Err(PyRuntimeError::new_err(format!(
+            "no sample failure for kind {kind}"
+        ))),
     }
 }
 
 /// The module `pyrminterp._native_pyo3`.
 #[pymodule]
-fn _native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
+#[pyo3(name = "_native_pyo3")]
+fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = m.py();
     let globals = PyDict::new(py);
     py.run(CLASSES, Some(&globals), None)?;
     for name in CLASS_NAMES {
         m.add(name, globals.get_item(name)?)?;
     }
-    m.add_function(wrap_pyfunction!(_raise_status, m)?)?;
+    m.add_function(wrap_pyfunction!(raise_status, m)?)?;
     Ok(())
 }
