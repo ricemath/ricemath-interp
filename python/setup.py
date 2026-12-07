@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -37,8 +36,8 @@ class BuildPyWithLibrary(build_py):
         """Build the Python files, then add pyrminterp/_lib/<library>."""
         super().run()
         cargo = os.environ.get("CARGO", "cargo")
-        command = [cargo, "build", "--release", "--locked", "-p", CRATE]
-        subprocess.run(command, cwd=ROOT, check=True)  # noqa: S603 -- fixed argv, no shell
+        manifest = str(ROOT / "Cargo.toml")
+        self.spawn([cargo, "build", "--release", "--locked", "--manifest-path", manifest, "-p", CRATE])
         triple = os.environ.get("CARGO_BUILD_TARGET")
         target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
         release = target / triple / "release" if triple else target / "release"
