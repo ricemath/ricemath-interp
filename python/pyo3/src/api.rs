@@ -808,10 +808,16 @@ fn py_bicubic_f32(
     bicubic::<f32>(m, [x, y, z], slopes, p, extrapolate)
 }
 
-/// Add the functions to the module, ordered by source module of the core crate.
+/// Add the functions to the module, ordered by source module of the core crate, and the list
+/// `FUNCTION_NAMES` of their Python names, which the package reads at import.
 pub(crate) fn register(m: &Module<'_>) -> PyResult<()> {
+    let mut names: Vec<String> = Vec::new();
     macro_rules! add {
-        ($($f:ident),*) => { $( m.add_function(wrap_pyfunction!($f, m)?)?; )* };
+        ($($f:ident),*) => { $(
+            let function = wrap_pyfunction!($f, m)?;
+            names.push(function.getattr("__name__")?.extract::<String>()?);
+            m.add_function(function)?;
+        )* };
     }
     add!(
         py_check_grid,
@@ -849,5 +855,6 @@ pub(crate) fn register(m: &Module<'_>) -> PyResult<()> {
         py_bicubic,
         py_bicubic_f32
     );
+    m.add("FUNCTION_NAMES", names)?;
     Ok(())
 }
