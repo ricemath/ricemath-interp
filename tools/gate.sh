@@ -82,6 +82,62 @@ except (OSError, ValueError, KeyError, TypeError) as error:
     raise SystemExit(f"release files: {error}") from None
 PY_RELEASE
 
+step "crates.io package: file list and size"
+python3 -I - <<'PY_PACKAGE'
+import os
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+
+LIMIT = 5_000_000  # bytes; the crates.io limit is 10 MB
+ALLOWED = (
+    "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
+    "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff",
+)
+FOLDERS = ("src/", "tests/", "examples/")
+# Extra paths of the Cargo.toml include list that a test or build reads (a folder ends in "/").
+EXTRA = ()
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+
+
+def allowed(path):
+    if path in ALLOWED or path.startswith(FOLDERS):
+        return True
+    return any(path == extra or (extra.endswith("/") and path.startswith(extra)) for extra in EXTRA)
+
+
+try:
+    listing = subprocess.run(
+        ["cargo", "package", "--list", "--allow-dirty", "--offline"],
+        capture_output=True, text=True, check=False,
+    )
+except OSError as error:
+    raise SystemExit(f"crates.io package: cannot run cargo package --list: {error}") from None
+if listing.returncode != 0:
+    raise SystemExit(f"crates.io package: cargo package --list failed: {listing.stderr.strip()}")
+paths = [line.strip() for line in listing.stdout.splitlines() if line.strip()]
+for path in paths:
+    if not allowed(path):
+        raise SystemExit(f"crates.io package: path not allowed in the package: {path}")
+for path in REQUIRED:
+    if path not in paths:
+        raise SystemExit(f"crates.io package: required path missing from the package: {path}")
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if Path(path).is_file():
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    raise SystemExit(f"crates.io package: archive is {size} bytes, more than {LIMIT}")
+print(f"crates.io package: {len(paths)} files, archive {size} bytes")
+PY_PACKAGE
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
