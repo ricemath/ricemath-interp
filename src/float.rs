@@ -18,6 +18,11 @@ mod private {
 /// A binary floating-point type that the functions accept: `f32` or `f64`.
 ///
 /// The trait is sealed: other crates cannot implement it.
+///
+/// # Citation
+/// - source: `no formula: the shared API of the crate (no spec in spec/)`
+/// - locator: `missing`
+/// - read: `none`
 pub trait Float:
     Copy
     + Debug

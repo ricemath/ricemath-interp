@@ -260,6 +260,208 @@ fn given_every_spec_item_when_citations_checked_then_source_locator_and_read_sta
     assert!(count >= 17, "{count}");
 }
 
+/// One citation: source, locator and read state.
+type Citation = (String, String, String);
+
+/// Reads `- source:`, `locator:` and `read:` lines (YAML or doc list) into entries.
+fn citation_entries<'a>(lines: impl Iterator<Item = &'a str>) -> Vec<Citation> {
+    let mut out: Vec<Citation> = Vec::new();
+    for line in lines {
+        let Some((key, value)) = line.trim().trim_start_matches("- ").split_once(':') else {
+            continue;
+        };
+        let value = value.trim().trim_matches('`').trim_matches('"').to_string();
+        if key == "source" {
+            out.push((value, String::new(), String::new()));
+        } else if let Some(e) = out.last_mut() {
+            match key {
+                "locator" => e.1 = value,
+                "read" => e.2 = value,
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+/// A public item: name, the spec name it answers to, line, and its `# Citation` entries.
+struct DocItem(String, String, usize, Option<Vec<Citation>>);
+
+/// The type name of an `impl` line (`impl<'a, T: Float> Linear<'a, T> {` gives `Linear`).
+fn impl_type(line: &str) -> String {
+    let mut rest = line.trim_start().trim_start_matches("impl");
+    let mut depth = 0;
+    if rest.starts_with('<') {
+        let end = rest.char_indices().find(|&(_, c)| {
+            depth += i32::from(c == '<') - i32::from(c == '>');
+            depth == 0
+        });
+        rest = &rest[end.map_or(0, |(i, _)| i + 1)..];
+    }
+    ident(rest.rsplit(" for ").next().unwrap_or(rest).trim_start())
+}
+
+/// The identifier at the start of `text`.
+fn ident(text: &str) -> String {
+    text.chars()
+        .take_while(|c| c.is_alphanumeric() || *c == '_')
+        .collect()
+}
+
+/// The name of a public item declared on `line`, if it declares one.
+fn public_item(line: &str) -> Option<String> {
+    let rest = line.trim_start().strip_prefix("pub ")?;
+    let words = ["const fn ", "fn ", "struct ", "enum ", "trait ", "const "];
+    let name = ident(words.iter().find_map(|w| rest.strip_prefix(w))?);
+    (!name.is_empty()).then_some(name)
+}
+
+/// Lists the public items of one source text. Methods inside an `impl` answer to the spec of
+/// their type; an indented item outside an `impl` is private.
+fn doc_items(src: &str) -> Vec<DocItem> {
+    let lines: Vec<&str> = src.lines().collect();
+    let (mut items, mut owner) = (Vec::new(), None::<String>);
+    for (i, line) in lines.iter().enumerate() {
+        if line.starts_with("impl") {
+            owner = Some(impl_type(line));
+        } else if line.starts_with('}') {
+            owner = None;
+        }
+        let indented = line.starts_with(' ');
+        let Some(name) = public_item(line).filter(|_| !indented || owner.is_some()) else {
+            continue;
+        };
+        let mut doc: Vec<&str> = lines[..i]
+            .iter()
+            .rev()
+            .map(|l| l.trim_start())
+            .take_while(|l| l.starts_with("///") || l.starts_with("#["))
+            .filter_map(|l| l.strip_prefix("///").map(str::trim))
+            .collect();
+        doc.reverse();
+        let citations = doc.iter().position(|l| *l == "# Citation").map(|at| {
+            citation_entries(
+                doc[at + 1..]
+                    .iter()
+                    .copied()
+                    .take_while(|l| !l.starts_with("# ")),
+            )
+        });
+        let spec = owner
+            .clone()
+            .filter(|_| indented)
+            .unwrap_or_else(|| name.clone());
+        items.push(DocItem(name, spec, i + 1, citations));
+    }
+    items
+}
+
+/// Returns one problem line per item whose doc citation is missing or incomplete.
+fn doc_citation_problems(file: &str, src: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    for DocItem(name, _, line, citations) in doc_items(src) {
+        let at = format!("{file}:{line}: {name}");
+        match citations.as_deref() {
+            None => problems.push(format!("{at}: no # Citation section")),
+            Some([]) => problems.push(format!("{at}: # Citation has no source")),
+            Some(entries) => problems.extend(entries.iter().filter_map(|(s, loc, read)| {
+                if s.is_empty() || loc.is_empty() || read.is_empty() {
+                    Some(format!("{at}: source, locator or read state missing"))
+                } else if read == "none" && loc != "missing" {
+                    Some(format!("{at}: unread source with locator {loc}"))
+                } else {
+                    (!["none", "direct", "via"].contains(&read.as_str()))
+                        .then(|| format!("{at}: read state {read} unknown"))
+                }
+            })),
+        }
+    }
+    problems
+}
+
+/// The files of one crate folder with the given extension, as (path, text).
+fn dir_files(dir: &str, ext: &str) -> Vec<(String, String)> {
+    std::fs::read_dir(format!("{}/{dir}", env!("CARGO_MANIFEST_DIR")))
+        .unwrap()
+        .map(|e| format!("{dir}/{}", e.unwrap().file_name().to_string_lossy()))
+        .filter(|p| p.ends_with(ext))
+        .map(|p| (p.clone(), read(&p)))
+        .collect()
+}
+
+#[test]
+fn given_every_public_item_and_method_when_doc_read_then_it_has_a_citation_section() {
+    let files = dir_files("src", "rs");
+    let problems: Vec<String> = files
+        .iter()
+        .flat_map(|(f, s)| doc_citation_problems(f, s))
+        .collect();
+    assert!(problems.is_empty(), "{problems:#?}");
+    // 13 functions, 18 methods, 4 types of the specs, and Error, Float, VERSION.
+    let count: usize = files.iter().map(|(_, s)| doc_items(s).len()).sum();
+    assert!(count >= 38, "{count}");
+}
+
+#[test]
+fn given_each_public_item_doc_when_compared_with_its_spec_then_citations_are_equal() {
+    let mut specs = std::collections::BTreeMap::new();
+    for (_, text) in dir_files("spec", "yaml") {
+        let name = text.lines().find_map(|l| l.strip_prefix("name:")).unwrap();
+        let block = text.split("\ncitations:\n").nth(1).unwrap_or("");
+        let lines = block
+            .lines()
+            .take_while(|l| l.starts_with(' ') || l.is_empty());
+        specs.insert(name.trim().to_string(), citation_entries(lines));
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for (file, src) in dir_files("src", "rs") {
+        for DocItem(name, owner, line, citations) in doc_items(&src) {
+            let doc = citations.unwrap_or_default();
+            if let Some(spec) = specs.get(&owner) {
+                assert_eq!(&doc, spec, "{file}:{line}: {name}");
+                seen.insert(owner);
+            } else {
+                // Error, Float and VERSION have no spec and no formula source.
+                let no_spec = ["Error", "Float", "VERSION"].contains(&owner.as_str());
+                let [(source, locator, read)] = &doc[..] else {
+                    panic!("{name}: {doc:?}")
+                };
+                assert!(no_spec && source.starts_with("no formula"), "{name}");
+                assert_eq!((&**locator, &**read), ("missing", "none"));
+            }
+        }
+    }
+    assert!(
+        specs.keys().all(|k| seen.contains(k)),
+        "documented: {seen:?}"
+    );
+}
+
+#[test]
+fn given_doc_without_citation_or_with_invented_locator_when_checked_then_item_reported() {
+    let good = "/// # Citation\n/// - source: `S`\n/// - locator: `missing`\n/// - read: `none`\n#[inline]\npub fn ok() {}";
+    assert_eq!(doc_citation_problems("a.rs", good), Vec::<String>::new());
+    // Each case is `source text|expected problem`.
+    for case in [
+        "/// Text.\npub fn bare() {}|bare: no # Citation",
+        "/// # Citation\n/// - source: `S`\n/// - locator: `p. 3`\n/// - read: `none`\npub struct U;|U: unread source with locator p. 3",
+        "/// # Citation\n/// - source: `S`\n/// - read: `none`\npub enum N {}|N: source, locator or read state missing",
+        "/// # Citation\n/// # Examples\npub const E: u8 = 0;|E: # Citation has no source",
+        "impl<'a, T> X<'a, T> {\n    /// Doc.\n    pub fn m(&self) {}\n}|m: no # Citation",
+    ] {
+        let (src, want) = case.split_once('|').unwrap();
+        let problems = doc_citation_problems("a.rs", src);
+        assert!(
+            problems.iter().any(|p| p.contains(want)),
+            "{case}: {problems:?}"
+        );
+    }
+    let items = doc_items(
+        "impl<'a, T: Float> Linear<'a, T> {\n    pub fn new() {}\n}\nmod m {\n    pub trait S {}\n}",
+    );
+    assert!(items.len() == 1 && items[0].0 == "new" && items[0].1 == "Linear");
+}
+
 #[test]
 fn given_citations_key_with_missing_content_when_checked_then_rejected() {
     let ok = "name: X\ncitations:\n  - source: \"S\"\n    locator: \"missing\"\n    read: none\nvalidation:\n";
