@@ -38,6 +38,15 @@ use crate::{Error, Float, check_grid, check_values};
 /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
 /// so nothing is computed in `f64` and rounded once to `f32`.
 ///
+/// # Citation
+///
+/// - source: `Fritsch, F. N. and Carlson, R. E. (1980), Monotone piecewise cubic interpolation, SIAM J. Numer. Anal.`
+/// - locator: `missing`
+/// - read: `none`
+/// - source: `Fritsch, F. N. and Butland, J. (1984), A method for constructing local monotone piecewise cubic interpolants, SIAM J. Sci. Stat. Comput.`
+/// - locator: `missing`
+/// - read: `none`
+///
 /// # Examples
 ///
 /// ```
