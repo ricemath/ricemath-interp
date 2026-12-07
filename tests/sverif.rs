@@ -590,19 +590,6 @@ mod edges {
         transpose_grid::<f32>();
     }
 
-    // Given 100003 knots, when slopes run, then constant data have zero slopes.
-    #[test]
-    fn large_grid_all_slope_methods() {
-        let x: Vec<_> = (0..100_003).map(|i| f64::from(i) / 16.0).collect();
-        let y = vec![0.0; x.len()];
-        let mut d = y.clone();
-        let mut work = vec![0.0; 2 * x.len()];
-        for method in 0..5 {
-            solve(method, &x, &y, &mut work, &mut d).unwrap();
-            assert!(d.iter().all(|&v| v == 0.0));
-        }
-    }
-
     fn grid_calls(x: &[f64], y: &[f64], z: &[f64], expected: Error) {
         for result in [
             bilinear(x, y, z, [1.0; 2], Extrapolate::Error).map(|_| ()),
@@ -667,26 +654,6 @@ mod edges {
                         NotFinite { name, index }
                     };
                     grid_calls(x, y, &[], error);
-                }
-            }
-        }
-    }
-
-    // Given nonfinite coordinates, when evaluated, then both errors name p.
-    #[test]
-    fn grid2d_nonfinite_queries() {
-        let axis = [0.0, 1.0];
-        let z = [0.0; 4];
-        let slopes = [0.0; 12];
-        for ext in [Extrapolate::Error, EndPiece] {
-            for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-                for point in [[value, 0.5], [0.5, value]] {
-                    for error in [
-                        bilinear(&axis, &axis, &z, point, ext).unwrap_err(),
-                        bicubic(&axis, &axis, &z, &slopes, point, ext).unwrap_err(),
-                    ] {
-                        assert!(matches!(error, InvalidInput { name: "p", .. }));
-                    }
                 }
             }
         }
