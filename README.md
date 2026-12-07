@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-06 19:02:37 UTC
+Updated: 2026-12-07 01:10:44 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 18
-Commits to the 500 close: 482
+Commits main..dev-002: 22
+Commits to the 500 close: 478
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 83 | 0 | 0 | 0 |
+| 87 | 3 | 0 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `INTERP-SVERIF-FIX-2-DOC-CONTENT`
 
 Last cycle close: dev-001 → dev-002 at 2026-12-05 01:54:42 UTC
 <!-- factory-progress:end -->
