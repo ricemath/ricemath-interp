@@ -129,3 +129,68 @@ fn given_crate_when_linted_then_all_public_functions_pass() {
             .contains("public functions")
     );
 }
+
+fn read(path: &str) -> String {
+    std::fs::read_to_string(format!("{}/{}", env!("CARGO_MANIFEST_DIR"), path)).unwrap()
+}
+
+#[test]
+fn given_public_functions_when_docs_read_then_d45_policy_and_units_and_sources_are_stated() {
+    for file in [
+        "akima", "batch", "bicubic", "bilinear", "cubic", "grid", "linear", "pchip", "periodic",
+        "spline",
+    ] {
+        let src = read(&format!("src/{}.rs", file));
+        let examples = src.matches("/// # Examples").count();
+        assert!(examples > 0, "{}", file);
+        assert_eq!(
+            src.matches("/// # Number type (D45)").count(),
+            examples,
+            "{}",
+            file
+        );
+    }
+    for spec in [
+        "periodic_spline_slopes",
+        "bicubic",
+        "akima_slopes",
+        "pchip_slopes",
+    ] {
+        assert!(
+            read(&format!("spec/{}.yaml", spec)).contains("citations"),
+            "{}",
+            spec
+        );
+    }
+    for file in ["periodic", "bicubic", "bilinear", "spline", "akima"] {
+        let src = read(&format!("src/{}.rs", file));
+        assert!(src.contains("unit"), "{}: units", file);
+    }
+}
+
+#[test]
+fn given_periodic_and_bicubic_when_docs_read_then_outside_rule_and_comparison_are_explicit() {
+    let periodic = read("src/periodic.rs");
+    assert!(periodic.contains("differs\n/// from scipy"));
+    assert!(periodic.contains("continues a periodic spline periodically"));
+    assert!(read("src/bicubic.rs").contains("RegularGridInterpolator(method='cubic')"));
+    assert!(read("src/akima.rs").contains("w1 + w2 = 0"));
+}
+
+#[test]
+fn given_upstream_inventory_when_plan_read_then_uncovered_families_are_classified_later() {
+    let plan = read("PLAN.md");
+    let later = plan.split("Later, not in 0.1:").nth(1).unwrap();
+    for name in [
+        "AAA",
+        "FloaterHormannInterpolator",
+        "barycentric",
+        "Krogh",
+        "Lagrange",
+        "approximate_taylor_polynomial",
+        "pade",
+    ] {
+        assert!(later.contains(name), "{}", name);
+    }
+    assert!(later.contains("no function added"));
+}
