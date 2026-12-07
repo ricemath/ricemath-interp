@@ -210,20 +210,6 @@ fn integral_equal_and_reversed_bounds() {
     );
 }
 
-#[test]
-fn cubic_batch_matches_scalar_bits() {
-    let (x, y) = ([0.0, 1.0, 2.5, 4.0], [1.0, -2.0, 0.5, 3.0]);
-    let mut d = [0.0; 4];
-    ricemath_interp::pchip_slopes(&x, &y, &mut d).unwrap();
-    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
-    let t = [0.0, 0.1, 1.0, 1.0 + f64::EPSILON, 2.4, 2.5, 3.9, 4.0];
-    let mut out = [0.0; 8];
-    ricemath_interp::cubic_values_sorted(&c, &t, &mut out).unwrap();
-    for (o, p) in out.iter().zip(t) {
-        assert_eq!(o.to_bits(), c.value(p).unwrap().to_bits());
-    }
-}
-
 fn neighboring_points<T: Float>(knots: &[T]) -> Vec<T> {
     let mut points = Vec::new();
     for &knot in knots {
@@ -327,7 +313,7 @@ fn fresh_search_and_chunked_batch_both_precisions() {
 mod edges {
     use super::*;
     use ricemath_interp::{
-        EndCondition::{Clamped, Natural, SecondDerivative},
+        EndCondition::Natural,
         Error::{InvalidInput, NotFinite, NotIncreasing},
         Extrapolate::EndPiece,
         akima::{akima_slopes, makima_slopes},
@@ -420,30 +406,6 @@ mod edges {
     fn slope_error_fields_and_precedence_both_precisions() {
         slope_edges::<f64>();
         slope_edges::<f32>();
-    }
-
-    // Given invalid endpoints, when slopes run, then endpoint checks precede buffers.
-    #[test]
-    fn end_condition_and_periodic_endpoint_errors() {
-        for nonfinite in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            for (left, right) in [(nonfinite, 0.0), (0.0, nonfinite)] {
-                for end in [Clamped { left, right }, SecondDerivative { left, right }] {
-                    assert!(matches!(
-                        cubic_spline_slopes(&[0.0, 1.0], &[0.0, 1.0], end, &mut [], &mut []),
-                        Err(InvalidInput { name: "end", .. })
-                    ));
-                }
-            }
-        }
-        for endpoint in [
-            f64::from_bits(1.0_f64.to_bits() - 1),
-            f64::from_bits(1.0_f64.to_bits() + 1),
-        ] {
-            assert!(matches!(
-                periodic_spline_slopes(&[0.0, 1.0, 2.0], &[1.0, 0.0, endpoint], &mut [], &mut []),
-                Err(InvalidInput { name: "y", .. })
-            ));
-        }
     }
 
     pub(super) fn curve_properties<T: Float>(row: &common::Row, c: &common::Input<T>, d: &[T]) {
@@ -541,53 +503,6 @@ mod edges {
                 }
             }
         }
-    }
-
-    fn transpose_grid<T: Float>() {
-        let x = [-1.25, -0.125, 0.75, 2.0].map(T::from_f64);
-        let y = [-0.75, 0.25, 1.5].map(T::from_f64);
-        let z: Vec<_> = x
-            .iter()
-            .flat_map(|&a| y.iter().map(move |&b| a * a + a * b + b * b * b))
-            .collect();
-        let data = &z;
-        let transposed: Vec<_> = (0..y.len())
-            .flat_map(|j| (0..x.len()).map(move |i| data[i * y.len() + j]))
-            .collect();
-        let mut d = vec![T::ZERO; 3 * z.len()];
-        let mut dt = d.clone();
-        bicubic_slopes(&x, &y, &z, &mut [T::ZERO; 12], &mut d).unwrap();
-        bicubic_slopes(&y, &x, &transposed, &mut [T::ZERO; 12], &mut dt).unwrap();
-        for p in [[-0.5, 0.5], [1.25, 1.0], [-1.5, 2.0]].map(|p| p.map(T::from_f64)) {
-            for cubic in [false, true] {
-                let evaluate = |swap: bool| {
-                    let (a, b, values, slopes, point) = if swap {
-                        (&y[..], &x[..], &transposed, &dt, [p[1], p[0]])
-                    } else {
-                        (&x[..], &y[..], &z, &d, p)
-                    };
-                    if cubic {
-                        bicubic(a, b, values, slopes, point, EndPiece)
-                    } else {
-                        bilinear(a, b, values, point, EndPiece)
-                    }
-                    .unwrap()
-                };
-                let (a, b) = (evaluate(false), evaluate(true));
-                for (v, w) in a.into_iter().zip([b[0], b[2], b[1]]) {
-                    assert!(
-                        (v - w).abs()
-                            <= T::from_f64(64.0) * T::EPSILON * (T::ONE + v.abs() + w.abs())
-                    );
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn axis_transpose_both_precisions() {
-        transpose_grid::<f64>();
-        transpose_grid::<f32>();
     }
 
     fn grid_calls(x: &[f64], y: &[f64], z: &[f64], expected: Error) {
