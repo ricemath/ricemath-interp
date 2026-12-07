@@ -323,3 +323,231 @@ fn fresh_search_and_chunked_batch_both_precisions() {
     fresh_search_and_batch::<f64>("f64");
     fresh_search_and_batch::<f32>("f32");
 }
+
+// Given each slope method, when grid and buffer faults compete, then the
+// complete first error (including lengths and index) follows the public contract.
+fn slope_call<T: Float>(
+    method: usize,
+    x: &[T],
+    y: &[T],
+    work: &mut [T],
+    d: &mut [T],
+) -> Result<(), Error> {
+    match method {
+        0 => ricemath_interp::spline::cubic_spline_slopes(
+            x,
+            y,
+            ricemath_interp::EndCondition::Natural,
+            work,
+            d,
+        ),
+        1 => ricemath_interp::periodic::periodic_spline_slopes(x, y, work, d),
+        2 => ricemath_interp::pchip::pchip_slopes(x, y, d),
+        3 => ricemath_interp::akima::akima_slopes(x, y, d),
+        _ => ricemath_interp::akima::makima_slopes(x, y, d),
+    }
+}
+
+fn slope_edges<T: Float>() {
+    let x = [T::ZERO, T::ONE, T::TWO, T::THREE];
+    let y = [T::ZERO; 4];
+    for method in 0..5 {
+        let needed = if method == 1 { 3 } else { 2 };
+        for count in 0..needed {
+            assert_eq!(
+                slope_call(method, &x[..count], &[], &mut [], &mut []),
+                Err(Error::TooFewPoints {
+                    name: "x",
+                    count,
+                    needed
+                })
+            );
+        }
+        for index in [1, 3] {
+            let mut bad = x;
+            bad[index] = bad[index - 1];
+            assert_eq!(
+                slope_call(method, &bad, &[], &mut [], &mut []),
+                Err(Error::NotIncreasing { name: "x", index })
+            );
+            bad[index] = -T::ONE;
+            assert_eq!(
+                slope_call(method, &bad, &[], &mut [], &mut []),
+                Err(Error::NotIncreasing { name: "x", index })
+            );
+            for nonfinite in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                bad[index] = T::from_f64(nonfinite);
+                assert_eq!(
+                    slope_call(method, &bad, &[], &mut [], &mut []),
+                    Err(Error::NotFinite { name: "x", index })
+                );
+                let mut values = y;
+                values[index] = T::from_f64(nonfinite);
+                assert_eq!(
+                    slope_call(method, &x, &values, &mut [], &mut []),
+                    Err(Error::NotFinite { name: "y", index })
+                );
+            }
+        }
+        assert_eq!(
+            slope_call(method, &x, &y[..3], &mut [], &mut []),
+            Err(Error::LengthMismatch {
+                name: "y",
+                expected: 4,
+                got: 3
+            })
+        );
+        assert_eq!(
+            slope_call(method, &x, &y, &mut [], &mut [T::ZERO; 3]),
+            Err(Error::LengthMismatch {
+                name: "d",
+                expected: 4,
+                got: 3
+            })
+        );
+        let need = match method {
+            0 => 4,
+            1 => 8,
+            _ => 0,
+        };
+        let mut work = vec![T::ZERO; need];
+        let mut d = [T::ZERO; 4];
+        if need > 0 {
+            assert_eq!(
+                slope_call(method, &x, &y, &mut work[..need - 1], &mut d),
+                Err(Error::BufferTooShort {
+                    name: "work",
+                    needed: need,
+                    got: need - 1
+                })
+            );
+        }
+        slope_call(method, &x, &y, &mut work, &mut d).unwrap();
+        assert_eq!(d, [T::ZERO; 4]);
+    }
+}
+
+#[test]
+fn slope_error_fields_and_precedence_both_precisions() {
+    slope_edges::<f64>();
+    slope_edges::<f32>();
+}
+
+// Given finite end data, when one endpoint becomes nonfinite or periodic
+// values differ by one ulp, then validation identifies that input before buffers.
+#[test]
+fn end_condition_and_periodic_endpoint_errors() {
+    use ricemath_interp::EndCondition;
+    for nonfinite in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        for (left, right) in [(nonfinite, 0.0), (0.0, nonfinite)] {
+            for end in [
+                EndCondition::Clamped { left, right },
+                EndCondition::SecondDerivative { left, right },
+            ] {
+                assert!(matches!(
+                    ricemath_interp::spline::cubic_spline_slopes(
+                        &[0.0, 1.0],
+                        &[0.0, 1.0],
+                        end,
+                        &mut [],
+                        &mut []
+                    ),
+                    Err(Error::InvalidInput { name: "end", .. })
+                ));
+            }
+        }
+    }
+    for endpoint in [
+        f64::from_bits(1.0_f64.to_bits() - 1),
+        f64::from_bits(1.0_f64.to_bits() + 1),
+    ] {
+        assert!(matches!(
+            ricemath_interp::periodic::periodic_spline_slopes(
+                &[0.0, 1.0, 2.0],
+                &[1.0, 0.0, endpoint],
+                &mut [],
+                &mut []
+            ),
+            Err(Error::InvalidInput { name: "y", .. })
+        ));
+    }
+}
+
+// Given fresh slope vectors, when translated or reflected, then all value and
+// derivative components obey the transformation within the existing row bound.
+fn fresh_transformations<T: Float>(precision: &str) {
+    let rows = common::read_rows("../sverif/generated/fresh_points.tsv");
+    let mut checked = 0;
+    for mut row in rows
+        .into_iter()
+        .filter(|r| r.get("type") == precision && r.get("kind") == "slopes")
+    {
+        row.cells.retain(|_, value| value != "-");
+        row.cells
+            .entry("extra".into())
+            .or_insert_with(|| "-".into());
+        let c = common::input::<T>(&row, 1.0, 1.0);
+        let d = fresh_slopes(row.get("item"), &c);
+        let shifted_x: Vec<_> = c.x.iter().map(|&v| v + T::from_f64(8.0)).collect();
+        let shifted_y: Vec<_> = c.y.iter().map(|&v| v + T::from_f64(4.0)).collect();
+        let reflected_x: Vec<_> = c.x.iter().rev().map(|&v| -v).collect();
+        let reflected_y: Vec<_> = c.y.iter().rev().copied().collect();
+        let reflected_d: Vec<_> = d.iter().rev().map(|&v| -v).collect();
+        let base = PiecewiseCubic::new(&c.x, &c.y, &d, Extrapolate::Error).unwrap();
+        let shifted = PiecewiseCubic::new(&shifted_x, &shifted_y, &d, Extrapolate::Error).unwrap();
+        let reflected =
+            PiecewiseCubic::new(&reflected_x, &reflected_y, &reflected_d, Extrapolate::Error)
+                .unwrap();
+        let bound = row.num("k") * T::EPSILON.to_f64() * row.num("scale");
+        for i in 0..c.x.len() - 1 {
+            let a = c.x[i];
+            let b = c.x[i + 1];
+            let midpoint = (a + b) * T::HALF;
+            let expected = base.eval(midpoint).unwrap();
+            let translated = shifted.eval(midpoint + T::from_f64(8.0)).unwrap();
+            let mirrored = reflected.eval(-midpoint).unwrap();
+            for component in 0..3 {
+                let offset = if component == 0 { 4.0 } else { 0.0 };
+                let sign = if component == 1 { -1.0 } else { 1.0 };
+                assert!(
+                    (translated[component].to_f64() - offset - expected[component].to_f64()).abs()
+                        <= bound,
+                    "translation: {row:?}"
+                );
+                assert!(
+                    (mirrored[component].to_f64() - sign * expected[component].to_f64()).abs()
+                        <= bound,
+                    "reflection: {row:?}"
+                );
+            }
+            // Simpson's rule integrates the quadratic derivative exactly.
+            let quadrature = (b - a) / T::from_f64(6.0)
+                * (base.eval(a).unwrap()[1]
+                    + T::from_f64(4.0) * expected[1]
+                    + base.eval(b).unwrap()[1]);
+            assert!(
+                (quadrature - (c.y[i + 1] - c.y[i])).abs().to_f64() <= bound,
+                "derivative integral: {row:?}"
+            );
+            if row.get("item").starts_with("spline_") && i > 0 {
+                let near = neighboring_points(&[a]);
+                let left = base.eval(near[0]).unwrap();
+                let right = base.eval(near[3]).unwrap();
+                for component in 1..3 {
+                    assert!(
+                        (left[component] - right[component]).abs().to_f64() <= bound,
+                        "C2: {row:?}"
+                    );
+                }
+            }
+        }
+        checked += 1;
+    }
+    assert!(checked >= 48, "missing fresh slope rows");
+}
+
+#[test]
+fn fresh_translation_reflection_derivative_integral_and_c2() {
+    fresh_transformations::<f64>("f64");
+    fresh_transformations::<f32>("f32");
+}
