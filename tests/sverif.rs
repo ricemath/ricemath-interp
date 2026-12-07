@@ -188,7 +188,6 @@ fn all_error_variants_are_reachable() {
 }
 
 #[test]
-#[ignore = "SVERIF F1: wide finite cubic interval returns a wrong finite value"]
 fn wide_cubic_interval() {
     let c =
         PiecewiseCubic::new(&[0.0, 1e200], &[0.0, 1.0], &[0.0, 0.0], Extrapolate::Error).unwrap();

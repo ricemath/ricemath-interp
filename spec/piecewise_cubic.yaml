@@ -14,7 +14,7 @@ methods:
   - "pub fn integral(&self, a: T, b: T) -> Result<T, Error>"
 summary: "The piecewise cubic in Hermite form (knots, values, slopes): value, derivatives, integral."
 fixture: "hermite"
-formulas: "on the piece i with h = x_(i+1) - x_i, u = t - x_i, delta = (y_(i+1) - y_i)/h: c2 = (3 delta - 2 d_i - d_(i+1))/h; c3 = (d_i + d_(i+1) - 2 delta)/(h h); value y_i + u (d_i + u (c2 + u c3)); d1 = d_i + u (2 c2 + 3 c3 u); d2 = 2 c2 + 6 c3 u; integral of a whole piece h (y_i + y_(i+1))/2 + h h (d_i - d_(i+1))/12, of a part u (y_i + u (d_i/2 + u (c2/3 + u c3/4)))"
+formulas: "evaluation uses the equivalent normalized Hermite basis in s = u/h when h squared or the dimensional coefficients overflow or underflow, with successive divisions by h for derivatives, all in the caller type; on the piece i with h = x_(i+1) - x_i, u = t - x_i, delta = (y_(i+1) - y_i)/h: c2 = (3 delta - 2 d_i - d_(i+1))/h; c3 = (d_i + d_(i+1) - 2 delta)/(h h); value y_i + u (d_i + u (c2 + u c3)); d1 = d_i + u (2 c2 + 3 c3 u); d2 = 2 c2 + 6 c3 u; integral of a whole piece h (y_i + y_(i+1))/2 + h h (d_i - d_(i+1))/12, of a part u (y_i + u (d_i/2 + u (c2/3 + u c3/4)))"
 citations:
   - source: "Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the cubic Hermite form"
     locator: "missing"
@@ -27,6 +27,6 @@ validation:
     what: "a second calculation in mpmath at 60 digits (the moment form of the spline system, the Hermite basis, a Gauss-Legendre rule on each piece, nested 1-D splines); the generator fails when it differs from route O by more than 1e-40 times the scale of the row; route X (scipy 1.16 in double) is a coarse check inside the generator"
     test: tests/cubic.rs
   - route: P
-    what: "the replay properties of tests/common/mod.rs (the error rows; the scale rule: values times 2 give results times 2, positions times 2 give derivatives times 1/2 and 1/4 and integrals times 2); and in the test file of the row: the value and the slope at each knot but the last are y_i and d_i exactly; the integral from b to a is minus the integral from a to b exactly; the integral is additive within 64 eps; a cubic with its own slopes is reproduced within 16 eps"
+    what: "independent scaled-polynomial values and derivatives, overflowing finite endpoint spans, large constants, finite endpoint curvature with overflowing slope weights, underflowing secants, and preserved error names in both precisions; the replay properties of tests/common/mod.rs (the error rows; the scale rule: values times 2 give results times 2, positions times 2 give derivatives times 1/2 and 1/4 and integrals times 2); and in the test file of the row: the value and the slope at each knot but the last are y_i and d_i exactly; the integral from b to a is minus the integral from a to b exactly; the integral is additive within 64 eps; a cubic with its own slopes is reproduced within 16 eps"
     test: tests/cubic.rs
 types: [f32, f64]
