@@ -41,6 +41,11 @@ use crate::grid::{get, get_mut};
 /// [`Error::LengthMismatch`] (name `"d"`) when `d` has a different length;
 /// [`Error::OutOfRange`] (name `"d"`) when a slope is not finite.
 ///
+/// # Number type (D45)
+///
+/// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+/// so nothing is computed in `f64` and rounded once to `f32`.
+///
 /// # Examples
 ///
 /// ```
@@ -86,6 +91,11 @@ pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error
 /// # Errors
 ///
 /// The same errors as [`akima_slopes`], checked in the same order.
+///
+/// # Number type (D45)
+///
+/// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+/// so nothing is computed in `f64` and rounded once to `f32`.
 ///
 /// # Examples
 ///

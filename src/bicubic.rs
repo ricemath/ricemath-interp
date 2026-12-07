@@ -30,6 +30,11 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 /// `BufferTooShort`. A spline failure or nonfinite derivative gives
 /// `OutOfRange` with name `slopes`.
 ///
+/// # Number type (D45)
+///
+/// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+/// so nothing is computed in `f64` and rounded once to `f32`.
+///
 /// # Examples
 ///
 /// ```
@@ -137,6 +142,11 @@ pub fn bicubic_slopes<T: Float>(
 /// `LengthMismatch`). Nonfinite coordinates give `InvalidInput` named `p`;
 /// outside points give `OutsideGrid` with [`Extrapolate::Error`]. Any
 /// nonfinite result gives `OutOfRange` named `value`.
+///
+/// # Number type (D45)
+///
+/// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+/// so nothing is computed in `f64` and rounded once to `f32`.
 ///
 /// # Examples
 ///

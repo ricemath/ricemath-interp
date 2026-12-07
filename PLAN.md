@@ -33,7 +33,7 @@ Cuts of the plan row NUM-5, written here as the plan asks:
 
 Later, not in 0.1: B-splines (`make_interp_spline` style, any degree) and smoothing splines (FITPACK
 methods, written from the papers); N-D grids above 2; scattered data (RBF, natural neighbour); monotone 2-D
-methods; 2-D integrals; the inverse problem (the point for a given value); SIMD batch paths; the Python package
+methods; the upstream families AAA, FloaterHormannInterpolator, barycentric, Krogh and Lagrange interpolators, approximate_taylor_polynomial and pade (rational and polynomial interpolation; classified later, not in 0.1, no function added); 2-D integrals; the inverse problem (the point for a given value); SIMD batch paths; the Python package
 (its own repository), other languages; the platform matrix of the owner decision of 2026-11-28 (a
 row of its own after 0.1).
 
