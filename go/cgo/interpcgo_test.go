@@ -361,6 +361,7 @@ func benchmarkSlopes(b *testing.B, c bool) {
 		}
 	}
 }
+
 // kindName maps a returned error to the C kind name of rm_interp_status_name:
 // a Go error type FooBarError becomes foo_bar.
 func kindName(err error) string {
