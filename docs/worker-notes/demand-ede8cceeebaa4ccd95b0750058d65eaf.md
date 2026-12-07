@@ -16,3 +16,4 @@ Go cross builds are still running without errors using the writable temporary ca
 Go cross builds and all 192 Perl checks pass; MATLAB lint and reported Octave tests pass, and the final gate is continuing.
 MATLAB replay matched 14063 results with zero differences; all 17 Excel tests pass, and the gate has reached XLL build checks.
 XLL cross build and lint pass, but Wine cannot write /run/user/1000; rerunning the unchanged gate with XDG_RUNTIME_DIR in /tmp as well as the temporary cache.
+Final retry with writable cache and runtime directories has passed Rust, C, wasm, and Go again; continuing through binding checks without changing the patch.
