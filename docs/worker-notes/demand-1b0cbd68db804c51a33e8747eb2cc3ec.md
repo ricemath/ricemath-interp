@@ -4,3 +4,4 @@ Plan: read tests/lint_standard.rs check_lints, adjust python/pyo3/Cargo.toml so 
 - moved lint tables to [workspace.lints.*] + [lints] workspace=true; running gate next
 - 2026-12-07T20:21:00Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-1b0cbd68db804c51a33e8747eb2cc3ec.md, python/pyo3/Cargo.toml.
 - 2026-12-07T20:22:00Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-1b0cbd68db804c51a33e8747eb2cc3ec.md, python/pyo3/Cargo.toml.
+- 2026-12-07T20:23:00Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: docs/worker-notes/demand-1b0cbd68db804c51a33e8747eb2cc3ec.md, python/pyo3/Cargo.toml.
