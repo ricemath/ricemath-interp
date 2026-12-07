@@ -600,6 +600,291 @@ mod edges {
     }
 }
 
+/// Replay of `generated/slope_props.tsv`: independent node slopes, quadrature, gradients,
+/// reflection, transposition and C2 checks, in both precisions.
+mod slope_props {
+    use super::*;
+    use ricemath_interp::{
+        EndCondition, akima::akima_slopes, akima::makima_slopes, bicubic::bicubic,
+        bicubic::bicubic_slopes, pchip::pchip_slopes, periodic::periodic_spline_slopes,
+        spline::cubic_spline_slopes,
+    };
+
+    fn cast<T: Float>(v: &[f64]) -> Vec<T> {
+        v.iter().map(|&a| T::from_f64(a)).collect()
+    }
+
+    fn lim<T: Float>(row: &common::Row, scale: f64) -> f64 {
+        row.num("k") * T::EPSILON.to_f64() * scale
+    }
+
+    fn near<T: Float>(g: T, e: f64, limit: f64, row: &common::Row, tag: &str) {
+        assert!(
+            (g.to_f64() - e).abs() <= limit,
+            "{row:?} {tag}: {g:?} vs {e}"
+        );
+    }
+
+    fn node_slopes<T: Float>(item: &str, x: &[T], y: &[T], e: &[T]) -> Vec<T> {
+        let mut d = vec![T::ZERO; x.len()];
+        let mut work = vec![T::ZERO; 2 * x.len() + 4];
+        let end = match item {
+            "spline_natural" => EndCondition::Natural,
+            "spline_clamped" => EndCondition::Clamped {
+                left: e[0],
+                right: e[1],
+            },
+            "spline_second" => EndCondition::SecondDerivative {
+                left: e[0],
+                right: e[1],
+            },
+            _ => EndCondition::NotAKnot,
+        };
+        match item {
+            "pchip" => pchip_slopes(x, y, &mut d),
+            "akima" => akima_slopes(x, y, &mut d),
+            "makima" => makima_slopes(x, y, &mut d),
+            "spline_periodic" => periodic_spline_slopes(x, y, &mut work, &mut d),
+            _ => cubic_spline_slopes(x, y, end, &mut work, &mut d),
+        }
+        .unwrap();
+        d
+    }
+
+    fn tensor_slopes<T: Float>(x: &[T], y: &[T], z: &[T]) -> Vec<T> {
+        let mut s = vec![T::ZERO; 3 * z.len()];
+        let mut w = vec![T::ZERO; 3 * x.len().max(y.len())];
+        bicubic_slopes(x, y, z, &mut w, &mut s).unwrap();
+        s
+    }
+
+    type Case<T> = (common::Row, Vec<T>, Vec<T>, Vec<T>);
+
+    /// Rows of one kind, each with its x, y and extra columns already cast.
+    fn rows<T: Float>(kind: &str) -> Vec<Case<T>> {
+        let all = common::read_rows("../sverif/generated/slope_props.tsv");
+        let out: Vec<_> = all
+            .into_iter()
+            .filter(|r| r.get("kind") == kind)
+            .map(|r| {
+                (
+                    cast(&r.list("x")),
+                    cast(&r.list("y")),
+                    cast(&r.list("extra")),
+                    r,
+                )
+            })
+            .map(|(x, y, e, r)| (r, x, y, e))
+            .collect();
+        assert!(!out.is_empty(), "no {kind} rows");
+        out
+    }
+
+    fn both(f: fn(), g: fn()) {
+        f();
+        g();
+    }
+
+    // Given fresh 2-, 3-point and longer grids, when node slopes are replayed, then every
+    // applicable family matches route S; periodic needs three points.
+    fn node_slope_rows<T: Float>() {
+        let (mut fam, mut sizes) = (
+            std::collections::BTreeSet::new(),
+            std::collections::BTreeSet::new(),
+        );
+        for (row, x, y, e) in rows::<T>("slopes") {
+            let item = row.get("item");
+            let limit = lim::<T>(&row, row.num("scale"));
+            for (g, v) in node_slopes(item, &x, &y, &e).iter().zip(row.list("expect")) {
+                near(*g, v, limit, &row, item);
+            }
+            fam.insert(item.to_string());
+            sizes.insert(x.len());
+        }
+        assert_eq!(fam.len(), 8);
+        assert!(sizes.contains(&2) && sizes.contains(&3));
+        for n in [2_u32, 3] {
+            let x: Vec<T> = (0_u32..n).map(T::from_u32).collect();
+            let (y, mut d) = (vec![T::ZERO; n as usize], vec![T::ZERO; n as usize]);
+            assert_eq!(
+                periodic_spline_slopes(&x, &y, &mut [T::ZERO; 8], &mut d).is_err(),
+                n < 3
+            );
+        }
+    }
+
+    #[test]
+    fn node_slopes_match_independent_route_s() {
+        both(node_slope_rows::<f64>, node_slope_rows::<f32>);
+    }
+
+    // Given tensor grids, when bicubic_slopes runs, then zx, zy and zxy at every node match,
+    // and reflecting x flips the signs of zx and zxy.
+    fn tensor_rows<T: Float>() {
+        for (row, x, y, _) in rows::<T>("tensor") {
+            let z = cast::<T>(&row.list("z"));
+            let got = tensor_slopes(&x, &y, &z);
+            let limit = lim::<T>(&row, row.num("scale"));
+            assert_eq!(got.len(), row.list("expect").len());
+            for (i, (g, e)) in got.iter().zip(row.list("expect")).enumerate() {
+                near(*g, e, limit, &row, &format!("node {i}"));
+            }
+            let (nx, ny) = (x.len(), y.len());
+            let rx: Vec<T> = x.iter().rev().map(|&v| -v).collect();
+            let rz: Vec<T> = (0..nx)
+                .rev()
+                .flat_map(|i| z[i * ny..(i + 1) * ny].to_vec())
+                .collect();
+            let r = tensor_slopes(&rx, &y, &rz);
+            for (i, j) in (0..nx).flat_map(|i| (0..ny).map(move |j| (i, j))) {
+                for (c, sign) in [-1.0, 1.0, -1.0].iter().enumerate() {
+                    let want = sign * got[c * nx * ny + (nx - 1 - i) * ny + j].to_f64();
+                    near(r[c * nx * ny + i * ny + j], want, limit, &row, "reflect");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn tensor_node_slopes_and_reflection() {
+        both(tensor_rows::<f64>, tensor_rows::<f32>);
+    }
+
+    // Given bounds inside a piece, when value differences and a three-point Gauss rule on the
+    // derivative are compared, then both match the route S quadrature.
+    fn quad_rows<T: Float>() {
+        for (row, x, y, _) in rows::<T>("quad") {
+            let d = node_slopes("spline_not_a_knot", &x, &y, &[]);
+            let curve = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
+            let ab = row.list("pts");
+            let (a, b) = (T::from_f64(ab[0]), T::from_f64(ab[1]));
+            let (expect, limit) = (row.num("expect"), lim::<T>(&row, row.num("scale")));
+            let diff = curve.value(b).unwrap().to_f64() - curve.value(a).unwrap().to_f64();
+            near(T::from_f64(diff), expect, limit, &row, "value difference");
+            let (m, h) = (
+                f64::midpoint(a.to_f64(), b.to_f64()),
+                (b.to_f64() - a.to_f64()) / 2.0,
+            );
+            let r = 0.6_f64.sqrt();
+            let gauss: f64 = [(-r, 5.0 / 9.0), (0.0, 8.0 / 9.0), (r, 5.0 / 9.0)]
+                .iter()
+                .map(|(u, w)| w * curve.derivative(T::from_f64(m + u * h)).unwrap().to_f64())
+                .sum::<f64>()
+                * h;
+            near(T::from_f64(gauss), expect, 4.0 * limit, &row, "gauss");
+        }
+    }
+
+    #[test]
+    fn route_s_derivative_quadrature() {
+        both(quad_rows::<f64>, quad_rows::<f32>);
+    }
+
+    // Given surface points, when bicubic is evaluated, then value and partials match the
+    // central differences of route S, and the transposed surface swaps the gradient.
+    fn gradient_rows<T: Float>() {
+        for (row, x, y, _) in rows::<T>("grad") {
+            let (z, p) = (cast::<T>(&row.list("z")), cast::<T>(&row.list("pts")));
+            let s = tensor_slopes(&x, &y, &z);
+            let got = bicubic(&x, &y, &z, &s, [p[0], p[1]], Extrapolate::Error).unwrap();
+            let limit = lim::<T>(&row, row.num("scale"));
+            for (g, e) in got.iter().zip(row.list("expect")) {
+                near(*g, e, limit, &row, "grad");
+            }
+            let (nx, ny) = (x.len(), y.len());
+            let zt: Vec<T> = (0..nx * ny).map(|k| z[(k % nx) * ny + k / nx]).collect();
+            let st = tensor_slopes(&y, &x, &zt);
+            let t = bicubic(&y, &x, &zt, &st, [p[1], p[0]], Extrapolate::Error).unwrap();
+            for (a, b) in [(t[0], got[0]), (t[1], got[2]), (t[2], got[1])] {
+                near(a, b.to_f64(), 2.0 * limit, &row, "transpose");
+            }
+        }
+    }
+
+    #[test]
+    fn route_s_central_gradients_and_transpose() {
+        both(gradient_rows::<f64>, gradient_rows::<f32>);
+    }
+
+    // Given reflected inputs, when slopes are recomputed, then they change sign and reverse.
+    fn reflect_rows<T: Float>() {
+        for (row, x, y, e) in rows::<T>("slopes") {
+            let item = row.get("item");
+            let d = node_slopes(item, &x, &y, &e);
+            let rx: Vec<T> = x.iter().rev().map(|&v| -v).collect();
+            let ry: Vec<T> = y.iter().rev().copied().collect();
+            let re = match item {
+                "spline_clamped" => vec![-e[1], -e[0]],
+                "spline_second" => vec![e[1], e[0]],
+                _ => e.clone(),
+            };
+            let limit = lim::<T>(&row, row.num("scale"));
+            for (i, g) in node_slopes(item, &rx, &ry, &re).iter().enumerate() {
+                near(*g, -d[d.len() - 1 - i].to_f64(), limit, &row, "reflect");
+            }
+        }
+    }
+
+    #[test]
+    fn reflected_inputs_flip_slope_sign() {
+        both(reflect_rows::<f64>, reflect_rows::<f32>);
+    }
+
+    /// Neighbouring representable values below and above `k`; zero steps to the smallest
+    /// subnormal of either sign. A binary32 value held in f64 steps by 2^29 in the f64 bits.
+    fn adjacent<T: Float>(k: T) -> [T; 2] {
+        let (v, wide) = (k.to_f64(), T::MANTISSA_DIGITS == 53);
+        if v == 0.0 {
+            let tiny = if wide {
+                f64::from_bits(1)
+            } else {
+                f64::from(f32::from_bits(1))
+            };
+            return [T::from_f64(-tiny), T::from_f64(tiny)];
+        }
+        let step: u64 = if wide { 1 } else { 1 << 29 };
+        let (lo, hi) = (
+            f64::from_bits(v.to_bits() - step),
+            f64::from_bits(v.to_bits() + step),
+        );
+        let pair = if v > 0.0 { [lo, hi] } else { [hi, lo] };
+        pair.map(T::from_f64)
+    }
+
+    // Given interior knots of all four end conditions, when the neighbouring representable
+    // points are queried, then d1 and d2 agree within the oracle tolerance.
+    fn c2_rows<T: Float>() {
+        let mut seen = std::collections::BTreeSet::new();
+        for (row, x, y, e) in rows::<T>("c2") {
+            let item = row.get("item");
+            let d = node_slopes(item, &x, &y, &e);
+            let curve = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
+            let scales = row.list("expect");
+            for &knot in &x[1..x.len() - 1] {
+                let [lo, hi] = adjacent(knot);
+                assert!(lo < knot && knot < hi);
+                let (l, r) = (curve.eval(lo).unwrap(), curve.eval(hi).unwrap());
+                for c in 1..3 {
+                    near(
+                        l[c],
+                        r[c].to_f64(),
+                        lim::<T>(&row, scales[c - 1]),
+                        &row,
+                        "c2",
+                    );
+                }
+            }
+            seen.insert(item.to_string());
+        }
+        assert_eq!(seen.len(), 4);
+    }
+
+    #[test]
+    fn c2_across_adjacent_representable_points() {
+        both(c2_rows::<f64>, c2_rows::<f32>);
+    }
+}
+
 fn v<T: Float>(a: &[f64]) -> Vec<T> {
     a.iter().map(|&q| T::from_f64(q)).collect()
 }
