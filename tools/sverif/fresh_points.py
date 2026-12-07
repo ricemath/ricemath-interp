@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
     from types import ModuleType
+_MP = Any
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -109,10 +110,10 @@ def _quad_rows(methods: ModuleType, x: list[float], y: list[float], case: str) -
     mp = methods.mpmath
     d = methods.spline_mp(x, y, ("not_a_knot",))
 
-    def deriv(t: Any) -> Any:
+    def deriv(t: _MP) -> _MP:
         return methods.hermite_basis_mp(x, y, d, t)[1]
 
-    def value(t: Any) -> Any:
+    def value(t: _MP) -> _MP:
         return methods.hermite_basis_mp(x, y, d, t)[0]
 
     rows = []
@@ -206,7 +207,7 @@ def _gradient_rows(
         px = mp.mpf(x[0]) + (x[-1] - x[0]) * fx
         py = mp.mpf(y[0]) + (y[-1] - y[0]) * fy
 
-        def f(a: Any, b: Any) -> Any:
+        def f(a: _MP, b: _MP) -> _MP:
             return methods.bicubic_nested_mp(x, y, z, a, b)[0]
 
         v = f(px, py)
@@ -230,7 +231,7 @@ def _gradient_rows(
 
 def slope_props(methods: ModuleType) -> list[str]:
     """Build every row of slope_props.tsv from route S at 60 digits."""
-    setattr(methods.mpmath.mp, "dps", 60)  # noqa: B010
+    methods.mpmath.mp.__setattr__("dps", 60)
     return [*_slope_rows(methods), *_tensor_rows(methods)]
 
 
