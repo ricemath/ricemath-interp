@@ -90,16 +90,22 @@ fn fresh_result<T: Float>(
     }
 }
 
+fn fresh_rows(precision: &str) -> Vec<common::Row> {
+    common::read_rows("../sverif/generated/fresh_points.tsv")
+        .into_iter()
+        .filter(|r| r.get("type") == precision)
+        .map(|mut r| {
+            r.cells.retain(|_, v| v != "-");
+            for key in ["extra", "error"] {
+                r.cells.entry(key.into()).or_insert_with(|| "-".into());
+            }
+            r
+        })
+        .collect()
+}
+
 fn fresh<T: Float>(precision: &str) {
-    let rows = common::read_rows("../sverif/generated/fresh_points.tsv");
-    for mut row in rows.into_iter().filter(|r| r.get("type") == precision) {
-        row.cells.retain(|_, value| value != "-");
-        row.cells
-            .entry("error".into())
-            .or_insert_with(|| "-".into());
-        row.cells
-            .entry("extra".into())
-            .or_insert_with(|| "-".into());
+    for row in fresh_rows(precision) {
         let c = common::input::<T>(&row, 1.0, 1.0);
         let item = row.get("item");
         let d = fresh_slopes(item, &c);
@@ -214,20 +220,6 @@ fn integral_equal_and_reversed_bounds() {
     );
 }
 
-#[test]
-fn cubic_batch_matches_scalar_bits() {
-    let (x, y) = ([0.0, 1.0, 2.5, 4.0], [1.0, -2.0, 0.5, 3.0]);
-    let mut d = [0.0; 4];
-    ricemath_interp::pchip_slopes(&x, &y, &mut d).unwrap();
-    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
-    let t = [0.0, 0.1, 1.0, 1.0 + f64::EPSILON, 2.4, 2.5, 3.9, 4.0];
-    let mut out = [0.0; 8];
-    ricemath_interp::cubic_values_sorted(&c, &t, &mut out).unwrap();
-    for (o, p) in out.iter().zip(t) {
-        assert_eq!(o.to_bits(), c.value(p).unwrap().to_bits());
-    }
-}
-
 fn neighboring_points<T: Float>(knots: &[T]) -> Vec<T> {
     let mut points = Vec::new();
     for &knot in knots {
@@ -263,16 +255,11 @@ fn neighboring_points<T: Float>(knots: &[T]) -> Vec<T> {
 // Given fresh O/S slope vectors, when queried at knots and neighboring points,
 // then an independent linear scan agrees with interval lookup and chunked batches.
 fn fresh_search_and_batch<T: Float>(precision: &str) {
-    let rows = common::read_rows("../sverif/generated/fresh_points.tsv");
     let mut checked = 0;
-    for mut row in rows
+    for row in fresh_rows(precision)
         .into_iter()
-        .filter(|r| r.get("type") == precision && r.get("kind") == "slopes")
+        .filter(|r| r.get("kind") == "slopes")
     {
-        row.cells.retain(|_, value| value != "-");
-        row.cells
-            .entry("extra".into())
-            .or_insert_with(|| "-".into());
         let c = common::input::<T>(&row, 1.0, 1.0);
         let d = fresh_slopes(row.get("item"), &c);
         let points = neighboring_points(&c.x);
@@ -343,8 +330,24 @@ fn fresh_search_and_chunked_batch_both_precisions() {
     fresh_search_and_batch::<f32>("f32");
 }
 
-// Given each slope method, when grid and buffer faults compete, then the
-// complete first error (including lengths and index) follows the public contract.
+fn length(name: &'static str, expected: usize, got: usize) -> Error {
+    Error::LengthMismatch {
+        name,
+        expected,
+        got,
+    }
+}
+fn short(name: &'static str, needed: usize, got: usize) -> Error {
+    Error::BufferTooShort { name, needed, got }
+}
+fn few(name: &'static str, count: usize, needed: usize) -> Error {
+    Error::TooFewPoints {
+        name,
+        count,
+        needed,
+    }
+}
+
 fn slope_call<T: Float>(
     method: usize,
     x: &[T],
@@ -369,11 +372,7 @@ fn slope_edges<T: Float>() {
         for count in 0..needed {
             assert_eq!(
                 slope_call(method, &x[..count], &[], &mut [], &mut []),
-                Err(Error::TooFewPoints {
-                    name: "x",
-                    count,
-                    needed
-                })
+                Err(few("x", count, needed))
             );
         }
         for index in [1, 3] {
@@ -404,19 +403,11 @@ fn slope_edges<T: Float>() {
         }
         assert_eq!(
             slope_call(method, &x, &y[..3], &mut [], &mut []),
-            Err(Error::LengthMismatch {
-                name: "y",
-                expected: 4,
-                got: 3
-            })
+            Err(length("y", 4, 3))
         );
         assert_eq!(
             slope_call(method, &x, &y, &mut [], &mut [T::ZERO; 3]),
-            Err(Error::LengthMismatch {
-                name: "d",
-                expected: 4,
-                got: 3
-            })
+            Err(length("d", 4, 3))
         );
         let need = match method {
             0 => 4,
@@ -428,11 +419,7 @@ fn slope_edges<T: Float>() {
         if need > 0 {
             assert_eq!(
                 slope_call(method, &x, &y, &mut work[..need - 1], &mut d),
-                Err(Error::BufferTooShort {
-                    name: "work",
-                    needed: need,
-                    got: need - 1
-                })
+                Err(short("work", need, need - 1))
             );
         }
         slope_call(method, &x, &y, &mut work, &mut d).unwrap();
@@ -477,16 +464,11 @@ fn end_condition_and_periodic_endpoint_errors() {
 // Given fresh slope vectors, when translated or reflected, then all value and
 // derivative components obey the transformation within the existing row bound.
 fn fresh_transformations<T: Float>(precision: &str) {
-    let rows = common::read_rows("../sverif/generated/fresh_points.tsv");
     let mut checked = 0;
-    for mut row in rows
+    for row in fresh_rows(precision)
         .into_iter()
-        .filter(|r| r.get("type") == precision && r.get("kind") == "slopes")
+        .filter(|r| r.get("kind") == "slopes")
     {
-        row.cells.retain(|_, value| value != "-");
-        row.cells
-            .entry("extra".into())
-            .or_insert_with(|| "-".into());
         let c = common::input::<T>(&row, 1.0, 1.0);
         let d = fresh_slopes(row.get("item"), &c);
         let shifted_x: Vec<_> = c.x.iter().map(|&v| v + T::from_f64(8.0)).collect();
@@ -713,126 +695,72 @@ fn large_grid_all_slope_methods() {
     }
 }
 
-// Given conflicting 2-D grid, value and buffer faults, when either evaluator
-// or slope builder runs, then the earliest fault includes its complete fields.
+// Given competing grid, data and buffer faults, when 2-D APIs run,
+// then every returned error carries the first fault's full fields.
+fn grid_calls(x: &[f64], y: &[f64], z: &[f64], expected: Error) {
+    for result in [
+        bilinear(x, y, z, [1.0; 2], Extrapolate::Error).map(|_| ()),
+        bicubic(x, y, z, &[], [1.0; 2], Extrapolate::Error).map(|_| ()),
+        bicubic_slopes(x, y, z, &mut [], &mut []),
+    ] {
+        assert_eq!(result, Err(expected));
+    }
+}
+
 #[test]
 fn grid2d_error_fields_and_precedence() {
-    use bilinear;
     let axis = [0.5, 1.5, 2.5];
     let z = [0.0; 9];
     let slopes = [0.0; 27];
-    let calls = |x: &[f64], y: &[f64], values: &[f64]| {
-        [
-            bilinear(x, y, values, [1.0, 1.0], Extrapolate::Error).map(|_| ()),
-            bicubic(x, y, values, &[], [1.0, 1.0], Extrapolate::Error).map(|_| ()),
-            bicubic_slopes(x, y, values, &mut [], &mut []),
-        ]
-    };
     for count in 0..2 {
-        for result in calls(&axis[..count], &[], &[]) {
-            assert_eq!(
-                result,
-                Err(Error::TooFewPoints {
-                    name: "x",
-                    count,
-                    needed: 2
-                })
-            );
-        }
-        for result in calls(&axis, &axis[..count], &[]) {
-            assert_eq!(
-                result,
-                Err(Error::TooFewPoints {
-                    name: "y",
-                    count,
-                    needed: 2
-                })
-            );
-        }
+        grid_calls(&axis[..count], &[], &[], few("x", count, 2));
+        grid_calls(&axis, &axis[..count], &[], few("y", count, 2));
     }
-    for result in calls(&axis, &axis, &z[..8]) {
-        assert_eq!(
-            result,
-            Err(Error::LengthMismatch {
-                name: "z",
-                expected: 9,
-                got: 8
-            })
-        );
-    }
+    grid_calls(&axis, &axis, &z[..8], length("z", 9, 8));
     let mut bad = z;
     bad[8] = f64::NAN;
-    for result in calls(&axis, &axis, &bad) {
-        assert_eq!(
-            result,
-            Err(Error::NotFinite {
-                name: "z",
-                index: 8
-            })
-        );
-    }
+    grid_calls(
+        &axis,
+        &axis,
+        &bad,
+        Error::NotFinite {
+            name: "z",
+            index: 8,
+        },
+    );
     assert_eq!(
         bicubic(
             &axis,
             &axis,
             &z,
             &slopes[..26],
-            [1.0, 1.0],
+            [1.0; 2],
             Extrapolate::Error
         ),
-        Err(Error::LengthMismatch {
-            name: "slopes",
-            expected: 27,
-            got: 26
-        })
+        Err(length("slopes", 27, 26))
     );
     let mut out = slopes;
     assert_eq!(
         bicubic_slopes(&axis, &axis, &z, &mut [0.0; 8], &mut out),
-        Err(Error::BufferTooShort {
-            name: "work",
-            needed: 9,
-            got: 8
-        })
+        Err(short("work", 9, 8))
     );
     bicubic_slopes(&axis, &axis, &z, &mut [0.0; 9], &mut out).unwrap();
-}
-
-// Given nonfinite or unordered axis entries, when all 2-D operations run,
-// then they report the first bad axis and index before invalid data buffers.
-#[test]
-fn grid2d_axis_error_fields() {
-    use bilinear;
-    let axis = [0.5, 1.5, 2.5];
-    let calls = |x: &[f64], y: &[f64], values: &[f64]| {
-        [
-            bilinear(x, y, values, [1.0, 1.0], Extrapolate::Error).map(|_| ()),
-            bicubic(x, y, values, &[], [1.0, 1.0], Extrapolate::Error).map(|_| ()),
-            bicubic_slopes(x, y, values, &mut [], &mut []),
-        ]
-    };
     for name in ["x", "y"] {
         for index in [1, 2] {
-            let mut bad = axis;
-            bad[index] = bad[index - 1];
-            let (x, y) = if name == "x" {
-                (&bad, &axis)
-            } else {
-                (&axis, &bad)
-            };
-            for result in calls(x, y, &[]) {
-                assert_eq!(result, Err(Error::NotIncreasing { name, index }));
-            }
-            for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for value in [axis[index - 1], f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                let mut bad = axis;
                 bad[index] = value;
                 let (x, y) = if name == "x" {
                     (&bad, &axis)
                 } else {
                     (&axis, &bad)
                 };
-                for result in calls(x, y, &[]) {
-                    assert_eq!(result, Err(Error::NotFinite { name, index }));
-                }
+                let error = if value.is_finite() {
+                    Error::NotIncreasing { name, index }
+                } else {
+                    Error::NotFinite { name, index }
+                };
+                grid_calls(x, y, &[], error);
             }
         }
     }
