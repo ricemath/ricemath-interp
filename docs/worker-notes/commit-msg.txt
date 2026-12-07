@@ -1,0 +1,7 @@
+INTERP-SVERIF-FIX-3: trim tests/sverif.rs to the bloat budget
+
+Remove four tests that overlap other checks (batch bits, transpose,
+large grid, nonfinite 2D queries, endpoint errors). All 9 remaining
+sverif tests pass.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
