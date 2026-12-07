@@ -113,11 +113,20 @@ copy of the original manifest.
 `crates.io package: file list and size` checks the output of
 `cargo package --list --allow-dirty --offline`. Its output line on this repository:
 
-    crates.io package: 58 files, archive 501183 bytes
+    crates.io package: 53 files, archive 477118 bytes
 
-Extra paths of the `include` list (the tuple `EXTRA` of the gate step): none. Open point for
-the owner: several tests read files outside the list (see the proof below), and one test needs
-a git checkout, so no `include` list can make the packed copy pass all tests.
+Extra paths of the `include` list (the tuple `EXTRA` of the gate step): none.
+
+Files left out of the package (owner answer 2026-12-07: the package holds the crate and the
+tests of its functions, not the tests of the repository), one `"!/tests/<file>.rs"` entry each
+at the end of `include`:
+
+- `tests/doc_examples.rs`: reads `docs/guide/`; the README link checks reach `docs/`, `spec/`,
+  `capi/`, `wasm/` and `PLAN.md`.
+- `tests/fn_docs.rs`: reads `tools/lint/`, `spec/` and `PLAN.md`.
+- `tests/lint_standard.rs`: reads `tools/lint/` and `tools/oracle/`.
+- `tests/oracle_density.rs`: reads `tools/oracle/`.
+- `tests/sverif.rs`: reads `docs/sverif/report.md` and runs `git ls-files` (needs a git checkout).
 
 Trusted publishing, owner steps after the first publish by hand:
 
@@ -129,15 +138,10 @@ Trusted publishing, owner steps after the first publish by hand:
    `v<version>`. The workflow `.github/workflows/release.yml` checks, then publishes only a
    version that is not on crates.io.
 
-Proof, run once (not a gate step), with the include list above and no extra path:
+Proof, run once (not a gate step), with the include list above:
 
 - `cargo package --allow-dirty --offline`, last line:
-  ``Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.04s`` (pass).
+  ``Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.91s`` (pass).
 - `cargo test --offline` in a copy of `package/ricemath-interp-0.1.0/` of the target folder in
-  a temporary folder outside the repository (removed after the run), last line:
-  ``error: test failed, to rerun pass `--test doc_examples` `` (fail).
-  With `--no-fail-fast` these test files fail: `doc_examples` (reads `docs/guide/`, and the
-  README links reach `docs/`, `spec/`, `capi/`, `wasm/`, `PLAN.md`), `fn_docs` (`tools/lint/`,
-  `spec/`, `PLAN.md`), `lint_standard` (`tools/lint/`, `tools/oracle/`), `oracle_density`
-  (`tools/oracle/`) and `sverif` (`docs/sverif/report.md`, and `git ls-files`, which needs a
-  git checkout). All other test files pass.
+  a temporary folder outside the repository (removed after the run), exit 0, last line:
+  `all doctests ran in 0.86s; merged doctests compilation took 0.81s` (pass).
