@@ -19,3 +19,4 @@ XLL cross build and lint pass, but Wine cannot write /run/user/1000; rerunning t
 Final retry with writable cache and runtime directories has passed Rust, C, wasm, and Go again; continuing through binding checks without changing the patch.
 Perl passed again and MATLAB replay is running in the final gate retry; waiting for completion before handoff.
 Final retry passed MATLAB and Excel again and reached XLL checks with the temporary Wine runtime directory configured.
+Final: implementation, spec, and all new tests are complete; focused tests pass and the full gate passes through XLL build/lint, but Wine cannot create /run/user/1000/wine/server-802-1600a03 on this read-only sandbox even with XDG_RUNTIME_DIR set. The XLL UDF harness remains unrun; no gate bypass or protected-path change was made.
