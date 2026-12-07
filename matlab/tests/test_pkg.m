@@ -3,7 +3,14 @@ function test_pkg(folder, mex_file)
     %   Copyright (c) 2026 Kevin J. Rice
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     if nargin == 0
+        % Package staging must stay outside the checkout even with a local TMPDIR.
         folder = tempname();
+        checkout = canonicalize_file_name(root);
+        candidate = canonicalize_file_name(fileparts(folder));
+        if strcmp(candidate, checkout) || ...
+                strncmp(candidate, [checkout filesep()], numel(checkout) + 1)
+            folder = tempname('/tmp');
+        end
         mkdir(folder);
         saved_config = getenv('XDG_CONFIG_HOME');
         cleanup = onCleanup(@() restore_package(folder, saved_config));
