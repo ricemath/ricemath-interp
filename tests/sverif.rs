@@ -67,12 +67,9 @@ fn fresh_result<T: Float>(
                     curve.integral(c.a, c.b).map(|v| vec![v])
                 } else {
                     let mut out = [T::ZERO];
-                    ricemath_interp::linear_values_sorted(&curve, &[c.t], &mut out).unwrap_or_else(
-                        |_| {
-                            out[0] = T::ZERO;
-                        },
-                    );
+                    let batch = ricemath_interp::linear_values_sorted(&curve, &[c.t], &mut out);
                     let result = curve.eval(c.t);
+                    assert_eq!(batch, result.map(|_| ()));
                     if let Ok([v, _]) = result {
                         assert_eq!(out[0], v);
                     }
@@ -208,7 +205,10 @@ fn integral_equal_and_reversed_bounds() {
     assert_eq!(c.integral(3.7, 0.3), Ok(-fwd));
     let l = Linear::new(&x, &y, Extrapolate::Error).unwrap();
     assert_eq!(l.integral(1.7, 1.7), Ok(0.0));
-    assert_eq!(l.integral(3.0, 0.5).unwrap(), -l.integral(0.5, 3.0).unwrap());
+    assert_eq!(
+        l.integral(3.0, 0.5).unwrap(),
+        -l.integral(0.5, 3.0).unwrap()
+    );
 }
 
 #[test]
@@ -223,4 +223,94 @@ fn cubic_batch_matches_scalar_bits() {
     for (o, p) in out.iter().zip(t) {
         assert_eq!(o.to_bits(), c.value(p).unwrap().to_bits());
     }
+}
+
+// Given fresh O/S slope vectors, when queried at knots and adjacent floats,
+// then an independent linear scan agrees with interval lookup and chunked batches.
+fn fresh_search_and_batch<T: Float>(precision: &str) {
+    let rows = common::read_rows("../sverif/generated/fresh_points.tsv");
+    let mut checked = 0;
+    for row in rows
+        .iter()
+        .filter(|r| r.get("type") == precision && r.get("kind") == "slopes")
+    {
+        let c = common::input::<T>(row, 1.0, 1.0);
+        let d = fresh_slopes(row.get("item"), &c);
+        let mut points = Vec::new();
+        for &knot in &c.x {
+            let value = knot.to_f64();
+            // Fresh grids avoid zero; use adjacent values in the input precision.
+            let step = T::EPSILON.to_f64() * value.abs();
+            points.extend([
+                T::from_f64(value - step),
+                knot,
+                knot,
+                T::from_f64(value + step),
+            ]);
+        }
+        for ext in [Extrapolate::Error, Extrapolate::EndPiece] {
+            let query: Vec<_> = points
+                .iter()
+                .copied()
+                .filter(|p| {
+                    ext == Extrapolate::EndPiece || (*p >= c.x[0] && *p <= c.x[c.x.len() - 1])
+                })
+                .collect();
+            for &p in &query {
+                let expected =
+                    c.x.iter()
+                        .take_while(|&&knot| knot <= p)
+                        .count()
+                        .saturating_sub(1)
+                        .min(c.x.len() - 2);
+                assert_eq!(ricemath_interp::grid::find_interval(&c.x, p), expected);
+            }
+            let cubic = PiecewiseCubic::new(&c.x, &c.y, &d, ext).unwrap();
+            let linear = Linear::new(&c.x, &c.y, ext).unwrap();
+            let mut full = vec![T::ZERO; query.len()];
+            let mut chunks = full.clone();
+            for is_cubic in [false, true] {
+                let evaluate = |points: &[T], output: &mut [T]| {
+                    if is_cubic {
+                        ricemath_interp::batch::cubic_values_sorted(&cubic, points, output)
+                    } else {
+                        ricemath_interp::batch::linear_values_sorted(&linear, points, output)
+                    }
+                };
+                evaluate(&query, &mut full).unwrap();
+                evaluate(&[], &mut []).unwrap();
+                for size in [1, 2, 3, 7] {
+                    for (input, output) in query.chunks(size).zip(chunks.chunks_mut(size)) {
+                        evaluate(input, output).unwrap();
+                    }
+                    for ((&point, whole), chunk) in query.iter().zip(&full).zip(&chunks) {
+                        let scalar = if is_cubic {
+                            cubic.value(point)
+                        } else {
+                            linear.value(point)
+                        }
+                        .unwrap();
+                        assert_eq!(whole.to_f64().to_bits(), scalar.to_f64().to_bits());
+                        assert_eq!(chunk.to_f64().to_bits(), scalar.to_f64().to_bits());
+                        assert_eq!(
+                            cubic.integral(point, point).unwrap().to_f64().to_bits(),
+                            0.0_f64.to_bits()
+                        );
+                        assert_eq!(
+                            linear.integral(point, point).unwrap().to_f64().to_bits(),
+                            0.0_f64.to_bits()
+                        );
+                    }
+                }
+            }
+        }
+        checked += 1;
+    }
+    assert!(checked >= 48, "missing fresh slope methods: {checked}");
+}
+
+#[test]
+fn fresh_search_and_chunked_batch_both_precisions() {
+    fresh_search_and_batch::<f64>("f64");
+    fresh_search_and_batch::<f32>("f32");
 }
