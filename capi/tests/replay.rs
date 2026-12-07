@@ -71,7 +71,9 @@ impl Row<'_> {
 
     fn number<T: Float>(&self, column: &str) -> TestResult<T> {
         Ok(T::from_f64(
-            self.get(column).map_or(Ok(0.0), str::parse::<f64>)?,
+            self.get(column)
+                .filter(|&v| v != "-")
+                .map_or(Ok(0.0), str::parse::<f64>)?,
         ))
     }
 
@@ -184,6 +186,28 @@ fn batch_groups(text: &str) -> TestResult<BatchGroups<'_>> {
         }
     }
     Ok(groups)
+}
+
+/// Splits the generated fresh vectors of one precision into curve rows and grid rows.
+fn fresh_text(precision: &str) -> TestResult<(String, String)> {
+    let text = include_str!("../../tests/sverif/generated/fresh_points.tsv");
+    let mut lines = text.lines().filter(|l| !l.starts_with('#'));
+    let header = lines.next().ok_or("missing columns")?;
+    let columns: Vec<_> = header.split('\t').collect();
+    let at = |name: &str| columns.iter().position(|&c| c == name).ok_or("missing column");
+    let (kind, ty) = (at("kind")?, at("type")?);
+    let (mut curves, mut grids) = (format!("{header}\n"), format!("{header}\n"));
+    for line in lines {
+        let cells: Vec<_> = line.split('\t').collect();
+        assert_eq!(cells.len(), columns.len(), "{line}");
+        if cells[ty] != precision {
+            continue;
+        }
+        let target = if cells[kind] == "grid2d" { &mut grids } else { &mut curves };
+        target.push_str(line);
+        target.push('\n');
+    }
+    Ok((curves, grids))
 }
 
 #[rustfmt::skip]
@@ -429,7 +453,7 @@ macro_rules! precision {
                     n: x.len(),
                     extrapolate,
                 };
-                let integral = row.get("a").is_some();
+                let integral = row.get("a").is_some_and(|a| a != "-");
                 let (t, a, b) = (
                     row.number::<$t>("t")?,
                     row.number::<$t>("a")?,
@@ -692,6 +716,14 @@ macro_rules! precision {
                 }
                 assert!(failed.is_empty(), "{}", failed.join("\n"));
                 Ok(())
+            }
+
+            #[test]
+            fn fresh_vectors() -> TestResult<()> {
+                let precision = if <$t>::MANTISSA_DIGITS == 24 { "f32" } else { "f64" };
+                let (curves, grids) = fresh_text(precision)?;
+                replay("fresh curves", &curves, run)?;
+                replay("fresh grids", &grids, run_grid)
             }
 
             #[test]
