@@ -461,7 +461,8 @@ fn given_every_public_item_and_method_when_doc_read_then_it_has_a_citation_secti
         problems.extend(doc_citation_problems(&file, &src));
     }
     assert!(problems.is_empty(), "{problems:#?}");
-    assert!(count >= 40, "{count}");
+    // 13 functions, 18 methods, 4 types of the specs, and Error, Float, VERSION.
+    assert!(count >= 38, "{count}");
 }
 
 #[test]
@@ -502,15 +503,24 @@ fn given_each_public_item_doc_when_compared_with_its_spec_then_citations_are_equ
         }
     }
     let missing: Vec<&String> = specs.keys().filter(|k| !seen.contains(*k)).collect();
-    assert!(missing.is_empty(), "specs with no documented item: {missing:?}");
+    assert!(
+        missing.is_empty(),
+        "specs with no documented item: {missing:?}"
+    );
 }
 
 #[test]
 fn given_doc_without_citation_or_with_invented_locator_when_checked_then_item_reported() {
     let good = "/// Text.\n///\n/// # Citation\n///\n/// - source: `S`\n/// - locator: `missing`\n/// - read: `none`\n///\n/// # Examples\n#[inline]\npub fn good() {}\n";
-    assert_eq!(doc_citation_problems("src/a.rs", good), Vec::<String>::new());
+    assert_eq!(
+        doc_citation_problems("src/a.rs", good),
+        Vec::<String>::new()
+    );
     let cases = [
-        ("/// Text.\n/// # Examples\npub fn bare() {}\n", "bare: no # Citation"),
+        (
+            "/// Text.\n/// # Examples\npub fn bare() {}\n",
+            "bare: no # Citation",
+        ),
         (
             "/// # Citation\n/// - source: `S`\n/// - locator: `p. 3`\n/// - read: `none`\npub struct Unread;\n",
             "Unread: unread source with locator p. 3",
@@ -530,11 +540,19 @@ fn given_doc_without_citation_or_with_invented_locator_when_checked_then_item_re
     ];
     for (src, want) in cases {
         let problems = doc_citation_problems("src/a.rs", src);
-        assert!(problems.iter().any(|p| p.contains(want)), "{want}: {problems:?}");
+        assert!(
+            problems.iter().any(|p| p.contains(want)),
+            "{want}: {problems:?}"
+        );
     }
-    let methods = doc_items("impl<'a, T: Float> Linear<'a, T> {\n    pub fn new() {}\n}\nmod sealed {\n    pub trait Sealed {}\n}\n");
+    let methods = doc_items(
+        "impl<'a, T: Float> Linear<'a, T> {\n    pub fn new() {}\n}\nmod sealed {\n    pub trait Sealed {}\n}\n",
+    );
     assert_eq!(methods.len(), 1);
-    assert_eq!((methods[0].name.as_str(), methods[0].owner.as_str()), ("new", "Linear"));
+    assert_eq!(
+        (methods[0].name.as_str(), methods[0].owner.as_str()),
+        ("new", "Linear")
+    );
 }
 
 #[test]
