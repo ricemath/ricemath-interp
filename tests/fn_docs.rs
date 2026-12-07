@@ -193,3 +193,84 @@ fn given_upstream_inventory_when_plan_read_then_uncovered_families_are_classifie
     }
     assert!(later.contains("no function added"));
 }
+
+/// Returns the citation problems of one spec text; empty means the evidence is complete.
+fn citation_problems(spec: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    let Some(block) = spec.split("\ncitations:\n").nth(1) else {
+        return vec!["no citations block".to_string()];
+    };
+    let block: Vec<&str> = block
+        .lines()
+        .take_while(|l| l.starts_with(' ') || l.is_empty())
+        .collect();
+    let entries: Vec<&[&str]> = {
+        let starts: Vec<usize> = (0..block.len())
+            .filter(|&i| block[i].trim_start().starts_with("- source:"))
+            .collect();
+        starts
+            .iter()
+            .enumerate()
+            .map(|(n, &s)| &block[s..*starts.get(n + 1).unwrap_or(&block.len())])
+            .collect()
+    };
+    if entries.is_empty() {
+        problems.push("citations has no entry".to_string());
+    }
+    let field = |e: &[&str], key: &str| -> Option<String> {
+        e.iter().find_map(|l| {
+            let l = l.trim_start().trim_start_matches("- ");
+            l.strip_prefix(&format!("{key}:"))
+                .map(|v| v.trim().trim_matches('"').to_string())
+        })
+    };
+    for e in entries {
+        let source = field(e, "source").unwrap_or_default();
+        if source.is_empty() {
+            problems.push("empty source".to_string());
+        }
+        match (field(e, "locator"), field(e, "read")) {
+            (Some(loc), Some(read)) if !loc.is_empty() => {
+                if read == "none" && loc != "missing" {
+                    problems.push("unread source has an invented locator".to_string());
+                } else if read != "none" && loc == "missing" {
+                    problems.push("read source has no locator".to_string());
+                }
+            }
+            (None, _) | (Some(_), None) => problems.push("missing locator or read".to_string()),
+            _ => problems.push("empty locator".to_string()),
+        }
+    }
+    problems
+}
+
+#[test]
+fn given_every_spec_item_when_citations_checked_then_source_locator_and_read_state_are_present() {
+    let mut count = 0;
+    for entry in std::fs::read_dir(format!("{}/spec", env!("CARGO_MANIFEST_DIR"))).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|e| e.to_str()) != Some("yaml") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        let problems = citation_problems(&text);
+        assert!(problems.is_empty(), "{}: {problems:?}", path.display());
+        count += 1;
+    }
+    assert!(count >= 17, "{count}");
+}
+
+#[test]
+fn given_citations_key_with_missing_content_when_checked_then_rejected() {
+    let ok = "name: X\ncitations:\n  - source: \"S\"\n    locator: \"missing\"\n    read: none\nvalidation:\n";
+    assert_eq!(citation_problems(ok), Vec::<String>::new());
+    for bad in [
+        "name: X\ncitations:\nvalidation:\n",
+        "name: X\ncitations:\n  - source: \"\"\n    locator: \"missing\"\n    read: none\n",
+        "name: X\ncitations:\n  - source: \"S\"\n    read: none\n",
+        "name: X\ncitations:\n  - source: \"S\"\n    locator: \"p. 3\"\n    read: none\n",
+        "name: X\ncitations:\n  - source: \"S\"\n    locator: \"missing\"\n    read: yes\n",
+    ] {
+        assert!(!citation_problems(bad).is_empty(), "{bad}");
+    }
+}
