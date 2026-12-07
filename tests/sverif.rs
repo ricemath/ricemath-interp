@@ -790,31 +790,6 @@ fn grid2d_error_fields_and_precedence() {
             );
         }
     }
-    for name in ["x", "y"] {
-        for index in [1, 2] {
-            let mut bad = axis;
-            bad[index] = bad[index - 1];
-            let (x, y) = if name == "x" {
-                (&bad, &axis)
-            } else {
-                (&axis, &bad)
-            };
-            for result in calls(x, y, &[]) {
-                assert_eq!(result, Err(Error::NotIncreasing { name, index }));
-            }
-            for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-                bad[index] = value;
-                let (x, y) = if name == "x" {
-                    (&bad, &axis)
-                } else {
-                    (&axis, &bad)
-                };
-                for result in calls(x, y, &[]) {
-                    assert_eq!(result, Err(Error::NotFinite { name, index }));
-                }
-            }
-        }
-    }
     for result in calls(&axis, &axis, &z[..8]) {
         assert_eq!(
             result,
@@ -862,6 +837,47 @@ fn grid2d_error_fields_and_precedence() {
     );
     bicubic_slopes(&axis, &axis, &z, &mut [0.0; 9], &mut out).unwrap();
     assert_eq!(out, slopes);
+}
+
+// Given nonfinite or unordered axis entries, when all 2-D operations run,
+// then they report the first bad axis and index before invalid data buffers.
+#[test]
+fn grid2d_axis_error_fields() {
+    use ricemath_interp::bicubic::{bicubic, bicubic_slopes};
+    use ricemath_interp::bilinear::bilinear;
+    let axis = [0.5, 1.5, 2.5];
+    let calls = |x: &[f64], y: &[f64], values: &[f64]| {
+        [
+            bilinear(x, y, values, [1.0, 1.0], Extrapolate::Error).map(|_| ()),
+            bicubic(x, y, values, &[], [1.0, 1.0], Extrapolate::Error).map(|_| ()),
+            bicubic_slopes(x, y, values, &mut [], &mut []),
+        ]
+    };
+    for name in ["x", "y"] {
+        for index in [1, 2] {
+            let mut bad = axis;
+            bad[index] = bad[index - 1];
+            let (x, y) = if name == "x" {
+                (&bad, &axis)
+            } else {
+                (&axis, &bad)
+            };
+            for result in calls(x, y, &[]) {
+                assert_eq!(result, Err(Error::NotIncreasing { name, index }));
+            }
+            for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                bad[index] = value;
+                let (x, y) = if name == "x" {
+                    (&bad, &axis)
+                } else {
+                    (&axis, &bad)
+                };
+                for result in calls(x, y, &[]) {
+                    assert_eq!(result, Err(Error::NotFinite { name, index }));
+                }
+            }
+        }
+    }
 }
 
 // Given finite 2-D input data and either extrapolation rule, when either
