@@ -243,7 +243,7 @@ def fresh_call(row: dict[str, str]) -> list[float]:
     """Run one fresh case through the package function of its precision."""
     suffix = "_f32" if row["type"] == "f32" else ""
 
-    def fn(name: str):  # noqa: ANN202
+    def fn(name: str):
         return getattr(rm, name + suffix)
 
     def one(key: str) -> float:
