@@ -4,3 +4,4 @@ I will add independent value and derivative checks for ordinary and extreme inte
 I will leave fixtures and oracle sources unchanged and run focused tests and the project gate.
 Enabled regression fails as expected (0.0 versus 0.5); added independent scaled-polynomial and error tests before the arithmetic repair.
 Added a normalized Hermite-basis fallback for coefficient range loss, preserving the ordinary local form and shared error checks; now running both focused suites.
+Focused suites pass and gate passed Rust lint checks; extending edge coverage to overflowing endpoint differences and large constants before final validation.
