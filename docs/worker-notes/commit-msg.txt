@@ -1,0 +1,6 @@
+gate: allow parallel golangci-lint runners
+
+The gate exited 3 because another golangci-lint run held the lock.
+Pass --allow-parallel-runners so concurrent gates do not collide.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
