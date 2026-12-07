@@ -256,7 +256,7 @@ fn fresh_search_and_batch<T: Float>(precision: &str) {
             .or_insert_with(|| "-".into());
         let c = common::input::<T>(&row, 1.0, 1.0);
         let d = fresh_slopes(row.get("item"), &c);
-        edges::fresh_transformations(&row, &c, &d);
+        edges::curve_properties(&row, &c, &d);
         let points = neighboring_points(&c.x);
         for ext in [Extrapolate::Error, Extrapolate::EndPiece] {
             let query: Vec<_> = points
@@ -373,8 +373,7 @@ mod edges {
     }
 
     fn slope_edges<T: Float>() {
-        let x = [T::ZERO, T::ONE, T::TWO, T::THREE];
-        let y = [T::ZERO; 4];
+        let (x, y) = ([T::ZERO, T::ONE, T::TWO, T::THREE], [T::ZERO; 4]);
         for method in 0..5 {
             let needed = if method == 1 { 3 } else { 2 };
             let need = match method {
@@ -430,8 +429,7 @@ mod edges {
         slope_edges::<f32>();
     }
 
-    // Given finite end data, when one endpoint becomes nonfinite or periodic
-    // values differ by one ulp, then validation identifies that input before buffers.
+    // Given invalid endpoints, when slopes run, then endpoint checks precede buffers.
     #[test]
     fn end_condition_and_periodic_endpoint_errors() {
         for nonfinite in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
@@ -455,13 +453,8 @@ mod edges {
         }
     }
 
-    // Given fresh slope vectors, when translated or reflected, then all value and
-    // derivative components obey the transformation within the existing row bound.
-    pub(super) fn fresh_transformations<T: Float>(
-        row: &common::Row,
-        c: &common::Input<T>,
-        d: &[T],
-    ) {
+    // Given fresh curves, when transformed, then the existing row bound holds.
+    pub(super) fn curve_properties<T: Float>(row: &common::Row, c: &common::Input<T>, d: &[T]) {
         let shifted_x: Vec<_> = c.x.iter().map(|&v| v + T::from_f64(8.0)).collect();
         let shifted_y: Vec<_> = c.y.iter().map(|&v| v + T::from_f64(4.0)).collect();
         let reflected_x: Vec<_> = c.x.iter().rev().map(|&v| -v).collect();
@@ -489,8 +482,7 @@ mod edges {
             assert!((actual - expected).abs() <= bound, "{row:?}");
         };
         for i in 0..c.x.len() - 1 {
-            let a = c.x[i];
-            let b = c.x[i + 1];
+            let (a, b) = (c.x[i], c.x[i + 1]);
             let midpoint = (a + b) * T::HALF;
             let expected = base.eval(midpoint).unwrap();
             let translated = shifted.eval(midpoint + T::from_f64(8.0)).unwrap();
@@ -524,8 +516,7 @@ mod edges {
         }
     }
 
-    // Given each outside rule, when query points or integral bounds are nonfinite,
-    // then both curve types report the input name before attempting arithmetic.
+    // Given nonfinite inputs, when evaluated, then the error names the input.
     #[test]
     fn evaluation_nonfinite_and_boundary_matrix() {
         let (x, y, d) = ([0.5, 1.5, 2.5], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
@@ -560,8 +551,7 @@ mod edges {
         }
     }
 
-    // Given a nonsquare fresh grid, when its axes and row-major data transpose,
-    // then both interpolators preserve values and exchange gradient components.
+    // Given a nonsquare grid, when transposed, then values and gradients transpose.
     fn transpose_grid<T: Float>() {
         let x = [-1.25, -0.125, 0.75, 2.0].map(T::from_f64);
         let y = [-0.75, 0.25, 1.5].map(T::from_f64);
@@ -592,8 +582,7 @@ mod edges {
                     }
                     .unwrap()
                 };
-                let a = evaluate(false);
-                let b = evaluate(true);
+                let (a, b) = (evaluate(false), evaluate(true));
                 for (v, w) in a.into_iter().zip([b[0], b[2], b[1]]) {
                     assert!(
                         (v - w).abs()
@@ -610,8 +599,7 @@ mod edges {
         transpose_grid::<f32>();
     }
 
-    // Given a grid exceeding 100000 knots, when every slope method runs,
-    // then it completes without stack recursion and reproduces constant data.
+    // Given 100003 knots, when slopes run, then constant data have zero slopes.
     #[test]
     fn large_grid_all_slope_methods() {
         let x: Vec<_> = (0..100_003).map(|i| f64::from(i) / 16.0).collect();
@@ -624,8 +612,7 @@ mod edges {
         }
     }
 
-    // Given competing grid, data and buffer faults, when 2-D APIs run,
-    // then every returned error carries the first fault's full fields.
+    // Given competing faults, when 2-D APIs run, then the first error retains its fields.
     fn grid_calls(x: &[f64], y: &[f64], z: &[f64], expected: Error) {
         for result in [
             bilinear(x, y, z, [1.0; 2], Extrapolate::Error).map(|_| ()),
@@ -695,8 +682,7 @@ mod edges {
         }
     }
 
-    // Given finite 2-D input data and either extrapolation rule, when either
-    // coordinate is nonfinite, then both evaluators identify p before arithmetic.
+    // Given nonfinite coordinates, when evaluated, then both errors name p.
     #[test]
     fn grid2d_nonfinite_queries() {
         let axis = [0.0, 1.0];
