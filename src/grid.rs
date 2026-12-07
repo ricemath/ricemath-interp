@@ -9,7 +9,6 @@ use crate::float::Float;
 /// What a function does with a point outside `[x_0, x_(n-1)]`.
 ///
 /// # Citation
-///
 /// - source: `no formula: the input rules of PLAN.md`
 /// - locator: `missing`
 /// - read: `none`
@@ -51,7 +50,6 @@ pub enum Extrapolate {
 /// so nothing is computed in `f64` and rounded once to `f32`.
 ///
 /// # Citation
-///
 /// - source: `no formula: the input rules of PLAN.md`
 /// - locator: `missing`
 /// - read: `none`
@@ -111,7 +109,6 @@ pub fn check_grid<T: Float>(name: &'static str, x: &[T], min_points: usize) -> R
 /// so nothing is computed in `f64` and rounded once to `f32`.
 ///
 /// # Citation
-///
 /// - source: `no formula: the input rules of PLAN.md`
 /// - locator: `missing`
 /// - read: `none`
@@ -165,7 +162,6 @@ pub fn check_values<T: Float>(name: &'static str, v: &[T], len: usize) -> Result
 /// so nothing is computed in `f64` and rounded once to `f32`.
 ///
 /// # Citation
-///
 /// - source: `binary search (textbook)`
 /// - locator: `missing`
 /// - read: `none`

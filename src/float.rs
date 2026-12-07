@@ -20,7 +20,6 @@ mod private {
 /// The trait is sealed: other crates cannot implement it.
 ///
 /// # Citation
-///
 /// - source: `no formula: the shared API of the crate (no spec in spec/)`
 /// - locator: `missing`
 /// - read: `none`

@@ -35,7 +35,6 @@ use crate::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 /// so nothing is computed in `f64` and rounded once to `f32`.
 ///
 /// # Citation
-///
 /// - source: `no formula: the evaluation of PiecewiseCubic`
 /// - locator: `missing`
 /// - read: `none`
@@ -100,7 +99,6 @@ pub fn cubic_values_sorted<T: Float>(
 /// so nothing is computed in `f64` and rounded once to `f32`.
 ///
 /// # Citation
-///
 /// - source: `no formula: the evaluation of Linear`
 /// - locator: `missing`
 /// - read: `none`
