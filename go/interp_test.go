@@ -91,16 +91,16 @@ func TestFixtureFailuresAndNumbers(t *testing.T) {
 	_, err := fixture.Read(path + ".absent")
 	check(t, err != nil, "missing file")
 	for _, field := range []string{"nan", "inf", "-inf", "1.25", "-"} {
-		v, ok, err := fixture.Float(field)
-		check(t, err == nil && ok == (field != "-"), field)
+		v, ok, floatErr := fixture.Float(field)
+		check(t, floatErr == nil && ok == (field != "-"), field)
 		if field == "nan" && !math.IsNaN(v) || field == "inf" && !math.IsInf(v, 1) || field == "-inf" && !math.IsInf(v, -1) || field == "1.25" && v != 1.25 {
 			t.Fatal(field, v)
 		}
 	}
 	_, _, err = fixture.Float("bad")
 	check(t, err != nil, "invalid float")
-	if v, err := fixture.Floats("1;2", ";"); err != nil || !reflect.DeepEqual(v, []float64{1, 2}) {
-		t.Fatal(v, err)
+	if v, listErr := fixture.Floats("1;2", ";"); listErr != nil || !reflect.DeepEqual(v, []float64{1, 2}) {
+		t.Fatal(v, listErr)
 	}
 	v, err := fixture.Floats("-", ",")
 	check(t, err == nil && len(v) == 0, "absent list")
