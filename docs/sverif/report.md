@@ -38,3 +38,7 @@ Canonical retry: `tools/oracle/gen_fixtures.py --date 2026-11-30 --out target/sv
 Coverage retry closed: `nice -n 10 cargo llvm-cov --offline --locked -j 2 --workspace --summary-only` exits 0. It reports 98.25% lines and 93.84% regions across core/C/native wasm, with a warning that 15 functions have mismatched data; these are diagnostic figures, not an unqualified coverage claim. Native wasm coverage is not browser coverage. No correctness conclusion depends on the percentages.
 
 SVERIF: B 2026-12-06 ab2643e24c39f09593474a728a9981f2de373117
+
+## Core edge matrix (R2-2)
+
+`tests/sverif.rs` now covers constructor, end-condition, periodic (one-ulp mismatch), slope-output, 2-D query (both coordinates) and extreme-value cases in f64 and f32, plus all slope families on 100001 knots. All new tests pass with no implementation defect found; the suite runs in about 1.5 seconds.
