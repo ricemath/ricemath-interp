@@ -2,7 +2,7 @@
 mod common;
 
 use ricemath_interp::{
-    EndCondition::{ Clamped, Natural, NotAKnot, SecondDerivative},
+    EndCondition::{Clamped, Natural, NotAKnot, SecondDerivative},
     Error::{self, InvalidInput, NotFinite, NotIncreasing, OutsideGrid},
     Extrapolate::{self, EndPiece},
     Float, Linear, PiecewiseCubic,
@@ -203,27 +203,22 @@ fn neighboring_points<T: Float>(knots: &[T]) -> Vec<T> {
         let value = knot.to_f64();
         // Move by one representable value, including at powers of two where
         // subtracting epsilon*abs(knot) can skip the immediate predecessor.
-        let (lower, upper) = if T::MANTISSA_DIGITS == 24 {
-            let value = <f32 as Float>::from_f64(value);
-            let bits = value.to_bits();
-            let (lower, upper) = if value > 0.0 {
-                (bits - 1, bits + 1)
+        let step = |bits: u64, upward: bool| {
+            if (value > 0.0) == upward {
+                bits + 1
             } else {
-                (bits + 1, bits - 1)
-            };
-            (
-                f64::from(f32::from_bits(lower)),
-                f64::from(f32::from_bits(upper)),
-            )
-        } else {
-            let bits = value.to_bits();
-            let (lower, upper) = if value > 0.0 {
-                (bits - 1, bits + 1)
-            } else {
-                (bits + 1, bits - 1)
-            };
-            (f64::from_bits(lower), f64::from_bits(upper))
+                bits - 1
+            }
         };
+        let neighbor = |upward| {
+            if T::MANTISSA_DIGITS == 24 {
+                let bits = u64::from(<f32 as Float>::from_f64(value).to_bits());
+                f64::from(f32::from_bits(u32::try_from(step(bits, upward)).unwrap()))
+            } else {
+                f64::from_bits(step(value.to_bits(), upward))
+            }
+        };
+        let (lower, upper) = (neighbor(false), neighbor(true));
         points.extend([T::from_f64(lower), knot, knot, T::from_f64(upper)]);
     }
     points
@@ -239,6 +234,7 @@ fn fresh_search_and_batch<T: Float>(precision: &str) {
     {
         let c = common::input::<T>(&row, 1.0, 1.0);
         let d = fresh_slopes(row.get("item"), &c);
+        fresh_transformations(&row, &c, &d);
         let points = neighboring_points(&c.x);
         for ext in [Extrapolate::Error, EndPiece] {
             let query: Vec<_> = points
@@ -296,7 +292,7 @@ fn fresh_search_and_batch<T: Float>(precision: &str) {
 }
 
 #[test]
-fn fresh_search_and_chunked_batch_both_precisions() {
+fn fresh_search_batches_transformations_and_c2_both_precisions() {
     fresh_search_and_batch::<f64>("f64");
     fresh_search_and_batch::<f32>("f32");
 }
@@ -420,76 +416,72 @@ fn end_condition_and_periodic_endpoint_errors() {
 
 // Given fresh slope vectors, when translated or reflected, then all value and
 // derivative components obey the transformation within the existing row bound.
-fn fresh_transformations<T: Float>(precision: &str) {
-    let mut checked = 0;
-    for row in fresh_rows(precision)
-        .into_iter()
-        .filter(|r| r.get("kind") == "slopes")
-    {
-        let c = common::input::<T>(&row, 1.0, 1.0);
-        let d = fresh_slopes(row.get("item"), &c);
-        let shifted_x: Vec<_> = c.x.iter().map(|&v| v + T::from_f64(8.0)).collect();
-        let shifted_y: Vec<_> = c.y.iter().map(|&v| v + T::from_f64(4.0)).collect();
-        let reflected_x: Vec<_> = c.x.iter().rev().map(|&v| -v).collect();
-        let reflected_y: Vec<_> = c.y.iter().rev().copied().collect();
-        let reflected_d: Vec<_> = d.iter().rev().map(|&v| -v).collect();
-        let base = PiecewiseCubic::new(&c.x, &c.y, &d, Extrapolate::Error).unwrap();
-        let shifted = PiecewiseCubic::new(&shifted_x, &shifted_y, &d, Extrapolate::Error).unwrap();
-        let reflected =
-            PiecewiseCubic::new(&reflected_x, &reflected_y, &reflected_d, Extrapolate::Error)
-                .unwrap();
-        let bound = row.num("k") * T::EPSILON.to_f64() * row.num("scale");
-        for i in 0..c.x.len() - 1 {
-            let a = c.x[i];
-            let b = c.x[i + 1];
-            let midpoint = (a + b) * T::HALF;
-            let expected = base.eval(midpoint).unwrap();
-            let translated = shifted.eval(midpoint + T::from_f64(8.0)).unwrap();
-            let mirrored = reflected.eval(-midpoint).unwrap();
-            for component in 0..3 {
-                let offset = if component == 0 { 4.0 } else { 0.0 };
-                let sign = if component == 1 { -1.0 } else { 1.0 };
-                assert!(
-                    (translated[component].to_f64() - offset - expected[component].to_f64()).abs()
-                        <= bound,
-                    "translation: {row:?}"
-                );
-                assert!(
-                    (mirrored[component].to_f64() - sign * expected[component].to_f64()).abs()
-                        <= bound,
-                    "reflection: {row:?}"
-                );
-            }
-            // Simpson's rule integrates the quadratic derivative exactly.
-            let quadrature = (b - a) / T::from_f64(6.0)
-                * (base.eval(a).unwrap()[1]
-                    + T::from_f64(4.0) * expected[1]
-                    + base.eval(b).unwrap()[1]);
-            assert!(
-                (quadrature - (c.y[i + 1] - c.y[i])).abs().to_f64() <= bound,
-                "derivative integral: {row:?}"
-            );
-            if row.get("item").starts_with("spline_") && i > 0 {
-                let near = neighboring_points(&[a]);
-                let left = base.eval(near[0]).unwrap();
-                let right = base.eval(near[3]).unwrap();
-                for component in 1..3 {
-                    assert!(
-                        (left[component] - right[component]).abs().to_f64() <= bound,
-                        "C2: {row:?}"
-                    );
-                }
-            }
-        }
-        checked += 1;
-    }
-    assert!(checked >= 48, "missing fresh slope rows");
+fn close(actual: f64, expected: f64, bound: f64, row: &common::Row) {
+    assert!(
+        (actual - expected).abs() <= bound,
+        "{row:?}: {actual} vs {expected}"
+    );
 }
 
-#[test]
-fn fresh_translation_reflection_derivative_integral_and_c2() {
-    fresh_transformations::<f64>("f64");
-    fresh_transformations::<f32>("f32");
+fn fresh_transformations<T: Float>(row: &common::Row, c: &common::Input<T>, d: &[T]) {
+    let shifted_x: Vec<_> = c.x.iter().map(|&v| v + T::from_f64(8.0)).collect();
+    let shifted_y: Vec<_> = c.y.iter().map(|&v| v + T::from_f64(4.0)).collect();
+    let reflected_x: Vec<_> = c.x.iter().rev().map(|&v| -v).collect();
+    let reflected_y: Vec<_> = c.y.iter().rev().copied().collect();
+    let reflected_d: Vec<_> = d.iter().rev().map(|&v| -v).collect();
+    let base = PiecewiseCubic::new(&c.x, &c.y, &d, Extrapolate::Error).unwrap();
+    let shifted = PiecewiseCubic::new(&shifted_x, &shifted_y, &d, Extrapolate::Error).unwrap();
+    let reflected =
+        PiecewiseCubic::new(&reflected_x, &reflected_y, &reflected_d, Extrapolate::Error).unwrap();
+    let bound = row.num("k") * T::EPSILON.to_f64() * row.num("scale");
+    for i in 0..c.x.len() - 1 {
+        let a = c.x[i];
+        let b = c.x[i + 1];
+        let midpoint = (a + b) * T::HALF;
+        let expected = base.eval(midpoint).unwrap();
+        let translated = shifted.eval(midpoint + T::from_f64(8.0)).unwrap();
+        let mirrored = reflected.eval(-midpoint).unwrap();
+        for component in 0..3 {
+            let offset = if component == 0 { 4.0 } else { 0.0 };
+            let sign = if component == 1 { -1.0 } else { 1.0 };
+            close(
+                translated[component].to_f64() - offset,
+                expected[component].to_f64(),
+                bound,
+                row,
+            );
+            close(
+                mirrored[component].to_f64(),
+                sign * expected[component].to_f64(),
+                bound,
+                row,
+            );
+        }
+        // Simpson's rule integrates the quadratic derivative exactly.
+        let quadrature = (b - a) / T::from_f64(6.0)
+            * (base.eval(a).unwrap()[1]
+                + T::from_f64(4.0) * expected[1]
+                + base.eval(b).unwrap()[1]);
+        close(
+            quadrature.to_f64(),
+            (c.y[i + 1] - c.y[i]).to_f64(),
+            bound,
+            row,
+        );
+        if row.get("item").starts_with("spline_") && i > 0 {
+            let near = neighboring_points(&[a]);
+            let left = base.eval(near[0]).unwrap();
+            let right = base.eval(near[3]).unwrap();
+            for component in 1..3 {
+                close(
+                    left[component].to_f64(),
+                    right[component].to_f64(),
+                    bound,
+                    row,
+                );
+            }
+        }
+    }
 }
 
 // Given three not-a-knot knots, when slopes are computed,
@@ -567,13 +559,9 @@ fn transpose_grid<T: Float>() {
         .iter()
         .flat_map(|&a| y.iter().map(move |&b| a * a + a * b + b * b * b))
         .collect();
+    let data = &z;
     let transposed: Vec<_> = (0..y.len())
-        .flat_map(|j| {
-            (0..x.len()).map({
-                let z = &z;
-                move |i| z[i * y.len() + j]
-            })
-        })
+        .flat_map(|j| (0..x.len()).map(move |i| data[i * y.len() + j]))
         .collect();
     let mut d = vec![T::ZERO; 3 * z.len()];
     let mut dt = d.clone();
