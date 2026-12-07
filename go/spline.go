@@ -48,7 +48,7 @@ func SecondDerivative[T Float](left, right T) EndCondition[T] {
 // Errors: TooFewPointsError, NotFiniteError, NotIncreasingError, LengthMismatchError
 // (y or d), InvalidInputError named end (a given value is not finite),
 // BufferTooShortError named work, OutOfRangeError named d (a computed slope is not finite).
-func CubicSplineSlopes[T Float](x []T, y []T, end EndCondition[T], work []T, d []T) error {
+func CubicSplineSlopes[T Float](x, y []T, end EndCondition[T], work, d []T) error {
 	if err := CheckGrid("x", x, 2); err != nil {
 		return err
 	}
