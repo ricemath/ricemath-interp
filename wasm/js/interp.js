@@ -57,14 +57,37 @@ export class InterpError extends Error {
  * }} InterpExports
  */
 
+/** File name of the module packaged next to this file. */
+const PACKAGED_WASM = "ricemath_interp_wasm.wasm";
+
 /**
- * Instantiate caller-supplied bytes or a compiled module, with no imports.
- * @param {BufferSource | WebAssembly.Module} source WebAssembly bytes or module.
+ * Read the module packaged next to this file: node:fs for a file URL (Node), fetch otherwise (browser).
+ * @returns {Promise<BufferSource>} WebAssembly bytes.
+ */
+async function packagedBytes() {
+  const url = new URL(PACKAGED_WASM, import.meta.url);
+  if (url.protocol === "file:") {
+    // Specifiers in variables keep the type check free of Node type declarations.
+    const fsName = "node:fs/promises", urlName = "node:url";
+    const fs = /** @type {{readFile: (path: string) => Promise<Uint8Array>}} */ (await import(fsName));
+    const nodeUrl = /** @type {{fileURLToPath: (url: URL) => string}} */ (await import(urlName));
+    return fs.readFile(nodeUrl.fileURLToPath(url));
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`cannot fetch ${url.href}: status ${response.status}`);
+  return response.arrayBuffer();
+}
+
+/**
+ * Instantiate caller-supplied bytes or a compiled module, with no imports. With no argument, load the
+ * module packaged next to this file.
+ * @param {BufferSource | WebAssembly.Module} [source] WebAssembly bytes or module.
  * @returns {Promise<{version: string, exports: WebAssembly.Exports, functionNames: readonly string[], f64: ReturnType<typeof functions>, f32: ReturnType<typeof functions>}>} Named calls and raw exports.
  */
 export async function load(source) {
+  const input = source === undefined ? await packagedBytes() : source;
   const result = /** @type {WebAssembly.Instance | WebAssembly.WebAssemblyInstantiatedSource} */ (
-    await WebAssembly.instantiate(source, {})
+    await WebAssembly.instantiate(input, {})
   );
   const instance = result instanceof WebAssembly.Instance ? result : result.instance;
   const e = /** @type {InterpExports} */ (instance.exports);

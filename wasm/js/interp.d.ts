@@ -49,5 +49,8 @@ export interface Interp {
   f64: Functions;
   f32: Functions;
 }
-/** Instantiate with an empty import object; no fetch or filesystem access. */
-export declare function load(source: BufferSource | WebAssembly.Module): Promise<Interp>;
+/**
+ * Instantiate with an empty import object. With a source, no fetch or filesystem access. With no argument,
+ * read the packaged ricemath_interp_wasm.wasm next to the .js file (node:fs in Node, fetch in a browser).
+ */
+export declare function load(source?: BufferSource | WebAssembly.Module): Promise<Interp>;
