@@ -303,7 +303,9 @@ fn impl_type(line: &str) -> String {
 
 /// The identifier at the start of `text`.
 fn ident(text: &str) -> String {
-    text.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect()
+    text.chars()
+        .take_while(|c| c.is_alphanumeric() || *c == '_')
+        .collect()
 }
 
 /// The name of a public item declared on `line`, if it declares one.
@@ -345,7 +347,10 @@ fn doc_items(src: &str) -> Vec<DocItem> {
                     .take_while(|l| !l.starts_with("# ")),
             )
         });
-        let spec = owner.clone().filter(|_| indented).unwrap_or(name.clone());
+        let spec = owner
+            .clone()
+            .filter(|_| indented)
+            .unwrap_or_else(|| name.clone());
         items.push(DocItem(name, spec, i + 1, citations));
     }
     items
@@ -374,17 +379,14 @@ fn doc_citation_problems(file: &str, src: &str) -> Vec<String> {
     problems
 }
 
-/// The files of one crate folder with the given extension, as (path, text), sorted.
+/// The files of one crate folder with the given extension, as (path, text).
 fn dir_files(dir: &str, ext: &str) -> Vec<(String, String)> {
-    let root = env!("CARGO_MANIFEST_DIR");
-    let mut files: Vec<(String, String)> = std::fs::read_dir(format!("{root}/{dir}"))
+    std::fs::read_dir(format!("{}/{dir}", env!("CARGO_MANIFEST_DIR")))
         .unwrap()
         .map(|e| format!("{dir}/{}", e.unwrap().file_name().to_string_lossy()))
         .filter(|p| p.ends_with(ext))
         .map(|p| (p.clone(), read(&p)))
-        .collect();
-    files.sort();
-    files
+        .collect()
 }
 
 #[test]
@@ -421,13 +423,18 @@ fn given_each_public_item_doc_when_compared_with_its_spec_then_citations_are_equ
             } else {
                 // Error, Float and VERSION have no spec and no formula source.
                 let no_spec = ["Error", "Float", "VERSION"].contains(&owner.as_str());
-                let [(source, locator, read)] = &doc[..] else { panic!("{name}: {doc:?}") };
+                let [(source, locator, read)] = &doc[..] else {
+                    panic!("{name}: {doc:?}")
+                };
                 assert!(no_spec && source.starts_with("no formula"), "{name}");
                 assert_eq!((&**locator, &**read), ("missing", "none"));
             }
         }
     }
-    assert!(specs.keys().all(|k| seen.contains(k)), "documented: {seen:?}");
+    assert!(
+        specs.keys().all(|k| seen.contains(k)),
+        "documented: {seen:?}"
+    );
 }
 
 #[test]
@@ -444,9 +451,14 @@ fn given_doc_without_citation_or_with_invented_locator_when_checked_then_item_re
     ] {
         let (src, want) = case.split_once('|').unwrap();
         let problems = doc_citation_problems("a.rs", src);
-        assert!(problems.iter().any(|p| p.contains(want)), "{case}: {problems:?}");
+        assert!(
+            problems.iter().any(|p| p.contains(want)),
+            "{case}: {problems:?}"
+        );
     }
-    let items = doc_items("impl<'a, T: Float> Linear<'a, T> {\n    pub fn new() {}\n}\nmod m {\n    pub trait S {}\n}");
+    let items = doc_items(
+        "impl<'a, T: Float> Linear<'a, T> {\n    pub fn new() {}\n}\nmod m {\n    pub trait S {}\n}",
+    );
     assert!(items.len() == 1 && items[0].0 == "new" && items[0].1 == "Linear");
 }
 
