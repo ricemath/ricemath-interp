@@ -59,6 +59,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// [`Error::TooFewPoints`], [`Error::NotFinite`], [`Error::NotIncreasing`] for `x`;
     /// [`Error::LengthMismatch`], [`Error::NotFinite`] for `y`, then for `d`.
     ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
     /// # Examples
     ///
     /// ```
@@ -97,6 +102,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// Use it to read back the grid, for example to find the valid range of `t`.
     /// Same unit as the `x` given to [`new`](Self::new).
     ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
     /// # Examples
     ///
     /// ```
@@ -122,6 +132,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// Use it to read back `y`, in the unit given to [`new`](Self::new). It does not
     /// evaluate the curve; use [`value`](Self::value) for that.
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -149,6 +164,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// Use it to read back `d`, in `y` units per `x` unit. For the slope at any `t`
     /// use [`derivative`](Self::derivative).
     ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
     /// # Examples
     ///
     /// ```
@@ -174,6 +194,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// Use it to check how points outside `[x_0, x_(n-1)]` are treated:
     /// [`Extrapolate::Error`] refuses them, [`Extrapolate::EndPiece`] continues the end piece.
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -209,6 +234,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// [`Error::InvalidInput`] (name `"t"`) when `t` is not finite; [`Error::OutsideGrid`]
     /// when `t` is outside `[x_0, x_(n-1)]` and the rule is [`Extrapolate::Error`];
     /// [`Error::OutOfRange`] (name `"value"`) when one of the three results is not finite.
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -253,6 +283,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// As [`eval`](Self::eval).
     ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
     /// # Examples
     ///
     /// ```
@@ -281,6 +316,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// # Errors
     ///
     /// As [`eval`](Self::eval).
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -312,6 +352,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// # Errors
     ///
     /// As [`eval`](Self::eval).
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -352,6 +397,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// [`Error::OutsideGrid`] when a limit is outside the grid and the rule is
     /// [`Extrapolate::Error`]; [`Error::OutOfRange`] (name `"value"`) when the result is not
     /// finite.
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
