@@ -140,7 +140,7 @@ fn gradient<T: Real>(py: Python<'_>, v: [T; 3]) -> Out {
 }
 
 /// Unpack an iterable into exactly `N` items, with the message of Python's unpacking.
-fn unpack<'py, const N: usize>(obj: Bound<'py, PyAny>) -> PyResult<[Bound<'py, PyAny>; N]> {
+fn unpack<const N: usize>(obj: Bound<'_, PyAny>) -> PyResult<[Bound<'_, PyAny>; N]> {
     let items = obj.into_any().try_iter()?.collect::<PyResult<Vec<_>>>()?;
     let got = items.len();
     items.try_into().map_err(|_| {
