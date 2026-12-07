@@ -70,7 +70,7 @@ fn fresh_result<T: Float>(
                     curve.integral(c.a, c.b).map(|v| vec![v])
                 } else {
                     let mut out = [T::ZERO];
-                    let batch = ricemath_interp::linear_values_sorted(&curve, &[c.t], &mut out);
+                    let batch = linear_values_sorted(&curve, &[c.t], &mut out);
                     let result = curve.eval(c.t);
                     assert_eq!(batch, result.map(|_| ()));
                     if let Ok([v, _]) = result {
@@ -154,7 +154,7 @@ fn all_error_variants_are_reachable() {
         ricemath_interp::check_grid("x", &[0.0, 0.0], 2).unwrap_err(),
         ricemath_interp::check_grid("x", &[0.0, f64::NAN], 2).unwrap_err(),
         ricemath_interp::check_values("y", &[0.0], 2).unwrap_err(),
-        ricemath_interp::cubic_spline_slopes(
+        cubic_spline_slopes(
             &[0.0, 1.0],
             &[0.0, 1.0],
             EndCondition::Natural,
