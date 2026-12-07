@@ -2,6 +2,30 @@
 mod common;
 
 use ricemath_interp as ri;
+
+fn lm(name: &'static str, expected: usize, got: usize) -> Error {
+    Error::LengthMismatch {
+        name,
+        expected,
+        got,
+    }
+}
+fn tf(name: &'static str, count: usize, needed: usize) -> Error {
+    Error::TooFewPoints {
+        name,
+        count,
+        needed,
+    }
+}
+fn bs(name: &'static str, needed: usize, got: usize) -> Error {
+    Error::BufferTooShort { name, needed, got }
+}
+fn nf(name: &'static str, index: usize) -> Error {
+    Error::NotFinite { name, index }
+}
+fn ni(name: &'static str, index: usize) -> Error {
+    Error::NotIncreasing { name, index }
+}
 use ricemath_interp::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 
 fn fresh_slopes<T: Float>(item: &str, c: &common::Input<T>) -> Vec<T> {
@@ -594,58 +618,25 @@ fn edge_constructors<T: Float>() {
     let inf = T::from_f64(f64::INFINITY);
     let new = |x: &[T], y: &[T], d: &[T]| PiecewiseCubic::new(x, y, d, Extrapolate::Error).err();
     // Constructor variants, fields and precedence (grid, then y, then d).
-    assert_eq!(
-        new(&x[..1], &y, &d),
-        Some(Error::TooFewPoints {
-            name: "x",
-            count: 1,
-            needed: 2
-        })
-    );
+    assert_eq!(new(&x[..1], &y, &d), Some(tf("x", 1, 2)));
     assert_eq!(
         new(&v::<T>(&[0.0, 1.0, 1.0]), &y[..3], &d[..3]),
-        Some(Error::NotIncreasing {
-            name: "x",
-            index: 2
-        })
+        Some(ni("x", 2))
     );
     assert_eq!(
         new(&v::<T>(&[0.0, 2.0, 1.0]), &y[..3], &d[..3]),
-        Some(Error::NotIncreasing {
-            name: "x",
-            index: 2
-        })
+        Some(ni("x", 2))
     );
     assert_eq!(
         new(&[T::ZERO, nan, T::ONE], &y[..3], &d[..3]),
-        Some(Error::NotFinite {
-            name: "x",
-            index: 1
-        })
+        Some(nf("x", 1))
     );
     assert_eq!(
         new(&[T::ZERO, T::ONE, inf], &y[..3], &d[..3]),
-        Some(Error::NotFinite {
-            name: "x",
-            index: 2
-        })
+        Some(nf("x", 2))
     );
-    assert_eq!(
-        new(&x, &y[..3], &d),
-        Some(Error::LengthMismatch {
-            name: "y",
-            expected: 4,
-            got: 3
-        })
-    );
-    assert_eq!(
-        new(&x, &y, &d[..2]),
-        Some(Error::LengthMismatch {
-            name: "d",
-            expected: 4,
-            got: 2
-        })
-    );
+    assert_eq!(new(&x, &y[..3], &d), Some(lm("y", 4, 3)));
+    assert_eq!(new(&x, &y, &d[..2]), Some(lm("d", 4, 2)));
 }
 
 fn edge_constructors_values<T: Float>() {
@@ -655,40 +646,14 @@ fn edge_constructors_values<T: Float>() {
     let new = |x: &[T], y: &[T], d: &[T]| PiecewiseCubic::new(x, y, d, Extrapolate::Error).err();
     let mut ybad = y.clone();
     ybad[2] = nan;
-    assert_eq!(
-        new(&x, &ybad, &d),
-        Some(Error::NotFinite {
-            name: "y",
-            index: 2
-        })
-    );
+    assert_eq!(new(&x, &ybad, &d), Some(nf("y", 2)));
     let mut dbad = d.clone();
     dbad[3] = inf;
-    assert_eq!(
-        new(&x, &y, &dbad),
-        Some(Error::NotFinite {
-            name: "d",
-            index: 3
-        })
-    );
+    assert_eq!(new(&x, &y, &dbad), Some(nf("d", 3)));
     // y error wins over d error.
-    assert_eq!(
-        new(&x, &y[..3], &d[..2]),
-        Some(Error::LengthMismatch {
-            name: "y",
-            expected: 4,
-            got: 3
-        })
-    );
+    assert_eq!(new(&x, &y[..3], &d[..2]), Some(lm("y", 4, 3)));
     // grid error wins over y/d errors.
-    assert_eq!(
-        new(&x[..1], &y[..3], &d[..2]),
-        Some(Error::TooFewPoints {
-            name: "x",
-            count: 1,
-            needed: 2
-        })
-    );
+    assert_eq!(new(&x[..1], &y[..3], &d[..2]), Some(tf("x", 1, 2)));
 }
 
 fn edge_end_conditions<T: Float>() {
@@ -713,44 +678,24 @@ fn edge_end_conditions<T: Float>() {
         assert!(o.iter().all(|q| q.is_finite()));
         assert_eq!(
             ri::cubic_spline_slopes(&x, &y, end, &mut w, &mut o[..3]),
-            Err(Error::LengthMismatch {
-                name: "d",
-                expected: 4,
-                got: 3
-            })
+            Err(lm("d", 4, 3))
         );
         assert_eq!(
             ri::cubic_spline_slopes(&x, &y, end, &mut w[..3], &mut o),
-            Err(Error::BufferTooShort {
-                name: "work",
-                needed: 4,
-                got: 3
-            })
+            Err(bs("work", 4, 3))
         );
         // d length wins over work length.
         assert_eq!(
             ri::cubic_spline_slopes(&x, &y, end, &mut w[..3], &mut o[..3]),
-            Err(Error::LengthMismatch {
-                name: "d",
-                expected: 4,
-                got: 3
-            })
+            Err(lm("d", 4, 3))
         );
         assert_eq!(
             ri::cubic_spline_slopes(&x[..1], &y, end, &mut w, &mut o),
-            Err(Error::TooFewPoints {
-                name: "x",
-                count: 1,
-                needed: 2
-            })
+            Err(tf("x", 1, 2))
         );
         assert_eq!(
             ri::cubic_spline_slopes(&x, &y[..3], end, &mut w, &mut o),
-            Err(Error::LengthMismatch {
-                name: "y",
-                expected: 4,
-                got: 3
-            })
+            Err(lm("y", 4, 3))
         );
     }
 }
@@ -814,27 +759,15 @@ fn edge_periodic<T: Float>() {
     yp[3] = yp[0];
     assert_eq!(
         ri::periodic_spline_slopes(&xp, &yp, &mut w[..7], &mut o),
-        Err(Error::BufferTooShort {
-            name: "work",
-            needed: 8,
-            got: 7
-        })
+        Err(bs("work", 8, 7))
     );
     assert_eq!(
         ri::periodic_spline_slopes(&xp, &yp, &mut w, &mut o[..3]),
-        Err(Error::LengthMismatch {
-            name: "d",
-            expected: 4,
-            got: 3
-        })
+        Err(lm("d", 4, 3))
     );
     assert_eq!(
         ri::periodic_spline_slopes(&xp[..2], &yp[..2], &mut w, &mut o),
-        Err(Error::TooFewPoints {
-            name: "x",
-            count: 2,
-            needed: 3
-        })
+        Err(tf("x", 2, 3))
     );
 }
 
@@ -847,14 +780,7 @@ fn edge_slope_outputs<T: Float>() {
         ri::akima_slopes::<T>,
         ri::makima_slopes::<T>,
     ] {
-        assert!(matches!(
-            f(&x, &y, &mut short),
-            Err(Error::LengthMismatch {
-                name: "d",
-                expected: 4,
-                got: 3
-            })
-        ));
+        assert!(matches!(f(&x, &y, &mut short), Err(lm("d", 4, 3))));
     }
 }
 
@@ -885,27 +811,15 @@ fn edge_grid2d<T: Float>() {
     );
     assert_eq!(
         ri::bilinear(&gx, &gy, &z[..5], [T::ZERO; 2], Extrapolate::Error),
-        Err(Error::LengthMismatch {
-            name: "z",
-            expected: 6,
-            got: 5
-        })
+        Err(lm("z", 6, 5))
     );
     assert_eq!(
         ri::bilinear(&gx[..1], &gy, &z, [T::ZERO; 2], Extrapolate::Error),
-        Err(Error::TooFewPoints {
-            name: "x",
-            count: 1,
-            needed: 2
-        })
+        Err(tf("x", 1, 2))
     );
     assert_eq!(
         ri::bilinear(&gx, &gy[..1], &z, [T::ZERO; 2], Extrapolate::Error),
-        Err(Error::TooFewPoints {
-            name: "y",
-            count: 1,
-            needed: 2
-        })
+        Err(tf("y", 1, 2))
     );
     let r = ri::bilinear(
         &gx,
@@ -923,11 +837,7 @@ fn edge_bicubic<T: Float>() {
     let s = v::<T>(&[0.0; 18]);
     assert_eq!(
         ri::bicubic(&gx, &gy, &z, &s[..17], [T::ZERO; 2], Extrapolate::Error),
-        Err(Error::LengthMismatch {
-            name: "slopes",
-            expected: 18,
-            got: 17
-        })
+        Err(lm("slopes", 18, 17))
     );
     assert_eq!(
         ri::bicubic(
@@ -943,11 +853,7 @@ fn edge_bicubic<T: Float>() {
     let (mut w, mut o) = (vec![T::ZERO; 64], vec![T::ZERO; 17]);
     assert_eq!(
         ri::bicubic_slopes(&gx, &gy, &z, &mut w, &mut o),
-        Err(Error::LengthMismatch {
-            name: "slopes",
-            expected: 18,
-            got: 17
-        })
+        Err(lm("slopes", 18, 17))
     );
 }
 
