@@ -356,16 +356,10 @@ mod edges {
         }
     }
 
-    fn slope_call<T: Float>(
-        method: usize,
-        x: &[T],
-        y: &[T],
-        work: &mut [T],
-        d: &mut [T],
-    ) -> Result<(), Error> {
-        match method {
-            0 => cubic_spline_slopes(x, y, Natural, work, d),
-            1 => periodic_spline_slopes(x, y, work, d),
+    fn solve<T: Float>(id: usize, x: &[T], y: &[T], w: &mut [T], d: &mut [T]) -> Result<(), Error> {
+        match id {
+            0 => cubic_spline_slopes(x, y, Natural, w, d),
+            1 => periodic_spline_slopes(x, y, w, d),
             2 => ricemath_interp::pchip::pchip_slopes(x, y, d),
             3 => akima_slopes(x, y, d),
             _ => makima_slopes(x, y, d),
@@ -385,7 +379,7 @@ mod edges {
             let mut d = [T::ZERO; 4];
             let check = |a: &[T], b: &[T], output: usize, scratch: usize, error| {
                 assert_eq!(
-                    slope_call(
+                    solve(
                         method,
                         a,
                         b,
@@ -418,7 +412,7 @@ mod edges {
             if need > 0 {
                 check(&x, &y, 4, need - 1, short("work", need, need - 1));
             }
-            slope_call(method, &x, &y, &mut work, &mut d).unwrap();
+            solve(method, &x, &y, &mut work, &mut d).unwrap();
             assert_eq!(d, y);
         }
     }
@@ -453,7 +447,6 @@ mod edges {
         }
     }
 
-    // Given fresh curves, when transformed, then the existing row bound holds.
     pub(super) fn curve_properties<T: Float>(row: &common::Row, c: &common::Input<T>, d: &[T]) {
         let shifted_x: Vec<_> = c.x.iter().map(|&v| v + T::from_f64(8.0)).collect();
         let shifted_y: Vec<_> = c.y.iter().map(|&v| v + T::from_f64(4.0)).collect();
@@ -551,7 +544,6 @@ mod edges {
         }
     }
 
-    // Given a nonsquare grid, when transposed, then values and gradients transpose.
     fn transpose_grid<T: Float>() {
         let x = [-1.25, -0.125, 0.75, 2.0].map(T::from_f64);
         let y = [-0.75, 0.25, 1.5].map(T::from_f64);
@@ -607,12 +599,11 @@ mod edges {
         let mut d = y.clone();
         let mut work = vec![0.0; 2 * x.len()];
         for method in 0..5 {
-            slope_call(method, &x, &y, &mut work, &mut d).unwrap();
+            solve(method, &x, &y, &mut work, &mut d).unwrap();
             assert!(d.iter().all(|&v| v == 0.0));
         }
     }
 
-    // Given competing faults, when 2-D APIs run, then the first error retains its fields.
     fn grid_calls(x: &[f64], y: &[f64], z: &[f64], expected: Error) {
         for result in [
             bilinear(x, y, z, [1.0; 2], Extrapolate::Error).map(|_| ()),
