@@ -154,7 +154,7 @@ fn narrow_f64(value: f64) -> f32 {
         0
     } else {
         let significand = fraction | (1_u64 << 52);
-        if exponent <= 897 {
+        if exponent < 897 {
             low_word(round_shift(significand, 29 + 897 - exponent))
         } else {
             ((exponent - 897) << 23) + low_word(round_shift(significand, 29))
