@@ -39,6 +39,11 @@ pub enum Extrapolate {
 /// - [`Error::NotFinite`]: a knot is NaN or infinite.
 /// - [`Error::NotIncreasing`]: a knot is not greater than the knot before it.
 ///
+/// # Number type (D45)
+///
+/// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+/// so nothing is computed in `f64` and rounded once to `f32`.
+///
 /// # Examples
 ///
 /// ```
@@ -88,6 +93,11 @@ pub fn check_grid<T: Float>(name: &'static str, x: &[T], min_points: usize) -> R
 /// - [`Error::LengthMismatch`] (checked first): `v.len() != len`.
 /// - [`Error::NotFinite`]: a value is NaN or infinite (the first such index).
 ///
+/// # Number type (D45)
+///
+/// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+/// so nothing is computed in `f64` and rounded once to `f32`.
+///
 /// # Examples
 ///
 /// ```
@@ -130,6 +140,11 @@ pub fn check_values<T: Float>(name: &'static str, v: &[T], len: usize) -> Result
 /// `x` and `t` share one unit. The function does not check the grid and cannot fail.
 /// Common mistakes: passing an unchecked or unsorted grid; reading index 0 as proof that
 /// `t` is inside the grid (points outside and NaN also get an end index).
+///
+/// # Number type (D45)
+///
+/// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+/// so nothing is computed in `f64` and rounded once to `f32`.
 ///
 /// # Examples
 ///
