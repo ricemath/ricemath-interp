@@ -225,6 +225,22 @@ fn cubic_batch_matches_scalar_bits() {
     }
 }
 
+fn neighboring_points<T: Float>(knots: &[T]) -> Vec<T> {
+    let mut points = Vec::new();
+    for &knot in knots {
+        let value = knot.to_f64();
+        // Fresh grids avoid zero; bracket each knot in the input precision.
+        let step = T::EPSILON.to_f64() * value.abs();
+        points.extend([
+            T::from_f64(value - step),
+            knot,
+            knot,
+            T::from_f64(value + step),
+        ]);
+    }
+    points
+}
+
 // Given fresh O/S slope vectors, when queried at knots and neighboring points,
 // then an independent linear scan agrees with interval lookup and chunked batches.
 fn fresh_search_and_batch<T: Float>(precision: &str) {
@@ -240,18 +256,7 @@ fn fresh_search_and_batch<T: Float>(precision: &str) {
             .or_insert_with(|| "-".into());
         let c = common::input::<T>(&row, 1.0, 1.0);
         let d = fresh_slopes(row.get("item"), &c);
-        let mut points = Vec::new();
-        for &knot in &c.x {
-            let value = knot.to_f64();
-            // Fresh grids avoid zero; bracket each knot in the input precision.
-            let step = T::EPSILON.to_f64() * value.abs();
-            points.extend([
-                T::from_f64(value - step),
-                knot,
-                knot,
-                T::from_f64(value + step),
-            ]);
-        }
+        let points = neighboring_points(&c.x);
         for ext in [Extrapolate::Error, Extrapolate::EndPiece] {
             let query: Vec<_> = points
                 .iter()
