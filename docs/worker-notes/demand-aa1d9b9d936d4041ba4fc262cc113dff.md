@@ -10,3 +10,4 @@ go lint clean, pure go tests pass; cgo needs target/release lib which gate build
 - 2026-12-07T10:53:53Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: docs/worker-notes/demand-aa1d9b9d936d4041ba4fc262cc113dff.md, go/periodic_test.go, go/spline.go.
 - 2026-12-07T10:54:53Z launcher: no commit for 60 s; 393 s elapsed. Files changed so far: docs/worker-notes/demand-aa1d9b9d936d4041ba4fc262cc113dff.md, go/periodic_test.go, go/spline.go.
 - 2026-12-07T10:55:54Z launcher: no commit for 60 s; 454 s elapsed. Files changed so far: docs/worker-notes/demand-aa1d9b9d936d4041ba4fc262cc113dff.md, go/periodic_test.go, go/spline.go.
+- 2026-12-07T10:56:54Z launcher: no commit for 60 s; 514 s elapsed. Files changed so far: docs/worker-notes/demand-aa1d9b9d936d4041ba4fc262cc113dff.md, go/periodic_test.go, go/spline.go.
