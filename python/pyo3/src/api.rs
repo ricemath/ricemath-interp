@@ -117,7 +117,10 @@ fn zero<T: Real>() -> T {
 }
 
 fn list<T: Real>(py: Python<'_>, v: &[T]) -> Out {
-    v.iter().map(|&t| t.to_f64()).collect::<Vec<f64>>().into_py_any(py)
+    v.iter()
+        .map(|&t| t.to_f64())
+        .collect::<Vec<f64>>()
+        .into_py_any(py)
 }
 
 fn tuple<T: Real>(py: Python<'_>, v: &[T]) -> Out {
@@ -260,7 +263,11 @@ fn cubic_spline_slopes<T: Real>(
         (end.extract::<i64>()?, zero::<T>(), zero::<T>())
     } else {
         let [kind, left, right] = unpack::<3>(end)?;
-        let kind = m.py().get_type::<PyInt>().call1((kind,))?.extract::<i64>()?;
+        let kind = m
+            .py()
+            .get_type::<PyInt>()
+            .call1((kind,))?
+            .extract::<i64>()?;
         (
             kind,
             T::from_f64(left.extract()?),
@@ -460,82 +467,344 @@ fn bicubic<T: Real>(
     gradient(m.py(), v)
 }
 
-/// Define the f64 and f32 Python functions of one generic function.
-macro_rules! forms {
-    ($doc:literal, $name:literal, $name32:literal, $f64:ident, $f32:ident,
-     |$($a:ident: $ty:ty),*| $call:ident($($e:expr),*), ($($sig:tt)*)) => {
-        #[doc = $doc]
-        #[pyfunction]
-        #[pyo3(name = $name, pass_module, signature = ($($sig)*))]
-        fn $f64(m: &Module<'_>, $($a: $ty),*) -> Out {
-            $call::<f64>(m, $($e),*)
-        }
-        #[doc = concat!($doc, " Single precision.")]
-        #[pyfunction]
-        #[pyo3(name = $name32, pass_module, signature = ($($sig)*))]
-        fn $f32(m: &Module<'_>, $($a: $ty),*) -> Out {
-            $call::<f32>(m, $($e),*)
-        }
-    };
+type Any<'a, 'py> = Borrowed<'a, 'py, PyAny>;
+/// Check a strictly increasing finite grid.
+#[pyfunction]
+#[pyo3(name = "check_grid", pass_module, signature = (x, min_points))]
+fn py_check_grid(m: &Module<'_>, x: Any<'_, '_>, min_points: usize) -> Out {
+    check_grid::<f64>(m, &x, min_points)
 }
 
-type Any<'a, 'py> = &'a Bound<'py, PyAny>;
+/// Check a strictly increasing finite grid. Single precision.
+#[pyfunction]
+#[pyo3(name = "check_grid_f32", pass_module, signature = (x, min_points))]
+fn py_check_grid_f32(m: &Module<'_>, x: Any<'_, '_>, min_points: usize) -> Out {
+    check_grid::<f32>(m, &x, min_points)
+}
 
-forms!("Check a strictly increasing finite grid.", "check_grid", "check_grid_f32",
-    py_check_grid, py_check_grid_f32, |x: Any<'_, '_>, min_points: usize|
-    check_grid(x, min_points), (x, min_points));
-forms!("Check that every value is finite.", "check_values", "check_values_f32",
-    py_check_values, py_check_values_f32, |v: Any<'_, '_>| check_values(v), (v));
-forms!("Return the index of the interval of `t`.", "find_interval", "find_interval_f32",
-    py_find_interval, py_find_interval_f32, |x: Any<'_, '_>, t: f64| find_interval(x, t), (x, t));
-forms!("Return the Akima slopes.", "akima_slopes", "akima_slopes_f32",
-    py_akima_slopes, py_akima_slopes_f32, |x: Any<'_, '_>, y: Any<'_, '_>| akima_slopes(x, y), (x, y));
-forms!("Return the modified Akima slopes.", "makima_slopes", "makima_slopes_f32",
-    py_makima_slopes, py_makima_slopes_f32, |x: Any<'_, '_>, y: Any<'_, '_>| makima_slopes(x, y), (x, y));
-forms!("Return the PCHIP slopes.", "pchip_slopes", "pchip_slopes_f32",
-    py_pchip_slopes, py_pchip_slopes_f32, |x: Any<'_, '_>, y: Any<'_, '_>| pchip_slopes(x, y), (x, y));
-forms!("Return periodic cubic spline slopes.", "periodic_spline_slopes",
-    "periodic_spline_slopes_f32", py_periodic_spline_slopes, py_periodic_spline_slopes_f32,
-    |x: Any<'_, '_>, y: Any<'_, '_>| periodic_spline_slopes(x, y), (x, y));
-forms!("Return cubic spline slopes.", "cubic_spline_slopes", "cubic_spline_slopes_f32",
-    py_cubic_spline_slopes, py_cubic_spline_slopes_f32,
-    |x: Any<'_, '_>, y: Any<'_, '_>, end: Any<'_, '_>| cubic_spline_slopes(x, y, end), (x, y, end));
-forms!("Return the value and slope of a linear interpolant at `t`.", "linear_eval",
-    "linear_eval_f32", py_linear_eval, py_linear_eval_f32,
-    |x: Any<'_, '_>, y: Any<'_, '_>, t: f64, extrapolate: i64| linear_eval(x, y, t, extrapolate),
-    (x, y, t, extrapolate = 0));
-forms!("Return the integral of a linear interpolant from `a` to `b`.", "linear_integral",
-    "linear_integral_f32", py_linear_integral, py_linear_integral_f32,
-    |x: Any<'_, '_>, y: Any<'_, '_>, a: f64, b: f64, extrapolate: i64|
-    linear_integral(x, y, a, b, extrapolate), (x, y, a, b, extrapolate = 0));
-forms!("Return the value and first two derivatives of a cubic Hermite curve at `t`.",
-    "cubic_eval", "cubic_eval_f32", py_cubic_eval, py_cubic_eval_f32,
-    |x: Any<'_, '_>, y: Any<'_, '_>, d: Any<'_, '_>, t: f64, extrapolate: i64|
-    cubic_eval(x, y, d, t, extrapolate), (x, y, d, t, extrapolate = 0));
-forms!("Return the integral of a cubic Hermite curve from `a` to `b`.", "cubic_integral",
-    "cubic_integral_f32", py_cubic_integral, py_cubic_integral_f32,
-    |x: Any<'_, '_>, y: Any<'_, '_>, d: Any<'_, '_>, a: f64, b: f64, extrapolate: i64|
-    cubic_integral(x, y, d, [a, b], extrapolate), (x, y, d, a, b, extrapolate = 0));
-forms!("Evaluate a linear interpolant at sorted `t`.", "linear_values_sorted",
-    "linear_values_sorted_f32", py_linear_values_sorted, py_linear_values_sorted_f32,
-    |x: Any<'_, '_>, y: Any<'_, '_>, t: Any<'_, '_>, extrapolate: i64|
-    linear_values_sorted(x, y, t, extrapolate), (x, y, t, extrapolate = 0));
-forms!("Evaluate a cubic Hermite curve at sorted `t`.", "cubic_values_sorted",
-    "cubic_values_sorted_f32", py_cubic_values_sorted, py_cubic_values_sorted_f32,
-    |x: Any<'_, '_>, y: Any<'_, '_>, d: Any<'_, '_>, t: Any<'_, '_>, extrapolate: i64|
-    cubic_values_sorted(x, y, d, t, extrapolate), (x, y, d, t, extrapolate = 0));
-forms!("Evaluate a bilinear surface at `p` and return a `Gradient`.", "bilinear", "bilinear_f32",
-    py_bilinear, py_bilinear_f32,
-    |x: Any<'_, '_>, y: Any<'_, '_>, z: Any<'_, '_>, p: Any<'_, '_>, extrapolate: i64|
-    bilinear([x, y, z], p, extrapolate), (x, y, z, p, extrapolate = 0));
-forms!("Return the zx, zy and zxy blocks of a bicubic surface.", "bicubic_slopes",
-    "bicubic_slopes_f32", py_bicubic_slopes, py_bicubic_slopes_f32,
-    |x: Any<'_, '_>, y: Any<'_, '_>, z: Any<'_, '_>| bicubic_slopes(x, y, z), (x, y, z));
-forms!("Evaluate a bicubic surface at `p` and return a `Gradient`.", "bicubic", "bicubic_f32",
-    py_bicubic, py_bicubic_f32,
-    |x: Any<'_, '_>, y: Any<'_, '_>, z: Any<'_, '_>, slopes: Any<'_, '_>, p: Any<'_, '_>,
-     extrapolate: i64| bicubic([x, y, z], slopes, p, extrapolate),
-    (x, y, z, slopes, p, extrapolate = 0));
+/// Check that every value is finite.
+#[pyfunction]
+#[pyo3(name = "check_values", pass_module, signature = (v))]
+fn py_check_values(m: &Module<'_>, v: Any<'_, '_>) -> Out {
+    check_values::<f64>(m, &v)
+}
+
+/// Check that every value is finite. Single precision.
+#[pyfunction]
+#[pyo3(name = "check_values_f32", pass_module, signature = (v))]
+fn py_check_values_f32(m: &Module<'_>, v: Any<'_, '_>) -> Out {
+    check_values::<f32>(m, &v)
+}
+
+/// Return the index of the interval of `t`.
+#[pyfunction]
+#[pyo3(name = "find_interval", pass_module, signature = (x, t))]
+fn py_find_interval(m: &Module<'_>, x: Any<'_, '_>, t: f64) -> Out {
+    find_interval::<f64>(m, &x, t)
+}
+
+/// Return the index of the interval of `t`. Single precision.
+#[pyfunction]
+#[pyo3(name = "find_interval_f32", pass_module, signature = (x, t))]
+fn py_find_interval_f32(m: &Module<'_>, x: Any<'_, '_>, t: f64) -> Out {
+    find_interval::<f32>(m, &x, t)
+}
+
+/// Return the Akima slopes.
+#[pyfunction]
+#[pyo3(name = "akima_slopes", pass_module, signature = (x, y))]
+fn py_akima_slopes(m: &Module<'_>, x: Any<'_, '_>, y: Any<'_, '_>) -> Out {
+    akima_slopes::<f64>(m, &x, &y)
+}
+
+/// Return the Akima slopes. Single precision.
+#[pyfunction]
+#[pyo3(name = "akima_slopes_f32", pass_module, signature = (x, y))]
+fn py_akima_slopes_f32(m: &Module<'_>, x: Any<'_, '_>, y: Any<'_, '_>) -> Out {
+    akima_slopes::<f32>(m, &x, &y)
+}
+
+/// Return the modified Akima slopes.
+#[pyfunction]
+#[pyo3(name = "makima_slopes", pass_module, signature = (x, y))]
+fn py_makima_slopes(m: &Module<'_>, x: Any<'_, '_>, y: Any<'_, '_>) -> Out {
+    makima_slopes::<f64>(m, &x, &y)
+}
+
+/// Return the modified Akima slopes. Single precision.
+#[pyfunction]
+#[pyo3(name = "makima_slopes_f32", pass_module, signature = (x, y))]
+fn py_makima_slopes_f32(m: &Module<'_>, x: Any<'_, '_>, y: Any<'_, '_>) -> Out {
+    makima_slopes::<f32>(m, &x, &y)
+}
+
+/// Return the PCHIP slopes.
+#[pyfunction]
+#[pyo3(name = "pchip_slopes", pass_module, signature = (x, y))]
+fn py_pchip_slopes(m: &Module<'_>, x: Any<'_, '_>, y: Any<'_, '_>) -> Out {
+    pchip_slopes::<f64>(m, &x, &y)
+}
+
+/// Return the PCHIP slopes. Single precision.
+#[pyfunction]
+#[pyo3(name = "pchip_slopes_f32", pass_module, signature = (x, y))]
+fn py_pchip_slopes_f32(m: &Module<'_>, x: Any<'_, '_>, y: Any<'_, '_>) -> Out {
+    pchip_slopes::<f32>(m, &x, &y)
+}
+
+/// Return periodic cubic spline slopes.
+#[pyfunction]
+#[pyo3(name = "periodic_spline_slopes", pass_module, signature = (x, y))]
+fn py_periodic_spline_slopes(m: &Module<'_>, x: Any<'_, '_>, y: Any<'_, '_>) -> Out {
+    periodic_spline_slopes::<f64>(m, &x, &y)
+}
+
+/// Return periodic cubic spline slopes. Single precision.
+#[pyfunction]
+#[pyo3(name = "periodic_spline_slopes_f32", pass_module, signature = (x, y))]
+fn py_periodic_spline_slopes_f32(m: &Module<'_>, x: Any<'_, '_>, y: Any<'_, '_>) -> Out {
+    periodic_spline_slopes::<f32>(m, &x, &y)
+}
+
+/// Return cubic spline slopes.
+#[pyfunction]
+#[pyo3(name = "cubic_spline_slopes", pass_module, signature = (x, y, end))]
+fn py_cubic_spline_slopes(m: &Module<'_>, x: Any<'_, '_>, y: Any<'_, '_>, end: Any<'_, '_>) -> Out {
+    cubic_spline_slopes::<f64>(m, &x, &y, &end)
+}
+
+/// Return cubic spline slopes. Single precision.
+#[pyfunction]
+#[pyo3(name = "cubic_spline_slopes_f32", pass_module, signature = (x, y, end))]
+fn py_cubic_spline_slopes_f32(m: &Module<'_>, x: Any<'_, '_>, y: Any<'_, '_>, end: Any<'_, '_>) -> Out {
+    cubic_spline_slopes::<f32>(m, &x, &y, &end)
+}
+
+/// Return the value and slope of a linear interpolant at `t`.
+#[pyfunction]
+#[pyo3(name = "linear_eval", pass_module, signature = (x, y, t, extrapolate = 0))]
+fn py_linear_eval(m: &Module<'_>, x: Any<'_, '_>, y: Any<'_, '_>, t: f64, extrapolate: i64) -> Out {
+    linear_eval::<f64>(m, &x, &y, t, extrapolate)
+}
+
+/// Return the value and slope of a linear interpolant at `t`. Single precision.
+#[pyfunction]
+#[pyo3(name = "linear_eval_f32", pass_module, signature = (x, y, t, extrapolate = 0))]
+fn py_linear_eval_f32(m: &Module<'_>, x: Any<'_, '_>, y: Any<'_, '_>, t: f64, extrapolate: i64) -> Out {
+    linear_eval::<f32>(m, &x, &y, t, extrapolate)
+}
+
+/// Return the integral of a linear interpolant from `a` to `b`.
+#[pyfunction]
+#[pyo3(name = "linear_integral", pass_module, signature = (x, y, a, b, extrapolate = 0))]
+fn py_linear_integral(
+    m: &Module<'_>,
+    x: Any<'_, '_>,
+    y: Any<'_, '_>,
+    a: f64,
+    b: f64,
+    extrapolate: i64,
+) -> Out {
+    linear_integral::<f64>(m, &x, &y, a, b, extrapolate)
+}
+
+/// Return the integral of a linear interpolant from `a` to `b`. Single precision.
+#[pyfunction]
+#[pyo3(name = "linear_integral_f32", pass_module, signature = (x, y, a, b, extrapolate = 0))]
+fn py_linear_integral_f32(
+    m: &Module<'_>,
+    x: Any<'_, '_>,
+    y: Any<'_, '_>,
+    a: f64,
+    b: f64,
+    extrapolate: i64,
+) -> Out {
+    linear_integral::<f32>(m, &x, &y, a, b, extrapolate)
+}
+
+/// Return the value and first two derivatives of a cubic Hermite curve at `t`.
+#[pyfunction]
+#[pyo3(name = "cubic_eval", pass_module, signature = (x, y, d, t, extrapolate = 0))]
+fn py_cubic_eval(
+    m: &Module<'_>,
+    x: Any<'_, '_>,
+    y: Any<'_, '_>,
+    d: Any<'_, '_>,
+    t: f64,
+    extrapolate: i64,
+) -> Out {
+    cubic_eval::<f64>(m, &x, &y, &d, t, extrapolate)
+}
+
+/// Return the value and first two derivatives of a cubic Hermite curve at `t`. Single precision.
+#[pyfunction]
+#[pyo3(name = "cubic_eval_f32", pass_module, signature = (x, y, d, t, extrapolate = 0))]
+fn py_cubic_eval_f32(
+    m: &Module<'_>,
+    x: Any<'_, '_>,
+    y: Any<'_, '_>,
+    d: Any<'_, '_>,
+    t: f64,
+    extrapolate: i64,
+) -> Out {
+    cubic_eval::<f32>(m, &x, &y, &d, t, extrapolate)
+}
+
+/// Return the integral of a cubic Hermite curve from `a` to `b`.
+#[pyfunction]
+#[pyo3(name = "cubic_integral", pass_module, signature = (x, y, d, a, b, extrapolate = 0))]
+fn py_cubic_integral(
+    m: &Module<'_>,
+    x: Any<'_, '_>,
+    y: Any<'_, '_>,
+    d: Any<'_, '_>,
+    a: f64,
+    b: f64,
+    extrapolate: i64,
+) -> Out {
+    cubic_integral::<f64>(m, &x, &y, &d, [a, b], extrapolate)
+}
+
+/// Return the integral of a cubic Hermite curve from `a` to `b`. Single precision.
+#[pyfunction]
+#[pyo3(name = "cubic_integral_f32", pass_module, signature = (x, y, d, a, b, extrapolate = 0))]
+fn py_cubic_integral_f32(
+    m: &Module<'_>,
+    x: Any<'_, '_>,
+    y: Any<'_, '_>,
+    d: Any<'_, '_>,
+    a: f64,
+    b: f64,
+    extrapolate: i64,
+) -> Out {
+    cubic_integral::<f32>(m, &x, &y, &d, [a, b], extrapolate)
+}
+
+/// Evaluate a linear interpolant at sorted `t`.
+#[pyfunction]
+#[pyo3(name = "linear_values_sorted", pass_module, signature = (x, y, t, extrapolate = 0))]
+fn py_linear_values_sorted(
+    m: &Module<'_>,
+    x: Any<'_, '_>,
+    y: Any<'_, '_>,
+    t: Any<'_, '_>,
+    extrapolate: i64,
+) -> Out {
+    linear_values_sorted::<f64>(m, &x, &y, &t, extrapolate)
+}
+
+/// Evaluate a linear interpolant at sorted `t`. Single precision.
+#[pyfunction]
+#[pyo3(name = "linear_values_sorted_f32", pass_module, signature = (x, y, t, extrapolate = 0))]
+fn py_linear_values_sorted_f32(
+    m: &Module<'_>,
+    x: Any<'_, '_>,
+    y: Any<'_, '_>,
+    t: Any<'_, '_>,
+    extrapolate: i64,
+) -> Out {
+    linear_values_sorted::<f32>(m, &x, &y, &t, extrapolate)
+}
+
+/// Evaluate a cubic Hermite curve at sorted `t`.
+#[pyfunction]
+#[pyo3(name = "cubic_values_sorted", pass_module, signature = (x, y, d, t, extrapolate = 0))]
+fn py_cubic_values_sorted(
+    m: &Module<'_>,
+    x: Any<'_, '_>,
+    y: Any<'_, '_>,
+    d: Any<'_, '_>,
+    t: Any<'_, '_>,
+    extrapolate: i64,
+) -> Out {
+    cubic_values_sorted::<f64>(m, &x, &y, &d, &t, extrapolate)
+}
+
+/// Evaluate a cubic Hermite curve at sorted `t`. Single precision.
+#[pyfunction]
+#[pyo3(name = "cubic_values_sorted_f32", pass_module, signature = (x, y, d, t, extrapolate = 0))]
+fn py_cubic_values_sorted_f32(
+    m: &Module<'_>,
+    x: Any<'_, '_>,
+    y: Any<'_, '_>,
+    d: Any<'_, '_>,
+    t: Any<'_, '_>,
+    extrapolate: i64,
+) -> Out {
+    cubic_values_sorted::<f32>(m, &x, &y, &d, &t, extrapolate)
+}
+
+/// Evaluate a bilinear surface at `p` and return a `Gradient`.
+#[pyfunction]
+#[pyo3(name = "bilinear", pass_module, signature = (x, y, z, p, extrapolate = 0))]
+fn py_bilinear(
+    m: &Module<'_>,
+    x: Any<'_, '_>,
+    y: Any<'_, '_>,
+    z: Any<'_, '_>,
+    p: Any<'_, '_>,
+    extrapolate: i64,
+) -> Out {
+    bilinear::<f64>(m, [&x, &y, &z], &p, extrapolate)
+}
+
+/// Evaluate a bilinear surface at `p` and return a `Gradient`. Single precision.
+#[pyfunction]
+#[pyo3(name = "bilinear_f32", pass_module, signature = (x, y, z, p, extrapolate = 0))]
+fn py_bilinear_f32(
+    m: &Module<'_>,
+    x: Any<'_, '_>,
+    y: Any<'_, '_>,
+    z: Any<'_, '_>,
+    p: Any<'_, '_>,
+    extrapolate: i64,
+) -> Out {
+    bilinear::<f32>(m, [&x, &y, &z], &p, extrapolate)
+}
+
+/// Return the zx, zy and zxy blocks of a bicubic surface.
+#[pyfunction]
+#[pyo3(name = "bicubic_slopes", pass_module, signature = (x, y, z))]
+fn py_bicubic_slopes(m: &Module<'_>, x: Any<'_, '_>, y: Any<'_, '_>, z: Any<'_, '_>) -> Out {
+    bicubic_slopes::<f64>(m, &x, &y, &z)
+}
+
+/// Return the zx, zy and zxy blocks of a bicubic surface. Single precision.
+#[pyfunction]
+#[pyo3(name = "bicubic_slopes_f32", pass_module, signature = (x, y, z))]
+fn py_bicubic_slopes_f32(m: &Module<'_>, x: Any<'_, '_>, y: Any<'_, '_>, z: Any<'_, '_>) -> Out {
+    bicubic_slopes::<f32>(m, &x, &y, &z)
+}
+
+/// Evaluate a bicubic surface at `p` and return a `Gradient`.
+#[pyfunction]
+#[pyo3(name = "bicubic", pass_module, signature = (x, y, z, slopes, p, extrapolate = 0))]
+fn py_bicubic(
+    m: &Module<'_>,
+    x: Any<'_, '_>,
+    y: Any<'_, '_>,
+    z: Any<'_, '_>,
+    slopes: Any<'_, '_>,
+    p: Any<'_, '_>,
+    extrapolate: i64,
+) -> Out {
+    bicubic::<f64>(m, [&x, &y, &z], &slopes, &p, extrapolate)
+}
+
+/// Evaluate a bicubic surface at `p` and return a `Gradient`. Single precision.
+#[pyfunction]
+#[pyo3(name = "bicubic_f32", pass_module, signature = (x, y, z, slopes, p, extrapolate = 0))]
+fn py_bicubic_f32(
+    m: &Module<'_>,
+    x: Any<'_, '_>,
+    y: Any<'_, '_>,
+    z: Any<'_, '_>,
+    slopes: Any<'_, '_>,
+    p: Any<'_, '_>,
+    extrapolate: i64,
+) -> Out {
+    bicubic::<f32>(m, [&x, &y, &z], &slopes, &p, extrapolate)
+}
 
 /// Add the functions to the module, ordered by source module of the core crate.
 pub(crate) fn register(m: &Module<'_>) -> PyResult<()> {
@@ -543,15 +812,40 @@ pub(crate) fn register(m: &Module<'_>) -> PyResult<()> {
         ($($f:ident),*) => { $( m.add_function(wrap_pyfunction!($f, m)?)?; )* };
     }
     add!(
-        py_check_grid, py_check_grid_f32, py_check_values, py_check_values_f32,
-        py_find_interval, py_find_interval_f32, py_akima_slopes, py_akima_slopes_f32,
-        py_makima_slopes, py_makima_slopes_f32, py_pchip_slopes, py_pchip_slopes_f32,
-        py_periodic_spline_slopes, py_periodic_spline_slopes_f32, py_cubic_spline_slopes,
-        py_cubic_spline_slopes_f32, py_linear_eval, py_linear_eval_f32, py_linear_integral,
-        py_linear_integral_f32, py_cubic_eval, py_cubic_eval_f32, py_cubic_integral,
-        py_cubic_integral_f32, py_linear_values_sorted, py_linear_values_sorted_f32,
-        py_cubic_values_sorted, py_cubic_values_sorted_f32, py_bilinear, py_bilinear_f32,
-        py_bicubic_slopes, py_bicubic_slopes_f32, py_bicubic, py_bicubic_f32
+        py_check_grid,
+        py_check_grid_f32,
+        py_check_values,
+        py_check_values_f32,
+        py_find_interval,
+        py_find_interval_f32,
+        py_akima_slopes,
+        py_akima_slopes_f32,
+        py_makima_slopes,
+        py_makima_slopes_f32,
+        py_pchip_slopes,
+        py_pchip_slopes_f32,
+        py_periodic_spline_slopes,
+        py_periodic_spline_slopes_f32,
+        py_cubic_spline_slopes,
+        py_cubic_spline_slopes_f32,
+        py_linear_eval,
+        py_linear_eval_f32,
+        py_linear_integral,
+        py_linear_integral_f32,
+        py_cubic_eval,
+        py_cubic_eval_f32,
+        py_cubic_integral,
+        py_cubic_integral_f32,
+        py_linear_values_sorted,
+        py_linear_values_sorted_f32,
+        py_cubic_values_sorted,
+        py_cubic_values_sorted_f32,
+        py_bilinear,
+        py_bilinear_f32,
+        py_bicubic_slopes,
+        py_bicubic_slopes_f32,
+        py_bicubic,
+        py_bicubic_f32
     );
     Ok(())
 }
