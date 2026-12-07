@@ -214,3 +214,23 @@ fn underflowing_secant_keeps_the_value() {
     tiny_values(1e100_f64, 1e-300);
     tiny_values(1e10_f32, 1e-40);
 }
+
+fn large_endpoint_slopes<T: Float>(width: T) {
+    // Given a wide interval with large finite endpoint slopes, when evaluated
+    // at either endpoint, then the value, slope and finite curvature survive.
+    let x = [T::ZERO, width];
+    let y = [T::ZERO; 2];
+    let slope = T::MAX * T::HALF;
+    let d = [slope, -slope];
+    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
+    let curvature = -(slope / width) * T::TWO;
+    for (t, expected_slope) in [(T::ZERO, slope), (width, -slope)] {
+        assert_eq!(c.eval(t), Ok([T::ZERO, expected_slope, curvature]));
+    }
+}
+
+#[test]
+fn wide_interval_preserves_large_endpoint_slopes() {
+    large_endpoint_slopes(1e200_f64);
+    large_endpoint_slopes(1e20_f32);
+}
