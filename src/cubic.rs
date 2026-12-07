@@ -22,6 +22,9 @@ use crate::grid::{Extrapolate, check_grid, check_values, locate};
 /// p(t) = y_i + u (d_i + u (c2 + u c3))
 /// ```
 ///
+/// Evaluation uses the equivalent normalized Hermite basis when dimensional
+/// coefficients risk overflow or underflow. Derivatives divide successively by the
+/// interval width, without forming its square. All arithmetic uses the caller's type.
 /// The local form about `x_i` keeps its accuracy far from the origin. The piece of `t` is
 /// given by [`find_interval`](crate::find_interval): at an interior knot the piece on the
 /// right gives the second derivative.
@@ -58,6 +61,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// [`Error::TooFewPoints`], [`Error::NotFinite`], [`Error::NotIncreasing`] for `x`;
     /// [`Error::LengthMismatch`], [`Error::NotFinite`] for `y`, then for `d`.
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -97,6 +105,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// Use it to read back the grid, for example to find the valid range of `t`.
     /// Same unit as the `x` given to [`new`](Self::new).
     ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
     /// # Examples
     ///
     /// ```
@@ -122,6 +135,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// Use it to read back `y`, in the unit given to [`new`](Self::new). It does not
     /// evaluate the curve; use [`value`](Self::value) for that.
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -149,6 +167,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// Use it to read back `d`, in `y` units per `x` unit. For the slope at any `t`
     /// use [`derivative`](Self::derivative).
     ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
     /// # Examples
     ///
     /// ```
@@ -174,6 +197,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// Use it to check how points outside `[x_0, x_(n-1)]` are treated:
     /// [`Extrapolate::Error`] refuses them, [`Extrapolate::EndPiece`] continues the end piece.
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -209,6 +237,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// [`Error::InvalidInput`] (name `"t"`) when `t` is not finite; [`Error::OutsideGrid`]
     /// when `t` is outside `[x_0, x_(n-1)]` and the rule is [`Extrapolate::Error`];
     /// [`Error::OutOfRange`] (name `"value"`) when one of the three results is not finite.
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -253,6 +286,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// As [`eval`](Self::eval).
     ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
+    ///
     /// # Examples
     ///
     /// ```
@@ -281,6 +319,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// # Errors
     ///
     /// As [`eval`](Self::eval).
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -312,6 +355,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// # Errors
     ///
     /// As [`eval`](Self::eval).
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -352,6 +400,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// [`Error::OutsideGrid`] when a limit is outside the grid and the rule is
     /// [`Extrapolate::Error`]; [`Error::OutOfRange`] (name `"value"`) when the result is not
     /// finite.
+    ///
+    /// # Number type (D45)
+    ///
+    /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+    /// so nothing is computed in `f64` and rounded once to `f32`.
     ///
     /// # Examples
     ///
@@ -421,14 +474,79 @@ pub(crate) fn hermite_local<T: Float>(x: [T; 2], y: [T; 2], d: [T; 2], t: T) -> 
     let h = x[1] - x[0];
     let u = t - x[0];
     let delta = (y[1] - y[0]) / h;
-    let c2 = (T::THREE * delta - T::TWO * d[0] - d[1]) / h;
-    let c3 = (d[0] + d[1] - T::TWO * delta) / (h * h);
+    let n2 = T::THREE * delta - T::TWO * d[0] - d[1];
+    let n3 = d[0] + d[1] - T::TWO * delta;
+    let c2 = n2 / h;
+    let c3 = n3 / (h * h);
+    // Dimensional coefficients can overflow or lose significant terms to
+    // underflow even when the requested value and derivatives are finite.
+    let square = h * h;
+    if !square.is_finite()
+        || square < T::MIN_POSITIVE
+        || (y[1] != y[0] && delta.abs() < T::MIN_POSITIVE)
+        || !c2.is_finite()
+        || !c3.is_finite()
+        || (n2 != T::ZERO && c2.abs() < T::MIN_POSITIVE)
+        || (n3 != T::ZERO && c3.abs() < T::MIN_POSITIVE)
+    {
+        return hermite_normalized(x, y, d, t);
+    }
     let six = T::THREE + T::THREE;
     [
         y[0] + u * (d[0] + u * (c2 + u * c3)),
         d[0] + u * (T::TWO * c2 + T::THREE * c3 * u),
         T::TWO * c2 + six * c3 * u,
     ]
+}
+
+// The Hermite basis in s = (t - x0)/h. Form values in value units and
+// divide derivatives successively by h; never form h squared or cubed.
+fn hermite_normalized<T: Float>(x: [T; 2], y: [T; 2], d: [T; 2], t: T) -> [T; 3] {
+    let h = x[1] - x[0];
+    let (width, s, factor) = if h.is_finite() {
+        (h, (t - x[0]) / h, T::ONE)
+    } else {
+        // Finite endpoints may have a difference larger than MAX.
+        let half_width = x[1] * T::HALF - x[0] * T::HALF;
+        (
+            half_width,
+            (t * T::HALF - x[0] * T::HALF) / half_width,
+            T::TWO,
+        )
+    };
+    let r = T::ONE - s;
+    let six = T::THREE + T::THREE;
+    let four = T::TWO + T::TWO;
+    let difference = y[1] - y[0];
+    let (base, delta) = if difference.is_finite() {
+        (
+            y[0] + s * s * (T::THREE - T::TWO * s) * difference,
+            difference / width / factor,
+        )
+    } else {
+        // Weight before adding opposite large values; divide before differencing
+        // for their secant, whose magnitude may still be representable.
+        (
+            (T::ONE + T::TWO * s) * r * r * y[0] + s * s * (T::THREE - T::TWO * s) * y[1],
+            y[1] / width / factor - y[0] / width / factor,
+        )
+    };
+    let v = base + ((s * r * r * width) * d[0] - (s * s * r * width) * d[1]) * factor;
+    let v1 = six * s * r * delta
+        + r * (T::ONE - T::THREE * s) * d[0]
+        + s * (T::THREE * s - T::TWO) * d[1];
+    let curvature =
+        six * (T::ONE - T::TWO * s) * delta + (six * s - four) * d[0] + (six * s - T::TWO) * d[1];
+    let v2 = if curvature.is_finite() {
+        curvature / width / factor
+    } else {
+        // A wide interval can make the curvature finite even when its
+        // numerator overflows. Scale each slope before applying its weight.
+        six * (T::ONE - T::TWO * s) * (delta / width / factor)
+            + (six * s - four) * (d[0] / width / factor)
+            + (six * s - T::TWO) * (d[1] / width / factor)
+    };
+    [v, v1, v2]
 }
 
 #[cfg(test)]

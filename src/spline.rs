@@ -60,6 +60,11 @@ pub enum EndCondition<T> {
 /// - [`Error::BufferTooShort`] (name `"work"`): `work.len() < x.len()`.
 /// - [`Error::OutOfRange`] (name `"d"`): a computed slope is not finite.
 ///
+/// # Number type (D45)
+///
+/// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
+/// so nothing is computed in `f64` and rounded once to `f32`.
+///
 /// # Examples
 ///
 /// ```
