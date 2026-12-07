@@ -1235,3 +1235,172 @@ fn more_than_100000_knots_all_slope_families() {
     many_knots::<f64>();
     many_knots::<f32>();
 }
+
+/// Release text audit (D6.11) and obligation map check (D7.6). Reads only tracked files
+/// listed by the git index and the machine name from the `hostname` command; no log is read.
+mod audit {
+    use std::path::Path;
+    use std::process::Command;
+
+    /// Kinds of forbidden names found in `text`. The patterns are split so that this file
+    /// does not match itself. `machine` is the name of the build box, if known.
+    pub(super) fn forbidden(text: &str, machine: Option<&str>) -> Vec<&'static str> {
+        let mut kinds = Vec::new();
+        let home = [
+            ["/", "home/"].concat(),
+            ["/", "Users/"].concat(),
+            [":\\", "Users\\"].concat(),
+        ];
+        if home.iter().any(|p| text.contains(p.as_str())) {
+            kinds.push("home-path");
+        }
+        let run = [["keeper", "-runs"].concat(), [".cache/", "sky"].concat()];
+        if run.iter().any(|p| text.contains(p.as_str())) {
+            kinds.push("run-path");
+        }
+        let dev = concat!("dev", "-0").as_bytes();
+        let cycle = text.as_bytes().windows(dev.len() + 2).any(|w| {
+            w.starts_with(dev)
+                && w.get(dev.len()).is_some_and(u8::is_ascii_digit)
+                && w.get(dev.len() + 1).is_some_and(u8::is_ascii_digit)
+        });
+        let task = ["task", "/"].concat();
+        let topic = text.match_indices(task.as_str()).any(|(i, _)| {
+            let word: String = text
+                .get(i + task.len()..)
+                .unwrap_or("")
+                .chars()
+                .take_while(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '-')
+                .collect();
+            word.contains('-') && word.len() > 8
+        });
+        if cycle || topic || text.contains(&["wip(", "demand-"].concat()) {
+            kinds.push("branch");
+        }
+        if let Some(m) = machine.filter(|m| m.len() >= 4 && *m != "localhost") {
+            let word = |c: Option<char>| c.is_some_and(|c| c.is_ascii_alphanumeric());
+            let hit = text.match_indices(m).any(|(i, _)| {
+                let before = text.get(..i).and_then(|s| s.chars().next_back());
+                let after = text.get(i + m.len()..).and_then(|s| s.chars().next());
+                !word(before) && !word(after)
+            });
+            if hit {
+                kinds.push("machine");
+            }
+        }
+        kinds
+    }
+
+    fn machine() -> Option<String> {
+        let out = Command::new("hostname").output().ok()?;
+        let name = String::from_utf8(out.stdout).ok()?.trim().to_string();
+        (!name.is_empty()).then_some(name)
+    }
+
+    fn tracked(root: &Path) -> Vec<String> {
+        let out = Command::new("git")
+            .args(["ls-files", "-z"])
+            .current_dir(root)
+            .output()
+            .expect("git ls-files runs");
+        assert!(out.status.success(), "git ls-files failed");
+        String::from_utf8(out.stdout)
+            .expect("utf-8 paths")
+            .split('\0')
+            .filter(|p| !p.is_empty())
+            .map(str::to_string)
+            .collect()
+    }
+
+    #[test]
+    fn detector_finds_each_kind_and_ignores_clean_text() {
+        let m = Some("boxname");
+        let cases = [
+            (["see /", "home/someone/x"].concat(), "home-path"),
+            (["C:\\", "Users\\a"].concat(), "home-path"),
+            (["~/x/", "keeper", "-runs/r"].concat(), "run-path"),
+            (["merged into ", "dev", "-001"].concat(), "branch"),
+            (["branch task", "/interp-fix-r2-x"].concat(), "branch"),
+            (["wip(", "demand-1234)"].concat(), "branch"),
+            ("built on boxname today".to_string(), "machine"),
+        ];
+        for (text, kind) in &cases {
+            assert!(
+                forbidden(text, m).contains(kind),
+                "{kind} not found in {text}"
+            );
+        }
+        for clean in [
+            "the task/row rule",
+            "boxnames",
+            "dev-0x",
+            "/usr/lib",
+            "a home/b",
+        ] {
+            assert!(forbidden(clean, m).is_empty(), "false hit in {clean}");
+        }
+    }
+
+    /// Known findings. README.md carries the factory-written development-cycle status block,
+    /// which names the cycle branch; it is a recorded follow-up, not code or a comment.
+    const KNOWN: &[(&str, &str)] = &[("README.md", "branch")];
+
+    #[test]
+    fn tracked_text_names_no_machine_branch_or_home_path() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let host = machine();
+        let mut found = Vec::new();
+        let mut scanned = 0;
+        for path in tracked(root) {
+            // Launcher-managed run notes are removed after each run; fixtures are numbers only.
+            if path.starts_with("docs/worker-notes/") || path.starts_with("tests/fixtures/") {
+                continue;
+            }
+            let Ok(text) = std::fs::read_to_string(root.join(&path)) else {
+                continue;
+            };
+            scanned += 1;
+            for kind in forbidden(&text, host.as_deref()) {
+                if !KNOWN.contains(&(path.as_str(), kind)) {
+                    found.push(format!("{path}: {kind}"));
+                }
+            }
+        }
+        assert!(scanned > 100, "only {scanned} tracked text files scanned");
+        assert!(found.is_empty(), "forbidden names: {found:?}");
+    }
+
+    #[test]
+    fn every_spec_obligation_maps_to_an_existing_test() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let report = std::fs::read_to_string(root.join("docs/sverif/report.md")).expect("report");
+        let map: Vec<&str> = report
+            .lines()
+            .skip_while(|l| !l.starts_with("## Obligation map"))
+            .filter(|l| l.starts_with("| `"))
+            .collect();
+        let mut specs: Vec<String> = std::fs::read_dir(root.join("spec"))
+            .expect("spec dir")
+            .filter_map(|e| e.ok()?.file_name().into_string().ok())
+            .filter_map(|n| n.strip_suffix(".yaml").map(str::to_string))
+            .collect();
+        specs.sort();
+        assert_eq!(specs.len(), 17);
+        for spec in &specs {
+            let row = map
+                .iter()
+                .find(|l| l.starts_with(&format!("| `{spec}` |")))
+                .unwrap_or_else(|| panic!("no obligation row for {spec}"));
+            let cells: Vec<&str> = row.split('|').map(str::trim).collect();
+            for cell in cells.iter().skip(2).take(2) {
+                assert!(!cell.is_empty(), "{spec}: empty cell");
+                for t in cell.split(", ") {
+                    let t = t.trim_matches('`');
+                    let (file, name) = t.split_once("::").expect("file::test");
+                    let src = std::fs::read_to_string(root.join(file)).expect("test file");
+                    assert!(src.contains(&format!("fn {name}(")), "{spec}: {t} missing");
+                }
+            }
+        }
+    }
+}
