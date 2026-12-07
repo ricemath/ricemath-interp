@@ -23,7 +23,7 @@ assert.deepEqual(sorted(functions), sorted(Object.keys(m.f64)), 'Functions f64')
 assert.deepEqual(sorted(functions), sorted(Object.keys(m.f32)), 'Functions f32');
 assert.deepEqual(sorted(interp), sorted(Object.keys(m)), 'Interp');
 const pkg = JSON.parse(await readFile(new URL('../js/package.json', import.meta.url), 'utf8'));
-assert.equal(pkg.private, true);
+assert.equal(Object.hasOwn(pkg, 'private'), false, 'the package is publishable');
 assert.equal(pkg.name, '@ricemath/interp');
 assert.equal(pkg.type, 'module');
 assert.equal(Object.hasOwn(pkg, 'dependencies'), false);
