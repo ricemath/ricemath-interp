@@ -12,9 +12,8 @@ import os
 import zipfile
 from pathlib import Path
 
-import pytest
-
 import pyrminterp as rm
+import pytest
 
 WHEEL = os.environ.get("PYRMINTERP_WHEEL", "")
 needs_wheel = pytest.mark.skipif(not WHEEL, reason="PYRMINTERP_WHEEL names no built wheel")
@@ -28,7 +27,9 @@ def test_installed_wheel_uses_pyo3() -> None:
     assert backend == "pyo3", backend
     assert vars(rm)["_impl"] is _native_pyo3
     assert "site-packages" in rm.__file__, rm.__file__
-    origin = Path(_native_pyo3.__file__)
+    native_file = _native_pyo3.__file__
+    assert native_file is not None, "pyrminterp._native_pyo3 has no file"
+    origin = Path(native_file)
     assert origin.parent == Path(rm.__file__).parent, origin
     assert origin.name.endswith(".abi3.so") or origin.suffix == ".pyd", origin.name
     assert rm.pchip_slopes is _native_pyo3.pchip_slopes
