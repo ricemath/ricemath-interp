@@ -89,8 +89,8 @@ def test_pyo3_package_builds() -> None:
     assert set(pyo3["features"]) == {"abi3-py311", "extension-module"}
     assert manifest["dependencies"]["ricemath-interp"]["path"] == "../.."
     root = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
-    assert manifest["lints"]["rust"] == root["workspace"]["lints"]["rust"]
-    assert manifest["lints"]["clippy"] == root["workspace"]["lints"]["clippy"]
+    assert manifest["lints"] == {"workspace": True}
+    assert manifest["workspace"]["lints"] == root["workspace"]["lints"]
     lock = tomllib.loads((PKG / "Cargo.lock").read_text(encoding="utf-8"))
     locked = [p["version"] for p in lock["package"] if p["name"] == "pyo3"]
     assert locked == [pyo3["version"].lstrip("=")]
