@@ -164,3 +164,34 @@ fn extreme_cubic_error_names() {
     cubic_errors::<f64>();
     cubic_errors::<f32>();
 }
+
+fn overflowing_span<T: Float>() {
+    // Given finite opposite endpoints whose difference overflows, when sampled
+    // at the midpoint, then the smoothstep value and derivatives stay finite.
+    let x = [-T::MAX, T::MAX];
+    let y = [T::ZERO, T::ONE];
+    let d = [T::ZERO; 2];
+    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
+    let [value, slope, curvature] = c.eval(T::ZERO).unwrap();
+    assert_eq!(value, T::HALF);
+    let expected = (T::from_f64(0.75) / T::MAX).to_f64();
+    let tolerance = T::EPSILON.to_f64() * T::MIN_POSITIVE.to_f64();
+    assert!((slope.to_f64() - expected).abs() <= tolerance);
+    assert_eq!(curvature, T::ZERO);
+    assert_eq!(c.eval(x[0]), Ok([T::ZERO, T::ZERO, T::ZERO]));
+    assert_eq!(c.eval(x[1]), Ok([T::ONE, T::ZERO, T::ZERO]));
+
+    // Given a large constant on that span, when evaluated, then cancellation
+    // in the basis derivatives cannot introduce an overflow.
+    let y = [T::MAX; 2];
+    let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
+    for t in [x[0], -T::MAX * T::HALF, T::ZERO, T::MAX * T::HALF, x[1]] {
+        assert_eq!(c.eval(t), Ok([T::MAX, T::ZERO, T::ZERO]));
+    }
+}
+
+#[test]
+fn finite_endpoints_with_overflowing_span() {
+    overflowing_span::<f64>();
+    overflowing_span::<f32>();
+}
