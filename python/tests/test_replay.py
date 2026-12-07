@@ -292,7 +292,7 @@ def fresh_call(row: dict[str, str]) -> list[float]:
         return list(_fn(row, "linear_eval")(x, y, _one(row, "t"), ext))
     d = _fresh_slopes(row, x, y, extra)
     if kind == "slopes":
-        return list(d)
+        return d.copy()
     if kind == "integrals":
         return [_fn(row, "cubic_integral")(x, y, d, _one(row, "a"), _one(row, "b"), ext)]
     return list(_fn(row, "cubic_eval")(x, y, d, _one(row, "t"), ext))
