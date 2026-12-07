@@ -1,0 +1,7 @@
+INTERP-SVERIF-FIX-R3-1: cut the citation change to the line budget
+
+Remove the blank doc line after each # Citation heading in src/ and
+compact the doc-citation checker in tests/fn_docs.rs (one-line test
+cases, shared ident and dir_files helpers). Same checks, same results.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
