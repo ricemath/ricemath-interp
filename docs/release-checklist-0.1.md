@@ -106,3 +106,42 @@ copy of the original manifest.
 - `tools/oracle/README.md`
 - `tools/oracle/gen_fixtures.py`
 - `tools/oracle/methods.py`
+
+## crates.io package
+
+`Cargo.toml` now holds an `include` list, so the list above is the old package. The gate step
+`crates.io package: file list and size` checks the output of
+`cargo package --list --allow-dirty --offline`. Its output line on this repository:
+
+    crates.io package: 53 files, archive 477118 bytes
+
+Extra paths of the `include` list (the tuple `EXTRA` of the gate step): none.
+
+Files left out of the package (owner answer 2026-12-07: the package holds the crate and the
+tests of its functions, not the tests of the repository), one `"!/tests/<file>.rs"` entry each
+at the end of `include`:
+
+- `tests/doc_examples.rs`: reads `docs/guide/`; the README link checks reach `docs/`, `spec/`,
+  `capi/`, `wasm/` and `PLAN.md`.
+- `tests/fn_docs.rs`: reads `tools/lint/`, `spec/` and `PLAN.md`.
+- `tests/lint_standard.rs`: reads `tools/lint/` and `tools/oracle/`.
+- `tests/oracle_density.rs`: reads `tools/oracle/`.
+- `tests/sverif.rs`: reads `docs/sverif/report.md` and runs `git ls-files` (needs a git checkout).
+
+Trusted publishing, owner steps after the first publish by hand:
+
+1. crates.io, crate `ricemath-interp`, Settings, Trusted Publishing: add repository
+   `ricemath/ricemath-interp-rust`, workflow `release.yml`, environment `crates-io`.
+2. GitHub, repository settings, Environments: add the environment `crates-io` with
+   required reviewers.
+3. A later version: set the version in `Cargo.toml`, keep the gate green, push the tag
+   `v<version>`. The workflow `.github/workflows/release.yml` checks, then publishes only a
+   version that is not on crates.io.
+
+Proof, run once (not a gate step), with the include list above:
+
+- `cargo package --allow-dirty --offline`, last line:
+  ``Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.91s`` (pass).
+- `cargo test --offline` in a copy of `package/ricemath-interp-0.1.0/` of the target folder in
+  a temporary folder outside the repository (removed after the run), exit 0, last line:
+  `all doctests ran in 0.86s; merged doctests compilation took 0.81s` (pass).
