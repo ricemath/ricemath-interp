@@ -111,6 +111,11 @@ pub use periodic::periodic_spline_slopes;
 pub use spline::{EndCondition, cubic_spline_slopes};
 
 /// The crate version, from `Cargo.toml`.
+///
+/// # Citation
+/// - source: `no formula: the shared API of the crate (no spec in spec/)`
+/// - locator: `missing`
+/// - read: `none`
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[cfg(test)]

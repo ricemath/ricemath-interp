@@ -5,6 +5,11 @@ use crate::{Error, Float, check_grid, check_values};
 
 /// The end condition of a cubic spline (the periodic spline has its own function,
 /// `crate::periodic::periodic_spline_slopes`).
+///
+/// # Citation
+/// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation)`
+/// - locator: `missing`
+/// - read: `none`
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum EndCondition<T> {
@@ -64,6 +69,11 @@ pub enum EndCondition<T> {
 ///
 /// Runs in the caller's number type `T` (`f32` or `f64`). No published f64 coefficient is used,
 /// so nothing is computed in `f64` and rounded once to `f32`.
+///
+/// # Citation
+/// - source: `Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB, chapter on interpolation); the C2 conditions of the cubic spline and its end conditions`
+/// - locator: `missing`
+/// - read: `none`
 ///
 /// # Examples
 ///
