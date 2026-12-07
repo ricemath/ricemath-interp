@@ -64,7 +64,7 @@ TITLE: Finish reproducibility provenance and mutation audit
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-F3, D6.11, D7.3, D7.6, D7.9: the path scan is partial, regenerated data match but provenance headers differ, and exhaustive property/error-field and per-slope hand-mutation evidence remains missing. No ignored tests to turn on. Do not change protected fixtures or loosen tolerances. Record the exact provenance environment needed for literal reproduction; keep changes to validation tests/documentation.
+F3, D6.11, D7.3, D7.6, D7.9, D7.11: the path scan is partial, regenerated data match but provenance headers differ, and exhaustive property/error-field and per-slope hand-mutation evidence remains missing. No ignored tests to turn on. Do not change protected fixtures or loosen tolerances. Record the exact provenance environment needed for literal reproduction; keep changes to validation tests/documentation. D7.11 also needs an execution environment with a writable Wine server runtime before the final gate can pass; do not bypass that check or change the gate.
 Files it may change: tests/sverif.rs, docs/sverif/report.md, docs/sverif/followups.md.
 Limits: tests only.
 Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
