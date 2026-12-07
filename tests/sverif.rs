@@ -1,6 +1,31 @@
 //! Independent fresh-point replay and release edge verification.
 mod common;
 
+use ricemath_interp as ri;
+
+fn lm(name: &'static str, expected: usize, got: usize) -> Error {
+    Error::LengthMismatch {
+        name,
+        expected,
+        got,
+    }
+}
+fn tf(name: &'static str, count: usize, needed: usize) -> Error {
+    Error::TooFewPoints {
+        name,
+        count,
+        needed,
+    }
+}
+fn bs(name: &'static str, needed: usize, got: usize) -> Error {
+    Error::BufferTooShort { name, needed, got }
+}
+fn nf(name: &'static str, index: usize) -> Error {
+    Error::NotFinite { name, index }
+}
+fn ni(name: &'static str, index: usize) -> Error {
+    Error::NotIncreasing { name, index }
+}
 use ricemath_interp::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 
 fn fresh_slopes<T: Float>(item: &str, c: &common::Input<T>) -> Vec<T> {
@@ -573,4 +598,355 @@ mod edges {
             }
         }
     }
+}
+
+fn v<T: Float>(a: &[f64]) -> Vec<T> {
+    a.iter().map(|&q| T::from_f64(q)).collect()
+}
+
+fn base<T: Float>() -> (Vec<T>, Vec<T>, Vec<T>) {
+    (
+        v(&[0.0, 1.0, 2.0, 3.0]),
+        v(&[0.0, 1.0, 0.0, 1.0]),
+        v(&[0.0; 4]),
+    )
+}
+
+fn edge_constructors<T: Float>() {
+    let (x, y, d) = base::<T>();
+    let nan = T::from_f64(f64::NAN);
+    let inf = T::from_f64(f64::INFINITY);
+    let new = |x: &[T], y: &[T], d: &[T]| PiecewiseCubic::new(x, y, d, Extrapolate::Error).err();
+    // Constructor variants, fields and precedence (grid, then y, then d).
+    assert_eq!(new(&x[..1], &y, &d), Some(tf("x", 1, 2)));
+    assert_eq!(
+        new(&v::<T>(&[0.0, 1.0, 1.0]), &y[..3], &d[..3]),
+        Some(ni("x", 2))
+    );
+    assert_eq!(
+        new(&v::<T>(&[0.0, 2.0, 1.0]), &y[..3], &d[..3]),
+        Some(ni("x", 2))
+    );
+    assert_eq!(
+        new(&[T::ZERO, nan, T::ONE], &y[..3], &d[..3]),
+        Some(nf("x", 1))
+    );
+    assert_eq!(
+        new(&[T::ZERO, T::ONE, inf], &y[..3], &d[..3]),
+        Some(nf("x", 2))
+    );
+    assert_eq!(new(&x, &y[..3], &d), Some(lm("y", 4, 3)));
+    assert_eq!(new(&x, &y, &d[..2]), Some(lm("d", 4, 2)));
+}
+
+fn edge_constructors_values<T: Float>() {
+    let (x, y, d) = base::<T>();
+    let nan = T::from_f64(f64::NAN);
+    let inf = T::from_f64(f64::INFINITY);
+    let new = |x: &[T], y: &[T], d: &[T]| PiecewiseCubic::new(x, y, d, Extrapolate::Error).err();
+    let mut ybad = y.clone();
+    ybad[2] = nan;
+    assert_eq!(new(&x, &ybad, &d), Some(nf("y", 2)));
+    let mut dbad = d.clone();
+    dbad[3] = inf;
+    assert_eq!(new(&x, &y, &dbad), Some(nf("d", 3)));
+    // y error wins over d error.
+    assert_eq!(new(&x, &y[..3], &d[..2]), Some(lm("y", 4, 3)));
+    // grid error wins over y/d errors.
+    assert_eq!(new(&x[..1], &y[..3], &d[..2]), Some(tf("x", 1, 2)));
+}
+
+fn edge_end_conditions<T: Float>() {
+    let (x, y, _d) = base::<T>();
+    // End conditions: every variant, bad end values, buffers, precedence.
+    let ends = [
+        ri::EndCondition::NotAKnot,
+        ri::EndCondition::Natural,
+        ri::EndCondition::Clamped {
+            left: T::ONE,
+            right: T::ZERO,
+        },
+        ri::EndCondition::SecondDerivative {
+            left: T::ONE,
+            right: T::ZERO,
+        },
+    ];
+    for end in ends {
+        let mut w = vec![T::ZERO; 4];
+        let mut o = vec![T::ZERO; 4];
+        assert_eq!(ri::cubic_spline_slopes(&x, &y, end, &mut w, &mut o), Ok(()));
+        assert!(o.iter().all(|q| q.is_finite()));
+        assert_eq!(
+            ri::cubic_spline_slopes(&x, &y, end, &mut w, &mut o[..3]),
+            Err(lm("d", 4, 3))
+        );
+        assert_eq!(
+            ri::cubic_spline_slopes(&x, &y, end, &mut w[..3], &mut o),
+            Err(bs("work", 4, 3))
+        );
+        // d length wins over work length.
+        assert_eq!(
+            ri::cubic_spline_slopes(&x, &y, end, &mut w[..3], &mut o[..3]),
+            Err(lm("d", 4, 3))
+        );
+        assert_eq!(
+            ri::cubic_spline_slopes(&x[..1], &y, end, &mut w, &mut o),
+            Err(tf("x", 1, 2))
+        );
+        assert_eq!(
+            ri::cubic_spline_slopes(&x, &y[..3], end, &mut w, &mut o),
+            Err(lm("y", 4, 3))
+        );
+    }
+}
+
+fn edge_end_values<T: Float>() {
+    let (x, y, _d) = base::<T>();
+    let nan = T::from_f64(f64::NAN);
+    let inf = T::from_f64(f64::INFINITY);
+    for bad in [nan, inf] {
+        for end in [
+            ri::EndCondition::Clamped {
+                left: bad,
+                right: T::ZERO,
+            },
+            ri::EndCondition::Clamped {
+                left: T::ZERO,
+                right: bad,
+            },
+            ri::EndCondition::SecondDerivative {
+                left: bad,
+                right: T::ZERO,
+            },
+            ri::EndCondition::SecondDerivative {
+                left: T::ZERO,
+                right: bad,
+            },
+        ] {
+            let (mut w, mut o) = (vec![T::ZERO; 4], vec![T::ZERO; 4]);
+            assert_eq!(
+                ri::cubic_spline_slopes(&x, &y, end, &mut w, &mut o).map_err(|e| common::code(&e)),
+                Err("InvalidInput:end".to_string())
+            );
+            // end value error wins over buffer errors.
+            assert_eq!(
+                ri::cubic_spline_slopes(&x, &y, end, &mut w[..1], &mut o[..1])
+                    .map_err(|e| common::code(&e)),
+                Err("InvalidInput:end".to_string())
+            );
+        }
+    }
+}
+
+fn edge_periodic<T: Float>() {
+    let (_x, _y, _d) = base::<T>();
+    // Periodic: one-ulp mismatch, buffer 2n, d length.
+    let xp = v::<T>(&[0.0, 1.0, 2.0, 3.0]);
+    let mut yp = v::<T>(&[0.5, 1.0, 0.25, 0.5]);
+    let (mut w, mut o) = (vec![T::ZERO; 8], vec![T::ZERO; 4]);
+    assert_eq!(ri::periodic_spline_slopes(&xp, &yp, &mut w, &mut o), Ok(()));
+    let ulp = T::from_f64(if size_of::<T>() == 4 {
+        f64::from(f32::EPSILON) / 2.0
+    } else {
+        f64::EPSILON / 2.0
+    });
+    yp[3] += ulp;
+    assert_ne!(yp[3], yp[0]);
+    assert_eq!(
+        ri::periodic_spline_slopes(&xp, &yp, &mut w, &mut o).map_err(|e| common::code(&e)),
+        Err("InvalidInput:y".to_string())
+    );
+    yp[3] = yp[0];
+    assert_eq!(
+        ri::periodic_spline_slopes(&xp, &yp, &mut w[..7], &mut o),
+        Err(bs("work", 8, 7))
+    );
+    assert_eq!(
+        ri::periodic_spline_slopes(&xp, &yp, &mut w, &mut o[..3]),
+        Err(lm("d", 4, 3))
+    );
+    assert_eq!(
+        ri::periodic_spline_slopes(&xp[..2], &yp[..2], &mut w, &mut o),
+        Err(tf("x", 2, 3))
+    );
+}
+
+fn edge_slope_outputs<T: Float>() {
+    let (x, y, _d) = base::<T>();
+    // Slope families: short output.
+    let mut short = vec![T::ZERO; 3];
+    for f in [
+        ri::pchip_slopes::<T>,
+        ri::akima_slopes::<T>,
+        ri::makima_slopes::<T>,
+    ] {
+        assert_eq!(f(&x, &y, &mut short), Err(lm("d", 4, 3)));
+    }
+}
+
+fn edge_grid2d<T: Float>() {
+    let nan = T::from_f64(f64::NAN);
+    // Two-dimensional queries: both coordinates, error index of p, outside either axis.
+    let (gx, gy) = (v::<T>(&[0.0, 1.0]), v::<T>(&[0.0, 1.0, 2.0]));
+    let z = v::<T>(&[0.0, 1.0, 2.0, 1.0, 2.0, 3.0]);
+    let q =
+        |p: [T; 2]| ri::bilinear(&gx, &gy, &z, p, Extrapolate::Error).map_err(|e| common::code(&e));
+    assert_eq!(
+        q([T::from_f64(0.5), T::ONE]).map(|r| r[0]),
+        Ok(T::from_f64(1.5))
+    );
+    assert_eq!(q([nan, T::ONE]), Err("InvalidInput:p".to_string()));
+    assert_eq!(q([T::ONE, nan]), Err("InvalidInput:p".to_string()));
+    assert_eq!(
+        q([T::from_f64(1.5), T::ONE]),
+        Err("OutsideGrid".to_string())
+    );
+    assert_eq!(
+        q([T::ONE, T::from_f64(2.5)]),
+        Err("OutsideGrid".to_string())
+    );
+    assert_eq!(
+        q([T::from_f64(-0.5), T::from_f64(-1.0)]),
+        Err("OutsideGrid".to_string())
+    );
+    assert_eq!(
+        ri::bilinear(&gx, &gy, &z[..5], [T::ZERO; 2], Extrapolate::Error),
+        Err(lm("z", 6, 5))
+    );
+    assert_eq!(
+        ri::bilinear(&gx[..1], &gy, &z, [T::ZERO; 2], Extrapolate::Error),
+        Err(tf("x", 1, 2))
+    );
+    assert_eq!(
+        ri::bilinear(&gx, &gy[..1], &z, [T::ZERO; 2], Extrapolate::Error),
+        Err(tf("y", 1, 2))
+    );
+    let r = ri::bilinear(
+        &gx,
+        &gy,
+        &z,
+        [T::from_f64(3.0), T::from_f64(-1.0)],
+        Extrapolate::EndPiece,
+    );
+    assert!(r.is_ok());
+}
+
+fn edge_bicubic<T: Float>() {
+    let (gx, gy) = (v::<T>(&[0.0, 1.0]), v::<T>(&[0.0, 1.0, 2.0]));
+    let z = v::<T>(&[0.0, 1.0, 2.0, 1.0, 2.0, 3.0]);
+    let s = v::<T>(&[0.0; 18]);
+    assert_eq!(
+        ri::bicubic(&gx, &gy, &z, &s[..17], [T::ZERO; 2], Extrapolate::Error),
+        Err(lm("slopes", 18, 17))
+    );
+    assert_eq!(
+        ri::bicubic(
+            &gx,
+            &gy,
+            &z,
+            &s,
+            [T::ONE, T::from_f64(2.5)],
+            Extrapolate::Error
+        ),
+        Err(Error::OutsideGrid)
+    );
+    let (mut w, mut o) = (vec![T::ZERO; 64], vec![T::ZERO; 17]);
+    assert_eq!(
+        ri::bicubic_slopes(&gx, &gy, &z, &mut w, &mut o),
+        Err(lm("slopes", 18, 17))
+    );
+}
+
+fn edge_matrix<T: Float>() {
+    edge_constructors::<T>();
+    edge_constructors_values::<T>();
+    edge_end_conditions::<T>();
+    edge_end_values::<T>();
+    edge_periodic::<T>();
+    edge_slope_outputs::<T>();
+    edge_grid2d::<T>();
+    edge_bicubic::<T>();
+}
+
+#[test]
+fn edge_matrix_both_precisions() {
+    edge_matrix::<f64>();
+    edge_matrix::<f32>();
+}
+
+fn extreme_cases<T: Float>() {
+    let big = T::from_f64(if size_of::<T>() == 4 { 3.0e38 } else { 1.7e308 });
+    let x = [T::ZERO, T::ONE];
+    // Value difference overflows the type: required OutOfRange.
+    let yb = [-big, big];
+    let l = Linear::new(&x, &yb, Extrapolate::Error).unwrap();
+    assert_eq!(
+        l.value(T::from_f64(0.5)),
+        Err(Error::OutOfRange { name: "value" })
+    );
+    // Sign patterns: PCHIP slopes are zero at sign changes and at flat segments.
+    let xs = v::<T>(&[0.0, 1.0, 2.0, 3.0, 4.0]);
+    let ys = v::<T>(&[0.0, 1.0, 0.0, 0.0, 1.0]);
+    let mut d = vec![T::ZERO; 5];
+    ri::pchip_slopes(&xs, &ys, &mut d).unwrap();
+    assert_eq!(d[1], T::ZERO);
+    assert_eq!(d[2], T::ZERO);
+    assert_eq!(d[3], T::ZERO);
+    // Monotone data: all slopes non-negative; endpoint slopes are limited to 3x the secant.
+    let ym = v::<T>(&[0.0, 0.01, 1.0, 1.01, 2.0]);
+    ri::pchip_slopes(&xs, &ym, &mut d).unwrap();
+    assert!(d.iter().all(|&q| q >= T::ZERO));
+    assert!(d[0] <= T::from_f64(3.0 * 0.01) * T::from_f64(1.000_000_1));
+    // Subnormal data stay finite in the slope families.
+    let tiny = T::from_f64(if size_of::<T>() == 4 {
+        1.0e-44
+    } else {
+        5.0e-320
+    });
+    let yt = [T::ZERO, tiny, T::ZERO, tiny, T::ZERO];
+    for f in [
+        ri::pchip_slopes::<T>,
+        ri::akima_slopes::<T>,
+        ri::makima_slopes::<T>,
+    ] {
+        let mut o = vec![T::ZERO; 5];
+        if f(&xs, &yt, &mut o).is_ok() {
+            assert!(o.iter().all(|q| q.is_finite()));
+        }
+    }
+    // f32 range is smaller: a value finite in f64 is not representable in f32.
+    assert_eq!(T::from_f64(1.0e200).is_finite(), size_of::<T>() == 8);
+}
+
+#[test]
+fn extreme_cases_both_precisions() {
+    extreme_cases::<f64>();
+    extreme_cases::<f32>();
+}
+
+fn many_knots<T: Float>() {
+    let n: u32 = 100_001;
+    let len = n as usize;
+    let x: Vec<T> = (0..n).map(|i| T::from_f64(f64::from(i))).collect();
+    let y: Vec<T> = (0..n)
+        .map(|i| T::from_f64(f64::from((i * 7) % 13)))
+        .collect();
+    let mut d = vec![T::ZERO; len];
+    let mut w = vec![T::ZERO; 2 * len];
+    assert_eq!(ri::pchip_slopes(&x, &y, &mut d), Ok(()));
+    assert_eq!(ri::akima_slopes(&x, &y, &mut d), Ok(()));
+    assert_eq!(ri::makima_slopes(&x, &y, &mut d), Ok(()));
+    for end in [ri::EndCondition::NotAKnot, ri::EndCondition::Natural] {
+        assert_eq!(ri::cubic_spline_slopes(&x, &y, end, &mut w, &mut d), Ok(()));
+        assert!(d.iter().all(|q| q.is_finite()));
+    }
+    let mut yp = y.clone();
+    yp[len - 1] = yp[0];
+    assert_eq!(ri::periodic_spline_slopes(&x, &yp, &mut w, &mut d), Ok(()));
+}
+
+#[test]
+fn more_than_100000_knots_all_slope_families() {
+    many_knots::<f64>();
+    many_knots::<f32>();
 }
