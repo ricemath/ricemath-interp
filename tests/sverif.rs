@@ -650,6 +650,17 @@ fn evaluation_nonfinite_and_boundary_matrix() {
                 assert!(matches!(error, Error::InvalidInput { name: "t", .. }));
             }
         }
+    }
+}
+
+// Given either outside rule, when a query is an endpoint or its exterior
+// neighbor, then endpoints pass and exterior queries follow that rule.
+#[test]
+fn evaluation_endpoint_and_exterior_matrix() {
+    let (x, y, d) = ([0.5, 1.5, 2.5], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
+    for ext in [Extrapolate::Error, Extrapolate::EndPiece] {
+        let linear = Linear::new(&x, &y, ext).unwrap();
+        let cubic = PiecewiseCubic::new(&x, &y, &d, ext).unwrap();
         for knot in [x[0], x[2]] {
             assert!(linear.eval(knot).is_ok());
             assert!(cubic.eval(knot).is_ok());
