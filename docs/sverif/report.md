@@ -38,6 +38,8 @@ Canonical retry: `tools/oracle/gen_fixtures.py --date 2026-11-30 --out target/sv
 Coverage retry closed: `nice -n 10 cargo llvm-cov --offline --locked -j 2 --workspace --summary-only` exits 0. It reports 98.25% lines and 93.84% regions across core/C/native wasm, with a warning that 15 functions have mismatched data; these are diagnostic figures, not an unqualified coverage claim. Native wasm coverage is not browser coverage. No correctness conclusion depends on the percentages.
 
 SVERIF: B 2026-12-06 ab2643e24c39f09593474a728a9981f2de373117
+Slope and surface properties (INTERP-SVERIF-FIX-R2-3): tools/sverif/fresh_points.py also writes tests/sverif/generated/slope_props.tsv from route S (mpmath, 60 digits; no typed digits). The module slope_props in tests/sverif.rs replays it in f64 and f32: node slopes of eight families on 2-, 3-, 4- and 7-point grids (periodic needs three points), tensor zx/zy/zxy nodes, derivative quadrature, central-difference gradients, recomputed reflected slopes, transposed surfaces, and d1/d2 across the adjacent representable points of interior knots for the four spline end conditions. Tolerance: row k (64) times eps times row scale.
+
 
 ## Core edge matrix (R2-2)
 
