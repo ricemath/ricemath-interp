@@ -239,45 +239,56 @@ def numbers(row: dict[str, str], key: str) -> list[float]:
     return [] if row[key] in {"", "-"} else [float(v) for v in row[key].split(",")]
 
 
+def _fn(row: dict[str, str], name: str):
+    """Return the package function of the row's precision."""
+    return getattr(rm, name + ("_f32" if row["type"] == "f32" else ""))
+
+
+def _one(row: dict[str, str], key: str) -> float:
+    """Return the first number of a column, or zero when it is empty."""
+    return (numbers(row, key) or [0.0])[0]
+
+
+def _fresh_grid(row: dict[str, str], x, y, z, ext) -> list[float]:
+    """Run one fresh two-dimensional grid case."""
+    p = [_one(row, "px"), _one(row, "py")]
+    if row["item"] == "bilinear":
+        g = _fn(row, "bilinear")(x, y, z, p, ext)
+    else:
+        g = _fn(row, "bicubic")(x, y, z, _fn(row, "bicubic_slopes")(x, y, z), p, ext)
+    return [g.value, g.dx, g.dy]
+
+
+def _fresh_slopes(row: dict[str, str], x, y, extra):
+    """Compute the slopes of one fresh one-dimensional cubic case."""
+    item = row["item"]
+    ends = {"spline_clamped": rm.EndKind.CLAMPED, "spline_second": rm.EndKind.SECOND_DERIVATIVE}
+    if item == "hermite":
+        return extra
+    if item in _SLOPES:
+        return _fn(row, _SLOPES[item])(x, y)
+    if item in ends:
+        return _fn(row, "cubic_spline_slopes")(x, y, (int(ends[item]), extra[0], extra[1]))
+    return _fn(row, "cubic_spline_slopes")(x, y, _ENDS[item])
+
+
 def fresh_call(row: dict[str, str]) -> list[float]:
     """Run one fresh case through the package function of its precision."""
-    suffix = "_f32" if row["type"] == "f32" else ""
-
-    def fn(name: str):
-        return getattr(rm, name + suffix)
-
-    def one(key: str) -> float:
-        return (numbers(row, key) or [0.0])[0]
-
     x, y, z, extra = (numbers(row, k) for k in ("x", "y", "z", "extra"))
     ext = rm.Extrapolate.ERROR if row["ext"] == "error" else rm.Extrapolate.END_PIECE
     item, kind = row["item"], row["kind"]
     if kind == "grid2d":
-        p = [one("px"), one("py")]
-        if item == "bilinear":
-            g = fn("bilinear")(x, y, z, p, ext)
-        else:
-            g = fn("bicubic")(x, y, z, fn("bicubic_slopes")(x, y, z), p, ext)
-        return [g.value, g.dx, g.dy]
+        return _fresh_grid(row, x, y, z, ext)
     if item == "linear":
         if kind == "integrals":
-            return [fn("linear_integral")(x, y, one("a"), one("b"), ext)]
-        return list(fn("linear_eval")(x, y, one("t"), ext))
-    if item == "hermite":
-        d = extra
-    elif item in _SLOPES:
-        d = fn(_SLOPES[item])(x, y)
-    elif item == "spline_clamped":
-        d = fn("cubic_spline_slopes")(x, y, (int(rm.EndKind.CLAMPED), extra[0], extra[1]))
-    elif item == "spline_second":
-        d = fn("cubic_spline_slopes")(x, y, (int(rm.EndKind.SECOND_DERIVATIVE), extra[0], extra[1]))
-    else:
-        d = fn("cubic_spline_slopes")(x, y, _ENDS[item])
+            return [_fn(row, "linear_integral")(x, y, _one(row, "a"), _one(row, "b"), ext)]
+        return list(_fn(row, "linear_eval")(x, y, _one(row, "t"), ext))
+    d = _fresh_slopes(row, x, y, extra)
     if kind == "slopes":
         return list(d)
     if kind == "integrals":
-        return [fn("cubic_integral")(x, y, d, one("a"), one("b"), ext)]
-    return list(fn("cubic_eval")(x, y, d, one("t"), ext))
+        return [_fn(row, "cubic_integral")(x, y, d, _one(row, "a"), _one(row, "b"), ext)]
+    return list(_fn(row, "cubic_eval")(x, y, d, _one(row, "t"), ext))
 
 
 def test_fresh_rows_replay() -> None:
