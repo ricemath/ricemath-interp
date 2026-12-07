@@ -225,21 +225,25 @@ fn cubic_batch_matches_scalar_bits() {
     }
 }
 
-// Given fresh O/S slope vectors, when queried at knots and adjacent floats,
+// Given fresh O/S slope vectors, when queried at knots and neighboring points,
 // then an independent linear scan agrees with interval lookup and chunked batches.
 fn fresh_search_and_batch<T: Float>(precision: &str) {
     let rows = common::read_rows("../sverif/generated/fresh_points.tsv");
     let mut checked = 0;
-    for row in rows
-        .iter()
+    for mut row in rows
+        .into_iter()
         .filter(|r| r.get("type") == precision && r.get("kind") == "slopes")
     {
-        let c = common::input::<T>(row, 1.0, 1.0);
+        row.cells.retain(|_, value| value != "-");
+        row.cells
+            .entry("extra".into())
+            .or_insert_with(|| "-".into());
+        let c = common::input::<T>(&row, 1.0, 1.0);
         let d = fresh_slopes(row.get("item"), &c);
         let mut points = Vec::new();
         for &knot in &c.x {
             let value = knot.to_f64();
-            // Fresh grids avoid zero; use adjacent values in the input precision.
+            // Fresh grids avoid zero; bracket each knot in the input precision.
             let step = T::EPSILON.to_f64() * value.abs();
             points.extend([
                 T::from_f64(value - step),
