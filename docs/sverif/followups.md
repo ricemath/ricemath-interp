@@ -52,7 +52,7 @@ TITLE: Complete fresh Go cgo and Python replay
 SIZE: m
 DEPENDS_ON: none
 TEXT:
-F3, D5.13-D5.16: ordinary replay and hand-written cgo calls do not establish a complete fresh trace. No ignored tests to turn on. Use the existing generated inputs, independent Go tolerances and equal bits for C-backed bindings where promised.
+F3, D5.13-D5.16: ordinary fixture replay, including cgo TestAgreement over all eight tables, does not establish a complete fresh trace. No ignored tests to turn on. Use the existing generated inputs, independent Go tolerances and equal bits for C-backed bindings where promised.
 Files it may change: go/*_test.go, go/cgo/*_test.go, python/tests/, docs/sverif/report.md.
 Limits: tests only.
 Pass when: tools/gate.sh exits 0 and its last line is GATE GREEN.
