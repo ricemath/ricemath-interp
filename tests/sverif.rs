@@ -232,14 +232,17 @@ fn neighboring_points<T: Float>(knots: &[T]) -> Vec<T> {
         // Move by one representable value, including at powers of two where
         // subtracting epsilon*abs(knot) can skip the immediate predecessor.
         let (lower, upper) = if T::MANTISSA_DIGITS == 24 {
-            let value = T::from_f64(value).to_f64() as f32;
+            let value = <f32 as Float>::from_f64(value);
             let bits = value.to_bits();
             let (lower, upper) = if value > 0.0 {
                 (bits - 1, bits + 1)
             } else {
                 (bits + 1, bits - 1)
             };
-            (f64::from(f32::from_bits(lower)), f64::from(f32::from_bits(upper)))
+            (
+                f64::from(f32::from_bits(lower)),
+                f64::from(f32::from_bits(upper)),
+            )
         } else {
             let bits = value.to_bits();
             let (lower, upper) = if value > 0.0 {
@@ -563,4 +566,177 @@ fn fresh_transformations<T: Float>(precision: &str) {
 fn fresh_translation_reflection_derivative_integral_and_c2() {
     fresh_transformations::<f64>("f64");
     fresh_transformations::<f32>("f32");
+}
+
+// Given two knots or three not-a-knot knots, when slopes are computed,
+// then the secant line or interpolating quadratic is reproduced exactly.
+#[test]
+fn short_grid_line_and_parabola() {
+    use ricemath_interp::EndCondition;
+    for method in [0, 2, 3, 4] {
+        let mut d = [0.0; 2];
+        slope_call(method, &[-0.75, 1.25], &[0.5, 3.5], &mut [0.0; 2], &mut d).unwrap();
+        assert_eq!(d, [1.5; 2]);
+    }
+    for end in [EndCondition::NotAKnot, EndCondition::Natural] {
+        let mut d = [0.0; 2];
+        ricemath_interp::spline::cubic_spline_slopes(
+            &[-0.75, 1.25],
+            &[0.5, 3.5],
+            end,
+            &mut [0.0; 2],
+            &mut d,
+        )
+        .unwrap();
+        assert_eq!(d, [1.5; 2]);
+    }
+    let x = [-0.75, 0.25, 1.25];
+    let y = x.map(|v| v * v - 0.5 * v + 0.25);
+    let mut d = [0.0; 3];
+    ricemath_interp::spline::cubic_spline_slopes(
+        &x,
+        &y,
+        EndCondition::NotAKnot,
+        &mut [0.0; 3],
+        &mut d,
+    )
+    .unwrap();
+    assert_eq!(d, x.map(|v| 2.0 * v - 0.5));
+    let mut periodic = [0.0; 3];
+    ricemath_interp::periodic::periodic_spline_slopes(
+        &x,
+        &[1.0, 1.0, 1.0],
+        &mut [0.0; 6],
+        &mut periodic,
+    )
+    .unwrap();
+    assert_eq!(periodic, [0.0; 3]);
+}
+
+// Given each outside rule, when query points or integral bounds are nonfinite,
+// then both curve types report the input name before attempting arithmetic.
+#[test]
+fn evaluation_nonfinite_and_boundary_matrix() {
+    let (x, y, d) = ([0.5, 1.5, 2.5], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
+    for ext in [Extrapolate::Error, Extrapolate::EndPiece] {
+        let linear = Linear::new(&x, &y, ext).unwrap();
+        let cubic = PiecewiseCubic::new(&x, &y, &d, ext).unwrap();
+        for point in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for error in [
+                linear.value(point).unwrap_err(),
+                cubic.value(point).unwrap_err(),
+                linear.eval(point).unwrap_err(),
+                cubic.eval(point).unwrap_err(),
+            ] {
+                assert!(matches!(error, Error::InvalidInput { name: "t", .. }));
+            }
+            for (a, b, name) in [(point, 1.0, "a"), (1.0, point, "b")] {
+                for error in [
+                    linear.integral(a, b).unwrap_err(),
+                    cubic.integral(a, b).unwrap_err(),
+                ] {
+                    assert!(
+                        matches!(error, Error::InvalidInput { name: field, .. } if field == name)
+                    );
+                }
+            }
+            let mut out = [0.0];
+            for error in [
+                ricemath_interp::batch::linear_values_sorted(&linear, &[point], &mut out)
+                    .unwrap_err(),
+                ricemath_interp::batch::cubic_values_sorted(&cubic, &[point], &mut out)
+                    .unwrap_err(),
+            ] {
+                assert!(matches!(error, Error::InvalidInput { name: "t", .. }));
+            }
+        }
+        for knot in [x[0], x[2]] {
+            assert!(linear.eval(knot).is_ok());
+            assert!(cubic.eval(knot).is_ok());
+        }
+        let neighbors = neighboring_points(&[x[0], x[2]]);
+        for point in [neighbors[0], neighbors[7]] {
+            for result in [
+                linear.value(point),
+                cubic.value(point),
+                linear.integral(point, 1.0),
+                cubic.integral(1.0, point),
+            ] {
+                if ext == Extrapolate::Error {
+                    assert_eq!(result, Err(Error::OutsideGrid));
+                } else {
+                    assert!(result.unwrap().is_finite());
+                }
+            }
+        }
+    }
+}
+
+// Given a nonsquare fresh grid, when its axes and row-major data transpose,
+// then both interpolators preserve values and exchange gradient components.
+fn transpose_grid<T: Float>() {
+    use ricemath_interp::bicubic::{bicubic, bicubic_slopes};
+    let x = [-1.25, -0.125, 0.75, 2.0].map(T::from_f64);
+    let y = [-0.75, 0.25, 1.5].map(T::from_f64);
+    let z: Vec<_> = x
+        .iter()
+        .flat_map(|&a| y.iter().map(move |&b| a * a + a * b + b * b * b))
+        .collect();
+    let transposed: Vec<_> = (0..y.len())
+        .flat_map(|j| {
+            (0..x.len()).map({
+                let z = &z;
+                move |i| z[i * y.len() + j]
+            })
+        })
+        .collect();
+    let mut d = vec![T::ZERO; 3 * z.len()];
+    let mut dt = d.clone();
+    bicubic_slopes(&x, &y, &z, &mut [T::ZERO; 12], &mut d).unwrap();
+    bicubic_slopes(&y, &x, &transposed, &mut [T::ZERO; 12], &mut dt).unwrap();
+    for p in [[-0.5, 0.5], [1.25, 1.0], [-1.5, 2.0]].map(|p| p.map(T::from_f64)) {
+        for cubic in [false, true] {
+            let evaluate = |swap: bool| {
+                let (a, b, values, slopes, point) = if swap {
+                    (&y[..], &x[..], &transposed, &dt, [p[1], p[0]])
+                } else {
+                    (&x[..], &y[..], &z, &d, p)
+                };
+                if cubic {
+                    bicubic(a, b, values, slopes, point, Extrapolate::EndPiece)
+                } else {
+                    ricemath_interp::bilinear::bilinear(a, b, values, point, Extrapolate::EndPiece)
+                }
+                .unwrap()
+            };
+            let a = evaluate(false);
+            let b = evaluate(true);
+            for (v, w) in a.into_iter().zip([b[0], b[2], b[1]]) {
+                assert!(
+                    (v - w).abs() <= T::from_f64(64.0) * T::EPSILON * (T::ONE + v.abs() + w.abs())
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn axis_transpose_both_precisions() {
+    transpose_grid::<f64>();
+    transpose_grid::<f32>();
+}
+
+// Given a grid exceeding 100000 knots, when every slope method runs,
+// then it completes without stack recursion and reproduces constant data.
+#[test]
+fn large_grid_all_slope_methods() {
+    let n = 100_003;
+    let x: Vec<_> = (0..n).map(|i| f64::from(i) / 16.0).collect();
+    let y = vec![0.0; x.len()];
+    let mut d = y.clone();
+    let mut work = vec![0.0; 2 * x.len()];
+    for method in 0..5 {
+        slope_call(method, &x, &y, &mut work, &mut d).unwrap();
+        assert!(d.iter().all(|&v| v == 0.0));
+    }
 }
