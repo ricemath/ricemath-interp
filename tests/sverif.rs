@@ -2,7 +2,7 @@
 mod common;
 
 use ricemath_interp::{
-    EndCondition::{self, Clamped, Natural, NotAKnot, SecondDerivative},
+    EndCondition::{ Clamped, Natural, NotAKnot, SecondDerivative},
     Error::{self, InvalidInput, NotFinite, NotIncreasing, OutsideGrid},
     Extrapolate::{self, EndPiece},
     Float, Linear, PiecewiseCubic,
