@@ -1,7 +1,7 @@
 """The pyo3 package python/pyo3: manifest, root workspace exclude, and the error classes.
 
-The built module is found at $PYRMINTERP_PYO3_LIB, else at python/pyo3/target/debug/lib_native_pyo3.so
-(`cargo build --manifest-path python/pyo3/Cargo.toml`).
+The built module is found at $PYRMINTERP_PYO3_LIB, else at
+python/pyo3/target/debug/lib_native_pyo3.so (`cargo build --manifest-path python/pyo3/Cargo.toml`).
 """
 
 from __future__ import annotations
@@ -10,10 +10,12 @@ import ast
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -43,7 +45,7 @@ def _ctypes_classes() -> dict[str, tuple[int, tuple[str, ...]]]:
 
 
 def _ctypes_fields() -> set[str]:
-    """The attributes that InterpError.__init__ of the ctypes layer sets."""
+    """Return the attributes that InterpError.__init__ of the ctypes layer sets."""
     tree = ast.parse(ERRORS.read_text(encoding="utf-8"))
     fields: set[str] = set()
     for node in ast.walk(tree):
@@ -59,7 +61,8 @@ def _ctypes_fields() -> set[str]:
 
 
 @pytest.fixture(scope="module")
-def native():
+def native() -> ModuleType:
+    """Load the built module as pyrminterp._native_pyo3."""
     path = Path(
         os.environ.get("PYRMINTERP_PYO3_LIB", PKG / "target" / "debug" / "lib_native_pyo3.so")
     )
@@ -68,7 +71,8 @@ def native():
             pytest.fail(f"PYRMINTERP_PYO3_LIB names no file: {path}")
         pytest.skip(f"the pyo3 module is not built: {path}")
     spec = importlib.util.spec_from_file_location("pyrminterp._native_pyo3", path)
-    assert spec is not None and spec.loader is not None
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     sys.modules.setdefault("pyrminterp._native_pyo3", module)
@@ -76,6 +80,7 @@ def native():
 
 
 def test_pyo3_package_builds() -> None:
+    """Pin pyo3 with abi3-py311 and extension-module in a cdylib with its own Cargo.lock."""
     manifest = tomllib.loads((PKG / "Cargo.toml").read_text(encoding="utf-8"))
     assert manifest["lib"]["crate-type"] == ["cdylib"]
     assert manifest["lib"]["name"] == "_native_pyo3"
@@ -92,11 +97,14 @@ def test_pyo3_package_builds() -> None:
 
 
 def test_root_workspace_excludes_pyo3() -> None:
+    """Keep python/pyo3 out of the root workspace."""
+    cargo = shutil.which("cargo")
+    assert cargo is not None
     root = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
     assert root["workspace"]["exclude"] == ["python/pyo3"]
     assert root["workspace"]["members"] == ["capi", "wasm"]
     meta = subprocess.run(
-        ["cargo", "metadata", "--offline", "--no-deps", "--format-version", "1"],
+        [cargo, "metadata", "--offline", "--no-deps", "--format-version", "1"],
         cwd=ROOT,
         check=True,
         capture_output=True,
@@ -108,7 +116,8 @@ def test_root_workspace_excludes_pyo3() -> None:
     assert len(manifests) == 3
 
 
-def test_error_classes_match_the_ctypes_layer(native) -> None:
+def test_error_classes_match_the_ctypes_layer(native: ModuleType) -> None:
+    """Give each class the name, bases, fields and kind number of the ctypes layer."""
     expected = _ctypes_classes()
     assert len(expected) == 12
     for name, (number, bases) in expected.items():
@@ -140,7 +149,8 @@ def test_error_classes_match_the_ctypes_layer(native) -> None:
     assert native.UnknownError(99, {}).kind_name == "unknown"
 
 
-def test_status_maps_to_the_same_class(native) -> None:
+def test_status_maps_to_the_same_class(native: ModuleType) -> None:
+    """Raise for each C status the class that the ctypes layer raises."""
     by_kind = {number: name for name, (number, _) in _ctypes_classes().items() if number}
     assert sorted(by_kind) == list(range(1, 12))
     for kind, name in by_kind.items():
