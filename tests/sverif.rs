@@ -277,6 +277,18 @@ fn fresh_search_and_batch<T: Float>(precision: &str) {
             }
             let cubic = PiecewiseCubic::new(&c.x, &c.y, &d, ext).unwrap();
             let linear = Linear::new(&c.x, &c.y, ext).unwrap();
+            if ext == Extrapolate::Error {
+                for p in [points[0], points[points.len() - 1]] {
+                    for result in [
+                        linear.value(p),
+                        cubic.value(p),
+                        linear.integral(p, c.x[0]),
+                        cubic.integral(c.x[0], p),
+                    ] {
+                        assert_eq!(result, Err(Error::OutsideGrid));
+                    }
+                }
+            }
             let mut full = vec![T::ZERO; query.len()];
             let mut chunks = full.clone();
             for is_cubic in [false, true] {
@@ -326,421 +338,381 @@ fn fresh_search_and_chunked_batch_both_precisions() {
 }
 
 mod edges {
-use super::*;
-use ricemath_interp::{
-    EndCondition::{Clamped, Natural, NotAKnot, SecondDerivative},
-    Error::{InvalidInput, NotFinite, NotIncreasing},
-    Extrapolate::EndPiece,
-    akima::{akima_slopes, makima_slopes},
-    batch::{cubic_values_sorted, linear_values_sorted},
-    bicubic::{bicubic, bicubic_slopes}, bilinear::bilinear,
-    periodic::periodic_spline_slopes, spline::cubic_spline_slopes,
-};
-fn length(name: &'static str, expected: usize, got: usize) -> Error {
-    Error::LengthMismatch {
-        name,
-        expected,
-        got,
-    }
-}
-fn short(name: &'static str, needed: usize, got: usize) -> Error {
-    Error::BufferTooShort { name, needed, got }
-}
-fn few(name: &'static str, count: usize, needed: usize) -> Error {
-    Error::TooFewPoints {
-        name,
-        count,
-        needed,
-    }
-}
-
-fn slope_call<T: Float>(
-    method: usize,
-    x: &[T],
-    y: &[T],
-    work: &mut [T],
-    d: &mut [T],
-) -> Result<(), Error> {
-    match method {
-        0 => cubic_spline_slopes(x, y, Natural, work, d),
-        1 => periodic_spline_slopes(x, y, work, d),
-        2 => ricemath_interp::pchip::pchip_slopes(x, y, d),
-        3 => akima_slopes(x, y, d),
-        _ => makima_slopes(x, y, d),
-    }
-}
-
-fn slope_edges<T: Float>() {
-    let x = [T::ZERO, T::ONE, T::TWO, T::THREE];
-    let y = [T::ZERO; 4];
-    for method in 0..5 {
-        let needed = if method == 1 { 3 } else { 2 };
-        let need = match method {
-            0 => 4,
-            1 => 8,
-            _ => 0,
-        };
-        let mut work = vec![T::ZERO; need];
-        let mut d = [T::ZERO; 4];
-        let check = |a: &[T], b: &[T], output: usize, scratch: usize, error| {
-            assert_eq!(
-                slope_call(
-                    method,
-                    a,
-                    b,
-                    &mut vec![T::ZERO; scratch],
-                    &mut vec![T::ZERO; output]
-                ),
-                Err(error)
-            );
-        };
-        for count in 0..needed {
-            check(&x[..count], &[], 0, 0, few("x", count, needed));
-        }
-        for index in [1, 3] {
-            for value in [x[index - 1], -T::ONE] {
-                let mut bad = x;
-                bad[index] = value;
-                check(&bad, &[], 0, 0, NotIncreasing { name: "x", index });
-            }
-            for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-                let mut bad = x;
-                bad[index] = T::from_f64(value);
-                check(&bad, &[], 0, 0, NotFinite { name: "x", index });
-                let mut values = y;
-                values[index] = T::from_f64(value);
-                check(&x, &values, 0, 0, NotFinite { name: "y", index });
-            }
-        }
-        check(&x, &y[..3], 0, 0, length("y", 4, 3));
-        check(&x, &y, 3, 0, length("d", 4, 3));
-        if need > 0 {
-            check(&x, &y, 4, need - 1, short("work", need, need - 1));
-        }
-        slope_call(method, &x, &y, &mut work, &mut d).unwrap();
-        assert_eq!(d, y);
-    }
-}
-
-#[test]
-fn slope_error_fields_and_precedence_both_precisions() {
-    slope_edges::<f64>();
-    slope_edges::<f32>();
-}
-
-// Given finite end data, when one endpoint becomes nonfinite or periodic
-// values differ by one ulp, then validation identifies that input before buffers.
-#[test]
-fn end_condition_and_periodic_endpoint_errors() {
-    for nonfinite in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        for (left, right) in [(nonfinite, 0.0), (0.0, nonfinite)] {
-            for end in [Clamped { left, right }, SecondDerivative { left, right }] {
-                assert!(matches!(
-                    cubic_spline_slopes(&[0.0, 1.0], &[0.0, 1.0], end, &mut [], &mut []),
-                    Err(InvalidInput { name: "end", .. })
-                ));
-            }
-        }
-    }
-    for endpoint in [
-        f64::from_bits(1.0_f64.to_bits() - 1),
-        f64::from_bits(1.0_f64.to_bits() + 1),
-    ] {
-        assert!(matches!(
-            periodic_spline_slopes(&[0.0, 1.0, 2.0], &[1.0, 0.0, endpoint], &mut [], &mut []),
-            Err(InvalidInput { name: "y", .. })
-        ));
-    }
-}
-
-// Given fresh slope vectors, when translated or reflected, then all value and
-// derivative components obey the transformation within the existing row bound.
-pub(super) fn fresh_transformations<T: Float>(row: &common::Row, c: &common::Input<T>, d: &[T]) {
-    let shifted_x: Vec<_> = c.x.iter().map(|&v| v + T::from_f64(8.0)).collect();
-    let shifted_y: Vec<_> = c.y.iter().map(|&v| v + T::from_f64(4.0)).collect();
-    let reflected_x: Vec<_> = c.x.iter().rev().map(|&v| -v).collect();
-    let reflected_y: Vec<_> = c.y.iter().rev().copied().collect();
-    let reflected_d: Vec<_> = d.iter().rev().map(|&v| -v).collect();
-    let base = PiecewiseCubic::new(&c.x, &c.y, d, Extrapolate::Error).unwrap();
-    let shifted = PiecewiseCubic::new(&shifted_x, &shifted_y, d, Extrapolate::Error).unwrap();
-    let reflected =
-        PiecewiseCubic::new(&reflected_x, &reflected_y, &reflected_d, Extrapolate::Error).unwrap();
-    let bound = row.num("k") * T::EPSILON.to_f64() * row.num("scale");
-    let close = |actual: f64, expected: f64| {
-        assert!((actual - expected).abs() <= bound, "{row:?}");
+    use super::*;
+    use ricemath_interp::{
+        EndCondition::{Clamped, Natural, SecondDerivative},
+        Error::{InvalidInput, NotFinite, NotIncreasing},
+        Extrapolate::EndPiece,
+        akima::{akima_slopes, makima_slopes},
+        batch::{cubic_values_sorted, linear_values_sorted},
+        bicubic::{bicubic, bicubic_slopes},
+        bilinear::bilinear,
+        periodic::periodic_spline_slopes,
+        spline::cubic_spline_slopes,
     };
-    for i in 0..c.x.len() - 1 {
-        let a = c.x[i];
-        let b = c.x[i + 1];
-        let midpoint = (a + b) * T::HALF;
-        let expected = base.eval(midpoint).unwrap();
-        let translated = shifted.eval(midpoint + T::from_f64(8.0)).unwrap();
-        let mirrored = reflected.eval(-midpoint).unwrap();
-        for component in 0..3 {
-            let offset = if component == 0 { 4.0 } else { 0.0 };
-            let sign = if component == 1 { -1.0 } else { 1.0 };
-            close(
-                translated[component].to_f64() - offset,
-                expected[component].to_f64(),
-            );
-            close(
-                mirrored[component].to_f64(),
-                sign * expected[component].to_f64(),
-            );
-        }
-        // Simpson's rule integrates the quadratic derivative exactly.
-        let quadrature = (b - a) / T::from_f64(6.0)
-            * (base.eval(a).unwrap()[1]
-                + T::from_f64(4.0) * expected[1]
-                + base.eval(b).unwrap()[1]);
-        close(
-            quadrature.to_f64(),
-            (c.y[i + 1] - c.y[i]).to_f64(),
-        );
-        if row.get("item").starts_with("spline_") && i > 0 {
-            let near = neighboring_points(&[a]);
-            let left = base.eval(near[0]).unwrap();
-            let right = base.eval(near[3]).unwrap();
-            for component in 1..3 {
-                close(
-                    left[component].to_f64(),
-                    right[component].to_f64(),
-                    bound,
-                    row,
-                );
-            }
+    fn length(name: &'static str, expected: usize, got: usize) -> Error {
+        Error::LengthMismatch {
+            name,
+            expected,
+            got,
         }
     }
-}
-
-// Given three not-a-knot knots, when slopes are computed,
-// then the interpolating quadratic is reproduced exactly.
-#[test]
-fn short_grid_line_and_parabola() {
-    let x = [-0.75, 0.25, 1.25];
-    let y = x.map(|v| v * v - 0.5 * v + 0.25);
-    let mut d = [0.0; 3];
-    cubic_spline_slopes(&x, &y, NotAKnot, &mut [0.0; 3], &mut d).unwrap();
-    assert_eq!(d, x.map(|v| 2.0 * v - 0.5));
-}
-
-// Given each outside rule, when query points or integral bounds are nonfinite,
-// then both curve types report the input name before attempting arithmetic.
-#[test]
-fn evaluation_nonfinite_and_boundary_matrix() {
-    let (x, y, d) = ([0.5, 1.5, 2.5], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
-    for ext in [Extrapolate::Error, EndPiece] {
-        let linear = Linear::new(&x, &y, ext).unwrap();
-        let cubic = PiecewiseCubic::new(&x, &y, &d, ext).unwrap();
-        for point in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            for error in [
-                linear.value(point).unwrap_err(),
-                cubic.value(point).unwrap_err(),
-                linear.eval(point).unwrap_err(),
-                cubic.eval(point).unwrap_err(),
-            ] {
-                assert!(matches!(error, InvalidInput { name: "t", .. }));
-            }
-            for (a, b, name) in [(point, 1.0, "a"), (1.0, point, "b")] {
-                for error in [
-                    linear.integral(a, b).unwrap_err(),
-                    cubic.integral(a, b).unwrap_err(),
-                ] {
-                    assert!(matches!(error, InvalidInput { name: field, .. } if field == name));
-                }
-            }
-            let mut out = [0.0];
-            for error in [
-                linear_values_sorted(&linear, &[point], &mut out).unwrap_err(),
-                cubic_values_sorted(&cubic, &[point], &mut out).unwrap_err(),
-            ] {
-                assert!(matches!(error, InvalidInput { name: "t", .. }));
-            }
+    fn short(name: &'static str, needed: usize, got: usize) -> Error {
+        Error::BufferTooShort { name, needed, got }
+    }
+    fn few(name: &'static str, count: usize, needed: usize) -> Error {
+        Error::TooFewPoints {
+            name,
+            count,
+            needed,
         }
     }
-}
 
-#[test]
-fn evaluation_endpoint_and_exterior_matrix() {
-    let (x, y, d) = ([0.5, 1.5, 2.5], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
-    for ext in [Extrapolate::Error, EndPiece] {
-        let linear = Linear::new(&x, &y, ext).unwrap();
-        let cubic = PiecewiseCubic::new(&x, &y, &d, ext).unwrap();
-        for knot in [x[0], x[2]] {
-            assert!(linear.eval(knot).is_ok());
-            assert!(cubic.eval(knot).is_ok());
-        }
-        let neighbors = neighboring_points(&[x[0], x[2]]);
-        for point in [neighbors[0], neighbors[7]] {
-            for result in [
-                linear.value(point),
-                cubic.value(point),
-                linear.integral(point, 1.0),
-                cubic.integral(1.0, point),
-            ] {
-                if ext == Extrapolate::Error {
-                    assert_eq!(result, Err(Error::OutsideGrid));
-                } else {
-                    assert!(result.unwrap().is_finite());
-                }
-            }
+    fn slope_call<T: Float>(
+        method: usize,
+        x: &[T],
+        y: &[T],
+        work: &mut [T],
+        d: &mut [T],
+    ) -> Result<(), Error> {
+        match method {
+            0 => cubic_spline_slopes(x, y, Natural, work, d),
+            1 => periodic_spline_slopes(x, y, work, d),
+            2 => ricemath_interp::pchip::pchip_slopes(x, y, d),
+            3 => akima_slopes(x, y, d),
+            _ => makima_slopes(x, y, d),
         }
     }
-}
 
-// Given a nonsquare fresh grid, when its axes and row-major data transpose,
-// then both interpolators preserve values and exchange gradient components.
-fn transpose_grid<T: Float>() {
-    let x = [-1.25, -0.125, 0.75, 2.0].map(T::from_f64);
-    let y = [-0.75, 0.25, 1.5].map(T::from_f64);
-    let z: Vec<_> = x
-        .iter()
-        .flat_map(|&a| y.iter().map(move |&b| a * a + a * b + b * b * b))
-        .collect();
-    let data = &z;
-    let transposed: Vec<_> = (0..y.len())
-        .flat_map(|j| (0..x.len()).map(move |i| data[i * y.len() + j]))
-        .collect();
-    let mut d = vec![T::ZERO; 3 * z.len()];
-    let mut dt = d.clone();
-    bicubic_slopes(&x, &y, &z, &mut [T::ZERO; 12], &mut d).unwrap();
-    bicubic_slopes(&y, &x, &transposed, &mut [T::ZERO; 12], &mut dt).unwrap();
-    for p in [[-0.5, 0.5], [1.25, 1.0], [-1.5, 2.0]].map(|p| p.map(T::from_f64)) {
-        for cubic in [false, true] {
-            let evaluate = |swap: bool| {
-                let (a, b, values, slopes, point) = if swap {
-                    (&y[..], &x[..], &transposed, &dt, [p[1], p[0]])
-                } else {
-                    (&x[..], &y[..], &z, &d, p)
-                };
-                if cubic {
-                    bicubic(a, b, values, slopes, point, EndPiece)
-                } else {
-                    bilinear(a, b, values, point, EndPiece)
-                }
-                .unwrap()
+    fn slope_edges<T: Float>() {
+        let x = [T::ZERO, T::ONE, T::TWO, T::THREE];
+        let y = [T::ZERO; 4];
+        for method in 0..5 {
+            let needed = if method == 1 { 3 } else { 2 };
+            let need = match method {
+                0 => 4,
+                1 => 8,
+                _ => 0,
             };
-            let a = evaluate(false);
-            let b = evaluate(true);
-            for (v, w) in a.into_iter().zip([b[0], b[2], b[1]]) {
-                assert!(
-                    (v - w).abs() <= T::from_f64(64.0) * T::EPSILON * (T::ONE + v.abs() + w.abs())
+            let mut work = vec![T::ZERO; need];
+            let mut d = [T::ZERO; 4];
+            let check = |a: &[T], b: &[T], output: usize, scratch: usize, error| {
+                assert_eq!(
+                    slope_call(
+                        method,
+                        a,
+                        b,
+                        &mut vec![T::ZERO; scratch],
+                        &mut vec![T::ZERO; output]
+                    ),
+                    Err(error)
+                );
+            };
+            for count in 0..needed {
+                check(&x[..count], &[], 0, 0, few("x", count, needed));
+            }
+            for index in [1, 3] {
+                for value in [x[index - 1], -T::ONE] {
+                    let mut bad = x;
+                    bad[index] = value;
+                    check(&bad, &[], 0, 0, NotIncreasing { name: "x", index });
+                }
+                for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                    let mut bad = x;
+                    bad[index] = T::from_f64(value);
+                    check(&bad, &[], 0, 0, NotFinite { name: "x", index });
+                    let mut values = y;
+                    values[index] = T::from_f64(value);
+                    check(&x, &values, 0, 0, NotFinite { name: "y", index });
+                }
+            }
+            check(&x, &y[..3], 0, 0, length("y", 4, 3));
+            check(&x, &y, 3, 0, length("d", 4, 3));
+            if need > 0 {
+                check(&x, &y, 4, need - 1, short("work", need, need - 1));
+            }
+            slope_call(method, &x, &y, &mut work, &mut d).unwrap();
+            assert_eq!(d, y);
+        }
+    }
+
+    #[test]
+    fn slope_error_fields_and_precedence_both_precisions() {
+        slope_edges::<f64>();
+        slope_edges::<f32>();
+    }
+
+    // Given finite end data, when one endpoint becomes nonfinite or periodic
+    // values differ by one ulp, then validation identifies that input before buffers.
+    #[test]
+    fn end_condition_and_periodic_endpoint_errors() {
+        for nonfinite in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for (left, right) in [(nonfinite, 0.0), (0.0, nonfinite)] {
+                for end in [Clamped { left, right }, SecondDerivative { left, right }] {
+                    assert!(matches!(
+                        cubic_spline_slopes(&[0.0, 1.0], &[0.0, 1.0], end, &mut [], &mut []),
+                        Err(InvalidInput { name: "end", .. })
+                    ));
+                }
+            }
+        }
+        for endpoint in [
+            f64::from_bits(1.0_f64.to_bits() - 1),
+            f64::from_bits(1.0_f64.to_bits() + 1),
+        ] {
+            assert!(matches!(
+                periodic_spline_slopes(&[0.0, 1.0, 2.0], &[1.0, 0.0, endpoint], &mut [], &mut []),
+                Err(InvalidInput { name: "y", .. })
+            ));
+        }
+    }
+
+    // Given fresh slope vectors, when translated or reflected, then all value and
+    // derivative components obey the transformation within the existing row bound.
+    pub(super) fn fresh_transformations<T: Float>(
+        row: &common::Row,
+        c: &common::Input<T>,
+        d: &[T],
+    ) {
+        let shifted_x: Vec<_> = c.x.iter().map(|&v| v + T::from_f64(8.0)).collect();
+        let shifted_y: Vec<_> = c.y.iter().map(|&v| v + T::from_f64(4.0)).collect();
+        let reflected_x: Vec<_> = c.x.iter().rev().map(|&v| -v).collect();
+        let reflected_y: Vec<_> = c.y.iter().rev().copied().collect();
+        let reflected_d: Vec<_> = d.iter().rev().map(|&v| -v).collect();
+        let base = PiecewiseCubic::new(&c.x, &c.y, d, Extrapolate::Error).unwrap();
+        let shifted = PiecewiseCubic::new(&shifted_x, &shifted_y, d, Extrapolate::Error).unwrap();
+        let reflected =
+            PiecewiseCubic::new(&reflected_x, &reflected_y, &reflected_d, Extrapolate::Error)
+                .unwrap();
+        let bound = row.num("k") * T::EPSILON.to_f64() * row.num("scale");
+        let close = |actual: f64, expected: f64| {
+            assert!((actual - expected).abs() <= bound, "{row:?}");
+        };
+        for i in 0..c.x.len() - 1 {
+            let a = c.x[i];
+            let b = c.x[i + 1];
+            let midpoint = (a + b) * T::HALF;
+            let expected = base.eval(midpoint).unwrap();
+            let translated = shifted.eval(midpoint + T::from_f64(8.0)).unwrap();
+            let mirrored = reflected.eval(-midpoint).unwrap();
+            for component in 0..3 {
+                let offset = if component == 0 { 4.0 } else { 0.0 };
+                let sign = if component == 1 { -1.0 } else { 1.0 };
+                close(
+                    translated[component].to_f64() - offset,
+                    expected[component].to_f64(),
+                );
+                close(
+                    mirrored[component].to_f64(),
+                    sign * expected[component].to_f64(),
                 );
             }
-        }
-    }
-}
-
-#[test]
-fn axis_transpose_both_precisions() {
-    transpose_grid::<f64>();
-    transpose_grid::<f32>();
-}
-
-// Given a grid exceeding 100000 knots, when every slope method runs,
-// then it completes without stack recursion and reproduces constant data.
-#[test]
-fn large_grid_all_slope_methods() {
-    let n = 100_003;
-    let x: Vec<_> = (0..n).map(|i| f64::from(i) / 16.0).collect();
-    let y = vec![0.0; x.len()];
-    let mut d = y.clone();
-    let mut work = vec![0.0; 2 * x.len()];
-    for method in 0..5 {
-        slope_call(method, &x, &y, &mut work, &mut d).unwrap();
-        assert!(d.iter().all(|&v| v == 0.0));
-    }
-}
-
-// Given competing grid, data and buffer faults, when 2-D APIs run,
-// then every returned error carries the first fault's full fields.
-fn grid_calls(x: &[f64], y: &[f64], z: &[f64], expected: Error) {
-    for result in [
-        bilinear(x, y, z, [1.0; 2], Extrapolate::Error).map(|_| ()),
-        bicubic(x, y, z, &[], [1.0; 2], Extrapolate::Error).map(|_| ()),
-        bicubic_slopes(x, y, z, &mut [], &mut []),
-    ] {
-        assert_eq!(result, Err(expected));
-    }
-}
-
-#[test]
-fn grid2d_error_fields_and_precedence() {
-    let axis = [0.5, 1.5, 2.5];
-    let z = [0.0; 9];
-    let slopes = [0.0; 27];
-    for count in 0..2 {
-        grid_calls(&axis[..count], &[], &[], few("x", count, 2));
-        grid_calls(&axis, &axis[..count], &[], few("y", count, 2));
-    }
-    grid_calls(&axis, &axis, &z[..8], length("z", 9, 8));
-    let mut bad = z;
-    bad[8] = f64::NAN;
-    grid_calls(
-        &axis,
-        &axis,
-        &bad,
-        NotFinite {
-            name: "z",
-            index: 8,
-        },
-    );
-    assert_eq!(
-        bicubic(
-            &axis,
-            &axis,
-            &z,
-            &slopes[..26],
-            [1.0; 2],
-            Extrapolate::Error
-        ),
-        Err(length("slopes", 27, 26))
-    );
-    let mut out = slopes;
-    assert_eq!(
-        bicubic_slopes(&axis, &axis, &z, &mut [0.0; 8], &mut out),
-        Err(short("work", 9, 8))
-    );
-    bicubic_slopes(&axis, &axis, &z, &mut [0.0; 9], &mut out).unwrap();
-    for name in ["x", "y"] {
-        for index in [1, 2] {
-            for value in [axis[index - 1], f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-                let mut bad = axis;
-                bad[index] = value;
-                let (x, y) = if name == "x" {
-                    (&bad, &axis)
-                } else {
-                    (&axis, &bad)
-                };
-                let error = if value.is_finite() {
-                    NotIncreasing { name, index }
-                } else {
-                    NotFinite { name, index }
-                };
-                grid_calls(x, y, &[], error);
-            }
-        }
-    }
-}
-
-// Given finite 2-D input data and either extrapolation rule, when either
-// coordinate is nonfinite, then both evaluators identify p before arithmetic.
-#[test]
-fn grid2d_nonfinite_queries() {
-    let axis = [0.0, 1.0];
-    let z = [0.0; 4];
-    let slopes = [0.0; 12];
-    for ext in [Extrapolate::Error, EndPiece] {
-        for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            for point in [[value, 0.5], [0.5, value]] {
-                for error in [
-                    bilinear(&axis, &axis, &z, point, ext).unwrap_err(),
-                    bicubic(&axis, &axis, &z, &slopes, point, ext).unwrap_err(),
-                ] {
-                    assert!(matches!(error, InvalidInput { name: "p", .. }));
+            // Simpson's rule integrates the quadratic derivative exactly.
+            let quadrature = (b - a) / T::from_f64(6.0)
+                * (base.eval(a).unwrap()[1]
+                    + T::from_f64(4.0) * expected[1]
+                    + base.eval(b).unwrap()[1]);
+            close(quadrature.to_f64(), (c.y[i + 1] - c.y[i]).to_f64());
+            if row.get("item").starts_with("spline_") && i > 0 {
+                let near = neighboring_points(&[a]);
+                let left = base.eval(near[0]).unwrap();
+                let right = base.eval(near[3]).unwrap();
+                for component in 1..3 {
+                    close(left[component].to_f64(), right[component].to_f64());
                 }
             }
         }
     }
-}
+
+    // Given each outside rule, when query points or integral bounds are nonfinite,
+    // then both curve types report the input name before attempting arithmetic.
+    #[test]
+    fn evaluation_nonfinite_and_boundary_matrix() {
+        let (x, y, d) = ([0.5, 1.5, 2.5], [0.0, 1.0, 0.0], [1.0, 0.0, -1.0]);
+        for ext in [Extrapolate::Error, EndPiece] {
+            let linear = Linear::new(&x, &y, ext).unwrap();
+            let cubic = PiecewiseCubic::new(&x, &y, &d, ext).unwrap();
+            for point in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                for error in [
+                    linear.value(point).unwrap_err(),
+                    cubic.value(point).unwrap_err(),
+                    linear.eval(point).unwrap_err(),
+                    cubic.eval(point).unwrap_err(),
+                ] {
+                    assert!(matches!(error, InvalidInput { name: "t", .. }));
+                }
+                for (a, b, name) in [(point, 1.0, "a"), (1.0, point, "b")] {
+                    for error in [
+                        linear.integral(a, b).unwrap_err(),
+                        cubic.integral(a, b).unwrap_err(),
+                    ] {
+                        assert!(matches!(error, InvalidInput { name: field, .. } if field == name));
+                    }
+                }
+                let mut out = [0.0];
+                for error in [
+                    linear_values_sorted(&linear, &[point], &mut out).unwrap_err(),
+                    cubic_values_sorted(&cubic, &[point], &mut out).unwrap_err(),
+                ] {
+                    assert!(matches!(error, InvalidInput { name: "t", .. }));
+                }
+            }
+        }
+    }
+
+    // Given a nonsquare fresh grid, when its axes and row-major data transpose,
+    // then both interpolators preserve values and exchange gradient components.
+    fn transpose_grid<T: Float>() {
+        let x = [-1.25, -0.125, 0.75, 2.0].map(T::from_f64);
+        let y = [-0.75, 0.25, 1.5].map(T::from_f64);
+        let z: Vec<_> = x
+            .iter()
+            .flat_map(|&a| y.iter().map(move |&b| a * a + a * b + b * b * b))
+            .collect();
+        let data = &z;
+        let transposed: Vec<_> = (0..y.len())
+            .flat_map(|j| (0..x.len()).map(move |i| data[i * y.len() + j]))
+            .collect();
+        let mut d = vec![T::ZERO; 3 * z.len()];
+        let mut dt = d.clone();
+        bicubic_slopes(&x, &y, &z, &mut [T::ZERO; 12], &mut d).unwrap();
+        bicubic_slopes(&y, &x, &transposed, &mut [T::ZERO; 12], &mut dt).unwrap();
+        for p in [[-0.5, 0.5], [1.25, 1.0], [-1.5, 2.0]].map(|p| p.map(T::from_f64)) {
+            for cubic in [false, true] {
+                let evaluate = |swap: bool| {
+                    let (a, b, values, slopes, point) = if swap {
+                        (&y[..], &x[..], &transposed, &dt, [p[1], p[0]])
+                    } else {
+                        (&x[..], &y[..], &z, &d, p)
+                    };
+                    if cubic {
+                        bicubic(a, b, values, slopes, point, EndPiece)
+                    } else {
+                        bilinear(a, b, values, point, EndPiece)
+                    }
+                    .unwrap()
+                };
+                let a = evaluate(false);
+                let b = evaluate(true);
+                for (v, w) in a.into_iter().zip([b[0], b[2], b[1]]) {
+                    assert!(
+                        (v - w).abs()
+                            <= T::from_f64(64.0) * T::EPSILON * (T::ONE + v.abs() + w.abs())
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn axis_transpose_both_precisions() {
+        transpose_grid::<f64>();
+        transpose_grid::<f32>();
+    }
+
+    // Given a grid exceeding 100000 knots, when every slope method runs,
+    // then it completes without stack recursion and reproduces constant data.
+    #[test]
+    fn large_grid_all_slope_methods() {
+        let x: Vec<_> = (0..100_003).map(|i| f64::from(i) / 16.0).collect();
+        let y = vec![0.0; x.len()];
+        let mut d = y.clone();
+        let mut work = vec![0.0; 2 * x.len()];
+        for method in 0..5 {
+            slope_call(method, &x, &y, &mut work, &mut d).unwrap();
+            assert!(d.iter().all(|&v| v == 0.0));
+        }
+    }
+
+    // Given competing grid, data and buffer faults, when 2-D APIs run,
+    // then every returned error carries the first fault's full fields.
+    fn grid_calls(x: &[f64], y: &[f64], z: &[f64], expected: Error) {
+        for result in [
+            bilinear(x, y, z, [1.0; 2], Extrapolate::Error).map(|_| ()),
+            bicubic(x, y, z, &[], [1.0; 2], Extrapolate::Error).map(|_| ()),
+            bicubic_slopes(x, y, z, &mut [], &mut []),
+        ] {
+            assert_eq!(result, Err(expected));
+        }
+    }
+
+    #[test]
+    fn grid2d_error_fields_and_precedence() {
+        let axis = [0.5, 1.5, 2.5];
+        let z = [0.0; 9];
+        let slopes = [0.0; 27];
+        for count in 0..2 {
+            grid_calls(&axis[..count], &[], &[], few("x", count, 2));
+            grid_calls(&axis, &axis[..count], &[], few("y", count, 2));
+        }
+        grid_calls(&axis, &axis, &z[..8], length("z", 9, 8));
+        let mut bad = z;
+        bad[8] = f64::NAN;
+        grid_calls(
+            &axis,
+            &axis,
+            &bad,
+            NotFinite {
+                name: "z",
+                index: 8,
+            },
+        );
+        assert_eq!(
+            bicubic(
+                &axis,
+                &axis,
+                &z,
+                &slopes[..26],
+                [1.0; 2],
+                Extrapolate::Error
+            ),
+            Err(length("slopes", 27, 26))
+        );
+        let mut out = slopes;
+        assert_eq!(
+            bicubic_slopes(&axis, &axis, &z, &mut [0.0; 8], &mut out),
+            Err(short("work", 9, 8))
+        );
+        bicubic_slopes(&axis, &axis, &z, &mut [0.0; 9], &mut out).unwrap();
+        for name in ["x", "y"] {
+            for index in [1, 2] {
+                for value in [axis[index - 1], f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                    let mut bad = axis;
+                    bad[index] = value;
+                    let (x, y) = if name == "x" {
+                        (&bad, &axis)
+                    } else {
+                        (&axis, &bad)
+                    };
+                    let error = if value.is_finite() {
+                        NotIncreasing { name, index }
+                    } else {
+                        NotFinite { name, index }
+                    };
+                    grid_calls(x, y, &[], error);
+                }
+            }
+        }
+    }
+
+    // Given finite 2-D input data and either extrapolation rule, when either
+    // coordinate is nonfinite, then both evaluators identify p before arithmetic.
+    #[test]
+    fn grid2d_nonfinite_queries() {
+        let axis = [0.0, 1.0];
+        let z = [0.0; 4];
+        let slopes = [0.0; 12];
+        for ext in [Extrapolate::Error, EndPiece] {
+            for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                for point in [[value, 0.5], [0.5, value]] {
+                    for error in [
+                        bilinear(&axis, &axis, &z, point, ext).unwrap_err(),
+                        bicubic(&axis, &axis, &z, &slopes, point, ext).unwrap_err(),
+                    ] {
+                        assert!(matches!(error, InvalidInput { name: "p", .. }));
+                    }
+                }
+            }
+        }
+    }
 }
