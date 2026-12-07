@@ -78,6 +78,14 @@ func end[T interp.Float](r row) interp.EndCondition[T] {
 	return interp.NotAKnot[T]()
 }
 
+// sameError reports whether two errors are both nil, or have the same dynamic type and message.
+func sameError(a, b error) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return reflect.TypeOf(a) == reflect.TypeOf(b) && a.Error() == b.Error()
+}
+
 func choose[T interp.Float, F any](a, b any) F {
 	pick := a
 	if small[T]() {
@@ -210,7 +218,7 @@ func checkPrimitives[T interp.Float](t *testing.T, r row) {
 	grid := choose[T, func(string, []T, int) error](CheckGrid, CheckGridF32)
 	values := choose[T, func(string, []T, int) error](CheckValues, CheckValuesF32)
 	interval := choose[T, func([]T, T) int](FindInterval, FindIntervalF32)
-	if !reflect.DeepEqual(grid("x", x, 2), interp.CheckGrid("x", x, 2)) || !reflect.DeepEqual(values("y", y, len(x)), interp.CheckValues("y", y, len(x))) || interval(x, number[T](r, "t")) != interp.FindInterval(x, number[T](r, "t")) {
+	if !sameError(grid("x", x, 2), interp.CheckGrid("x", x, 2)) || !sameError(values("y", y, len(x)), interp.CheckValues("y", y, len(x))) || interval(x, number[T](r, "t")) != interp.FindInterval(x, number[T](r, "t")) {
 		t.Errorf("grid primitives: %s", r["case"])
 	}
 }
@@ -321,7 +329,7 @@ func TestConcurrentErrors(t *testing.T) {
 			defer wg.Done()
 			for range 20 {
 				got := calls[i]()
-				if !reflect.DeepEqual(got, want[i]) {
+				if !sameError(got, want[i]) {
 					t.Errorf("%d: %v / %v", i, got, want[i])
 				}
 				if want[i] != nil {
