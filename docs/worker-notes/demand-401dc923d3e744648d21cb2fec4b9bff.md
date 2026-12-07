@@ -1,0 +1,1 @@
+- Plan: add Go replay of tests/sverif/generated/fresh_points.tsv (pure Go tolerance), cgo vs Go, python vs C bits. Tests only.
