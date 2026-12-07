@@ -21,7 +21,7 @@ func TestPeriodicSplineSlopesReplays(t *testing.T) {
 	t.Run("f32", periodicReplays[float32])
 }
 
-func periodicCase(name string) ([]float64, []float64) {
+func periodicCase(name string) (x, y []float64) {
 	for _, r := range rowsOf[float64]("slopes", "spline_periodic") {
 		if r["case"] == name {
 			return r.list("x"), r.list("y")
