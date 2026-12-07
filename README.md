@@ -3,22 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 07:30:54 UTC
+Updated: 2026-12-07 14:02:22 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 35
-Commits to the 500 close: 465
+Commits main..dev-002: 41
+Commits to the 500 close: 459
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 99 | 2 | 0 | 3 |
+| 106 | 1 | 1 | 0 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `INTERP-MUTANTS-4-FLOAT-GRID-CUBIC`
-- `INTERP-SVERIF-FIX-R3-1-ITEM-DOC-CITATIONS`
-- `INTERP-SVERIF-FIX-R3-2-BINDING-NULL-LENGTH-PROBES`
+- None.
 
 Last cycle close: dev-001 → dev-002 at 2026-12-05 01:54:42 UTC
 <!-- factory-progress:end -->
