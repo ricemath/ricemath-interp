@@ -1325,9 +1325,18 @@ mod audit {
             ("built on boxname today".to_string(), "machine"),
         ];
         for (text, kind) in &cases {
-            assert!(forbidden(text, m).contains(kind), "{kind} not found in {text}");
+            assert!(
+                forbidden(text, m).contains(kind),
+                "{kind} not found in {text}"
+            );
         }
-        for clean in ["the task/row rule", "boxnames", "dev-0x", "/usr/lib", "a home/b"] {
+        for clean in [
+            "the task/row rule",
+            "boxnames",
+            "dev-0x",
+            "/usr/lib",
+            "a home/b",
+        ] {
             assert!(forbidden(clean, m).is_empty(), "false hit in {clean}");
         }
     }
