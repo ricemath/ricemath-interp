@@ -257,9 +257,9 @@ if python3 -c 'import setuptools, wheel' >/dev/null 2>&1; then
   [ -f target/wasm/fixture_results.tsv ] || cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/wasm/fixture_results.tsv
   mkdir -p target/wheel-run
   (cd target/wheel-run && env -u RICEMATH_INTERP_LIB -u PYTHONPATH RICEMATH_INTERP_RESULTS="$OLDPWD/target/wasm/fixture_results.tsv" \
-    ../wheel-venv/bin/python -c 'import pyrminterp, sys; p = pyrminterp.__file__; sys.exit(0 if "wheel-venv" in p else "not the installed wheel: " + p)' && \
+    "$OLDPWD/target/wheel-venv/bin/python" -c 'import pyrminterp, sys; p = pyrminterp.__file__; sys.exit(0 if "wheel-venv" in p else "not the installed wheel: " + p)' && \
     env -u RICEMATH_INTERP_LIB -u PYTHONPATH RICEMATH_INTERP_RESULTS="$OLDPWD/target/wasm/fixture_results.tsv" \
-    ../wheel-venv/bin/python -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. "$OLDPWD/python/tests/test_replay.py")
+    "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. "$OLDPWD/python/tests/test_replay.py")
 else
   echo "SKIPPED: setuptools or wheel is not installed"
 fi
