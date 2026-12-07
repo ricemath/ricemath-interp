@@ -1318,7 +1318,7 @@ mod audit {
         let cases = [
             (["see /", "home/someone/x"].concat(), "home-path"),
             (["C:\\", "Users\\a"].concat(), "home-path"),
-            (["~/.cache/", "skybuild-keeper-runs/r"].concat(), "run-path"),
+            (["~/.cache/", "skybuild-keeper", "-runs/r"].concat(), "run-path"),
             (["merged into ", "dev", "-001"].concat(), "branch"),
             (["branch task", "/interp-fix-r2-x"].concat(), "branch"),
             (["wip(", "demand-1234)"].concat(), "branch"),
