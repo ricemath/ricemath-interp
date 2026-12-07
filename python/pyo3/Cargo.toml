@@ -16,11 +16,14 @@ crate-type = ["cdylib"]
 ricemath-interp = { path = "../.." }
 pyo3 = { version = "=0.27.1", features = ["abi3-py311", "extension-module"] }
 
+[lints]
+workspace = true
+
 # Its own workspace: the root workspace excludes python/pyo3, and this package keeps its own Cargo.lock.
 [workspace]
 
-# Copy of the lint tables of the root Cargo.toml.
-[lints.rust]
+# Copy of the workspace lint tables of the root Cargo.toml; the package inherits them above.
+[workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }
 missing_docs = "deny"
 missing_debug_implementations = "deny"
@@ -30,7 +33,7 @@ trivial_numeric_casts = "deny"
 unused_qualifications = "deny"
 unsafe_op_in_unsafe_fn = "deny"
 
-[lints.clippy]
+[workspace.lints.clippy]
 all = { level = "deny", priority = -1 }
 pedantic = { level = "deny", priority = -1 }
 many_single_char_names = "allow"
