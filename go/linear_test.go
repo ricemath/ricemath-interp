@@ -88,7 +88,7 @@ func TestLinearChecksAndRules(t *testing.T) {
 		{0, float32(nan), &InvalidInputError{"b", "must be finite"}},
 		{0, 3, &OutsideGridError{}},
 	} {
-		_, err := c.Integral(tc.a, tc.b)
+		_, err = c.Integral(tc.a, tc.b)
 		equal(t, err, tc.want)
 	}
 	_, err = c.Eval(float32(nan))

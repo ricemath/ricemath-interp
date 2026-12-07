@@ -9,7 +9,7 @@ package interp
 // exactly 3*len(x)*len(y)), then work (BufferTooShortError: at least
 // 3*max(len(x),len(y))). A spline failure or nonfinite derivative returns
 // OutOfRangeError named slopes.
-func BicubicSlopes[T Float](x []T, y []T, z []T, work []T, slopes []T) error {
+func BicubicSlopes[T Float](x, y, z, work, slopes []T) error {
 	if err := CheckGrid("x", x, 2); err != nil {
 		return err
 	}
@@ -67,7 +67,7 @@ func BicubicSlopes[T Float](x []T, y []T, z []T, work []T, slopes []T) error {
 // three times that. Nonfinite coordinates give InvalidInputError named p before
 // OutsideGridError under ExtrapolateError. EndPiece extends the boundary patch.
 // Any nonfinite result gives OutOfRangeError named value.
-func Bicubic[T Float](x []T, y []T, z []T, slopes []T, p [2]T, extrapolate Extrapolate) ([3]T, error) {
+func Bicubic[T Float](x, y, z, slopes []T, p [2]T, extrapolate Extrapolate) ([3]T, error) {
 	if err := CheckGrid("x", x, 2); err != nil {
 		return [3]T{}, err
 	}
