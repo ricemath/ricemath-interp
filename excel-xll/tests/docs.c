@@ -1,4 +1,8 @@
 /* Documentation contract and fixture replay for the console host. */
+#ifndef XLL_TEST_UNIT
+/* Compiled alone, this unit builds the console host, which includes it with its declarations. */
+#include "harness.c"
+#else
 static int docs_line(FILE *file, char *line, size_t capacity) {
     if (fgets(line, (int)capacity, file) == NULL) { return 0; }
     line[strcspn(line, "\r\n")] = '\0'; return 1;
@@ -76,3 +80,4 @@ static void docs_check(HMODULE module) {
         }
     }
 }
+#endif
