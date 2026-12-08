@@ -6,3 +6,4 @@ Run gate at the end.
 - README rewritten, tests/readme_for_users.rs added, doc_examples heading list updated; running tests next.
 - 2026-12-08T13:43:52Z launcher: no commit for 60 s; 180 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-5be6b5a05b0b495fab9bbdec4cd16252.md, tests/doc_examples.rs, tests/readme_for_users.rs.
 - 2026-12-08T13:44:52Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-5be6b5a05b0b495fab9bbdec4cd16252.md, tests/doc_examples.rs, tests/readme_for_users.rs.
+- 2026-12-08T13:45:53Z launcher: no commit for 60 s; 301 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-5be6b5a05b0b495fab9bbdec4cd16252.md, tests/doc_examples.rs, tests/readme_for_users.rs.
