@@ -238,6 +238,56 @@ awk '/^<!-- expected output of wasm\/js\/example.mjs -->$/ { marked = 1; next }
 test -s target/wasm/example.expected
 diff -u target/wasm/example.expected target/wasm/example.actual
 
+step "PyPI: wheels.yml publishes only on a py-v tag, with trusted publishing and pinned actions"
+python3 -I - <<'PY_WHEELS'
+import re
+from pathlib import Path
+
+PIN = re.compile(r"^\s*(?:-\s*)?uses:\s+[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_./-]+)?@[0-9a-f]{40} # v\S+$")
+
+
+def fail(message):
+    raise SystemExit(f"wheels.yml: {message}")
+
+
+try:
+    text = Path(".github/workflows/wheels.yml").read_text(encoding="utf-8")
+except OSError as error:
+    raise SystemExit(f"wheels.yml: {error}") from None
+if not re.search(r'^  push:\n    tags: \["py-v\*"\]$', text, re.MULTILINE):
+    fail("the push trigger must be tags py-v*")
+if re.search(r'tags:.*"v\*"', text):
+    fail("a v* tag trigger must not start the wheels workflow")
+if not re.search(r"^  workflow_dispatch:$", text, re.MULTILINE):
+    fail("workflow_dispatch is required")
+parts = re.split(r"^  publish:$", text, flags=re.MULTILINE)
+if len(parts) != 2:
+    fail("job publish must exist once")
+head, publish = parts
+if "id-token" in head or publish.count("id-token: write") != 1:
+    fail("id-token: write belongs to the publish job only")
+if not re.search(r"^    needs: wheels$", publish, re.MULTILINE):
+    fail("job publish must need the build job wheels")
+if not re.search(r"^    if: \$\{\{ startsWith\(github\.ref, 'refs/tags/py-v'\) \}\}$", publish, re.MULTILINE):
+    fail("job publish must run only for refs/tags/py-v")
+if not re.search(r"^    runs-on: ubuntu-24\.04$", publish, re.MULTILINE):
+    fail("job publish must run on ubuntu-24.04")
+if not re.search(r"^      name: pypi$", publish, re.MULTILINE):
+    fail("job publish must use environment pypi")
+if not re.search(r"^      url: https://pypi\.org/p/pyrmathinterp$", publish, re.MULTILINE):
+    fail("the environment url must name pyrmathinterp")
+if "python/pyproject.toml" not in publish or "GITHUB_REF_NAME" not in publish:
+    fail("job publish must check the version against the tag")
+if "pypa/gh-action-pypi-publish@" not in publish or "packages-dir: dist" not in publish:
+    fail("job publish must publish with pypa/gh-action-pypi-publish")
+if "secrets." in text:
+    fail("no secret is allowed: trusted publishing only")
+for line in text.splitlines():
+    if re.match(r"^\s*(?:-\s*)?uses:", line) and not PIN.match(line):
+        fail(f"action must be pinned to a 40-hex commit with a version comment: {line.strip()}")
+print("wheels.yml: publish job checked")
+PY_WHEELS
+
 step "Python: package name prefix is pyrmath"
 a='py''rm'
 b='PY''RM'

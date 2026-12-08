@@ -202,6 +202,37 @@ exit 73`;
     checkWorkflows(join(root, '.github/workflows'));
   });
 
+  function wheelsCase(change = () => {}) {
+    const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+    const marker = 'step "PyPI: wheels.yml publishes only on a py-v tag, with trusted publishing and pinned actions"\n';
+    const start = gate.indexOf(marker);
+    assert.notEqual(start, -1, 'wheels publish gate step must exist');
+    const body = gate.slice(start + marker.length).split('\nstep "')[0];
+    const folder = mkdtempSync(join(tmpdir(), 'gate-wheels-'));
+    try {
+      const workflow = { text: readFileSync(join(root, '.github/workflows/wheels.yml'), 'utf8') };
+      change(workflow);
+      mkdirSync(join(folder, '.github/workflows'), { recursive: true });
+      writeFileSync(join(folder, '.github/workflows/wheels.yml'), workflow.text);
+      return spawnSync('/bin/bash', ['-eu', '-c', body], { cwd: folder, encoding: 'utf8', timeout: 5000 });
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }
+  test('real wheels.yml passes the PyPI publish gate step', () => {
+    const result = wheelsCase();
+    assert.equal(result.status, 0, result.stderr);
+  });
+  for (const [label, change] of [
+    ['v* tag trigger', (w) => { w.text = w.text.replace('tags: ["py-v*"]', 'tags: ["v*"]'); }],
+    ['missing publish job', (w) => { w.text = w.text.replace(/^  publish:$/m, '  other:'); }],
+    ['id-token outside publish', (w) => { w.text = w.text.replace('permissions:\n  contents: read', 'permissions:\n  id-token: write\n  contents: read'); }],
+    ['unpinned action', (w) => { w.text = w.text.replace('actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333', 'actions/download-artifact@v8'); }],
+  ]) test(`PyPI publish gate rejects ${label}`, () => {
+    const result = wheelsCase(change);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /wheels\.yml:/);
+  });
   for (const tool of tools) test(`missing tool ${tool} fails before cargo`, () => {
     failsEarly({ missingTool: tool }, `required tool ${tool} is not installed`);
   });
