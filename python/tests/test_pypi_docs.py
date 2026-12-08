@@ -25,15 +25,13 @@ def text_of(name: str) -> str:
     return (ROOT / name).read_text(encoding="utf-8")
 
 
-def python_blocks() -> list[tuple[str, int, str]]:
-    """Return (document, number, code) for each python block that must run."""
-    found = []
-    for name in RUNNABLE:
-        blocks = re.findall(r"^```python\n(.*?)^```$", text_of(name), re.MULTILINE | re.DOTALL)
-        for number, code in enumerate(blocks):
-            if code.split("\n", 1)[0] != "# not run":
-                found.append((name, number, code))
-    return found
+# (document, code) for each python block that must run.
+BLOCKS = [
+    (name, code)
+    for name in RUNNABLE
+    for code in re.findall(r"^```python\n(.*?)^```$", text_of(name), re.MULTILINE | re.DOTALL)
+    if not code.startswith("# not run\n")
+]
 
 
 @pytest.mark.parametrize("name", DOCS)
@@ -41,11 +39,9 @@ def test_document_has_title_links_and_no_work_text(name: str) -> None:
     """Given a document, when read, then it has a title, good links and no work text."""
     text = text_of(name)
     assert text.startswith("# ")
-    for link in re.findall(r"\]\(([^)]*)\)", text):
-        if not link.startswith(("https://", "#")):
-            assert ((ROOT / name).parent / link.split("#")[0]).is_file(), link
-    for word in FORBIDDEN:
-        assert word not in text, word
+    for link in re.findall(r"\]\((?!https://|#)([^)#]*)", text):
+        assert ((ROOT / name).parent / link).is_file(), link
+    assert [word for word in FORBIDDEN if word in text] == []
 
 
 def test_urls_and_readme_links() -> None:
@@ -59,14 +55,10 @@ def test_urls_and_readme_links() -> None:
         assert urls["Changelog"] == BASE + "CHANGELOG.md"
 
 
-@pytest.mark.parametrize(
-    ("name", "number", "code"),
-    python_blocks(),
-    ids=[f"{Path(name).stem}-{number}" for name, number, _ in python_blocks()],
-)
-def test_python_block_runs(name: str, number: int, code: str, tmp_path: Path) -> None:
+@pytest.mark.parametrize(("name", "code"), BLOCKS)
+def test_python_block_runs(name: str, code: str, tmp_path: Path) -> None:
     """Given a python block of a document, when it runs, then it has no error."""
-    env = dict(os.environ)
+    env = os.environ.copy()
     if importlib.util.find_spec("pyrmathinterp") is None:
         # A checkout without an installed wheel: use the package of the repository.
         env["PYTHONPATH"] = str(PYTHON)
@@ -78,9 +70,9 @@ def test_python_block_runs(name: str, number: int, code: str, tmp_path: Path) ->
         text=True,
         check=False,
     )
-    assert done.returncode == 0, f"{name} block {number}: {done.stderr}"
+    assert done.returncode == 0, f"{name}: {done.stderr}\n{code}"
 
 
 def test_documents_have_python_blocks() -> None:
     """Given the two guides, when read, then each one has a python block that runs."""
-    assert {name for name, _, _ in python_blocks()} == set(RUNNABLE)
+    assert {name for name, _ in BLOCKS} == set(RUNNABLE)
