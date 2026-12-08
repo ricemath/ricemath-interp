@@ -74,7 +74,6 @@ Then install the wheel:
 pip install --no-deps ../target/wheels/*.whl
 ```
 
-PowerShell does not expand `*` for `pip`.
 On Windows, type the full name of the wheel file.
 
 ## Use a C library that you built
