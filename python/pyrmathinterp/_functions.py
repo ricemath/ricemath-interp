@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import ctypes
 import inspect
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from ._errors import LengthMismatchError, check
 from ._native import LIB, SCALARS, STRUCTS, Detail
@@ -14,16 +14,16 @@ from ._types import EndKind, Extrapolate, Gradient
 __all__ = ["FUNCTIONS", "EndKind", "Extrapolate", "Gradient"]
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
 
 class _Ctx(NamedTuple):
     """Scalar type and name suffix (`""` or `"_f32"`) of one function."""
 
-    scalar: type
+    scalar: Any
     suffix: str
 
-    def arr(self, values: object) -> ctypes.Array:
+    def arr(self, values: int | Sequence[float]) -> ctypes.Array:
         """Copy `values` to a C array, or make a zeroed one when `values` is a length."""
         if isinstance(values, int):
             return (self.scalar * values)()
@@ -242,9 +242,15 @@ def _make(base: str, suffix: str) -> Callable[..., object]:
         check(code, detail)
         return result()
 
-    function.__name__ = function.__qualname__ = base + suffix
-    function.__doc__ = summary + (" Single precision." if suffix else "")
-    function.__signature__ = signature  # type: ignore[attr-defined]
+    # Set through setattr: the names are the public metadata of the function, not dead attributes.
+    metadata = (
+        ("__name__", base + suffix),
+        ("__qualname__", base + suffix),
+        ("__doc__", summary + (" Single precision." if suffix else "")),
+        ("__signature__", signature),
+    )
+    for attr, value in metadata:
+        setattr(function, attr, value)
     return function
 
 

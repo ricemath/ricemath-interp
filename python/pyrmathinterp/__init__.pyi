@@ -4,7 +4,24 @@ from dataclasses import dataclass
 from typing import TypeAlias
 
 __version__: str
-__all__: list[str]
+__all__ = [
+    "BufferTooShortError",
+    "EndKind",
+    "Extrapolate",
+    "Gradient",
+    "InterpError",
+    "InvalidInputError",
+    "LengthMismatchError",
+    "LibraryNotFoundError",
+    "NotFiniteError",
+    "NotIncreasingError",
+    "NullPointerError",
+    "OutOfRangeError",
+    "OutsideGridError",
+    "PanicError",
+    "TooFewPointsError",
+    "UnknownError",
+]
 
 class LibraryNotFoundError(OSError): ...
 
