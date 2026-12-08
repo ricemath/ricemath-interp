@@ -8,3 +8,4 @@ Plan: write docs/python-{install,wheels,notes}.md, pyproject urls, README senten
 - 2026-12-08T20:27:17Z launcher: no commit for 60 s; 513 s elapsed. Files changed so far: docs/python-install.md, docs/python-notes.md, docs/python-wheels.md, docs/worker-notes/demand-0819fb47d97c4aac84bee53883eeb4d8.md, python/README.md, python/pyproject.toml, python/tests/test_pypi_docs.py.
 - 2026-12-08T20:28:17Z launcher: no commit for 60 s; 573 s elapsed. Files changed so far: docs/python-install.md, docs/python-notes.md, docs/python-wheels.md, docs/worker-notes/demand-0819fb47d97c4aac84bee53883eeb4d8.md, python/README.md, python/pyproject.toml, python/tests/test_pypi_docs.py.
 Gate: GATE GREEN (exit 0). Next: doc tests against the built wheel, then stop.
+Done: test_pypi_docs.py passes (ctypes backend); gate green; wheel-venv run of the doc test was not permitted. Stopping.
