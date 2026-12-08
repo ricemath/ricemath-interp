@@ -30,3 +30,7 @@ class Gradient:
     value: float
     dx: float
     dy: float
+
+
+class LibraryNotFoundError(OSError):
+    """The C library is in none of the three places that `load` searches."""

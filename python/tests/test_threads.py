@@ -5,7 +5,7 @@ from __future__ import annotations
 import struct
 from concurrent.futures import ThreadPoolExecutor
 
-import pyrminterp as rm
+import pyrmathinterp as rm
 from test_replay import Row, arguments, package_name, read_rows
 
 # The C library has no state, each call makes its own detail struct, and ctypes releases the

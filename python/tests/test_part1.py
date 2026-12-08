@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 import pytest
-import pyrminterp as rm
+import pyrmathinterp as rm
 
 ROOT = Path(__file__).resolve().parents[2]
 NAN = float("nan")
@@ -285,7 +285,7 @@ def test_error_classes_follow_the_kind() -> None:
 @pytest.mark.parametrize("name", rm.__all__)
 def test_stub_names_match(name: str) -> None:
     """Given __all__, then each name is in the stub, functions with the same parameter names."""
-    tree = ast.parse((ROOT / "python/pyrminterp/__init__.pyi").read_text())
+    tree = ast.parse((ROOT / "python/pyrmathinterp/__init__.pyi").read_text())
     stub = {
         n.name: [a.arg for a in n.args.args] for n in tree.body if isinstance(n, ast.FunctionDef)
     }
@@ -311,7 +311,7 @@ def test_missing_library_fails_the_import() -> None:
         "PYTHONPATH": str(ROOT / "python"),
     }
     run = subprocess.run(
-        [sys.executable, "-c", "import pyrminterp"],
+        [sys.executable, "-c", "import pyrmathinterp"],
         env=env,
         capture_output=True,
         text=True,

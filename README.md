@@ -148,7 +148,7 @@ These are fixture measurements with scales and tolerances for each row. They are
 
 ### Python
 
-The repository of this crate also contains a binding for Python (`pyrminterp` in `python/`, wheels for CPython 3.11 or later).
+The repository of this crate also contains a binding for Python (`pyrmathinterp` in `python/`, wheels for CPython 3.11 or later).
 Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
 ### C

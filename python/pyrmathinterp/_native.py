@@ -7,6 +7,8 @@ import os
 import sys
 from pathlib import Path
 
+from ._types import LibraryNotFoundError
+
 _ROOT = Path(__file__).resolve().parents[2]
 _ENV = "RICEMATH_INTERP_LIB"
 _SUFFIX = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
@@ -14,10 +16,6 @@ _PREFIX = "" if sys.platform == "win32" else "lib"
 _NAME = f"{_PREFIX}ricemath_interp_capi{_SUFFIX}"
 _BUNDLED = Path(__file__).resolve().parent / "_lib" / _NAME
 _DEFAULT = _ROOT / "target" / "release" / _NAME
-
-
-class LibraryNotFoundError(OSError):
-    """The C library is in none of the three places that `load` searches."""
 
 
 class Detail(ctypes.Structure):

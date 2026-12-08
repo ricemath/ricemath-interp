@@ -1,6 +1,6 @@
-//! Python module `pyrminterp._native_pyo3`: the interpolation crate through pyo3.
+//! Python module `pyrmathinterp._native_pyo3`: the interpolation crate through pyo3.
 //!
-//! The module defines the exception classes of the ctypes layer (`python/pyrminterp/_errors.py`)
+//! The module defines the exception classes of the ctypes layer (`python/pyrmathinterp/_errors.py`)
 //! with the same names, base classes, fields and kind numbers, and maps each Rust error to the
 //! class that the ctypes layer raises for the same C status.
 #![forbid(unsafe_code)]
@@ -41,12 +41,12 @@ class InterpError(Exception):
         super().__init__(f"{self.kind_name}: {self.name} {self.reason}".strip())
 
 
-InterpError.__module__ = "pyrminterp._native_pyo3"
+InterpError.__module__ = "pyrmathinterp._native_pyo3"
 
 
 def _make(number, name, *bases):
     return type(name, (InterpError, *bases),
-                {"kind_number": number, "__module__": "pyrminterp._native_pyo3"})
+                {"kind_number": number, "__module__": "pyrmathinterp._native_pyo3"})
 
 
 TooFewPointsError = _make(1, "TooFewPointsError", ValueError)
@@ -235,7 +235,7 @@ fn raise_status(m: &Bound<'_, PyModule>, kind: i32) -> PyResult<()> {
     }
 }
 
-/// The module `pyrminterp._native_pyo3`.
+/// The module `pyrmathinterp._native_pyo3`.
 #[pymodule]
 #[pyo3(name = "_native_pyo3")]
 fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {

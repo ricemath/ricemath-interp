@@ -1,6 +1,6 @@
 """The pyo3 package python/pyo3: manifest, root workspace exclude, and the error classes.
 
-The built module is found at $PYRMINTERP_PYO3_LIB, else at
+The built module is found at $PYRMATHINTERP_PYO3_LIB, else at
 python/pyo3/target/debug/lib_native_pyo3.so (`cargo build --manifest-path python/pyo3/Cargo.toml`).
 """
 
@@ -21,7 +21,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 PKG = ROOT / "python" / "pyo3"
-ERRORS = ROOT / "python" / "pyrminterp" / "_errors.py"
+ERRORS = ROOT / "python" / "pyrmathinterp" / "_errors.py"
 
 
 def _ctypes_classes() -> dict[str, tuple[int, tuple[str, ...]]]:
@@ -62,20 +62,20 @@ def _ctypes_fields() -> set[str]:
 
 @pytest.fixture(scope="module")
 def native() -> ModuleType:
-    """Load the built module as pyrminterp._native_pyo3."""
+    """Load the built module as pyrmathinterp._native_pyo3."""
     path = Path(
-        os.environ.get("PYRMINTERP_PYO3_LIB", PKG / "target" / "debug" / "lib_native_pyo3.so")
+        os.environ.get("PYRMATHINTERP_PYO3_LIB", PKG / "target" / "debug" / "lib_native_pyo3.so")
     )
     if not path.is_file():
-        if "PYRMINTERP_PYO3_LIB" in os.environ:
-            pytest.fail(f"PYRMINTERP_PYO3_LIB names no file: {path}")
+        if "PYRMATHINTERP_PYO3_LIB" in os.environ:
+            pytest.fail(f"PYRMATHINTERP_PYO3_LIB names no file: {path}")
         pytest.skip(f"the pyo3 module is not built: {path}")
-    spec = importlib.util.spec_from_file_location("pyrminterp._native_pyo3", path)
+    spec = importlib.util.spec_from_file_location("pyrmathinterp._native_pyo3", path)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    sys.modules.setdefault("pyrminterp._native_pyo3", module)
+    sys.modules.setdefault("pyrmathinterp._native_pyo3", module)
     return module
 
 
@@ -123,7 +123,7 @@ def test_error_classes_match_the_ctypes_layer(native: ModuleType) -> None:
     for name, (number, bases) in expected.items():
         cls = getattr(native, name)
         assert cls.__name__ == name
-        assert cls.__module__ == "pyrminterp._native_pyo3"
+        assert cls.__module__ == "pyrmathinterp._native_pyo3"
         assert tuple(b.__name__ for b in cls.__bases__) == bases, name
         assert cls.kind_number == number, name
     err = native.TooFewPointsError(1, {"field": "x", "expected": 2, "found": 1})
