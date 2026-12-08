@@ -238,6 +238,14 @@ awk '/^<!-- expected output of wasm\/js\/example.mjs -->$/ { marked = 1; next }
 test -s target/wasm/example.expected
 diff -u target/wasm/example.expected target/wasm/example.actual
 
+step "Python: package name prefix is pyrmath"
+a='py''rm'
+b='PY''RM'
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then
+  echo "old Python name prefix: rename to pyrmath" >&2
+  exit 1
+fi
+
 step "Python: wheel (maturin, pyo3 abi3) build, install in a fresh venv, import check and replay"
 if command -v maturin >/dev/null 2>&1; then
   cmp LICENSE-MIT python/LICENSE-MIT
@@ -247,16 +255,16 @@ if command -v maturin >/dev/null 2>&1; then
   wheels=$(find target/wheels -name '*.whl' | sort)
   [ "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 ] || { printf 'wheel: want exactly one wheel, got:\n%s\n' "$wheels"; exit 1; }
   case "$(basename "$wheels")" in
-    pyrminterp-0.1.0-cp311-abi3-*.whl) ;;
-    *) echo "wheel: $wheels is not a pyrminterp cp311-abi3 wheel"; exit 1 ;;
+    pyrmathinterp-0.1.0-cp311-abi3-*.whl) ;;
+    *) echo "wheel: $wheels is not a pyrmathinterp cp311-abi3 wheel"; exit 1 ;;
   esac
   python3 -m venv --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "$wheels"
   [ -f target/wasm/fixture_results.tsv ] || cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/wasm/fixture_results.tsv
   mkdir -p target/wheel-run
-  (cd target/wheel-run && env -u RICEMATH_INTERP_LIB -u PYTHONPATH -u PYRMINTERP_PYO3_LIB \
-    PYRMINTERP_WHEEL="$OLDPWD/$wheels" PYRMINTERP_EXPECT_BACKEND=pyo3 \
-    PYRMINTERP_CAPI_LIB="$OLDPWD/target/release/libricemath_interp_capi.so" \
+  (cd target/wheel-run && env -u RICEMATH_INTERP_LIB -u PYTHONPATH -u PYRMATHINTERP_PYO3_LIB \
+    PYRMATHINTERP_WHEEL="$OLDPWD/$wheels" PYRMATHINTERP_EXPECT_BACKEND=pyo3 \
+    PYRMATHINTERP_CAPI_LIB="$OLDPWD/target/release/libricemath_interp_capi.so" \
     RICEMATH_INTERP_RESULTS="$OLDPWD/target/wasm/fixture_results.tsv" \
     "$OLDPWD/target/wheel-venv/bin/python" -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. \
     "$OLDPWD/python/tests/test_pyo3_wheel.py" "$OLDPWD/python/tests/test_replay.py")
@@ -268,7 +276,7 @@ step "Python: pyo3 package build, clippy and error-class tests (python/pyo3)"
 cargo build --offline --locked $J --manifest-path python/pyo3/Cargo.toml
 cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
 test -f python/pyo3/target/debug/lib_native_pyo3.so
-PYRMINTERP_PYO3_LIB="$PWD/python/pyo3/target/debug/lib_native_pyo3.so" \
+PYRMATHINTERP_PYO3_LIB="$PWD/python/pyo3/target/debug/lib_native_pyo3.so" \
   python3 -m pytest -q -p no:cacheprovider python/tests/test_pyo3_package.py
 
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=

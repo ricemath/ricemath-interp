@@ -2,21 +2,21 @@
 
 ## Status
 
-The package `pyrminterp` in `python/` is built with maturin as one abi3 wheel per platform (CPython 3.11 or later).
-The wheel uses the compiled module: it holds the pyo3 module `pyrminterp._native_pyo3` and the Python files of the package, the ctypes layer included.
+The package `pyrmathinterp` in `python/` is built with maturin as one abi3 wheel per platform (CPython 3.11 or later).
+The wheel uses the compiled module: it holds the pyo3 module `pyrmathinterp._native_pyo3` and the Python files of the package, the ctypes layer included.
 The wheels are built by `.github/workflows/wheels.yml` with maturin-action; they are not uploaded to PyPI yet.
 
 ## Install
 
 ```sh
-pip install pyrminterp
+pip install pyrmathinterp
 ```
 
 ```python
-import pyrminterp
+import pyrmathinterp
 ```
 
-An installed wheel needs no build step and no environment variable: `import pyrminterp` uses `pyrminterp._native_pyo3`.
+An installed wheel needs no build step and no environment variable: `import pyrmathinterp` uses `pyrmathinterp._native_pyo3`.
 To build a wheel from a checkout: `cd python && maturin build --release -o ../target/wheels` (needs `cargo` and `maturin`).
 
 ## pyo3 and ctypes

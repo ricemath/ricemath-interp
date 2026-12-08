@@ -1,4 +1,4 @@
-//! The public functions of the ctypes layer (`python/pyrminterp/_functions.py`) with the same
+//! The public functions of the ctypes layer (`python/pyrmathinterp/_functions.py`) with the same
 //! names, parameter names and defaults, in the f64 form and the `_f32` form.
 //!
 //! A slice input is read through the buffer protocol when its item type is the float type of
@@ -133,7 +133,7 @@ fn tuple<T: Real>(py: Python<'_>, v: &[T]) -> Out {
 fn gradient<T: Real>(py: Python<'_>, v: [T; 3]) -> Out {
     let [value, dx, dy] = v.map(Float::to_f64);
     Ok(py
-        .import("pyrminterp._types")?
+        .import("pyrmathinterp._types")?
         .getattr("Gradient")?
         .call1((value, dx, dy))?
         .unbind())

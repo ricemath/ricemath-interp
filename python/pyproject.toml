@@ -3,7 +3,7 @@ requires = ["maturin>=1.9,<2"]
 build-backend = "maturin"
 
 [project]
-name = "pyrminterp"
+name = "pyrmathinterp"
 version = "0.1.0"
 description = "Interpolation (linear, cubic spline, PCHIP, Akima, makima, bilinear, bicubic) over the Rust C library of ricemath-interp."
 readme = "README.md"
@@ -28,13 +28,13 @@ classifiers = [
 Repository = "https://github.com/ricemath/ricemath-interp-rust"
 
 [tool.maturin]
-# The wheel holds the compiled pyo3 module pyrminterp/_native_pyo3 (abi3, Python 3.11 or later)
+# The wheel holds the compiled pyo3 module pyrmathinterp/_native_pyo3 (abi3, Python 3.11 or later)
 # and the Python files of the package, the ctypes layer included.
 bindings = "pyo3"
-module-name = "pyrminterp._native_pyo3"
+module-name = "pyrmathinterp._native_pyo3"
 manifest-path = "pyo3/Cargo.toml"
 python-source = "."
-python-packages = ["pyrminterp"]
+python-packages = ["pyrmathinterp"]
 features = ["pyo3/abi3-py311", "pyo3/extension-module"]
-include = ["pyrminterp/py.typed", "pyrminterp/__init__.pyi"]
+include = ["pyrmathinterp/py.typed", "pyrmathinterp/__init__.pyi"]
 exclude = ["pyo3/**", "tests/**", "examples/**"]

@@ -1,5 +1,5 @@
-# Builds the platform wheels of the Python package pyrminterp (python/) with maturin: each wheel
-# holds the compiled pyo3 module pyrminterp._native_pyo3 (abi3, CPython 3.11 or later) and the
+# Builds the platform wheels of the Python package pyrmathinterp (python/) with maturin: each wheel
+# holds the compiled pyo3 module pyrmathinterp._native_pyo3 (abi3, CPython 3.11 or later) and the
 # Python files of the package. The fixture replay test runs against each installed wheel that the
 # runner can execute. It publishes nothing and uses no secret: the wheels are a workflow artifact only.
 name: wheels
@@ -51,7 +51,7 @@ jobs:
           "$py" -m pip install --no-deps --no-index wheelhouse/*.whl
           mkdir -p wheel-run
           cd wheel-run
-          PYRMINTERP_WHEEL="$(ls ../wheelhouse/*.whl)" PYRMINTERP_EXPECT_BACKEND=pyo3 \
+          PYRMATHINTERP_WHEEL="$(ls ../wheelhouse/*.whl)" PYRMATHINTERP_EXPECT_BACKEND=pyo3 \
           RICEMATH_INTERP_RESULTS="$PWD/../fixture_results.tsv" \
             "../$py" -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. \
             ../python/tests/test_pyo3_wheel.py ../python/tests/test_replay.py
