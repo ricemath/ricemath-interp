@@ -42,8 +42,9 @@ fn readme_sections_and_root_function_index() {
     // Given root re-exports, when the README is read, then every free function has an index row.
     let readme = include_str!("../README.md");
     let headings = [
-        "## What you can compute",
-        "## Install and interpolate a value",
+        "## Install",
+        "## Example",
+        "## What you can calculate",
         "## Function index",
         "## Errors and input rules",
         "## Accuracy and validation",
