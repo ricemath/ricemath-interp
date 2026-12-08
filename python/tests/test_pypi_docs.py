@@ -29,7 +29,9 @@ def text_of(name: str) -> str:
 BLOCKS = [
     (name, code)
     for name in RUNNABLE
-    for code in re.findall(r"^```python\n(.*?)^```$", text_of(name), re.MULTILINE | re.DOTALL)
+    for code in re.findall(
+        r"^```python\n(.*?)^```$", text_of(name), re.MULTILINE | re.DOTALL
+    )
     if not code.startswith("# not run\n")
 ]
 
