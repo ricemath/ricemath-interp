@@ -238,6 +238,10 @@ awk '/^<!-- expected output of wasm\/js\/example.mjs -->$/ { marked = 1; next }
 test -s target/wasm/example.expected
 diff -u target/wasm/example.expected target/wasm/example.actual
 
+step "workflow files name no retired macOS runner"
+python3 -I tools/check_runners.py --self-test
+python3 -I tools/check_runners.py
+
 step "PyPI: wheels.yml publishes only on a py-v tag, with trusted publishing and pinned actions"
 python3 -I - <<'PY_WHEELS'
 import re
