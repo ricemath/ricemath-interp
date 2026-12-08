@@ -4,7 +4,7 @@ use warnings;
 use Carp                   qw(croak);
 use Math::RiceMath::Interp ();
 use Scalar::Util           qw(blessed);
-our $VERSION = '0.1.0';
+our $VERSION = '0.1.1';
 
 # Public subs of the Perl dist for the Rust trace function names.
 my @REPLAYED = qw(find_interval akima_slopes makima_slopes pchip_slopes

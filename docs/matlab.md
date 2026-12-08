@@ -31,7 +31,7 @@ pkg('load', 'ricemath-interp');
 
 `build_pkg(out_dir, mex_file)` stages the sources, generated wrappers, MEX file,
 DESCRIPTION, generated INDEX and both licences under `out_dir`, then removes the
-staging folder and returns the absolute `ricemath-interp-0.1.0.tar.gz` path.
+staging folder and returns the absolute `ricemath-interp-0.1.1.tar.gz` path.
 It rejects checkout output paths, including symlinks. Building uses Python 3 for
 `--list`; installation and use need neither Python nor Rust. Installation uses
 Octave's local prefix and list unless set with `pkg prefix` and `pkg local_list`.

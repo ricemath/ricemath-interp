@@ -62,7 +62,7 @@ await test("Given a manifest, when checked, then bad namespace, resource and XML
     ['DefaultValue="INTERP"', 'DefaultValue="WRONG"'],
     ["/excel/src/functions.html", "/missing.html"],
     ["</OfficeApp>", "</Broken>"],
-    ["0.1.0.0", "0.2.0.0"],
+    ["0.1.1.0", "0.2.0.0"],
     ["c032b0b5-e4cc-4a32-904d-e933b428ef3b", "invalid"],
     ["https://localhost:3000", "http://localhost:3000"],
   ] as const) {
