@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import io
 import re
+import runpy
 from pathlib import Path
 
 PYTHON = Path(__file__).resolve().parents[1]
@@ -25,12 +26,14 @@ def example_and_output(text: str) -> tuple[str, str]:
     return found.group(1), found.group(2)
 
 
-def test_example_output_equals_readme() -> None:
+def test_example_output_equals_readme(tmp_path: Path) -> None:
     """Given the README example, when it runs, then its output equals the block after it."""
     code, expected = example_and_output(readme_text())
+    script = tmp_path / "readme_example.py"
+    script.write_text(code, encoding="utf-8")
     captured = io.StringIO()
     with contextlib.redirect_stdout(captured):
-        exec(compile(code, str(README), "exec"), {"__name__": "__readme__"})
+        runpy.run_path(str(script), run_name="__readme__")
     assert captured.getvalue() == expected
 
 
