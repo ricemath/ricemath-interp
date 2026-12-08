@@ -20,6 +20,10 @@ function checkWorkflows(folder) {
       if (/^\s*(?:-\s*)?uses:/.test(line) && !pinned.test(line)) {
         throw new Error(`${name}: workflow action must be pinned by full commit hash: ${line.trim()}`);
       }
+      // Retired GitHub runners: a job on them never starts (macos-13 has no runner, macos-14 is unsupported).
+      if (/\bmacos-1[34]\b/.test(line)) {
+        throw new Error(`${name}: workflow names a retired macOS runner (use macos-15-intel or macos-15): ${line.trim()}`);
+      }
     }
   }
 }
@@ -258,6 +262,9 @@ exit 73`;
     ['nested action', 'uses: owner/repo/path@11bd71901bbe5b1630ceea73d27597364c9af683 # v1', 0],
     ['empty', '', 0],
     ['absent folder', null, 0],
+    ['retired macos-13 runner', '    runs-on: macos-13', 1],
+    ['retired macos-14 runner', '    os: macos-14', 1],
+    ['current macos-15 runners', '    os: macos-15-intel\n    os: macos-15', 0],
   ]) test(`${label} workflow actions`, () => {
     const folder = mkdtempSync(join(tmpdir(), 'gate-workflows-'));
     try {
@@ -265,7 +272,7 @@ exit 73`;
       const directory = content === null ? join(folder, 'absent') : folder;
       const result = spawnSync(process.execPath, [script, '--check-workflows', directory], { encoding: 'utf8', timeout: 5000 });
       assert.equal(result.status, status, result.stderr);
-      if (status) assert.match(result.stderr, /workflow action must be pinned by full commit hash/);
+      if (status) assert.match(result.stderr, /workflow action must be pinned by full commit hash|retired macOS runner/);
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }
