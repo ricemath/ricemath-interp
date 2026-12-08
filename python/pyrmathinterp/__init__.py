@@ -6,15 +6,15 @@ the same names, parameter names, defaults, error classes, fields and messages.
 
 from __future__ import annotations
 
-from ._types import EndKind, Extrapolate, Gradient
+from ._types import EndKind, Extrapolate, Gradient, LibraryNotFoundError
 
 try:
-    from . import _native_pyo3 as _impl
+    from . import _native_pyo3 as _impl  # pyright: ignore[reportAttributeAccessIssue]
 except ImportError:
     _impl = None
 
 if _impl is not None:
-    from ._native_pyo3 import (
+    from ._native_pyo3 import (  # pyright: ignore[reportMissingImports]
         BufferTooShortError,
         InterpError,
         InvalidInputError,
@@ -28,9 +28,6 @@ if _impl is not None:
         TooFewPointsError,
         UnknownError,
     )
-
-    class LibraryNotFoundError(OSError):
-        """The C library was not found (not raised by the pyo3 module)."""
 
     _BACKEND = "pyo3"
     __version__ = _impl.__version__
@@ -51,7 +48,7 @@ else:
         UnknownError,
     )
     from ._functions import FUNCTIONS
-    from ._native import LIB, LibraryNotFoundError
+    from ._native import LIB
 
     _BACKEND = "ctypes"
     __version__ = LIB.rm_interp_version().decode()
@@ -76,4 +73,4 @@ __all__ = [
     "TooFewPointsError",
     "UnknownError",
 ]
-__all__ += list(FUNCTIONS)
+__all__ += list(FUNCTIONS)  # pyright: ignore[reportUnsupportedDunderAll]

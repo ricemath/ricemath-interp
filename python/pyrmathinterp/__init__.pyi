@@ -1,8 +1,10 @@
 import enum
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TypeAlias
 
 __version__: str
+__all__: list[str]
 
 class LibraryNotFoundError(OSError): ...
 
@@ -47,8 +49,8 @@ class Gradient:
     dx: float
     dy: float
 
-_Floats = Sequence[float]
-_End = EndKind | int | tuple[int, float, float]
+_Floats: TypeAlias = Sequence[float]
+_End: TypeAlias = EndKind | int | tuple[int, float, float]
 
 def check_grid(x: _Floats, min_points: int) -> None: ...
 def check_values(v: _Floats) -> None: ...
