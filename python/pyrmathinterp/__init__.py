@@ -1,6 +1,6 @@
 """Interpolation over the crate: the pyo3 module when it is present, else the C library (ctypes).
 
-The pyo3 module `pyrminterp._native_pyo3` has every public function of the ctypes layer with
+The pyo3 module `pyrmathinterp._native_pyo3` has every public function of the ctypes layer with
 the same names, parameter names, defaults, error classes, fields and messages.
 """
 

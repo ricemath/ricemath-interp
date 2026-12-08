@@ -8,7 +8,7 @@ import struct
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-import pyrminterp as rm
+import pyrmathinterp as rm
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -209,8 +209,8 @@ def test_fixture_rows_replay() -> None:
 
 
 def test_backend_in_use() -> None:
-    """Given PYRMINTERP_EXPECT_BACKEND, when the package is imported, then that layer is in use."""
-    want = os.environ.get("PYRMINTERP_EXPECT_BACKEND")
+    """Given PYRMATHINTERP_EXPECT_BACKEND, when the package is imported, then that layer is in use."""
+    want = os.environ.get("PYRMATHINTERP_EXPECT_BACKEND")
     if want:
         backend = vars(rm)["_BACKEND"]
         assert want == backend, f"backend {backend}, want {want}"

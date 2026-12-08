@@ -1,7 +1,7 @@
 """Check the installed maturin wheel: pyo3 module in use, wheel contents and API parity.
 
 The gate runs this file in a fresh virtual environment with the wheel installed and with
-PYRMINTERP_WHEEL naming the wheel file.
+PYRMATHINTERP_WHEEL naming the wheel file.
 """
 
 from __future__ import annotations
@@ -12,23 +12,23 @@ import os
 import zipfile
 from pathlib import Path
 
-import pyrminterp as rm
+import pyrmathinterp as rm
 import pytest
 
-WHEEL = os.environ.get("PYRMINTERP_WHEEL", "")
-needs_wheel = pytest.mark.skipif(not WHEEL, reason="PYRMINTERP_WHEEL names no built wheel")
+WHEEL = os.environ.get("PYRMATHINTERP_WHEEL", "")
+needs_wheel = pytest.mark.skipif(not WHEEL, reason="PYRMATHINTERP_WHEEL names no built wheel")
 
 
 @needs_wheel
 def test_installed_wheel_uses_pyo3() -> None:
-    """Given the installed wheel, when pyrminterp is imported, then the pyo3 module is in use."""
-    _native_pyo3 = importlib.import_module("pyrminterp._native_pyo3")
+    """Given the installed wheel, when pyrmathinterp is imported, then the pyo3 module is in use."""
+    _native_pyo3 = importlib.import_module("pyrmathinterp._native_pyo3")
     backend = vars(rm)["_BACKEND"]
     assert backend == "pyo3", backend
     assert vars(rm)["_impl"] is _native_pyo3
     assert "site-packages" in rm.__file__, rm.__file__
     native_file = _native_pyo3.__file__
-    assert native_file is not None, "pyrminterp._native_pyo3 has no file"
+    assert native_file is not None, "pyrmathinterp._native_pyo3 has no file"
     origin = Path(native_file)
     assert origin.parent == Path(rm.__file__).parent, origin
     assert origin.name.endswith(".abi3.so") or origin.suffix == ".pyd", origin.name
@@ -42,25 +42,25 @@ def test_wheel_contents() -> None:
     assert "-cp311-abi3-" in name, name
     with zipfile.ZipFile(WHEEL) as wheel:
         files = set(wheel.namelist())
-    native = [f for f in files if f.startswith("pyrminterp/_native_pyo3.")]
+    native = [f for f in files if f.startswith("pyrmathinterp/_native_pyo3.")]
     assert len(native) == 1, sorted(files)
     assert native[0].endswith((".abi3.so", ".pyd")), native
     for layer in ("_native.py", "_functions.py", "_errors.py", "_types.py", "__init__.py"):
-        assert f"pyrminterp/{layer}" in files, f"ctypes layer file {layer} missing"
-    assert "pyrminterp/py.typed" in files
-    assert "pyrminterp/__init__.pyi" in files
+        assert f"pyrmathinterp/{layer}" in files, f"ctypes layer file {layer} missing"
+    assert "pyrmathinterp/py.typed" in files
+    assert "pyrmathinterp/__init__.pyi" in files
 
 
-CAPI = os.environ.get("PYRMINTERP_CAPI_LIB", "")
+CAPI = os.environ.get("PYRMATHINTERP_CAPI_LIB", "")
 
 
 @needs_wheel
-@pytest.mark.skipif(not CAPI, reason="PYRMINTERP_CAPI_LIB names no C library for the ctypes layer")
+@pytest.mark.skipif(not CAPI, reason="PYRMATHINTERP_CAPI_LIB names no C library for the ctypes layer")
 def test_ctypes_and_pyo3_names_agree(monkeypatch: pytest.MonkeyPatch) -> None:
     """Given both layers, when public names are compared, then names and signatures agree."""
     monkeypatch.setenv("RICEMATH_INTERP_LIB", CAPI)
     _errors, _functions, _native_pyo3 = (
-        importlib.import_module(f"pyrminterp.{name}")
+        importlib.import_module(f"pyrmathinterp.{name}")
         for name in ("_errors", "_functions", "_native_pyo3")
     )
 

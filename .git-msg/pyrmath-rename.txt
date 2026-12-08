@@ -1,0 +1,7 @@
+INTERP-PYPI-NAME-PYRMATH: rename Python package pyrminterp to pyrmathinterp
+
+Rename the folder, PyPI name, import package, pyo3 module, environment
+variables and documents from the pyrm prefix to pyrmath. Add a gate step
+that fails when the old prefix appears in a tracked file.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
