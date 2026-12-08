@@ -111,12 +111,14 @@ z uses index i ny + j for node (x[i], y[j]). Batch errors leave no results.
 
 `wasm/js/interp.js` is an ES module for Node 22 and browsers. Its exports are the frozen
 `STATUS` codes, `InterpError`, and `load`. Hand-written types are in `interp.d.ts`.
-The private package has no dependencies and does not include the `.wasm` file.
+The npm package `@ricemath/interp` has no dependencies. `wasm/build-npm.sh` builds the module and
+copies `ricemath_interp_wasm.wasm` and the licence files into `wasm/js/` (git-ignored) for `npm pack`.
 
 `await load(source)` accepts an ArrayBuffer, a numeric typed array (including a Node Buffer),
 or a WebAssembly.Module. It instantiates with `{}` and returns exactly `version`, `exports`
 (the raw instance exports), `functionNames` (the frozen array of 17 ABI names), `f64`, and `f32`.
-The caller supplies bytes; the wrapper performs no network or filesystem access.
+With a source, the wrapper performs no network or filesystem access. `await load()` with no argument
+reads the packaged `ricemath_interp_wasm.wasm` next to `interp.js` (node:fs in Node, fetch in a browser).
 
 Both precision objects have the following 18 members. Slice arguments accept number arrays
 or numeric typed arrays. All interpolation results come from the module; returned Float64Arrays
@@ -192,7 +194,7 @@ console.log(interp.f64.linearEval([0, 1, 3], [1, 3, 2], 0.5));
 - A batch that meets a bad point gives an error and no values. The Rust and C batch write the values
   before the bad point.
 - A Rust panic is a `WebAssembly.RuntimeError` (a trap).
-- The package `@ricemath/interp` in `wasm/js/package.json` is private and not published.
+- `.github/workflows/npm.yml` publishes `@ricemath/interp` on a tag `npm-v*` with npm trusted publishing.
 - A browser example page is not made yet.
 
 ## Tests and proof of equal bits
@@ -212,7 +214,9 @@ status, results, and error record input name. Arguments and results are comma-se
 Errors have no results. The final line is `END <number of C lines>`.
 
 `wasm/tests/check-types.mjs` compares JavaScript exports, TypeScript value declarations and
-the loaded instance members, and checks the private package metadata.
+the loaded instance members, and checks the package metadata (no `private` key).
+`wasm/tests/package.mjs` (`node --test`) runs `wasm/build-npm.sh`, `npm pack`, installs the tarball
+offline and checks `load()` and `load(bytes)` against a recorded result.
 `wasm/tests/replay.mjs` verifies that the module has no imports, replays every native call,
 compares status, result count, result bits and error input names, and checks all 15 ABI
 names other than the two validation helpers in both precisions. It also checks wrapper

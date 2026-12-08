@@ -8,7 +8,7 @@ import struct
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-import ricemath_interp as rm
+import pyrminterp as rm
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -206,6 +206,14 @@ def test_fixture_rows_replay() -> None:
             if len(differences) < 10:
                 differences.append(f"{row.precision} {row.file} {row.case} {row.name}: {error}")
     assert not count, f"{count} replay differences (first ten):\n" + "\n".join(differences)
+
+
+def test_backend_in_use() -> None:
+    """Given PYRMINTERP_EXPECT_BACKEND, when the package is imported, then that layer is in use."""
+    want = os.environ.get("PYRMINTERP_EXPECT_BACKEND")
+    if want:
+        backend = vars(rm)["_BACKEND"]
+        assert want == backend, f"backend {backend}, want {want}"
 
 
 def test_every_function_covered() -> None:

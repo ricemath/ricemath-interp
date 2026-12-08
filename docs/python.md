@@ -2,13 +2,39 @@
 
 ## Status
 
-The package `ricemath_interp` in `python/` is not published: there is no wheel and no upload to PyPI.
-It is used from a checkout of this repository.
+The package `pyrminterp` in `python/` is built with maturin as one abi3 wheel per platform (CPython 3.11 or later).
+The wheel uses the compiled module: it holds the pyo3 module `pyrminterp._native_pyo3` and the Python files of the package, the ctypes layer included.
+The wheels are built by `.github/workflows/wheels.yml` with maturin-action; they are not uploaded to PyPI yet.
 
-## Why ctypes
+## Install
 
-The package calls the C library of [docs/c-api.md](c-api.md) through `ctypes`, in the standard library.
-It has no dependency, no compiler step and no second copy of the numeric code, so a result is the result of the Rust core.
+```sh
+pip install pyrminterp
+```
+
+```python
+import pyrminterp
+```
+
+An installed wheel needs no build step and no environment variable: `import pyrminterp` uses `pyrminterp._native_pyo3`.
+To build a wheel from a checkout: `cd python && maturin build --release -o ../target/wheels` (needs `cargo` and `maturin`).
+
+## pyo3 and ctypes
+
+The pyo3 module and the ctypes layer have the same public names, parameters, defaults, error classes and result bits.
+The import uses the pyo3 module when it is present; else it falls back to the ctypes layer over the C library of [docs/c-api.md](c-api.md).
+The ctypes layer needs no compiler step, but the wheel does not hold the C library: set `RICEMATH_INTERP_LIB` (see Setup) to use it.
+
+Call overhead, measured on one x86_64 Linux box with CPython 3.14 (best of 5 runs, release builds):
+
+| call | ctypes | pyo3 |
+| --- | --- | --- |
+| `cubic_eval`, 5 points | 27.0 us | 3.1 us |
+| `pchip_slopes`, 5 points | 14.2 us | 2.3 us |
+| `pchip_slopes`, 1001 points | 695 us | 73 us |
+
+The ctypes layer pays for argument conversion and array copies in Python on each call; pyo3 converts in Rust.
+Both run the same Rust core, so the numbers differ only in call cost, not in results.
 
 ## Setup
 
@@ -16,6 +42,7 @@ It has no dependency, no compiler step and no second copy of the numeric code, s
 2. Put the package on the path: `PYTHONPATH=python`.
 3. To load the library from another place, set `RICEMATH_INTERP_LIB` to its full path.
 
+The import loads the library from `RICEMATH_INTERP_LIB` if it is set, else from `_lib/` next to `_native.py` (installed wheel), else from `target/release/`.
 If the library is not found, the import raises `LibraryNotFoundError`.
 
 ## API

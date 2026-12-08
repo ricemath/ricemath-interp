@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 14:02:22 UTC
+Updated: 2026-12-07 20:11:56 UTC
 Development branch: `dev-002`
-Commits main..dev-002: 41
-Commits to the 500 close: 459
+Commits main..dev-002: 43
+Commits to the 500 close: 457
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 106 | 1 | 1 | 0 |
+| 108 | 5 | 2 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `INTERP-PYTHON-WHEEL-PYRMINTERP`
 
 Last cycle close: dev-001 → dev-002 at 2026-12-05 01:54:42 UTC
 <!-- factory-progress:end -->
@@ -175,8 +175,8 @@ The JavaScript wrapper is not published; see [docs/wasm.md](docs/wasm.md).
 
 ## Python
 
-The package `ricemath_interp` in `python/` calls the C library through `ctypes` (standard library only).
-It is not published; see [docs/python.md](docs/python.md).
+The package `pyrminterp` in `python/` calls the C library through `ctypes` (standard library only).
+The PyPI package is `pyrminterp` (`pip install pyrminterp`, platform wheels with the C library inside); see [docs/python.md](docs/python.md).
 
 The dist `Math::RiceMath::Interp` in `perl/` calls the C library through `FFI::Platypus`; it is not on CPAN, see [docs/perl.md](docs/perl.md).
 

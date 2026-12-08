@@ -1,4 +1,5 @@
 /target
+target/
 **/*.rs.bk
 /.venv
 __pycache__/
@@ -6,3 +7,9 @@ __pycache__/
 .DS_Store
 *.swp
 .codegraph/
+# Files copied by wasm/build-npm.sh; never commit a built .wasm.
+/wasm/js/*.wasm
+/wasm/js/LICENSE-MIT
+/wasm/js/LICENSE-APACHE
+/wasm/js/NOTICE
+/wasm/js/*.tgz
