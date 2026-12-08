@@ -30,7 +30,7 @@ def test_example_output_equals_readme() -> None:
     code, expected = example_and_output(readme_text())
     captured = io.StringIO()
     with contextlib.redirect_stdout(captured):
-        exec(compile(code, str(README), "exec"), {"__name__": "__readme__"})  # noqa: S102
+        exec(compile(code, str(README), "exec"), {"__name__": "__readme__"})
     assert captured.getvalue() == expected
 
 
