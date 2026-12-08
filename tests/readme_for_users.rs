@@ -34,9 +34,15 @@ fn readme_sections_are_in_order_and_install_uses_cargo_add() {
     let add = README
         .find("cargo add ricemath-interp")
         .expect("cargo add line");
-    assert!(install < add && add < example, "cargo add is not under ## Install");
+    assert!(
+        install < add && add < example,
+        "cargo add is not under ## Install"
+    );
     if let Some(other) = heading_position("## Other languages") {
-        assert!(example < other, "## Other languages comes before ## Example");
+        assert!(
+            example < other,
+            "## Other languages comes before ## Example"
+        );
     }
 }
 
