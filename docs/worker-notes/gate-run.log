@@ -1519,3 +1519,16 @@ wheels.yml: publish job checked
     Checking ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-116499-5171ce5351a24c8abefe7c282a1e4539/demand-0a97301c1d5c45689c7594d11ee0ca21-20261208-194512/work)
     Checking pyo3-ffi v0.30.1
     Checking pyo3 v0.30.1
+    Checking pyrmathinterp-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-116499-5171ce5351a24c8abefe7c282a1e4539/demand-0a97301c1d5c45689c7594d11ee0ca21-20261208-194512/work/python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.38s
+....                                                                     [100%]
+4 passed in 0.20s
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
