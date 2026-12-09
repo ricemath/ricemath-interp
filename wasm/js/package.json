@@ -5,9 +5,22 @@
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ricemath/ricemath-interp-rust.git",
+    "url": "git+https://github.com/ricemath/ricemath-interp.git",
     "directory": "wasm/js"
   },
+  "homepage": "https://github.com/ricemath/ricemath-interp/blob/HEAD/docs/wasm.md",
+  "bugs": {
+    "url": "https://github.com/ricemath/ricemath-interp/issues"
+  },
+  "keywords": [
+    "interpolation",
+    "spline",
+    "pchip",
+    "akima",
+    "no-std",
+    "webassembly",
+    "wasm"
+  ],
   "type": "module",
   "main": "./interp.js",
   "types": "./interp.d.ts",
