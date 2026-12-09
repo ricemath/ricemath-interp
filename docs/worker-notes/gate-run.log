@@ -1586,3 +1586,43 @@ perl/t/21-dist.t source OK
 perl/t/lib/Replay.pm source OK
 
 == Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.19s
+perl/t/00-dist.t .... ok
+perl/t/02-part2.t ... ok
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+perl/t/21-dist.t .... ok
+All tests successful.
+Files=5, Tests=192,  4 wallclock secs ( 0.08 usr  0.01 sys +  3.51 cusr  0.40 csys =  4.00 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+MISS_HIT Lint Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+MISS_HIT Metric Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+2031 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests with checkout-local TMPDIR
+    Finished `release` profile [optimized] target(s) in 0.02s
+test_docs: 2 of 2 passed
+test_errors: 3 of 3 passed
+test_part1: 9 of 9 passed
+warning: doc_cache_create: unusable help text found in file 'ricemath_interp_mex'
+warning: called from
+    doc_cache_create>handle_function at line 98 column 5
+    doc_cache_create>create_cache at line 118 column 6
+    gen_doc_cache_in_dir>@<anonymous> at line 150 column 20
+    doc_cache_create>gen_doc_cache_in_dir at line 151 column 3
+    doc_cache_create at line 62 column 6
+    install>generate_lookfor_cache at line 846 column 5
+    install at line 241 column 7
+    pkg at line 692 column 9
+    test_pkg at line 63 column 5
+
+test_pkg: 1 of 1 passed
