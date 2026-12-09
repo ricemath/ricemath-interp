@@ -1626,3 +1626,5 @@ MATLAB steps: 84 seconds
 == Excel: functions.json matches the JSDoc
 
 == Excel: tsc --strict --noEmit
+
+== Excel: eslint (typescript-eslint strict) and prettier --check
