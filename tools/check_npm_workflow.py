@@ -28,7 +28,7 @@ PUBLISH = re.compile(r"\bnpm\s+publish\b")
 UNPINNED_NPM = re.compile(r"\bnpm\s+install\s+-g\s+npm@(\S*)")
 USES = re.compile(r"^\s*(?:-\s+)?uses:\s*(\S+)")
 PINNED = re.compile(r"^\s*(?:-\s+)?uses:\s*\S+@[0-9a-f]{40}\s+# v\S+\s*$")
-TAG_CHECK = re.compile(r"""expected="npm-v\$\{version\}"""")
+TAG_CHECK = re.compile(r'expected="npm-v\$\{version\}"')
 PACKAGE_VERSION = re.compile(r"package\.json")
 
 
