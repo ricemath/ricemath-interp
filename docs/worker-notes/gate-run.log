@@ -1761,3 +1761,11 @@ Excel steps: 38 seconds
 
 == XLL: capi static library (windows-gnu)
    Compiling libm v0.2.16
+   Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117506-b07d6ee469364cebb735be0df0c73851/demand-8575d976921546ada2c4f372f764b118-20261208-224508/work)
+   Compiling ricemath-interp-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117506-b07d6ee469364cebb735be0df0c73851/demand-8575d976921546ada2c4f372f764b118-20261208-224508/work/capi)
+    Finished `release` profile [optimized] target(s) in 6.85s
+
+== XLL: cross build with -Werror
+
+== XLL: clang-tidy and cppcheck
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117506-b07d6ee469364cebb735be0df0c73851/demand-8575d976921546ada2c4f372f764b118-20261208-224508/work/excel-xll/src/xll.c.
