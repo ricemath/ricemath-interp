@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-interp"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Rust interpolation: linear and cubic splines, monotone PCHIP, Akima, makima, bilinear and bicubic grids, derivatives and integrals; f32/f64, no_std, no allocation."
