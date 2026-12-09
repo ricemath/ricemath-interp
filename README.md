@@ -165,7 +165,7 @@ Install from npm:
 npm install @ricemath/interp
 ```
 
-Status: complete, published on npm. See [docs/wasm.md](docs/wasm.md).
+Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
 
 ### Go
 
