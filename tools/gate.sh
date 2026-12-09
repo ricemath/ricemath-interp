@@ -82,6 +82,27 @@ except (OSError, ValueError, KeyError, TypeError) as error:
     raise SystemExit(f"release files: {error}") from None
 PY_RELEASE
 
+step "Python package version equals the crate version"
+python3 -I - <<'PY_VERSION'
+import re
+from pathlib import Path
+
+
+def version(path, table):
+    text = Path(path).read_text(encoding="utf-8")
+    section = re.search(r"^\[" + table + r"\]\n(.*?)(?=^\[|\Z)", text, re.MULTILINE | re.DOTALL)
+    found = re.findall(r'^version = "([^"]*)"', section.group(1) if section else "", re.MULTILINE)
+    if len(found) != 1:
+        raise SystemExit(f"package version: {path} needs one version in [{table}]")
+    return found[0]
+
+
+crate = version("Cargo.toml", "package")
+python = version("python/pyproject.toml", "project")
+if python != crate:
+    raise SystemExit(f"package version: python/pyproject.toml has {python}, Cargo.toml has {crate}")
+PY_VERSION
+
 step "crates.io package: file list and size"
 python3 -I - <<'PY_PACKAGE'
 import os
@@ -238,6 +259,10 @@ awk '/^<!-- expected output of wasm\/js\/example.mjs -->$/ { marked = 1; next }
 test -s target/wasm/example.expected
 diff -u target/wasm/example.expected target/wasm/example.actual
 
+step "workflow files name no retired macOS runner"
+python3 -I tools/check_runners.py --self-test
+python3 -I tools/check_runners.py
+
 step "PyPI: wheels.yml publishes only on a py-v tag, with trusted publishing and pinned actions"
 python3 -I - <<'PY_WHEELS'
 import re
@@ -305,7 +330,7 @@ if command -v maturin >/dev/null 2>&1; then
   wheels=$(find target/wheels -name '*.whl' | sort)
   [ "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 ] || { printf 'wheel: want exactly one wheel, got:\n%s\n' "$wheels"; exit 1; }
   case "$(basename "$wheels")" in
-    pyrmathinterp-0.1.0-cp311-abi3-*.whl) ;;
+    pyrmathinterp-0.1.1-cp311-abi3-*.whl) ;;
     *) echo "wheel: $wheels is not a pyrmathinterp cp311-abi3 wheel"; exit 1 ;;
   esac
   python3 -m venv --system-site-packages target/wheel-venv
