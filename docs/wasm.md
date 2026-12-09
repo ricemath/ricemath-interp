@@ -13,6 +13,14 @@ It builds with cargo and `wasm32-unknown-unknown`, with no imports, wasm-bindgen
 | 4 | gate step: build, types check, fixture replay under Node with equal bits | done |
 | 5 | document, Node example, README | done |
 
+## Install from npm
+
+```sh
+npm install @ricemath/interp
+```
+
+Use Node 22 or later. The npm page is https://www.npmjs.com/package/@ricemath/interp.
+
 ## Build
 
 Add the target once. This is an owner step; the gate does not install it.

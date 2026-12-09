@@ -159,7 +159,13 @@ Status: complete, not yet published. See [docs/c-api.md](docs/c-api.md).
 ### WebAssembly and JavaScript
 
 The repository of this crate also contains a WebAssembly module (`wasm/`) and a JavaScript wrapper (`wasm/js/`).
-Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
+Install from npm:
+
+```sh
+npm install @ricemath/interp
+```
+
+See [docs/wasm.md](docs/wasm.md).
 
 ### Go
 
