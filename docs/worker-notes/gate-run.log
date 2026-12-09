@@ -1634,3 +1634,130 @@ MATLAB steps: 74 seconds
 == Excel: functions.json matches the JSDoc
 
 == Excel: tsc --strict --noEmit
+
+== Excel: eslint (typescript-eslint strict) and prettier --check
+Checking formatting...
+All matched files use Prettier code style!
+
+== Excel: manifest check
+
+== Excel: custom functions under Node over the wasm module
+TAP version 13
+# Subtest: Given JSDoc, when checked, then metadata matches every exported function
+ok 1 - Given JSDoc, when checked, then metadata matches every exported function
+  ---
+  duration_ms: 382.719334
+  type: 'test'
+  ...
+# Subtest: Given a manifest, when checked, then bad namespace, resource and XML fail
+ok 2 - Given a manifest, when checked, then bad namespace, resource and XML fail
+  ---
+  duration_ms: 687.825396
+  type: 'test'
+  ...
+# Subtest: Given metadata, when registered, then the map holds exactly its ids
+ok 3 - Given metadata, when registered, then the map holds exactly its ids
+  ---
+  duration_ms: 76.867598
+  type: 'test'
+  ...
+# Subtest: Given build inputs, when built, then every runtime asset exists
+ok 4 - Given build inputs, when built, then every runtime asset exists
+  ---
+  duration_ms: 10159.203684
+  type: 'test'
+  ...
+# Subtest: engine requires initialization
+ok 5 - engine requires initialization
+  ---
+  duration_ms: 2.855777
+  type: 'test'
+  ...
+# Subtest: grid functions dispatch f64 ranges in row order
+ok 6 - grid functions dispatch f64 ranges in row order
+  ---
+  duration_ms: 4.491414
+  type: 'test'
+  ...
+# Subtest: invalid inputs map to NUM and retain the input name
+ok 7 - invalid inputs map to NUM and retain the input name
+  ---
+  duration_ms: 2.172353
+  type: 'test'
+  ...
+# Subtest: error factory receives mapped codes; other exceptions pass through
+ok 8 - error factory receives mapped codes; other exceptions pass through
+  ---
+  duration_ms: 1.09562
+  type: 'test'
+  ...
+# Subtest: Excel gate skips missing tools and finishes green
+ok 9 - Excel gate skips missing tools and finishes green
+  ---
+  duration_ms: 72.841994
+  type: 'test'
+  ...
+# Subtest: gate rejects lint exceptions without a rule or reason and names the line
+ok 10 - gate rejects lint exceptions without a rule or reason and names the line
+  ---
+  duration_ms: 541.738305
+  type: 'test'
+  ...
+# Subtest: Given the guide, when the Node example runs, then its output and source match
+ok 11 - Given the guide, when the Node example runs, then its output and source match
+  ---
+  duration_ms: 229.755672
+  type: 'test'
+  ...
+# Subtest: Given a changed output line, when compared, then the document line is named
+ok 12 - Given a changed output line, when compared, then the document line is named
+  ---
+  duration_ms: 11.135786
+  type: 'test'
+  ...
+# Subtest: Given the guide, when checked, then every function and required section is present
+ok 13 - Given the guide, when checked, then every function and required section is present
+  ---
+  duration_ms: 8.185968
+  type: 'test'
+  ...
+# Excel replay: 7210 f64 lines, 0 unbound lines
+# Subtest: every f64 wrapper member has a custom function
+ok 14 - every f64 wrapper member has a custom function
+  ---
+  duration_ms: 4.091956
+  type: 'test'
+  ...
+# Subtest: every native f64 trace gives equal bits or the mapped Excel error
+ok 15 - every native f64 trace gives equal bits or the mapped Excel error
+  ---
+  duration_ms: 348.336723
+  type: 'test'
+  ...
+# Subtest: fixture reader covers all eight generated tables and absent bit fields
+ok 16 - fixture reader covers all eight generated tables and absent bit fields
+  ---
+  duration_ms: 46.063243
+  type: 'test'
+  ...
+# Subtest: enum and point checks reject malformed Excel inputs
+ok 17 - enum and point checks reject malformed Excel inputs
+  ---
+  duration_ms: 1.619444
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11648.43782
+
+== Excel: add-in build
+Excel steps: 38 seconds
+
+== XLL: capi static library (windows-gnu)
+   Compiling libm v0.2.16
