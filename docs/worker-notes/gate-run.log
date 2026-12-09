@@ -1492,3 +1492,30 @@ wheels.yml: publish job checked
 📦 Including files matching "pyrmathinterp/py.typed"
 📦 Including files matching "pyrmathinterp/__init__.pyi"
 📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathinterp-0.1.1-cp311-abi3-linux_x86_64.whl
+........                                                                 [100%]
+8 passed in 1.68s
+
+== Python: pyo3 package build, clippy and error-class tests (python/pyo3)
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling pyo3-build-config v0.30.1
+   Compiling libc v0.2.191
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling libm v0.2.16
+   Compiling pyo3 v0.30.1
+   Compiling once_cell v1.21.4
+   Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-116499-5171ce5351a24c8abefe7c282a1e4539/demand-0a97301c1d5c45689c7594d11ee0ca21-20261208-194512/work)
+   Compiling pyo3-macros v0.30.1
+   Compiling pyrmathinterp-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-116499-5171ce5351a24c8abefe7c282a1e4539/demand-0a97301c1d5c45689c7594d11ee0ca21-20261208-194512/work/python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.25s
+    Checking libc v0.2.191
+    Checking libm v0.2.16
+    Checking once_cell v1.21.4
+    Checking ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-116499-5171ce5351a24c8abefe7c282a1e4539/demand-0a97301c1d5c45689c7594d11ee0ca21-20261208-194512/work)
+    Checking pyo3-ffi v0.30.1
+    Checking pyo3 v0.30.1
