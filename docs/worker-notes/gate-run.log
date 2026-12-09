@@ -1532,3 +1532,21 @@ wheels.yml: publish job checked
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	github.com/ricemath/ricemath-interp-rust/go	3.879s
+ok  	github.com/ricemath/ricemath-interp-rust/go/cgo	3.884s
+?   	github.com/ricemath/ricemath-interp-rust/go/internal/fixture	[no test files]
+PASS
+ok  	github.com/ricemath/ricemath-interp-rust/go	0.013s
+goos: linux
+goarch: amd64
+pkg: github.com/ricemath/ricemath-interp-rust/go/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkCheckGridGo-88         	       1	      1438 ns/op
+BenchmarkCheckGridCgo-88        	       1	     19341 ns/op
+BenchmarkBicubicSlopesGo-88     	       1	      5918 ns/op
+BenchmarkBicubicSlopesCgo-88    	       1	     40498 ns/op
+PASS
+ok  	github.com/ricemath/ricemath-interp-rust/go/cgo	0.068s
+?   	github.com/ricemath/ricemath-interp-rust/go/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
