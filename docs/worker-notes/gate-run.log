@@ -1489,3 +1489,6 @@ wheels.yml: publish job checked
 🐍 Found CPython 3.14 at /usr/bin/python3
 🔗 Found pyo3 bindings with abi3-py3.11 support
 📡 Using build options features, bindings from pyproject.toml
+📦 Including files matching "pyrmathinterp/py.typed"
+📦 Including files matching "pyrmathinterp/__init__.pyi"
+📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathinterp-0.1.1-cp311-abi3-linux_x86_64.whl
