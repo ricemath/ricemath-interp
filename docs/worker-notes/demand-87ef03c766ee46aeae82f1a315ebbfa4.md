@@ -1,1 +1,2 @@
 Fix tests/readme_for_users.rs failure after README change; read test first.
+- 2026-12-09T05:06:38Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-87ef03c766ee46aeae82f1a315ebbfa4.md.
