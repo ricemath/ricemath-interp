@@ -24,8 +24,8 @@ def problems(name: str, text: str) -> list[str]:
     for number, line in enumerate(text.splitlines(), 1):
         if BAD_PYPI_PIN in line:
             found.append(
-                f"{name}:{number}: pypa/gh-action-pypi-publish pins aef6c9b6, which does not exist; "
-                f"use {GOOD_PYPI_SHA} (v1.14.3)"
+                f"{name}:{number}: pypa/gh-action-pypi-publish pins aef6c9b6, "
+                f"which does not exist; use {GOOD_PYPI_SHA} (v1.14.3)"
             )
         match = USES.match(line)
         if not match:
@@ -35,7 +35,9 @@ def problems(name: str, text: str) -> list[str]:
             continue
         sha = ref.rsplit("@", 1)[1]
         if not FULL_SHA.match(sha):
-            found.append(f"{name}:{number}: uses {ref}: the ref must be a 40-character lowercase hex commit")
+            found.append(
+                f"{name}:{number}: uses {ref}: the ref must be a 40-character lowercase hex commit"
+            )
     return found
 
 
