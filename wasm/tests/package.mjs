@@ -50,6 +50,23 @@ test('package.json is publishable and matches the crate version', () => {
   assert.equal(pkg.repository.directory, 'wasm/js');
 });
 
+test('package.json repository, homepage, bugs and version match the root Cargo.toml', () => {
+  const cargo = readFileSync(join(root, 'Cargo.toml'), 'utf8');
+  const repository = cargo.match(/^repository\s*=\s*"([^"]+)"/m)[1];
+  assert.equal(pkg.repository.url, `git+${repository}.git`, 'repository.url must be "git+" + Cargo.toml repository + ".git"');
+  assert.ok(pkg.homepage.startsWith(repository), 'homepage must start with the Cargo.toml repository');
+  assert.ok(pkg.bugs.url.startsWith(repository), 'bugs.url must start with the Cargo.toml repository');
+  assert.equal(pkg.version, cargo.match(/^version\s*=\s*"([^"]+)"/m)[1], 'version must equal the Cargo.toml version');
+  assert.ok(Array.isArray(pkg.keywords) && pkg.keywords.length > 0, 'keywords must be a non-empty list');
+});
+
+test('no file of the packed tarball names ricemath-interp-rust', () => {
+  for (const f of packed.files) {
+    const text = readFileSync(join(folder, 'install/node_modules/@ricemath/interp', f.path)).toString('latin1');
+    assert.ok(!text.includes('ricemath-interp-rust'), `tarball file ${f.path} must not name ricemath-interp-rust`);
+  }
+});
+
 test('build-npm.sh output is in wasm/js and git-ignored', () => {
   for (const f of COPIED) {
     assert.ok(existsSync(join(js, f)), `wasm/js/${f}`);
