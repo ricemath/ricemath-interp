@@ -3,7 +3,6 @@ package interp
 import (
 	"errors"
 	"math"
-	"os"
 	"reflect"
 	"regexp"
 	"slices"
