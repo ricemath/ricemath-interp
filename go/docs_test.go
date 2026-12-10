@@ -149,7 +149,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 
 func readmeLines(t *testing.T, name string) []string {
 	t.Helper()
-	data, err := os.ReadFile(name)
+	data, err := fs.ReadFile(os.DirFS("."), name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -303,7 +303,7 @@ func TestChangelogTopVersion(t *testing.T) {
 func TestNoReplaceLineInGoFolder(t *testing.T) {
 	bad := []string{"replace ricemath.com/interp", "github.com/ricemath/ricemath-interp-rust/go"}
 	for _, name := range []string{"README.md", "INSTALL.md", "CHANGELOG.md", "CONTRIBUTING.md", "doc.go", "go.mod"} {
-		data, err := os.ReadFile(name)
+		data, err := fs.ReadFile(os.DirFS("."), name)
 		if err != nil {
 			t.Fatal(err)
 		}
