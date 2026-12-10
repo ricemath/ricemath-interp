@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package interpcgo
 
@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	interp "github.com/ricemath/ricemath-interp-rust/go"
-	"github.com/ricemath/ricemath-interp-rust/go/internal/fixture"
+	interp "ricemath.com/interp"
+	"ricemath.com/interp/internal/fixture"
 )
 
 type row map[string]string

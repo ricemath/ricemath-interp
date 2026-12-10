@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	interp "github.com/ricemath/ricemath-interp-rust/go"
+	interp "ricemath.com/interp"
 )
 
 func ExampleCheckGrid() {

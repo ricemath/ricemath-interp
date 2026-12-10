@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-interp-rust/go/internal/fixture"
+	"ricemath.com/interp/internal/fixture"
 )
 
 func TestModule(t *testing.T) {
@@ -19,7 +19,7 @@ func TestModule(t *testing.T) {
 	check(t, strings.Contains(string(data), `version = "`+Version+`"`), "version differs from Rust")
 	data, err = os.ReadFile("go.mod")
 	check(t, err == nil, "read failed")
-	check(t, (string(data) == "module github.com/ricemath/ricemath-interp-rust/go\n\ngo 1.24\n"), "module configuration")
+	check(t, (string(data) == "module ricemath.com/interp\n\ngo 1.24\n"), "module configuration")
 	if _, err := os.Stat("go.sum"); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("unexpected go.sum", err)
 	}
@@ -62,7 +62,7 @@ func TestFixtureTables(t *testing.T) {
 		{"slopes", 135, "item case x y extra error slopes scale k"},
 	} {
 		for _, suffix := range []string{"", "_f32"} {
-			table, err := fixture.Read("../tests/fixtures/" + c.name + suffix + ".tsv")
+			table, err := fixture.Read("testdata/fixtures/" + c.name + suffix + ".tsv")
 			if err != nil {
 				t.Fatal(err)
 			}

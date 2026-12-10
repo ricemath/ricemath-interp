@@ -14,8 +14,10 @@ func precisionOf[T Float]() string {
 }
 
 // freshRows reads the generated fresh cases of one kind and precision.
-func freshRows[T Float](kind string) []row {
-	return slices.DeleteFunc(readRows("../sverif/generated/fresh_points.tsv"), func(r row) bool {
+func freshRows[T Float](t testing.TB, kind string) []row {
+	t.Helper()
+	table := must(fixture.Parse(repoFile(t, "tests/sverif/generated/fresh_points.tsv")))
+	return slices.DeleteFunc(tableRows(table), func(r row) bool {
 		return r["kind"] != kind || r["type"] != precisionOf[T]()
 	})
 }

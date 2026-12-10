@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-interp-rust/go
+module ricemath.com/interp
 
 go 1.24
