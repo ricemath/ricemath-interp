@@ -19,10 +19,14 @@ type row map[string]string
 
 func rows(t testing.TB, file string) []row {
 	t.Helper()
-	table, err := fixture.Read("../../tests/fixtures/" + file + ".tsv")
+	table, err := fixture.Read("../testdata/fixtures/" + file + ".tsv")
 	if err != nil {
 		t.Fatal(err)
 	}
+	return tableRows(table)
+}
+
+func tableRows(table *fixture.Table) []row {
 	result := make([]row, len(table.Rows))
 	for i, fields := range table.Rows {
 		result[i] = row{}
@@ -226,7 +230,11 @@ func checkPrimitives[T interp.Float](t *testing.T, r row) {
 func freshRows(t testing.TB, kind, precision string) []row {
 	t.Helper()
 	var out []row
-	for _, r := range rows(t, "../sverif/generated/fresh_points") {
+	table, err := fixture.Parse(repoFile(t, "tests/sverif/generated/fresh_points.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range tableRows(table) {
 		if r["kind"] == kind && r["type"] == precision {
 			out = append(out, r)
 		}

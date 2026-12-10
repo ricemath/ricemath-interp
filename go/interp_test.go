@@ -14,10 +14,9 @@ import (
 )
 
 func TestModule(t *testing.T) {
-	data, err := os.ReadFile("../Cargo.toml")
-	check(t, err == nil, "read failed")
+	data := repoFile(t, "Cargo.toml")
 	check(t, strings.Contains(string(data), `version = "`+Version+`"`), "version differs from Rust")
-	data, err = os.ReadFile("go.mod")
+	data, err := os.ReadFile("go.mod")
 	check(t, err == nil, "read failed")
 	check(t, (string(data) == "module ricemath.com/interp\n\ngo 1.24\n"), "module configuration")
 	if _, err := os.Stat("go.sum"); !errors.Is(err, os.ErrNotExist) {

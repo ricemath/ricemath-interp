@@ -4,6 +4,8 @@ import (
 	"errors"
 	"slices"
 	"testing"
+
+	"ricemath.com/interp/internal/fixture"
 )
 
 func precisionOf[T Float]() string {
@@ -119,7 +121,7 @@ func freshReplay[T Float](t *testing.T) {
 		"slopes":    {[]string{"slopes"}, []string{"scale"}},
 	}
 	for kind, c := range columns {
-		rs := freshRows[T](kind)
+		rs := freshRows[T](t, kind)
 		if len(rs) == 0 {
 			t.Fatalf("no fresh %s rows", kind)
 		}

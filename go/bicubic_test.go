@@ -193,10 +193,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"cubic_spline_slopes": CubicSplineSlopes[float64], "periodic_spline_slopes": PeriodicSplineSlopes[float64],
 		"bilinear": Bilinear[float64], "bicubic_slopes": BicubicSlopes[float64], "bicubic": Bicubic[float64],
 	}
-	source, err := os.ReadFile("../src/lib.rs")
-	if err != nil {
-		t.Fatal(err)
-	}
+	source := repoFile(t, "src/lib.rs")
 	var rust []string
 	goNames := make([]string, 0, len(ports))
 	for _, m := range regexp.MustCompile(`(?m)^pub use ([a-z_]+)::([^;]+);`).FindAllStringSubmatch(string(source), -1) {
