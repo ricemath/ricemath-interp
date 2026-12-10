@@ -170,6 +170,7 @@ Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
 ### Go
 
 The repository of this crate also contains a complete port for Go (`go/`, package `interp`, standard library only).
+Status: complete, not yet published.
 Install: `go get ricemath.com/interp@latest`. Documentation: https://pkg.go.dev/ricemath.com/interp.
 See also [docs/go.md](docs/go.md).
 
