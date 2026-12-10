@@ -146,3 +146,171 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 		}
 	}
 }
+
+func readmeLines(t *testing.T, name string) []string {
+	t.Helper()
+	data, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return splitLines(data)
+}
+
+func TestReadmeSectionsInOrder(t *testing.T) {
+	lines := readmeLines(t, "README.md")
+	want := []string{
+		"# interp", "## Install", "## Example", "## Functions", "## Errors",
+		"## Accuracy", "## Versions", "## Documentation", "## Licence",
+	}
+	next := 0
+	for _, l := range lines {
+		if next < len(want) && l == want[next] {
+			next++
+		}
+	}
+	if next < len(want) {
+		t.Fatalf("go/README.md lacks section %q (or it is out of order)", want[next])
+	}
+}
+
+func TestReadmeHoldsTheExample(t *testing.T) {
+	lines := readmeLines(t, "README.md")
+	src := readmeLines(t, "example_test.go")
+	marked := markedCode(src)
+	if len(marked) == 0 {
+		t.Fatal("example_test.go has no marked part")
+	}
+	goBlocks := fenced(lines, "go")
+	if len(goBlocks) == 0 {
+		t.Fatal("go/README.md has no go block")
+	}
+	body := make([]string, 0, len(goBlocks[0]))
+	inMain := false
+	for _, l := range goBlocks[0] {
+		if inMain {
+			body = append(body, l)
+		}
+		if l == "func main() {" {
+			inMain = true
+		}
+	}
+	if len(body) > 0 && body[len(body)-1] == "}" {
+		body = body[:len(body)-1]
+	}
+	if got, want := strings.Join(body, "\n"), strings.Join(marked[0], "\n"); got != want {
+		t.Fatalf("go/README.md go block differs from the first marked example:\n%s\nwant:\n%s", got, want)
+	}
+	texts := fenced(lines, "text")
+	if len(texts) < 2 {
+		t.Fatal("go/README.md has no output text block")
+	}
+	got, want := texts[1], firstOutput(src)
+	for i := 0; i < len(want) || i < len(got); i++ {
+		switch {
+		case i >= len(got):
+			t.Fatalf("go/README.md output lacks line %d: %q", i+1, want[i])
+		case i >= len(want):
+			t.Fatalf("go/README.md output has extra line %d: %q", i+1, got[i])
+		case got[i] != want[i]:
+			t.Fatalf("go/README.md output line %d is %q, the example prints %q", i+1, got[i], want[i])
+		}
+	}
+}
+
+// firstOutput returns the Output lines of the first example that holds a docs:start line.
+func firstOutput(src []string) []string {
+	var out []string
+	started, in := false, false
+	for _, l := range src {
+		s := strings.TrimSpace(l)
+		switch {
+		case strings.HasPrefix(l, "func "):
+			if started {
+				return out
+			}
+			in = false
+		case s == "// docs:start":
+			started = true
+		case started && s == "// Output:":
+			in = true
+		case started && in && strings.HasPrefix(s, "// "):
+			out = append(out, strings.TrimPrefix(s, "// "))
+		}
+	}
+	return out
+}
+
+func docLinks(t *testing.T, name string) []string {
+	t.Helper()
+	var out []string
+	for _, l := range readmeLines(t, name) {
+		for rest := l; ; {
+			i := strings.Index(rest, "](")
+			if i < 0 {
+				break
+			}
+			rest = rest[i+2:]
+			j := strings.Index(rest, ")")
+			if j < 0 {
+				break
+			}
+			out = append(out, rest[:j])
+		}
+	}
+	return out
+}
+
+func TestDocLinks(t *testing.T) {
+	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
+		for _, link := range docLinks(t, name) {
+			if strings.HasPrefix(link, "https://") {
+				continue
+			}
+			if strings.Contains(link, "://") || strings.HasPrefix(link, "/") || strings.HasPrefix(link, "..") {
+				t.Errorf("%s: link %q is not relative to go/ or https", name, link)
+				continue
+			}
+			if _, err := os.Stat(strings.SplitN(link, "#", 2)[0]); err != nil {
+				t.Errorf("%s: link %q: %v", name, link, err)
+			}
+		}
+	}
+}
+
+func TestChangelogTopVersion(t *testing.T) {
+	var top string
+	for _, l := range readmeLines(t, "CHANGELOG.md") {
+		if strings.HasPrefix(l, "## [") && !strings.HasPrefix(l, "## [Unreleased") {
+			top = strings.TrimPrefix(l, "## [")
+			if i := strings.Index(top, "]"); i >= 0 {
+				top = top[:i]
+			}
+			break
+		}
+	}
+	if top != Version {
+		t.Fatalf("top version of CHANGELOG.md is %q, Version is %q", top, Version)
+	}
+	data, err := os.ReadFile("CHANGELOG.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "go/v"+Version) {
+		t.Fatalf("CHANGELOG.md does not name the tag go/v%s", Version)
+	}
+}
+
+func TestNoReplaceLineInGoFolder(t *testing.T) {
+	bad := []string{"replace ricemath.com/interp", "github.com/ricemath/ricemath-interp-rust/go"}
+	for _, name := range []string{"README.md", "INSTALL.md", "CHANGELOG.md", "CONTRIBUTING.md", "doc.go", "go.mod"} {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, b := range bad {
+			if strings.Contains(string(data), b) {
+				t.Errorf("%s contains %q", name, b)
+			}
+		}
+	}
+}
