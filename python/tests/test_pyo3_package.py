@@ -15,9 +15,12 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from types import ModuleType
+from typing import TYPE_CHECKING
 
 import pytest
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
 PKG = ROOT / "python" / "pyo3"
@@ -103,7 +106,7 @@ def test_root_workspace_excludes_pyo3() -> None:
     root = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
     assert root["workspace"]["exclude"] == ["python/pyo3"]
     assert root["workspace"]["members"] == ["capi", "wasm"]
-    meta = subprocess.run(
+    meta = subprocess.run(  # noqa: S603
         [cargo, "metadata", "--offline", "--no-deps", "--format-version", "1"],
         cwd=ROOT,
         check=True,

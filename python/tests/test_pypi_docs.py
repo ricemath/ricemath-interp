@@ -64,7 +64,7 @@ def test_python_block_runs(name: str, code: str, tmp_path: Path) -> None:
     if importlib.util.find_spec("pyrmathinterp") is None:
         # A checkout without an installed wheel: use the package of the repository.
         env["PYTHONPATH"] = str(PYTHON)
-    done = subprocess.run(
+    done = subprocess.run(  # noqa: S603
         [sys.executable, "-c", code],
         cwd=tmp_path,
         env=env,

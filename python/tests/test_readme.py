@@ -1,4 +1,4 @@
-"""The README of the package (the PyPI page) runs its example, has absolute links and no work text."""
+"""The README of the package (the PyPI page): runs its example, has absolute links, no work text."""
 
 from __future__ import annotations
 
