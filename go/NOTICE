@@ -1,0 +1,25 @@
+ricemath-interp
+Copyright (c) 2026 Kevin J. Rice
+Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
+
+Third-party material used to check this crate. No third-party code or text is in this repository.
+
+1. mpmath (Python package), version 1.3.0, BSD-3-Clause
+   Used only to compute the reference values of route S. No code of it is in this repository;
+   the generator imports it.
+
+2. numpy (Python package), version 2.3.5, BSD-3-Clause
+   Used only by the generator: the float64 and float32 evaluation of the methods (the tolerance
+   factor k of the fixtures). No code of it is in this repository.
+
+3. scipy (Python package), version 1.16.3, BSD-3-Clause
+   Used only by the generator as route X, a coarse check in double precision (CubicSpline,
+   CubicHermiteSpline, PchipInterpolator, Akima1DInterpolator, RegularGridInterpolator,
+   RectBivariateSpline). Its source was not read. No code of it is in this repository.
+
+4. libm (Rust crate), the only dependency, MIT OR Apache-2.0 (its own licence files ship with
+   the crate).
+
+The methods are textbook numerical analysis and published papers (Fritsch and Carlson 1980,
+Fritsch and Butland 1984, Akima 1970). No source text was read for this repository and no code
+of another interpolation library (scipy, FITPACK) was read (see PROVENANCE.md).
