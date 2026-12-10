@@ -9,4 +9,9 @@
 // but lack error fields: Go checks lengths and replays failures through pure Go
 // to recover typed names, indices, counts and reasons. Calls share no error state.
 // Writable C buffers use separate storage; synchronize caller slice writes.
+//
+// This package is for tests in a clone of this repository. First build the C library:
+// run cargo build --release on the capi crate, as tools/gate.sh does.
+// Then run go test -tags ricemath_capi ./cgo/... in go/.
+// It does not work from the module cache.
 package interpcgo

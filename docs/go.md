@@ -19,13 +19,13 @@ It uses the Go standard library only.
 
 ## Use
 
-- Module path: `github.com/ricemath/ricemath-interp-rust/go`. Package name: `interp`.
+- Module path: `ricemath.com/interp`. Package name: `interp`.
 - Go 1.24 or newer. Standard library only: no `require`, no `go.sum`.
 - The module is not published. Use it from a clone with a `replace` line in your `go.mod`:
 
 ```text
-require github.com/ricemath/ricemath-interp-rust/go v0.0.0
-replace github.com/ricemath/ricemath-interp-rust/go => ../ricemath-interp-rust/go
+require ricemath.com/interp v0.0.0
+replace ricemath.com/interp => ../ricemath-interp-rust/go
 ```
 
 ## API
@@ -132,7 +132,7 @@ name x, index 2
 
 ## cgo package
 
-Import `github.com/ricemath/ricemath-interp-rust/go/cgo` as `interpcgo` to call
+Import `ricemath.com/interp/cgo` as `interpcgo` to call
 Rust through the C library. Build the static library from the repository root first:
 
 ```sh

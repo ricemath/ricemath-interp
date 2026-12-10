@@ -1,6 +1,7 @@
 package interp
 
 import (
+	"io/fs"
 	"os"
 	"strings"
 	"testing"
@@ -49,10 +50,7 @@ func markedCode(src []string) [][]string {
 }
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	data, err := os.ReadFile("../docs/go.md")
-	if err != nil {
-		t.Fatal(err)
-	}
+	data := repoFile(t, "docs/go.md")
 	source, err := os.ReadFile("example_test.go")
 	if err != nil {
 		t.Fatal(err)
@@ -135,7 +133,7 @@ func markedOutput(src []string) []string {
 }
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	data, err := os.ReadFile("../docs/go.md")
+	data, err := fs.ReadFile(repoDir(t, "docs"), "go.md")
 	if err != nil {
 		t.Fatal(err)
 	}

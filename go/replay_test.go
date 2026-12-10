@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ricemath/ricemath-interp-rust/go/internal/fixture"
+	"ricemath.com/interp/internal/fixture"
 )
 
 type (
@@ -36,7 +36,10 @@ func fileOf[T Float](base string) string {
 }
 
 func readRows(name string) []row {
-	t := must(fixture.Read("../tests/fixtures/" + name))
+	return tableRows(must(fixture.Read("testdata/fixtures/" + name)))
+}
+
+func tableRows(t *fixture.Table) []row {
 	if len(t.Columns) < 3 || t.Columns[0] != "item" || t.Columns[1] != "case" || t.Columns[len(t.Columns)-1] != "k" {
 		panic("bad fixture header")
 	}

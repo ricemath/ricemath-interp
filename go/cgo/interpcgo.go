@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package interpcgo
 
@@ -46,7 +46,7 @@ import (
 	"fmt"
 	"unsafe"
 
-	interp "github.com/ricemath/ricemath-interp-rust/go"
+	interp "ricemath.com/interp"
 )
 
 // pointer borrows numeric storage only for a synchronous C call. Empty slices
