@@ -65,7 +65,8 @@ def test_python_block_runs(name: str, code: str, tmp_path: Path) -> None:
         # A checkout without an installed wheel: use the package of the repository.
         env["PYTHONPATH"] = str(PYTHON)
     done = subprocess.run(
-        [sys.executable, "-c", code],
+        [sys.executable, "-"],
+        input=code,
         cwd=tmp_path,
         env=env,
         capture_output=True,
