@@ -4,6 +4,8 @@ import (
 	"errors"
 	"slices"
 	"testing"
+
+	"ricemath.com/interp/internal/fixture"
 )
 
 func precisionOf[T Float]() string {
@@ -14,8 +16,10 @@ func precisionOf[T Float]() string {
 }
 
 // freshRows reads the generated fresh cases of one kind and precision.
-func freshRows[T Float](kind string) []row {
-	return slices.DeleteFunc(readRows("../sverif/generated/fresh_points.tsv"), func(r row) bool {
+func freshRows[T Float](t testing.TB, kind string) []row {
+	t.Helper()
+	table := must(fixture.Parse(repoFile(t, "tests/sverif/generated/fresh_points.tsv")))
+	return slices.DeleteFunc(tableRows(table), func(r row) bool {
 		return r["kind"] != kind || r["type"] != precisionOf[T]()
 	})
 }
@@ -117,7 +121,7 @@ func freshReplay[T Float](t *testing.T) {
 		"slopes":    {[]string{"slopes"}, []string{"scale"}},
 	}
 	for kind, c := range columns {
-		rs := freshRows[T](kind)
+		rs := freshRows[T](t, kind)
 		if len(rs) == 0 {
 			t.Fatalf("no fresh %s rows", kind)
 		}
