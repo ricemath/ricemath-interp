@@ -1,6 +1,7 @@
 package interp
 
 import (
+	"io/fs"
 	"os"
 	"strings"
 	"testing"
@@ -132,7 +133,10 @@ func markedOutput(src []string) []string {
 }
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	data := repoFile(t, "docs/go.md")
+	data, err := fs.ReadFile(repoDir(t, "docs"), "go.md")
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, name := range []string{
 		"CheckGrid", "CheckValues", "FindInterval", "AkimaSlopes", "MakimaSlopes", "PchipSlopes",
 		"CubicSplineSlopes", "PeriodicSplineSlopes", "Bilinear", "BicubicSlopes", "Bicubic",
