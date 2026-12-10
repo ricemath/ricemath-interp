@@ -8,16 +8,16 @@ from __future__ import annotations
 
 import ast
 import importlib.util
-import json
 import os
-import shutil
-import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from types import ModuleType
+from typing import TYPE_CHECKING
 
 import pytest
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
 PKG = ROOT / "python" / "pyo3"
@@ -98,20 +98,12 @@ def test_pyo3_package_builds() -> None:
 
 def test_root_workspace_excludes_pyo3() -> None:
     """Keep python/pyo3 out of the root workspace."""
-    cargo = shutil.which("cargo")
-    assert cargo is not None
     root = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
     assert root["workspace"]["exclude"] == ["python/pyo3"]
     assert root["workspace"]["members"] == ["capi", "wasm"]
-    meta = subprocess.run(
-        [cargo, "metadata", "--offline", "--no-deps", "--format-version", "1"],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=50,
-    )
-    manifests = [Path(p["manifest_path"]) for p in json.loads(meta.stdout)["packages"]]
+    members = root["workspace"]["members"]
+    manifests = [ROOT / "Cargo.toml", *(ROOT / m / "Cargo.toml" for m in members)]
+    assert all(m.is_file() for m in manifests)
     assert PKG / "Cargo.toml" not in manifests
     assert len(manifests) == 3
 

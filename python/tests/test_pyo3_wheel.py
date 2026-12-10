@@ -55,7 +55,9 @@ CAPI = os.environ.get("PYRMATHINTERP_CAPI_LIB", "")
 
 
 @needs_wheel
-@pytest.mark.skipif(not CAPI, reason="PYRMATHINTERP_CAPI_LIB names no C library for the ctypes layer")
+@pytest.mark.skipif(
+    not CAPI, reason="PYRMATHINTERP_CAPI_LIB names no C library for the ctypes layer"
+)
 def test_ctypes_and_pyo3_names_agree(monkeypatch: pytest.MonkeyPatch) -> None:
     """Given both layers, when public names are compared, then names and signatures agree."""
     monkeypatch.setenv("RICEMATH_INTERP_LIB", CAPI)

@@ -209,7 +209,7 @@ def test_fixture_rows_replay() -> None:
 
 
 def test_backend_in_use() -> None:
-    """Given PYRMATHINTERP_EXPECT_BACKEND, when the package is imported, then that layer is in use."""
+    """Given PYRMATHINTERP_EXPECT_BACKEND, when the package is imported, then that layer is used."""
     want = os.environ.get("PYRMATHINTERP_EXPECT_BACKEND")
     if want:
         backend = vars(rm)["_BACKEND"]
