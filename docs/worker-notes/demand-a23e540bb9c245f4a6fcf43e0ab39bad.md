@@ -2,3 +2,4 @@ Plan: restructure README.md per task (sections, per-function entries), update te
 README is half-converted (dup ## Functions, [[x](#x)](#x) links, PENDING blocks). Repair.
 Repaired README structure (script). Next: fill PENDING from doc_examples output, rewrite readme_for_users.rs, gate.
 outputs filled; running gate
+- 2026-12-13T23:51:58Z launcher: no commit for 60 s; 343 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-a23e540bb9c245f4a6fcf43e0ab39bad.md, tests/doc_examples.rs, tests/readme_for_users.rs.
