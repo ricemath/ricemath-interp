@@ -118,7 +118,9 @@ await test("Given the guide, when each example formula is replayed through the a
   assert.ok(path, "RICEMATH_INTERP_WASM must name the wasm module");
   setEngine(await load(await readFile(path)));
   const pairs = [
-    ...document.matchAll(/<!-- example -->\n```text\n(=INTERP[^\n]*)\n```\n\n```text\n([^\n]*)\n```/g),
+    ...document.matchAll(
+      /<!-- example -->\n```text\n(=INTERP[^\n]*)\n```\n\n```text\n([^\n]*)\n```/g,
+    ),
   ];
   const metadata = JSON.parse(
     await readFile(new URL("excel/generated/functions.json", root), "utf8"),

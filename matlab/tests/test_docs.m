@@ -33,7 +33,9 @@ end
 
 function check_function_examples(document)
     % CHECK_FUNCTION_EXAMPLES Run each marked example block and compare its output with the next text block.
-    pairs = regexp(document, '<!-- example -->\n```matlab\n([\s\S]*?)```\n\n```text\n([\s\S]*?)```', 'tokens');
+    pattern = ['<!-- example -->\n```matlab\n([\s\S]*?)```\n\n', ...
+               '```text\n([\s\S]*?)```'];
+    pairs = regexp(document, pattern, 'tokens');
     assert(numel(pairs) >= 18, 'expected an example for each function');
     for k = 1:numel(pairs)
         actual = run_block(pairs{k}{1});
@@ -41,9 +43,9 @@ function check_function_examples(document)
     end
 end
 
-function out = run_block(code__)
+function out = run_block(code)
     % RUN_BLOCK Run example code in its own workspace and return what it prints.
-    out = evalc(code__);
+    out = evalc(code);
 end
 
 %!test
