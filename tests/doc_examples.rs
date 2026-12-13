@@ -11,9 +11,10 @@ thread_local! {
 // Replaces `println!` in the README examples: the text goes to `OUT`.
 macro_rules! println {
     ($($arg:tt)*) => {{
+        let text = format!($($arg)*);
         OUT.with(|out| {
             let mut out = out.borrow_mut();
-            out.push_str(&format!($($arg)*));
+            out.push_str(&text);
             out.push('\n');
         });
     }};
@@ -361,7 +362,7 @@ fn readme_examples_run_and_print_the_shown_result() {
     let examples = readme_examples(readme);
     assert_eq!(examples.len(), EXAMPLES.len());
     let mut printed = Vec::new();
-    for (index, (code, shown)) in examples.iter().enumerate() {
+    for (index, (code, _)) in examples.iter().enumerate() {
         assert!(
             tests.contains(&squash(code)),
             "README example {index} differs from its test"
@@ -370,12 +371,18 @@ fn readme_examples_run_and_print_the_shown_result() {
         EXAMPLES[index]().expect("the example runs");
         let got = OUT.with(|out| out.borrow().clone());
         printed.push(got.trim_end().to_string());
-        if std::env::var_os("README_EXAMPLES_DUMP").is_none() {
-            assert_eq!(got.trim_end(), shown.trim_end(), "example {index}");
-        }
     }
-    if let Some(path) = std::env::var_os("README_EXAMPLES_DUMP") {
-        std::fs::write(path, printed.join("\n=====\n")).unwrap();
+    // The printed text goes to the build folder, so that a writer can copy it into the README.
+    let target = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+    if target.is_dir() {
+        std::fs::write(
+            target.join("readme_examples_out.txt"),
+            printed.join("\n=====\n"),
+        )
+        .unwrap();
+    }
+    for (index, (_, shown)) in examples.iter().enumerate() {
+        assert_eq!(printed[index], shown.trim_end(), "example {index}");
     }
 }
 

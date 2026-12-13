@@ -92,39 +92,39 @@ are the axis units and `Z` is the grid-value unit. Indices and lengths have no u
 `n` is the knot count, `m` is the query count, and `N = nx * ny`.
 All rows except `find_interval` return `Result<…, Error>`. The caller owns the output buffers.
 
-| Function | Returns or writes (units) | Main inputs (units) | Note |
-|---|---|---|---|
-| [`check_grid`](#check_grid) | `()` after validation | Grid (`U`), minimum count | Checks count, finiteness and strict increase, in that order. |
-| [`check_values`](#check_values) | `()` after validation | Values (`V`), expected count | Checks length, then finiteness. |
-| [`find_interval`](#find_interval) | Piece index (no unit) | Knots and query (`U`) | Needs a valid grid and a finite query; no validation. A point outside selects an end piece. Fewer than two knots give 0. |
-| [`cubic_spline_slopes`](#cubic_spline_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), `y` (`V`), end condition | `d`: n; work: at least n. Not-a-knot, natural, clamped (`V/U`) or given second derivatives (`V/U²`). |
-| [`periodic_spline_slopes`](#periodic_spline_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), periodic `y` (`V`) | At least three knots, equal end values; `d`: n, work: at least 2n. Queries do not wrap. |
-| [`pchip_slopes`](#pchip_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), `y` (`V`) | Monotone piecewise cubic Hermite interpolation; `d`: n, no work slice. |
-| [`akima_slopes`](#akima_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), `y` (`V`) | Akima (1970) local slopes; `d`: n, no work slice. |
-| [`makima_slopes`](#makima_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), `y` (`V`) | Modified Akima weights (Moler, 2019); `d`: n, no work slice. |
-| [`cubic_values_sorted`](#cubic_values_sorted) | `()`; writes values (`V`) | `PiecewiseCubic`, queries (`U`) | Queries do not decrease; `out`: m. Empty batches and repeated points are accepted. |
-| [`linear_values_sorted`](#linear_values_sorted) | `()`; writes values (`V`) | `Linear`, queries (`U`) | Queries do not decrease; `out`: m. Empty batches and repeated points are accepted. |
-| [`bilinear`](#bilinear) | `[value, ∂x, ∂y]` (`Z`, `Z/X`, `Z/Y`) | Axes (`X`, `Y`), `z` (`Z`), point (`X`, `Y`) | At least two knots on each axis; `z`: N, row-major `z[i * ny + j]`. |
-| [`bicubic_slopes`](#bicubic_slopes) | `()`; writes `zx`, `zy`, `zxy` (`Z/X`, `Z/Y`, `Z/(XY)`) | Axes (`X`, `Y`), `z` (`Z`) | Not-a-knot tensor spline; slopes: 3N in three blocks, one after the other; work: at least 3 max(nx, ny). |
-| [`bicubic`](#bicubic) | `[value, ∂x, ∂y]` (`Z`, `Z/X`, `Z/Y`) | Axes (`X`, `Y`), `z` (`Z`), slopes, point (`X`, `Y`) | Uses the output of `bicubic_slopes`; slopes: 3N. |
+    let time_s = [0.0_f64, 1.0, 2.0];
+    let distance_m = [0.0, 2.0, 4.0];
+    let line = Linear::new(&time_s, &distance_m, Extrapolate::Error).expect("good data");
+    match line.value(3.0) {
+        Ok(distance) => println!("distance: {distance} m"),
+        Err(error) => println!("error: {error}"),
+    }
+}
+```
+
+```text
+PENDING
+```
+
+## Functions
 
 The root also exports `Linear`, `PiecewiseCubic`, `EndCondition`, `Extrapolate`,
 `Float`, `Error` and the `VERSION` string. These are the curve methods:
 
-| Method | Returns (units) | Main inputs (units) | Note |
+are the axis units and `Z` is the grid-value unit. Indices and lengths have no unit.
+`n` is the knot count, `m` is the query count, and `N = nx * ny`.
+All rows except `find_interval` return `Result<…, Error>`. The caller owns the output buffers.
+
+| Function | Returns or writes (units) | Main inputs (units) | Note |
 |---|---|---|---|
-| [`Linear::new`](#linearnew) | Checked line | `x` (`U`), `y` (`V`), extrapolation rule | Borrows the slices; n ≥ 2. |
-| [`PiecewiseCubic::new`](#piecewisecubicnew) | Checked Hermite curve | `x` (`U`), `y` (`V`), `d` (`V/U`), extrapolation rule | Borrows slices of equal length; n ≥ 2. |
-| [`Linear::eval`](#lineareval) | `[value, derivative]` (`V`, `V/U`) | Query (`U`) | Evaluates the piece that holds the query. |
-| [`PiecewiseCubic::eval`](#piecewisecubiceval) | `[value, first, second]` (`V`, `V/U`, `V/U²`) | Query (`U`) | At an interior knot, uses the piece on its right. |
-| [`Linear::value`](#linearvalue), [`PiecewiseCubic::value`](#piecewisecubicvalue) | Value (`V`) | Query (`U`) | Same errors as `eval`. |
-| [`Linear::derivative`](#linearderivative), [`PiecewiseCubic::derivative`](#piecewisecubicderivative) | First derivative (`V/U`) | Query (`U`) | Same errors as `eval`. |
-| [`PiecewiseCubic::second_derivative`](#piecewisecubicsecond_derivative) | Second derivative (`V/U²`) | Query (`U`) | Same errors as `eval`. |
-| [`Linear::integral`](#linearintegral), [`PiecewiseCubic::integral`](#piecewisecubicintegral) | Definite integral (`VU`) | Limits (`U`) | If you reverse the limits, the sign changes. |
-| `Linear::knots`, `PiecewiseCubic::knots` | Borrowed knots (`U`) | Curve | No calculation. |
-| `Linear::values`, `PiecewiseCubic::values` | Borrowed data (`V`) | Curve | No calculation. |
-| `PiecewiseCubic::slopes` | Borrowed knot slopes (`V/U`) | Curve | No calculation. |
-| `Linear::extrapolate`, `PiecewiseCubic::extrapolate` | Extrapolation rule (no unit) | Curve | No calculation. |
+| [[`check_grid`](#check_grid)](#check_grid) | `()` after validation | Grid (`U`), minimum count | Checks count, finiteness and strict increase, in that order. |
+| [[`check_values`](#check_values)](#check_values) | `()` after validation | Values (`V`), expected count | Checks length, then finiteness. |
+| [[`find_interval`](#find_interval)](#find_interval) | Piece index (no unit) | Knots and query (`U`) | Needs a valid grid and a finite query; no validation. A point outside selects an end piece. Fewer than two knots give 0. |
+| [[`cubic_spline_slopes`](#cubic_spline_slopes)](#cubic_spline_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), `y` (`V`), end condition | `d`: n; work: at least n. Not-a-knot, natural, clamped (`V/U`) or given second derivatives (`V/U²`). |
+| [[`periodic_spline_slopes`](#periodic_spline_slopes)](#periodic_spline_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), periodic `y` (`V`) | At least three knots, equal end values; `d`: n, work: at least 2n. Queries do not wrap. |
+| [[`pchip_slopes`](#pchip_slopes)](#pchip_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), `y` (`V`) | Monotone piecewise cubic Hermite interpolation; `d`: n, no work slice. |
+| [[`akima_slopes`](#akima_slopes)](#akima_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), `y` (`V`) | Akima (1970) local slopes; `d`: n, no work slice. |
+| [[`makima_slopes`](#makima_slopes)](#makima_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), `y` (`V`) | Modified Akima weights (Moler, 2019); `d`: n, no work slice. |
 
 Words to know:
 
@@ -146,12 +146,12 @@ Words to know:
 
 The guides show how to choose a function:
 
-- [Interpolate values, derivatives and integrals in one dimension](https://github.com/ricemath/ricemath-interp/blob/main/docs/guide/interpolate-values-derivatives-and-integrals.md): linear and cubic Hermite curves.
-- [Fit cubic splines with end conditions](https://github.com/ricemath/ricemath-interp/blob/main/docs/guide/fit-cubic-splines-with-end-conditions.md): not-a-knot, natural, clamped, given second derivatives and periodic ends.
-- [Interpolate monotone data with PCHIP](https://github.com/ricemath/ricemath-interp/blob/main/docs/guide/interpolate-monotone-data-with-pchip.md): Fritsch–Carlson and Fritsch–Butland slopes.
-- [Interpolate with Akima and makima](https://github.com/ricemath/ricemath-interp/blob/main/docs/guide/interpolate-with-akima-and-makima.md): the local method of Akima and the modified Akima method of Moler.
-- [Evaluate interpolation at sorted points](https://github.com/ricemath/ricemath-interp/blob/main/docs/guide/evaluate-interpolation-at-sorted-points.md): batch values from a line or a cubic curve.
-- [Interpolate a rectilinear grid](https://github.com/ricemath/ricemath-interp/blob/main/docs/guide/interpolate-a-rectilinear-grid.md): bilinear or tensor-product bicubic values and first partial derivatives.
+    let area = line.integral(0.0, 2.0)?;
+    println!("area: {area} m s");
+    Ok(())
+}
+```
+
 - The [guide index and the “Which function do I need?” map](https://github.com/ricemath/ricemath-interp/blob/main/docs/guide/index.md).
 
 Each example below is the body of a function that returns `Result<(), ricemath_interp::Error>`. Each text block shows the printed output of the example before it.
@@ -1248,24 +1248,24 @@ PENDING
 Functions that can fail return the non-exhaustive `Error` enum.
 It implements `Display` and `core::error::Error`. Match it with a fallback arm.
 
-| Condition | Error |
-|---|---|
-| Too few grid points: 1-D needs two, periodic needs three, 2-D needs two on each axis | `TooFewPoints` |
-| A knot or an element of a data or slope slice is NaN or infinite | `NotFinite`, with slice name and index |
-| Knots repeat or decrease | `NotIncreasing`, with grid name and index |
-| A values, slopes or output slice has the wrong exact length | `LengthMismatch` |
-| The work slice is shorter than necessary | `BufferTooShort` |
-| A query or integral limit is not finite; a clamped or second-derivative end value is not finite; periodic end values are different | `InvalidInput` |
-| Batch queries decrease | `InvalidInput` |
-| A query or integral limit is outside the grid with `Extrapolate::Error` | `OutsideGrid` |
-| A calculated slope or result is not finite in the selected float type | `OutOfRange` |
+The root also exports `Linear`, `PiecewiseCubic`, `EndCondition`, `Extrapolate`,
+`Float`, `Error` and the `VERSION` string. These are the curve methods:
 
+| Method | Returns (units) | Main inputs (units) | Note |
+|---|---|---|---|
+| [`Linear::new`](#linearnew) | Checked line | `x` (`U`), `y` (`V`), extrapolation rule | Borrows the slices; n ≥ 2. |
+| [`PiecewiseCubic::new`](#piecewisecubicnew) | Checked Hermite curve | `x` (`U`), `y` (`V`), `d` (`V/U`), extrapolation rule | Borrows slices of equal length; n ≥ 2. |
+| [`Linear::eval`](#lineareval) | `[value, derivative]` (`V`, `V/U`) | Query (`U`) | Evaluates the piece that holds the query. |
+| [`PiecewiseCubic::eval`](#piecewisecubiceval) | `[value, first, second]` (`V`, `V/U`, `V/U²`) | Query (`U`) | At an interior knot, uses the piece on its right. |
+| [`Linear::value`](#linearvalue), [`PiecewiseCubic::value`](#piecewisecubicvalue) | Value (`V`) | Query (`U`) | Same errors as `eval`. |
+| [`Linear::derivative`](#linearderivative), [`PiecewiseCubic::derivative`](#piecewisecubicderivative) | First derivative (`V/U`) | Query (`U`) | Same errors as `eval`. |
+| [`PiecewiseCubic::second_derivative`](#piecewisecubicsecond_derivative) | Second derivative (`V/U²`) | Query (`U`) | Same errors as `eval`. |
 
-The checks run in this order: grids, values, given slopes or end values, output length, work length.
-`check_grid`, `check_values` and unchecked `find_interval` do only what the index says.
-Batch functions check the output length first.
-An error at a query can leave earlier output entries written.
-
+| [`Linear::integral`](#linearintegral), [`PiecewiseCubic::integral`](#piecewisecubicintegral) | Definite integral (`VU`) | Limits (`U`) | If you reverse the limits, the sign changes. |
+| `Linear::knots`, `PiecewiseCubic::knots` | Borrowed knots (`U`) | Curve | No calculation. |
+| `Linear::values`, `PiecewiseCubic::values` | Borrowed data (`V`) | Curve | No calculation. |
+| `PiecewiseCubic::slopes` | Borrowed knot slopes (`V/U`) | Curve | No calculation. |
+| `Linear::extrapolate`, `PiecewiseCubic::extrapolate` | Extrapolation rule (no unit) | Curve | No calculation. |
 
 `Extrapolate::Error` is the default. `Extrapolate::EndPiece` extends the first or
 last polynomial piece. This is also true for periodic splines: the query does not wrap.
