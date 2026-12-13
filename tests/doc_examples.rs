@@ -1,8 +1,9 @@
 //! Executable README and guide examples, navigation, and root API index checks.
+#![allow(clippy::unnecessary_wraps)] // README examples end with `Ok(())`, as the user functions do.
 mod common;
 
 // BEGIN README EXAMPLES: copies of the README examples. The test runs each one and compares what it prints.
-use std::cell::RefCell;
+use core::cell::RefCell;
 
 thread_local! {
     static OUT: RefCell<String> = const { RefCell::new(String::new()) };
