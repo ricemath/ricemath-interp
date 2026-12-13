@@ -3,3 +3,4 @@
 - Update tests/readme_for_users.rs to the new order. Add the citation table with a Read column to PROVENANCE.md.
 - 2026-12-13T23:34:32Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-060b441ec1f94dad9a2abca47e2039dd.md.
 - 2026-12-13T23:35:33Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-060b441ec1f94dad9a2abca47e2039dd.md.
+- 2026-12-13T23:36:34Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: docs/worker-notes/demand-060b441ec1f94dad9a2abca47e2039dd.md.
