@@ -144,9 +144,8 @@ The MATLAB binding has no `Linear` or `PiecewiseCubic` object. It builds the cur
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `name` | text | none | The name that an error shows. | Any text. |
-| `x` | vector | any unit (call it U) | The knots to check. | Any numbers. |
-| `min_points` | whole number | none | The least number of knots that you accept. | 0 to 16777216. |
+| `x` | real vector | any unit (call it U) | The knots to check. | Any numbers. |
+| `min_points` | real scalar, whole | none | The least number of knots that you accept. | 0 to 16777216. |
 
 - **Result:** `true` when the grid is good.
 - **Errors:** 
@@ -176,9 +175,7 @@ fprintf('%d\n', ok);
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `name` | text | none | The name that an error shows. | Any text. |
-| `v` | vector | any unit (call it V) | The values to check. | Any order. |
-| `len` | whole number | none | The length that `v` must have. | 0 to 16777216. |
+| `v` | real vector | any unit (call it V) | The values to check. | Any order. |
 
 - **Result:** `true` when the values are good.
 - **Errors:** 
@@ -207,8 +204,8 @@ fprintf('%d\n', ok);
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
-| `t` | points | any unit (call it U) | Where to calculate. | Any number. A point outside the knots gives an end piece. |
+| `x` | real vector, double or single | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
+| `t` | real array, any shape | any unit (call it U) | Where to calculate. | Any number. A point outside the knots gives an end piece. |
 
 - **Result:** The number of the piece, counted from 0. In MATLAB it has the shape of `t`.
 - **Errors:** none for a valid grid. Any bad input gives the generic errors on this page.
@@ -235,10 +232,10 @@ fprintf('%d ', k); fprintf('\n');
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
-| `y` | known values | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
-| `t` | points | any unit (call it U) | Where to calculate. | Finite. Inside the knots when `extrapolate` is 0. |
-| `extrapolate` | number | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
+| `x` | real vector, double or single | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
+| `y` | real vector, double or single | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
+| `t` | real array, any shape | any unit (call it U) | Where to calculate. | Finite. Inside the knots when `extrapolate` is 0. |
+| `extrapolate` | real scalar, optional | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
 
 - **Result:** A struct with the arrays `value` (unit V) and `derivative` (V per U), with the shape of `t`.
 - **Errors:** 
@@ -270,11 +267,11 @@ fprintf('%.12g %.12g\n', r.value, r.derivative);
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
-| `y` | known values | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
-| `a` | number | any unit (call it U) | Start of the range. | Finite. Inside the knots when `extrapolate` is 0. |
-| `b` | number | any unit (call it U) | End of the range. It may be smaller than `a`. | Finite. Inside the knots when `extrapolate` is 0. |
-| `extrapolate` | number | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
+| `x` | real vector, double or single | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
+| `y` | real vector, double or single | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
+| `a` | real scalar or array | any unit (call it U) | Start of the range. | Finite. Inside the knots when `extrapolate` is 0. |
+| `b` | real scalar or array | any unit (call it U) | End of the range. It may be smaller than `a`. | Finite. Inside the knots when `extrapolate` is 0. |
+| `extrapolate` | real scalar, optional | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
 
 - **Result:** The integral (unit V times U).
 - **Errors:** 
@@ -310,11 +307,11 @@ MATLAB name: `ricemath.interp.cubic_eval`
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
-| `y` | known values | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
-| `d` | slopes | V per U | The slope at each knot. Use a slope function to make it. | All finite. Same length as `x`. |
-| `t` | points | any unit (call it U) | Where to calculate. | Finite. Inside the knots when `extrapolate` is 0. |
-| `extrapolate` | number | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
+| `x` | real vector, double or single | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
+| `y` | real vector, double or single | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
+| `d` | real vector, double or single | V per U | The slope at each knot. Use a slope function to make it. | All finite. Same length as `x`. |
+| `t` | real array, any shape | any unit (call it U) | Where to calculate. | Finite. Inside the knots when `extrapolate` is 0. |
+| `extrapolate` | real scalar, optional | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
 
 - **Result:** A struct with the arrays `value`, `first_derivative` and `second_derivative`, with the shape of `t`.
 - **Errors:** 
@@ -352,12 +349,12 @@ MATLAB name: `ricemath.interp.cubic_integral`
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
-| `y` | known values | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
-| `d` | slopes | V per U | The slope at each knot. Use a slope function to make it. | All finite. Same length as `x`. |
-| `a` | number | any unit (call it U) | Start of the range. | Finite. Inside the knots when `extrapolate` is 0. |
-| `b` | number | any unit (call it U) | End of the range. It may be smaller than `a`. | Finite. Inside the knots when `extrapolate` is 0. |
-| `extrapolate` | number | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
+| `x` | real vector, double or single | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
+| `y` | real vector, double or single | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
+| `d` | real vector, double or single | V per U | The slope at each knot. Use a slope function to make it. | All finite. Same length as `x`. |
+| `a` | real scalar or array | any unit (call it U) | Start of the range. | Finite. Inside the knots when `extrapolate` is 0. |
+| `b` | real scalar or array | any unit (call it U) | End of the range. It may be smaller than `a`. | Finite. Inside the knots when `extrapolate` is 0. |
+| `extrapolate` | real scalar, optional | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
 
 - **Result:** The integral (unit V times U).
 - **Errors:** 
@@ -391,11 +388,11 @@ fprintf('%.12g\n', q);
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
-| `y` | known values | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
-| `kind` | whole number | none | How the curve ends: 0 not-a-knot, 1 natural, 2 clamped (`left` and `right` are slopes), 3 second derivatives given. | 0, 1, 2 or 3. |
-| `left` | number | V per U (kind 2) or V per U squared (kind 3) | Value at the left end. | Finite. Use 0 when kind is 0 or 1. |
-| `right` | number | same as `left` | Value at the right end. | Finite. Use 0 when kind is 0 or 1. |
+| `x` | real vector, double or single | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
+| `y` | real vector, double or single | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
+| `kind` | real scalar, whole | none | How the curve ends: 0 not-a-knot, 1 natural, 2 clamped (`left` and `right` are slopes), 3 second derivatives given. | 0, 1, 2 or 3. |
+| `left` | real scalar | V per U (kind 2) or V per U squared (kind 3) | Value at the left end. | Finite. Use 0 when kind is 0 or 1. |
+| `right` | real scalar | same as `left` | Value at the right end. | Finite. Use 0 when kind is 0 or 1. |
 
 - **Result:** One slope for each knot (unit V per U), as a column in MATLAB and in a column of cells in Excel.
 - **Errors:** 
@@ -428,8 +425,8 @@ fprintf('%.12g ', d); fprintf('\n');
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots | any unit (call it U) | The places where you know the value. | At least 3, finite, strictly increasing. |
-| `y` | known values | any unit (call it V) | One value for each knot. | Finite. The first and the last value must be equal. |
+| `x` | real vector, double or single | any unit (call it U) | The places where you know the value. | At least 3, finite, strictly increasing. |
+| `y` | real vector, double or single | any unit (call it V) | One value for each knot. | Finite. The first and the last value must be equal. |
 
 - **Result:** One slope for each knot (unit V per U), as a column.
 - **Errors:** 
@@ -461,8 +458,8 @@ fprintf('%.12g ', d); fprintf('\n');
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
-| `y` | known values | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
+| `x` | real vector, double or single | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
+| `y` | real vector, double or single | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
 
 - **Result:** One slope for each knot (unit V per U), as a column.
 - **Errors:** 
@@ -493,8 +490,8 @@ fprintf('%.12g ', d); fprintf('\n');
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
-| `y` | known values | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
+| `x` | real vector, double or single | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
+| `y` | real vector, double or single | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
 
 - **Result:** One slope for each knot (unit V per U), as a column.
 - **Errors:** 
@@ -525,8 +522,8 @@ fprintf('%.12g ', d); fprintf('\n');
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
-| `y` | known values | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
+| `x` | real vector, double or single | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
+| `y` | real vector, double or single | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
 
 - **Result:** One slope for each knot (unit V per U), as a column.
 - **Errors:** 
@@ -557,10 +554,10 @@ fprintf('%.12g ', d); fprintf('\n');
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
-| `y` | known values | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
-| `t` | points | any unit (call it U) | Where to calculate. | Finite, in order from small to large (repeats are allowed). Inside the knots when `extrapolate` is 0. |
-| `extrapolate` | number | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
+| `x` | real vector, double or single | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
+| `y` | real vector, double or single | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
+| `t` | real vector, in order | any unit (call it U) | Where to calculate. | Finite, in order from small to large (repeats are allowed). Inside the knots when `extrapolate` is 0. |
+| `extrapolate` | real scalar, optional | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
 
 - **Result:** One value for each point (unit V), as a column.
 - **Errors:** 
@@ -593,11 +590,11 @@ fprintf('%.12g ', v); fprintf('\n');
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
-| `y` | known values | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
-| `d` | slopes | V per U | The slope at each knot. Use a slope function to make it. | All finite. Same length as `x`. |
-| `t` | points | any unit (call it U) | Where to calculate. | Finite, in order from small to large (repeats are allowed). Inside the knots when `extrapolate` is 0. |
-| `extrapolate` | number | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
+| `x` | real vector, double or single | any unit (call it U) | The places where you know the value. | At least 2, all finite, strictly increasing. |
+| `y` | real vector, double or single | any unit (call it V) | One value for each knot. | All finite. Same length as `x`. |
+| `d` | real vector, double or single | V per U | The slope at each knot. Use a slope function to make it. | All finite. Same length as `x`. |
+| `t` | real vector, in order | any unit (call it U) | Where to calculate. | Finite, in order from small to large (repeats are allowed). Inside the knots when `extrapolate` is 0. |
+| `extrapolate` | real scalar, optional | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
 
 - **Result:** One value for each point (unit V), as a column.
 - **Errors:** 
@@ -632,11 +629,12 @@ fprintf('%.12g ', v); fprintf('\n');
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots in the first direction | any unit (X) | Grid lines along the first direction. | At least 2, finite, strictly increasing. |
-| `y` | knots in the second direction | any unit (Y) | Grid lines along the second direction. | At least 2, finite, strictly increasing. |
-| `z` | matrix, `nx` by `ny` | any unit (Z) | `z(i,j)` is the value at `(x(i), y(j))`. | All finite. |
-| `p` | point `[px, py]` | X and Y | Where to calculate. | Two finite numbers. Inside both axes when `extrapolate` is 0. |
-| `extrapolate` | number | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
+| `x` | real vector, double or single | any unit (X) | Grid lines along the first direction. | At least 2, finite, strictly increasing. |
+| `y` | real vector, double or single | any unit (Y) | Grid lines along the second direction. | At least 2, finite, strictly increasing. |
+| `z` | real matrix, `numel(x)` by `numel(y)` | any unit (Z) | `z(i,j)` is the value at `(x(i), y(j))`. | All finite. |
+| `px` | real scalar or array | X | First coordinate of the point. | Finite. Inside the first axis when `extrapolate` is 0. |
+| `py` | real scalar or array | Y | Second coordinate of the point. | Finite. Inside the second axis when `extrapolate` is 0. |
+| `extrapolate` | real scalar, optional | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
 
 - **Result:** A struct with the arrays `value`, `dz_dx` and `dz_dy`.
 - **Errors:** 
@@ -668,9 +666,9 @@ fprintf('%.12g %.12g %.12g\n', r.value, r.dz_dx, r.dz_dy);
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots in the first direction | any unit (X) | Grid lines along the first direction. | At least 2, finite, strictly increasing. |
-| `y` | knots in the second direction | any unit (Y) | Grid lines along the second direction. | At least 2, finite, strictly increasing. |
-| `z` | matrix, `nx` by `ny` | any unit (Z) | `z(i,j)` is the value at `(x(i), y(j))`. | All finite. |
+| `x` | real vector, double or single | any unit (X) | Grid lines along the first direction. | At least 2, finite, strictly increasing. |
+| `y` | real vector, double or single | any unit (Y) | Grid lines along the second direction. | At least 2, finite, strictly increasing. |
+| `z` | real matrix, `numel(x)` by `numel(y)` | any unit (Z) | `z(i,j)` is the value at `(x(i), y(j))`. | All finite. |
 
 - **Result:** A column of `3*nx*ny` numbers: all `zx` (Z per X), then all `zy` (Z per Y), then all `zxy` (Z per X and Y). Pass it unchanged to `bicubic`.
 - **Errors:** 
@@ -701,12 +699,13 @@ fprintf('%.12g ', s); fprintf('\n');
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | knots in the first direction | any unit (X) | Grid lines along the first direction. | At least 2, finite, strictly increasing. |
-| `y` | knots in the second direction | any unit (Y) | Grid lines along the second direction. | At least 2, finite, strictly increasing. |
-| `z` | matrix, `nx` by `ny` | any unit (Z) | `z(i,j)` is the value at `(x(i), y(j))`. | All finite. |
-| `slopes` | column | Z/X, Z/Y, Z/(X*Y) | The output of `bicubic_slopes` for the same grid. | `3*nx*ny` finite numbers. |
-| `p` | point `[px, py]` | X and Y | Where to calculate. | Two finite numbers. Inside both axes when `extrapolate` is 0. |
-| `extrapolate` | number | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
+| `x` | real vector, double or single | any unit (X) | Grid lines along the first direction. | At least 2, finite, strictly increasing. |
+| `y` | real vector, double or single | any unit (Y) | Grid lines along the second direction. | At least 2, finite, strictly increasing. |
+| `z` | real matrix, `numel(x)` by `numel(y)` | any unit (Z) | `z(i,j)` is the value at `(x(i), y(j))`. | All finite. |
+| `slopes` | real vector, as returned by `bicubic_slopes` | Z/X, Z/Y, Z/(X*Y) | The output of `bicubic_slopes` for the same grid. | `3*nx*ny` finite numbers. |
+| `px` | real scalar or array | X | First coordinate of the point. | Finite. Inside the first axis when `extrapolate` is 0. |
+| `py` | real scalar or array | Y | Second coordinate of the point. | Finite. Inside the second axis when `extrapolate` is 0. |
+| `extrapolate` | real scalar, optional | none | 0: a point outside the knots is an error. 1: continue the end piece. | Only 0 or 1. Optional in MATLAB and in the Office add-in; the default is 0. |
 
 - **Result:** A struct with the arrays `value`, `dz_dx` and `dz_dy`.
 - **Errors:** 
