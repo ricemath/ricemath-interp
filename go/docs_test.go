@@ -159,8 +159,8 @@ func readmeLines(t *testing.T, name string) []string {
 func TestReadmeSectionsInOrder(t *testing.T) {
 	lines := readmeLines(t, "README.md")
 	want := []string{
-		"# interp", "## Install", "## Example", "## Functions", "## Errors",
-		"## Accuracy", "## Versions", "## Documentation", "## License",
+		"# interp, for Go", "## Install", "## Quick start", "## Functions", "## Errors", "## Number types",
+		"## Accuracy", "## Release notes", "## Help", "## Technical notes",
 	}
 	next := 0
 	for _, l := range lines {
