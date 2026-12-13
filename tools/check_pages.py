@@ -1,0 +1,200 @@
+"""Check the user pages: docs/pages/functions.md and every page with the user-page line.
+
+Standard library only. `--self-test` runs the checks on small made-up pages.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+BASE = "https://github.com/ricemath/ricemath-interp/blob/main/"
+UC = "docs/pages/under-construction.md#"
+_LANGS = [
+    ("Rust", "README.md"),
+    ("Go", "go/README.md"),
+    ("Python", "python/README.md"),
+    ("JavaScript and TypeScript", "wasm/js/README.md"),
+    ("C", "docs/c-api.md"),
+    ("R (under construction)", UC + "r"),
+    ("Perl", "docs/perl.md"),
+    ("Java (under construction)", UC + "java"),
+    ("Ada (under construction)", UC + "ada"),
+    ("Kotlin (under construction)", UC + "kotlin"),
+    ("Fortran (under construction)", UC + "fortran"),
+    ("MATLAB and Octave", "docs/matlab.md"),
+    ("C# and .NET (under construction)", UC + "csharp"),
+    ("Excel", "docs/excel.md"),
+    ("PHP (under construction)", UC + "php"),
+    ("Swift (under construction)", UC + "swift"),
+    ("Visual Basic (under construction)", UC + "vb"),
+]
+LANGUAGES_LINE = "**Languages:** " + " | ".join(f"[{n}]({BASE}{p})" for n, p in _LANGS)
+FOOTER = (
+    "---\n"
+    "**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
+    "who makes this library.\n\n"
+    "Copyright (c) 2026 Kevin J. Rice. Licensed under the "
+    f"[MIT licence]({BASE}LICENSE-MIT) or the "
+    f"[Apache Licence 2.0]({BASE}LICENSE-APACHE), at your option."
+)
+MARKER = "<!-- user-page -->"
+BANNED = [
+    "factory-progress",
+    "dev-0",
+    "PLAN.md",
+    "mutants",
+    "lint standard",
+    "fixture",
+    "route O",
+    "route X",
+    "not yet published",
+    "names no overlap",
+]
+PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md"]
+NO_NOTES = ("functions.md", "under-construction.md")
+
+
+def norm(name: str) -> str:
+    """Lower-case a name and drop every sign that is not a letter or a digit."""
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+def crate_functions(lib: str) -> list[str]:
+    """Lower-case names in the `pub use` lines of the crate root."""
+    names = []
+    for m in re.finditer(r"pub use [\w:]+::\{?([^;]*?)\}?;", lib):
+        parts = [n.strip() for n in m.group(1).split(",")]
+        names += [n for n in parts if re.fullmatch(r"[a-z_0-9]+", n)]
+    return names
+
+
+def sections(text: str) -> dict[str, str]:
+    """Map the normal form of each ### header to its text."""
+    parts = re.split(r"^### +(.+?) *$", text, flags=re.MULTILINE)
+    return {norm(parts[i]): parts[i + 1] for i in range(1, len(parts) - 1, 2)}
+
+
+def plain(section: str) -> str | None:
+    """Return the In plain words paragraph of a section."""
+    m = re.search(r"\*\*In plain words:\*\*[ \t]*(.+(?:\n(?!\n).+)*)", section)
+    return " ".join(m.group(1).split()) if m else None
+
+
+def strip_new(key: str) -> str:
+    """Go writes NewLinear for Linear::new: move a leading new to the end."""
+    return key[3:] + "new" if key.startswith("new") and len(key) > 3 else key
+
+
+def check_functions(text: str, names: list[str]) -> list[str]:
+    """Check that each function has a header and a paragraph."""
+    errs = []
+    secs = sections(text)
+    for n in names:
+        s = secs.get(norm(n))
+        if s is None:
+            errs.append(f"functions.md: no ### header for {n}")
+        elif plain(s) is None:
+            errs.append(f"functions.md: no In plain words paragraph for {n}")
+    return errs
+
+
+def outside_notes(text: str) -> str:
+    """Return the text without a last ## Technical notes section."""
+    cut = text.rfind("\n## Technical notes")
+    if cut >= 0 and not re.search(r"^## ", text[cut + 3 :], re.MULTILINE):
+        return text[:cut]
+    return text
+
+
+def check_page(path: str, text: str, fsecs: dict[str, str]) -> list[str]:
+    """Check one page; a page without the marker has no fault."""
+    errs = []
+    if MARKER not in text:
+        return errs
+    base = path.rsplit("/", 1)[-1]
+    if LANGUAGES_LINE not in text:
+        errs.append(f"{path}: Languages line is missing or changed")
+    if FOOTER not in text:
+        errs.append(f"{path}: footer text is missing or changed")
+    if base not in NO_NOTES and not re.search(r"^## Release notes\s*$", text, re.MULTILINE):
+        errs.append(f"{path}: ## Release notes is missing")
+    errs += [f"{path}: banned text '{w}'" for w in BANNED if w in outside_notes(text)]
+    if base in NO_NOTES:
+        return errs
+    return errs + check_plain(path, text, fsecs)
+
+
+def check_plain(path: str, text: str, fsecs: dict[str, str]) -> list[str]:
+    """Check that the page keeps the In plain words text of each function it documents."""
+    errs = []
+    left = set()
+    for m in re.finditer(r"^Not in this language: *(.+)$", text, re.MULTILINE):
+        left |= {strip_new(norm(n)) for n in m.group(1).split(",")}
+    psecs = {strip_new(k): v for k, v in sections(text).items()}
+    for key, fs in fsecs.items():
+        got = psecs.get(strip_new(key))
+        if got is None and strip_new(key) not in left:
+            errs.append(f"{path}: function {key} is not documented (see Not in this language)")
+        elif got is not None and plain(got) != plain(fs):
+            errs.append(f"{path}: function {key} has changed In plain words text")
+    return errs
+
+
+def run(root: str) -> list[str]:
+    """Check functions.md and every user page under root."""
+    top = Path(root)
+    ftext = (top / "docs/pages/functions.md").read_text()
+    names = crate_functions((top / "src/lib.rs").read_text())
+    errs = check_functions(ftext, names)
+    fsecs = {k: v for k, v in sections(ftext).items() if plain(v)}
+    files = PAGES + sorted(
+        str(p.relative_to(top)) for pat in ("docs/*.md", "docs/pages/*.md") for p in top.glob(pat)
+    )
+    for f in dict.fromkeys(files):
+        if (top / f).is_file():
+            errs += check_page(f, (top / f).read_text(), fsecs)
+    return errs
+
+
+def self_test() -> None:
+    """Run each check on small made-up pages."""
+    lib = "pub use a::{foo_bar, Baz};\npub use b::qux;\n"
+    assert crate_functions(lib) == ["foo_bar", "qux"]
+    para = "**In plain words:** Tells"
+    fun = f"### foo_bar\n\n{para} a thing.\n\n### qux::new\n\n{para} b.\n"
+    assert not check_functions(fun, ["foo_bar", "qux::new"])
+    assert check_functions(fun.replace("### qux", "### other"), ["foo_bar", "qux::new"])
+    assert check_functions(fun.replace("**In plain words:**", "**Words:**"), ["foo_bar"])
+    fs = {k: v for k, v in sections(fun).items() if plain(v)}
+    head = f"# T\n\n{LANGUAGES_LINE}\n\n## Release notes\n\nx\n\n"
+    good = (
+        f"{head}### FooBar\n\n{para} a thing.\n\n### NewQux\n\n{para} b.\n\n{FOOTER}\n\n{MARKER}\n"
+    )
+    assert not check_page("p.md", good, fs), check_page("p.md", good, fs)
+    assert not check_page("p.md", "no marker, fixture", fs)
+    bad = {
+        "Languages line": good.replace(LANGUAGES_LINE, "x"),
+        "footer": good.replace("Kevin J. Rice, who", "Kevin, who"),
+        "Release notes": good.replace("## Release notes", "## News"),
+        "banned": good.replace("\nx\n", "\nsee PLAN.md\n"),
+        "changed plain": good.replace("Tells b.", "Tells c."),
+        "missing function": good.replace("### NewQux", "### Zed"),
+    }
+    for what, text in bad.items():
+        assert check_page("p.md", text, fs), what
+    tech = good.replace(f"{FOOTER}\n\n{MARKER}\n", "")
+    ok = tech + "## Technical notes\n\nsee PLAN.md\n\n" + FOOTER + "\n\n" + MARKER + "\n"
+    assert not check_page("p.md", ok, fs)
+    assert check_page("p.md", ok.replace("## Technical notes", "## Other"), fs)
+    left = good.replace("### Zed", "").replace("### NewQux", "Not in this language: Qux::new\n")
+    assert not check_page("p.md", left, fs)
+    print("self-test ok")
+
+
+if __name__ == "__main__":
+    if "--self-test" in sys.argv:
+        self_test()
+        sys.exit(0)
+    problems = run(sys.argv[1] if len(sys.argv) > 1 else ".")
+    print("\n".join(problems) or "pages ok")
+    sys.exit(1 if problems else 0)
