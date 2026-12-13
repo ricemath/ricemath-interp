@@ -32,7 +32,7 @@ function test_docs(document)
 end
 
 function check_function_examples(document)
-    % CHECK_FUNCTION_EXAMPLES Run each marked example block and compare its output with the next text block.
+    % CHECK_FUNCTION_EXAMPLES Run each marked example block; compare with the text block after it.
     pattern = ['<!-- example -->\n```matlab\n([\s\S]*?)```\n\n', ...
                '```text\n([\s\S]*?)```'];
     pairs = regexp(document, pattern, 'tokens');
