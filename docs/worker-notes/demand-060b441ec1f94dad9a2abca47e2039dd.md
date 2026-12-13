@@ -1,0 +1,3 @@
+- Plan: rebuild README.md in the new section order. A script copies "In plain words" from docs/pages/functions.md. I write call, inputs, errors and example for each function.
+- Each README example gets a tested copy in tests/doc_examples.rs. A test runs it and compares its output with the text block after it. Outputs come from running the code, not from typing.
+- Update tests/readme_for_users.rs to the new order. Add the citation table with a Read column to PROVENANCE.md.
