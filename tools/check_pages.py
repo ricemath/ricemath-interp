@@ -37,7 +37,7 @@ PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md"]
 NO_NOTES = ("functions.md", "under-construction.md")
 
 
-def norm(name):
+def norm(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", name.lower())
 
 
@@ -51,21 +51,23 @@ def crate_functions(lib):
 
 def sections(text):
     """Map the normal form of each ### header to its text."""
-    parts = re.split(r"^### +(.+?) *$", text, flags=re.M)
+    parts = re.split(r"^### +(.+?) *$", text, flags=re.MULTILINE)
     return {norm(parts[i]): parts[i + 1] for i in range(1, len(parts) - 1, 2)}
 
 
-def plain(section):
+def plain(section: str) -> str | None:
+    """Return the In plain words paragraph of a section."""
     m = re.search(r"\*\*In plain words:\*\*[ \t]*(.+(?:\n(?!\n).+)*)", section)
     return " ".join(m.group(1).split()) if m else None
 
 
-def strip_new(key):
+def strip_new(key: str) -> str:
     """Go writes NewLinear for Linear::new: move a leading new to the end."""
     return key[3:] + "new" if key.startswith("new") and len(key) > 3 else key
 
 
-def check_functions(text, names):
+def check_functions(text: str, names: list[str]) -> list[str]:
+    """Check that each function has a header and a paragraph."""
     errs = []
     secs = sections(text)
     for n in names:
@@ -77,7 +79,8 @@ def check_functions(text, names):
     return errs
 
 
-def check_page(path, text, fsecs):
+def check_page(path: str, text: str, fsecs: dict[str, str]) -> list[str]:
+    """Check one page; a page without the marker has no fault."""
     errs = []
     if MARKER not in text:
         return errs
@@ -86,11 +89,11 @@ def check_page(path, text, fsecs):
         errs.append(f"{path}: Languages line is missing or changed")
     if FOOTER not in text:
         errs.append(f"{path}: footer text is missing or changed")
-    if base not in NO_NOTES and not re.search(r"^## Release notes\s*$", text, re.M):
+    if base not in NO_NOTES and not re.search(r"^## Release notes\s*$", text, re.MULTILINE):
         errs.append(f"{path}: ## Release notes is missing")
     body = text
     cut = text.rfind("\n## Technical notes")
-    if cut >= 0 and not re.search(r"^## ", text[cut + 3:], re.M):
+    if cut >= 0 and not re.search(r"^## ", text[cut + 3:], re.MULTILINE):
         body = text[:cut]
     for word in BANNED:
         if word in body:
@@ -98,7 +101,7 @@ def check_page(path, text, fsecs):
     if base in NO_NOTES:
         return errs
     left = set()
-    for m in re.finditer(r"^Not in this language: *(.+)$", text, re.M):
+    for m in re.finditer(r"^Not in this language: *(.+)$", text, re.MULTILINE):
         left |= {strip_new(norm(n)) for n in m.group(1).split(",")}
     psecs = {strip_new(k): v for k, v in sections(text).items()}
     for key, fs in fsecs.items():
@@ -112,7 +115,8 @@ def check_page(path, text, fsecs):
     return errs
 
 
-def run(root):
+def run(root: str) -> list[str]:
+    """Check functions.md and every user page under root."""
     root = Path(root)
     ftext = (root / "docs/pages/functions.md").read_text()
     names = crate_functions((root / "src/lib.rs").read_text())
@@ -126,7 +130,8 @@ def run(root):
     return errs
 
 
-def self_test():
+def self_test() -> None:
+    """Run each check on small made-up pages."""
     lib = "pub use a::{foo_bar, Baz};\npub use b::qux;\n"
     assert crate_functions(lib) == ["foo_bar", "qux"]
     fun = ("### foo_bar\n\n**In plain words:** Tells a thing.\n\n### qux::new\n\n**In plain words:** Tells b.\n")
