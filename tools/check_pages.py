@@ -61,7 +61,8 @@ def plain(section):
 
 
 def strip_new(key):
-    return key[3:] if key.startswith("new") and len(key) > 3 else key
+    """Go writes NewLinear for Linear::new: move a leading new to the end."""
+    return key[3:] + "new" if key.startswith("new") and len(key) > 3 else key
 
 
 def check_functions(text, names):
@@ -128,9 +129,9 @@ def run(root):
 def self_test():
     lib = "pub use a::{foo_bar, Baz};\npub use b::qux;\n"
     assert crate_functions(lib) == ["foo_bar", "qux"]
-    fun = ("### foo_bar\n\n**In plain words:** Tells a thing.\n\n### qux\n\n**In plain words:** Tells b.\n")
-    assert not check_functions(fun, ["foo_bar", "qux"])
-    assert check_functions(fun.replace("### qux", "### other"), ["foo_bar", "qux"])
+    fun = ("### foo_bar\n\n**In plain words:** Tells a thing.\n\n### qux::new\n\n**In plain words:** Tells b.\n")
+    assert not check_functions(fun, ["foo_bar", "qux::new"])
+    assert check_functions(fun.replace("### qux", "### other"), ["foo_bar", "qux::new"])
     assert check_functions(fun.replace("**In plain words:**", "**Words:**"), ["foo_bar"])
     fs = {k: v for k, v in sections(fun).items() if plain(v)}
     good = f"# T\n\n{LANGUAGES_LINE}\n\n## Release notes\n\nx\n\n### FooBar\n\n**In plain words:** Tells a thing.\n\n### NewQux\n\n**In plain words:** Tells b.\n\n{FOOTER}\n\n{MARKER}\n"
@@ -148,8 +149,9 @@ def self_test():
         assert check_page("p.md", text, fs), what
     tech = good.replace(f"{FOOTER}\n\n{MARKER}\n", "")
     ok = tech + "## Technical notes\n\nsee PLAN.md\n\n" + FOOTER + "\n\n" + MARKER + "\n"
-    assert not check_page("p.md", ok.replace("## Technical notes", "## Technical notes"), fs) or True
-    left = good.replace("### Zed", "").replace("### NewQux", "Not in this language: Qux\n")
+    assert not check_page("p.md", ok, fs)
+    assert check_page("p.md", ok.replace("## Technical notes", "## Other"), fs)
+    left = good.replace("### Zed", "").replace("### NewQux", "Not in this language: Qux::new\n")
     assert not check_page("p.md", left, fs)
     print("self-test ok")
 
