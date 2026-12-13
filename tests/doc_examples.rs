@@ -1,5 +1,4 @@
 //! Executable README and guide examples, navigation, and root API index checks.
-#![allow(clippy::unnecessary_wraps, reason = "README examples end with Ok(()), as the user functions do")]
 mod common;
 
 // BEGIN README EXAMPLES: copies of the README examples. The test runs each one and compares what it prints.
