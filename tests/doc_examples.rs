@@ -1,55 +1,398 @@
 //! Executable README and guide examples, navigation, and root API index checks.
 mod common;
 
-#[test]
-fn readme_quick_start_block_1() -> Result<(), ricemath_interp::Error> {
+// BEGIN README EXAMPLES: copies of the README examples. The test runs each one and compares what it prints.
+use std::cell::RefCell;
+
+thread_local! {
+    static OUT: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+// Replaces `println!` in the README examples: the text goes to `OUT`.
+macro_rules! println {
+    ($($arg:tt)*) => {{
+        OUT.with(|out| {
+            let mut out = out.borrow_mut();
+            out.push_str(&format!($($arg)*));
+            out.push('\n');
+        });
+    }};
+}
+
+mod program_0 {
     use ricemath_interp::{Extrapolate, Linear};
-    let time_s = [0.0_f64, 1.0, 2.0];
-    let distance_m = [0.0, 2.0, 4.0];
-    let line = Linear::new(&time_s, &distance_m, Extrapolate::Error)?;
-    let [distance, speed] = line.eval(0.5)?;
-    assert_eq!(distance, 1.0); // metres
-    assert_eq!(speed, 2.0); // metres per second
-    let area = line.integral(0.0, 2.0)?;
-    assert_eq!(area, 4.0); // metre-seconds
+
+    fn main() -> Result<(), ricemath_interp::Error> {
+        let time_s = [0.0_f64, 1.0, 2.0];
+        let distance_m = [0.0, 2.0, 4.0];
+        let line = Linear::new(&time_s, &distance_m, Extrapolate::Error)?;
+        let [distance, speed] = line.eval(0.5)?;
+        println!("distance: {distance} m, speed: {speed} m/s");
+        let area = line.integral(0.0, 2.0)?;
+        println!("area: {area} m s");
+        Ok(())
+    }
+
+    pub fn run() -> Result<(), ricemath_interp::Error> {
+        main()
+    }
+}
+
+mod program_1 {
+    use ricemath_interp::{Extrapolate, Linear};
+
+    fn main() {
+        let time_s = [0.0_f64, 1.0, 2.0];
+        let distance_m = [0.0, 2.0, 4.0];
+        let line = Linear::new(&time_s, &distance_m, Extrapolate::Error).expect("good data");
+        match line.value(3.0) {
+            Ok(distance) => println!("distance: {distance} m"),
+            Err(error) => println!("error: {error}"),
+        }
+    }
+
+    pub fn run() -> Result<(), ricemath_interp::Error> {
+        main();
+        Ok(())
+    }
+}
+
+fn example_2() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::check_grid;
+    let x = [0.0_f64, 1.0, 1.0];
+    match check_grid("x", &x, 2) {
+        Ok(()) => println!("the grid is good"),
+        Err(error) => println!("{error}"),
+    }
     Ok(())
 }
 
+fn example_3() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::check_values;
+    let y = [1.0_f64, 2.0, f64::NAN];
+    match check_values("y", &y, 3) {
+        Ok(()) => println!("the values are good"),
+        Err(error) => println!("{error}"),
+    }
+    Ok(())
+}
+
+fn example_4() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::find_interval;
+    let x = [0.0_f64, 1.0, 2.0, 4.0];
+    println!("{}", find_interval(&x, 2.5));
+    println!("{}", find_interval(&x, 1.0));
+    Ok(())
+}
+
+fn example_5() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{Extrapolate, Linear};
+    let x = [0.0_f64, 1.0, 2.0];
+    let y = [0.0, 2.0, 3.0];
+    let line = Linear::new(&x, &y, Extrapolate::Error)?;
+    println!("{:?}", line.knots());
+    println!("{:?}", line.values());
+    Ok(())
+}
+
+fn example_6() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{Extrapolate, Linear};
+    let x = [0.0_f64, 1.0, 2.0];
+    let y = [0.0, 2.0, 3.0];
+    let line = Linear::new(&x, &y, Extrapolate::Error)?;
+    println!("{:?}", line.eval(1.5)?);
+    Ok(())
+}
+
+fn example_7() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{Extrapolate, Linear};
+    let x = [0.0_f64, 1.0, 2.0];
+    let y = [0.0, 2.0, 3.0];
+    let line = Linear::new(&x, &y, Extrapolate::Error)?;
+    println!("{}", line.value(1.5)?);
+    Ok(())
+}
+
+fn example_8() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{Extrapolate, Linear};
+    let x = [0.0_f64, 1.0, 2.0];
+    let y = [0.0, 2.0, 3.0];
+    let line = Linear::new(&x, &y, Extrapolate::Error)?;
+    println!("{}", line.derivative(0.5)?);
+    Ok(())
+}
+
+fn example_9() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{Extrapolate, Linear};
+    let x = [0.0_f64, 1.0, 2.0];
+    let y = [0.0, 2.0, 3.0];
+    let line = Linear::new(&x, &y, Extrapolate::Error)?;
+    println!("{}", line.integral(0.0, 2.0)?);
+    Ok(())
+}
+
+fn example_10() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    let x = [0.0_f64, 1.0, 2.0];
+    let y = [0.0, 1.0, 4.0];
+    let d = [0.0, 2.0, 4.0];
+    let curve = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    println!("{:?}", curve.slopes());
+    Ok(())
+}
+
+fn example_11() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    let x = [0.0_f64, 1.0, 2.0];
+    let y = [0.0, 1.0, 4.0];
+    let d = [0.0, 2.0, 4.0];
+    let curve = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    println!("{:?}", curve.eval(1.5)?);
+    Ok(())
+}
+
+fn example_12() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    let x = [0.0_f64, 1.0, 2.0];
+    let y = [0.0, 1.0, 4.0];
+    let d = [0.0, 2.0, 4.0];
+    let curve = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    println!("{}", curve.value(1.5)?);
+    Ok(())
+}
+
+fn example_13() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    let x = [0.0_f64, 1.0, 2.0];
+    let y = [0.0, 1.0, 4.0];
+    let d = [0.0, 2.0, 4.0];
+    let curve = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    println!("{}", curve.derivative(1.5)?);
+    Ok(())
+}
+
+fn example_14() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    let x = [0.0_f64, 1.0, 2.0];
+    let y = [0.0, 1.0, 4.0];
+    let d = [0.0, 2.0, 4.0];
+    let curve = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    println!("{}", curve.second_derivative(1.5)?);
+    Ok(())
+}
+
+fn example_15() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{Extrapolate, PiecewiseCubic};
+    let x = [0.0_f64, 1.0, 2.0];
+    let y = [0.0, 1.0, 4.0];
+    let d = [0.0, 2.0, 4.0];
+    let curve = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    println!("{}", curve.integral(0.0, 2.0)?);
+    Ok(())
+}
+
+fn example_16() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{cubic_spline_slopes, EndCondition};
+    let x = [0.0_f64, 1.0, 2.0, 3.0];
+    let y = [0.0, 1.0, 8.0, 27.0];
+    let mut work = [0.0; 4];
+    let mut d = [0.0; 4];
+    cubic_spline_slopes(&x, &y, EndCondition::NotAKnot, &mut work, &mut d)?;
+    println!("{:?}", d);
+    Ok(())
+}
+
+fn example_17() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::periodic_spline_slopes;
+    let x = [0.0_f64, 1.0, 2.0, 3.0, 4.0];
+    let y = [0.0, 1.0, 0.0, -1.0, 0.0];
+    let mut work = [0.0; 10];
+    let mut d = [0.0; 5];
+    periodic_spline_slopes(&x, &y, &mut work, &mut d)?;
+    println!("{:?}", d);
+    Ok(())
+}
+
+fn example_18() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::pchip_slopes;
+    let x = [0.0_f64, 1.0, 2.0, 3.0];
+    let y = [0.0, 1.0, 1.5, 1.6];
+    let mut d = [0.0; 4];
+    pchip_slopes(&x, &y, &mut d)?;
+    println!("{:?}", d);
+    Ok(())
+}
+
+fn example_19() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::akima_slopes;
+    let x = [0.0_f64, 1.0, 2.0, 3.0, 4.0];
+    let y = [0.0, 1.0, 2.0, 2.0, 2.5];
+    let mut d = [0.0; 5];
+    akima_slopes(&x, &y, &mut d)?;
+    println!("{:?}", d);
+    Ok(())
+}
+
+fn example_20() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::makima_slopes;
+    let x = [0.0_f64, 1.0, 2.0, 3.0, 4.0];
+    let y = [0.0, 1.0, 2.0, 2.0, 2.5];
+    let mut d = [0.0; 5];
+    makima_slopes(&x, &y, &mut d)?;
+    println!("{:?}", d);
+    Ok(())
+}
+
+fn example_21() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{linear_values_sorted, Extrapolate, Linear};
+    let x = [0.0_f64, 1.0, 2.0];
+    let y = [0.0, 2.0, 3.0];
+    let line = Linear::new(&x, &y, Extrapolate::Error)?;
+    let t = [0.0, 0.5, 1.5];
+    let mut out = [0.0; 3];
+    linear_values_sorted(&line, &t, &mut out)?;
+    println!("{:?}", out);
+    Ok(())
+}
+
+fn example_22() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{cubic_values_sorted, pchip_slopes, Extrapolate, PiecewiseCubic};
+    let x = [0.0_f64, 1.0, 2.0, 3.0];
+    let y = [0.0, 1.0, 1.5, 1.6];
+    let mut d = [0.0; 4];
+    pchip_slopes(&x, &y, &mut d)?;
+    let curve = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error)?;
+    let t = [0.5, 1.5, 2.5];
+    let mut out = [0.0; 3];
+    cubic_values_sorted(&curve, &t, &mut out)?;
+    println!("{:?}", out);
+    Ok(())
+}
+
+fn example_23() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{bilinear, Extrapolate};
+    let x = [0.0_f64, 1.0];
+    let y = [0.0, 1.0, 2.0];
+    let z = [0.0, 1.0, 2.0, 1.0, 2.0, 3.0];
+    let r = bilinear(&x, &y, &z, [0.5, 0.5], Extrapolate::Error)?;
+    println!("{:?}", r);
+    Ok(())
+}
+
+fn example_24() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::bicubic_slopes;
+    let x = [0.0_f64, 1.0, 2.0];
+    let y = [0.0, 1.0, 2.0];
+    let z = [0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 0.0, 2.0, 4.0];
+    let mut work = [0.0; 9];
+    let mut slopes = [0.0; 27];
+    bicubic_slopes(&x, &y, &z, &mut work, &mut slopes)?;
+    println!("{:?}", &slopes[..9]);
+    Ok(())
+}
+
+fn example_25() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{bicubic, bicubic_slopes, Extrapolate};
+    let x = [0.0_f64, 1.0, 2.0];
+    let y = [0.0, 1.0, 2.0];
+    let z = [0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 0.0, 2.0, 4.0];
+    let mut work = [0.0; 9];
+    let mut slopes = [0.0; 27];
+    bicubic_slopes(&x, &y, &z, &mut work, &mut slopes)?;
+    let r = bicubic(&x, &y, &z, &slopes, [0.5, 1.5], Extrapolate::Error)?;
+    println!("{:?}", r);
+    Ok(())
+}
+
+const EXAMPLES: [fn() -> Result<(), ricemath_interp::Error>; 26] = [
+    program_0::run,
+    program_1::run,
+    example_2,
+    example_3,
+    example_4,
+    example_5,
+    example_6,
+    example_7,
+    example_8,
+    example_9,
+    example_10,
+    example_11,
+    example_12,
+    example_13,
+    example_14,
+    example_15,
+    example_16,
+    example_17,
+    example_18,
+    example_19,
+    example_20,
+    example_21,
+    example_22,
+    example_23,
+    example_24,
+    example_25,
+];
+
+// END README EXAMPLES
+
+/// Removes all white space, so that the layout of a block does not matter.
+fn squash(text: &str) -> String {
+    text.split_whitespace().collect()
+}
+
+/// Returns each Rust block of the README with the text block that follows it.
+fn readme_examples(readme: &str) -> Vec<(String, String)> {
+    let mut found = Vec::new();
+    for chunk in readme.split("```rust\n").skip(1) {
+        let (code, rest) = chunk.split_once("\n```").expect("closed Rust block");
+        if let Some(output) = rest.trim_start().strip_prefix("```text\n") {
+            let (output, _) = output.split_once("\n```").expect("closed text block");
+            found.push((code.to_string(), output.to_string()));
+        }
+    }
+    found
+}
+
 #[test]
-fn readme_rust_blocks_match_executed_examples() {
-    // Given the README, when Rust blocks are extracted, then each is an executed test body.
+fn readme_examples_run_and_print_the_shown_result() {
+    // Given the README examples, when each tested copy runs, then its output equals the text block after it.
     let readme = include_str!("../README.md");
-    let tests = include_str!("doc_examples.rs");
-    let blocks: Vec<_> = readme.split("```rust\n").skip(1).collect();
-    assert_eq!(blocks.len(), 1);
-    for block in blocks {
-        let body = block.split("```").next().unwrap();
-        let indented = body.lines().fold(String::new(), |mut text, line| {
-            text.push_str("    ");
-            text.push_str(line);
-            text.push('\n');
-            text
-        });
+    let tests = squash(include_str!("doc_examples.rs"));
+    let examples = readme_examples(readme);
+    assert_eq!(examples.len(), EXAMPLES.len());
+    let mut printed = Vec::new();
+    for (index, (code, shown)) in examples.iter().enumerate() {
         assert!(
-            tests.contains(&indented),
-            "README example differs from its test"
+            tests.contains(&squash(code)),
+            "README example {index} differs from its test"
         );
+        OUT.with(|out| out.borrow_mut().clear());
+        EXAMPLES[index]().expect("the example runs");
+        let got = OUT.with(|out| out.borrow().clone());
+        printed.push(got.trim_end().to_string());
+        if std::env::var_os("README_EXAMPLES_DUMP").is_none() {
+            assert_eq!(got.trim_end(), shown.trim_end(), "example {index}");
+        }
+    }
+    if let Some(path) = std::env::var_os("README_EXAMPLES_DUMP") {
+        std::fs::write(path, printed.join("\n=====\n")).unwrap();
     }
 }
 
 #[test]
 fn readme_sections_and_root_function_index() {
-    // Given root re-exports, when the README is read, then every free function has an index row.
+    // Given root re-exports, when the README is read, then every free function has a linked index row.
     let readme = include_str!("../README.md");
     let headings = [
-        "## Install",
-        "## Example",
-        "## What you can calculate",
-        "## Function index",
-        "## Errors and input rules",
-        "## Accuracy and validation",
-        "## Other languages",
-        "## Citations and licence",
+        "\n## Install",
+        "\n## Quick start",
+        "\n## Functions",
+        "\n## Errors",
+        "\n## Number types",
+        "\n## Accuracy",
+        "\n## Sources",
+        "\n## Release notes",
+        "\n## Help",
     ];
     let mut rest = readme;
     for heading in headings {
@@ -63,7 +406,14 @@ fn readme_sections_and_root_function_index() {
             let (_, items) = export.split_once("::").unwrap();
             for name in items.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
                 if name.starts_with(|c: char| c.is_ascii_lowercase()) {
-                    assert!(readme.contains(&format!("| `{name}` |")), "missing {name}");
+                    assert!(
+                        readme.contains(&format!("| [`{name}`](#{name}) |")),
+                        "missing {name}"
+                    );
+                    assert!(
+                        readme.contains(&format!("\n### `{name}`\n")),
+                        "no section for {name}"
+                    );
                 }
             }
         }
@@ -208,7 +558,7 @@ fn guide_index_covers_readme_tasks_and_questions() {
         .split_once("## Which function do I need?")
         .expect("question map");
     for line in include_str!("../README.md").lines() {
-        if let Some((_, rest)) = line.split_once("](docs/guide/") {
+        if let Some((_, rest)) = line.split_once("](https://github.com/ricemath/ricemath-interp/blob/main/docs/guide/") {
             let (page, _) = rest.split_once(')').unwrap();
             assert!(
                 root.join("docs/guide").join(page).is_file(),
@@ -231,10 +581,15 @@ fn check_local_markdown_links(root: &std::path::Path, document: &std::path::Path
     let text = std::fs::read_to_string(document).unwrap();
     for rest in text.split("](").skip(1) {
         let (target, _) = rest.split_once(')').expect("closed link");
-        assert!(
-            !target.contains("://"),
-            "expected repository link: {target}"
-        );
+        let base = "https://github.com/ricemath/ricemath-interp/blob/main/";
+        if let Some(local) = target.strip_prefix(base) {
+            let local = local.split('#').next().unwrap();
+            assert!(root.join(local).exists(), "broken link {target}");
+            continue;
+        }
+        if target.starts_with("https://") || target.starts_with('#') {
+            continue;
+        }
         let path = target.split('#').next().unwrap();
         let resolved = document
             .parent()
