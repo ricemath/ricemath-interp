@@ -193,7 +193,6 @@ match check_grid("x", &x, 2) {
     Ok(()) => println!("the grid is good"),
     Err(error) => println!("{error}"),
 }
-Ok(())
 ```
 
 ```text
@@ -236,7 +235,6 @@ match check_values("y", &y, 3) {
     Ok(()) => println!("the values are good"),
     Err(error) => println!("{error}"),
 }
-Ok(())
 ```
 
 ```text
@@ -275,7 +273,6 @@ use ricemath_interp::find_interval;
 let x = [0.0_f64, 1.0, 2.0, 4.0];
 println!("{}", find_interval(&x, 2.5));
 println!("{}", find_interval(&x, 1.0));
-Ok(())
 ```
 
 ```text

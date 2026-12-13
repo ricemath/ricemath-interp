@@ -52,38 +52,34 @@ mod program_1 {
         }
     }
 
-    pub(crate) fn run() -> Result<(), ricemath_interp::Error> {
+    pub(crate) fn run() {
         main();
-        Ok(())
     }
 }
 
-fn example_2() -> Result<(), ricemath_interp::Error> {
+fn example_2() {
     use ricemath_interp::check_grid;
     let x = [0.0_f64, 1.0, 1.0];
     match check_grid("x", &x, 2) {
         Ok(()) => println!("the grid is good"),
         Err(error) => println!("{error}"),
     }
-    Ok(())
 }
 
-fn example_3() -> Result<(), ricemath_interp::Error> {
+fn example_3() {
     use ricemath_interp::check_values;
     let y = [1.0_f64, 2.0, f64::NAN];
     match check_values("y", &y, 3) {
         Ok(()) => println!("the values are good"),
         Err(error) => println!("{error}"),
     }
-    Ok(())
 }
 
-fn example_4() -> Result<(), ricemath_interp::Error> {
+fn example_4() {
     use ricemath_interp::find_interval;
     let x = [0.0_f64, 1.0, 2.0, 4.0];
     println!("{}", find_interval(&x, 2.5));
     println!("{}", find_interval(&x, 1.0));
-    Ok(())
 }
 
 fn example_5() -> Result<(), ricemath_interp::Error> {
@@ -307,10 +303,22 @@ fn example_25() -> Result<(), ricemath_interp::Error> {
 
 const EXAMPLES: [fn() -> Result<(), ricemath_interp::Error>; 26] = [
     program_0::run,
-    program_1::run,
-    example_2,
-    example_3,
-    example_4,
+    || {
+        program_1::run();
+        Ok(())
+    },
+    || {
+        example_2();
+        Ok(())
+    },
+    || {
+        example_3();
+        Ok(())
+    },
+    || {
+        example_4();
+        Ok(())
+    },
     example_5,
     example_6,
     example_7,
