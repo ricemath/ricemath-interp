@@ -792,7 +792,7 @@ pub fn cubic_spline_slopes<T: Float>(x: &[T], y: &[T], end: EndCondition<T>, wor
 **Example:**
 
 ```rust
-use ricemath_interp::{cubic_spline_slopes, EndCondition};
+use ricemath_interp::{EndCondition, cubic_spline_slopes};
 let x = [0.0_f64, 1.0, 2.0, 3.0];
 let y = [0.0, 1.0, 8.0, 27.0];
 let mut work = [0.0; 4];
@@ -1026,7 +1026,7 @@ pub fn linear_values_sorted<T: Float>(line: &Linear<'_, T>, t: &[T], out: &mut [
 **Example:**
 
 ```rust
-use ricemath_interp::{linear_values_sorted, Extrapolate, Linear};
+use ricemath_interp::{Extrapolate, Linear, linear_values_sorted};
 let x = [0.0_f64, 1.0, 2.0];
 let y = [0.0, 2.0, 3.0];
 let line = Linear::new(&x, &y, Extrapolate::Error)?;
@@ -1073,7 +1073,7 @@ pub fn cubic_values_sorted<T: Float>(c: &PiecewiseCubic<'_, T>, t: &[T], out: &m
 **Example:**
 
 ```rust
-use ricemath_interp::{cubic_values_sorted, pchip_slopes, Extrapolate, PiecewiseCubic};
+use ricemath_interp::{Extrapolate, PiecewiseCubic, cubic_values_sorted, pchip_slopes};
 let x = [0.0_f64, 1.0, 2.0, 3.0];
 let y = [0.0, 1.0, 1.5, 1.6];
 let mut d = [0.0; 4];
@@ -1127,7 +1127,7 @@ pub fn bilinear<T: Float>(x: &[T], y: &[T], z: &[T], p: [T; 2], extrapolate: Ext
 **Example:**
 
 ```rust
-use ricemath_interp::{bilinear, Extrapolate};
+use ricemath_interp::{Extrapolate, bilinear};
 let x = [0.0_f64, 1.0];
 let y = [0.0, 1.0, 2.0];
 let z = [0.0, 1.0, 2.0, 1.0, 2.0, 3.0];
@@ -1229,7 +1229,7 @@ pub fn bicubic<T: Float>(x: &[T], y: &[T], z: &[T], slopes: &[T], p: [T; 2], ext
 **Example:**
 
 ```rust
-use ricemath_interp::{bicubic, bicubic_slopes, Extrapolate};
+use ricemath_interp::{Extrapolate, bicubic, bicubic_slopes};
 let x = [0.0_f64, 1.0, 2.0];
 let y = [0.0, 1.0, 2.0];
 let z = [0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 0.0, 2.0, 4.0];

@@ -193,7 +193,7 @@ fn example_15() -> Result<(), ricemath_interp::Error> {
 }
 
 fn example_16() -> Result<(), ricemath_interp::Error> {
-    use ricemath_interp::{cubic_spline_slopes, EndCondition};
+    use ricemath_interp::{EndCondition, cubic_spline_slopes};
     let x = [0.0_f64, 1.0, 2.0, 3.0];
     let y = [0.0, 1.0, 8.0, 27.0];
     let mut work = [0.0; 4];
@@ -245,7 +245,7 @@ fn example_20() -> Result<(), ricemath_interp::Error> {
 }
 
 fn example_21() -> Result<(), ricemath_interp::Error> {
-    use ricemath_interp::{linear_values_sorted, Extrapolate, Linear};
+    use ricemath_interp::{Extrapolate, Linear, linear_values_sorted};
     let x = [0.0_f64, 1.0, 2.0];
     let y = [0.0, 2.0, 3.0];
     let line = Linear::new(&x, &y, Extrapolate::Error)?;
@@ -257,7 +257,7 @@ fn example_21() -> Result<(), ricemath_interp::Error> {
 }
 
 fn example_22() -> Result<(), ricemath_interp::Error> {
-    use ricemath_interp::{cubic_values_sorted, pchip_slopes, Extrapolate, PiecewiseCubic};
+    use ricemath_interp::{Extrapolate, PiecewiseCubic, cubic_values_sorted, pchip_slopes};
     let x = [0.0_f64, 1.0, 2.0, 3.0];
     let y = [0.0, 1.0, 1.5, 1.6];
     let mut d = [0.0; 4];
@@ -271,7 +271,7 @@ fn example_22() -> Result<(), ricemath_interp::Error> {
 }
 
 fn example_23() -> Result<(), ricemath_interp::Error> {
-    use ricemath_interp::{bilinear, Extrapolate};
+    use ricemath_interp::{Extrapolate, bilinear};
     let x = [0.0_f64, 1.0];
     let y = [0.0, 1.0, 2.0];
     let z = [0.0, 1.0, 2.0, 1.0, 2.0, 3.0];
@@ -293,7 +293,7 @@ fn example_24() -> Result<(), ricemath_interp::Error> {
 }
 
 fn example_25() -> Result<(), ricemath_interp::Error> {
-    use ricemath_interp::{bicubic, bicubic_slopes, Extrapolate};
+    use ricemath_interp::{Extrapolate, bicubic, bicubic_slopes};
     let x = [0.0_f64, 1.0, 2.0];
     let y = [0.0, 1.0, 2.0];
     let z = [0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 0.0, 2.0, 4.0];
@@ -565,7 +565,9 @@ fn guide_index_covers_readme_tasks_and_questions() {
         .split_once("## Which function do I need?")
         .expect("question map");
     for line in include_str!("../README.md").lines() {
-        if let Some((_, rest)) = line.split_once("](https://github.com/ricemath/ricemath-interp/blob/main/docs/guide/") {
+        if let Some((_, rest)) =
+            line.split_once("](https://github.com/ricemath/ricemath-interp/blob/main/docs/guide/")
+        {
             let (page, _) = rest.split_once(')').unwrap();
             assert!(
                 root.join("docs/guide").join(page).is_file(),
