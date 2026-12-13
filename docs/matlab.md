@@ -150,9 +150,9 @@ The MATLAB binding has no `Linear` or `PiecewiseCubic` object. It builds the cur
 
 - **Result:** `true` when the grid is good.
 - **Errors:** 
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
 - **Example:**
 
 <!-- example -->
@@ -182,8 +182,8 @@ fprintf('%d\n', ok);
 
 - **Result:** `true` when the values are good.
 - **Errors:** 
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
 - **Example:**
 
 <!-- example -->
@@ -242,11 +242,11 @@ fprintf('%d ', k); fprintf('\n');
 
 - **Result:** A struct with the arrays `value` (unit V) and `derivative` (V per U), with the shape of `t`.
 - **Errors:** 
-- `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
 - **Example:**
 
 <!-- example -->
@@ -278,11 +278,11 @@ fprintf('%.12g %.12g\n', r.value, r.derivative);
 
 - **Result:** The integral (unit V times U).
 - **Errors:** 
-- `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
 - **Example:**
 
 <!-- example -->
@@ -318,11 +318,11 @@ MATLAB name: `ricemath.interp.cubic_eval`
 
 - **Result:** A struct with the arrays `value`, `first_derivative` and `second_derivative`, with the shape of `t`.
 - **Errors:** 
-- `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
 - **Example:**
 
 <!-- example -->
@@ -361,11 +361,11 @@ MATLAB name: `ricemath.interp.cubic_integral`
 
 - **Result:** The integral (unit V times U).
 - **Errors:** 
-- `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
 - **Example:**
 
 <!-- example -->
@@ -399,12 +399,12 @@ fprintf('%.12g\n', q);
 
 - **Result:** One slope for each knot (unit V per U), as a column in MATLAB and in a column of cells in Excel.
 - **Errors:** 
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
-- `ricemath:interp:invalid_input`: An input has a bad value (for example a bad selector number). Use a value that the Inputs table allows.
-- `ricemath:interp:out_of_range`: A result is too large for the number type. Use smaller values or double precision.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:invalid_input`: An input has a bad value (for example a bad selector number). Use a value that the Inputs table allows.
+  - `ricemath:interp:out_of_range`: A result is too large for the number type. Use smaller values or double precision.
 - **Example:**
 
 <!-- example -->
@@ -433,11 +433,11 @@ fprintf('%.12g ', d); fprintf('\n');
 
 - **Result:** One slope for each knot (unit V per U), as a column.
 - **Errors:** 
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
-- `ricemath:interp:invalid_input`: An input has a bad value (for example a bad selector number). Use a value that the Inputs table allows.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:invalid_input`: An input has a bad value (for example a bad selector number). Use a value that the Inputs table allows.
 - **Example:**
 
 <!-- example -->
@@ -466,10 +466,10 @@ fprintf('%.12g ', d); fprintf('\n');
 
 - **Result:** One slope for each knot (unit V per U), as a column.
 - **Errors:** 
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
 - **Example:**
 
 <!-- example -->
@@ -498,10 +498,10 @@ fprintf('%.12g ', d); fprintf('\n');
 
 - **Result:** One slope for each knot (unit V per U), as a column.
 - **Errors:** 
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
 - **Example:**
 
 <!-- example -->
@@ -530,10 +530,10 @@ fprintf('%.12g ', d); fprintf('\n');
 
 - **Result:** One slope for each knot (unit V per U), as a column.
 - **Errors:** 
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
 - **Example:**
 
 <!-- example -->
@@ -564,12 +564,12 @@ fprintf('%.12g ', d); fprintf('\n');
 
 - **Result:** One value for each point (unit V), as a column.
 - **Errors:** 
-- `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
-- `ricemath:interp:invalid_input`: An input has a bad value (for example a bad selector number). Use a value that the Inputs table allows.
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
+  - `ricemath:interp:invalid_input`: An input has a bad value (for example a bad selector number). Use a value that the Inputs table allows.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
 - **Example:**
 
 <!-- example -->
@@ -601,12 +601,12 @@ fprintf('%.12g ', v); fprintf('\n');
 
 - **Result:** One value for each point (unit V), as a column.
 - **Errors:** 
-- `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
-- `ricemath:interp:invalid_input`: An input has a bad value (for example a bad selector number). Use a value that the Inputs table allows.
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
+  - `ricemath:interp:invalid_input`: An input has a bad value (for example a bad selector number). Use a value that the Inputs table allows.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
 - **Example:**
 
 <!-- example -->
@@ -640,11 +640,11 @@ fprintf('%.12g ', v); fprintf('\n');
 
 - **Result:** A struct with the arrays `value`, `dz_dx` and `dz_dy`.
 - **Errors:** 
-- `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
 - **Example:**
 
 <!-- example -->
@@ -674,10 +674,10 @@ fprintf('%.12g %.12g %.12g\n', r.value, r.dz_dx, r.dz_dy);
 
 - **Result:** A column of `3*nx*ny` numbers: all `zx` (Z per X), then all `zy` (Z per Y), then all `zxy` (Z per X and Y). Pass it unchanged to `bicubic`.
 - **Errors:** 
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
 - **Example:**
 
 <!-- example -->
@@ -710,11 +710,11 @@ fprintf('%.12g ', s); fprintf('\n');
 
 - **Result:** A struct with the arrays `value`, `dz_dx` and `dz_dy`.
 - **Errors:** 
-- `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
-- `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
-- `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
-- `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
-- `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
+  - `ricemath:interp:outside_grid`: A point is outside the knots and `extrapolate` is 0. Use a point inside the knots, or set `extrapolate` to 1.
+  - `ricemath:interp:too_few_points`: The grid has too few knots. Give at least 2 knots (3 for a periodic spline).
+  - `ricemath:interp:not_increasing`: The knots do not increase. Sort the knots and remove repeated knots.
+  - `ricemath:interp:not_finite`: A number is NaN or infinite. Remove or replace that number.
+  - `ricemath:interp:length_mismatch`: Two lists have different lengths. Give lists with the same length.
 - **Example:**
 
 <!-- example -->
@@ -809,7 +809,7 @@ arrays. Sorted queries must be nondecreasing vectors; batch and slopes are colum
 
 ## Accuracy
 
-The library was compared with results that were worked out in a second, independent way, for every function and for both number types. The largest errors were small multiples of the rounding error of the number type (about 2.2e-16 for double and 1.2e-7 for single). The full table of measured errors is in the [validation report](https://github.com/ricemath/ricemath-interp/blob/main/docs/validation-report.json). This binding returns exactly the same bits as the Rust library for the same inputs.
+The tests compared each result of the library with an answer that was worked out in a separate way (exact fractions, and a second calculation with 60 digits). The [validation report](https://github.com/ricemath/ricemath-interp/blob/main/docs/validation-report.json) lists 5872 checked rows for the double type (`f64`) and the single type (`f32`). For each row the test divides the error by the error that is allowed for that row. A value of 1 or less passes. The largest value was 0.1254 for double and 0.1215 for single, so every row passed with a wide margin. This binding returns the same bits as the Rust library for the same inputs.
 
 ## Release notes
 
