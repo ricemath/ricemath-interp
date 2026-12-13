@@ -15,27 +15,31 @@ struct Block {
 }
 
 fn blocks(page: &str) -> Vec<Block> {
-    let lines: Vec<&str> = page.lines().collect();
     let mut out = Vec::new();
-    let mut i = 0;
-    while i < lines.len() {
-        if let Some(kind) = lines[i].strip_prefix("```") {
-            let start = i + 1;
-            i += 1;
-            while !lines[i].starts_with("```") {
-                i += 1;
+    let mut previous = String::new();
+    let mut open: Option<Block> = None;
+    for line in page.lines() {
+        if let Some(kind) = line.strip_prefix("```") {
+            match open.take() {
+                Some(done) => out.push(done),
+                None => {
+                    open = Some(Block {
+                        kind: kind.to_string(),
+                        body: String::new(),
+                        before: previous.clone(),
+                    });
+                }
             }
-            out.push(Block {
-                kind: kind.to_string(),
-                body: lines[start..i].join("\n"),
-                before: if start >= 2 {
-                    lines[start - 2].to_string()
-                } else {
-                    String::new()
-                },
-            });
+        } else if let Some(block) = open.as_mut() {
+            if !block.body.is_empty() || !line.is_empty() {
+                if !block.body.is_empty() {
+                    block.body.push('\n');
+                }
+                block.body.push_str(line);
+            }
+        } else if !line.is_empty() {
+            previous = line.to_string();
         }
-        i += 1;
     }
     out
 }
@@ -126,7 +130,12 @@ fn every_function_section_has_the_promised_parts() -> TestResult<()> {
     let page = std::fs::read_to_string(root.join("docs/c-api.md"))?;
     let start = page.find("\n## Functions").ok_or("no Functions")?;
     let end = page.find("\n## Errors").ok_or("no Errors")?;
-    let parts: Vec<&str> = page[start..end].split("\n### ").skip(1).collect();
+    let parts: Vec<&str> = page
+        .get(start..end)
+        .ok_or("bad range")?
+        .split("\n### ")
+        .skip(1)
+        .collect();
     assert!(parts.len() >= 17, "only {} function sections", parts.len());
     for part in parts {
         let mut at = 0;
