@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check the user pages: docs/pages/functions.md and every page with the user-page line.
 
 Standard library only. `--self-test` runs the checks on small made-up pages.
@@ -38,18 +37,20 @@ NO_NOTES = ("functions.md", "under-construction.md")
 
 
 def norm(name: str) -> str:
+    """Lower-case a name and drop every sign that is not a letter or a digit."""
     return re.sub(r"[^a-z0-9]", "", name.lower())
 
 
-def crate_functions(lib):
+def crate_functions(lib: str) -> list[str]:
     """Lower-case names in the `pub use` lines of the crate root."""
     names = []
     for m in re.finditer(r"pub use [\w:]+::\{?([^;]*?)\}?;", lib):
-        names += [n.strip() for n in m.group(1).split(",") if re.fullmatch(r"[a-z_0-9]+", n.strip())]
+        parts = [n.strip() for n in m.group(1).split(",")]
+        names += [n for n in parts if re.fullmatch(r"[a-z_0-9]+", n)]
     return names
 
 
-def sections(text):
+def sections(text: str) -> dict[str, str]:
     """Map the normal form of each ### header to its text."""
     parts = re.split(r"^### +(.+?) *$", text, flags=re.MULTILINE)
     return {norm(parts[i]): parts[i + 1] for i in range(1, len(parts) - 1, 2)}
@@ -79,6 +80,14 @@ def check_functions(text: str, names: list[str]) -> list[str]:
     return errs
 
 
+def outside_notes(text: str) -> str:
+    """Return the text without a last ## Technical notes section."""
+    cut = text.rfind("\n## Technical notes")
+    if cut >= 0 and not re.search(r"^## ", text[cut + 3:], re.MULTILINE):
+        return text[:cut]
+    return text
+
+
 def check_page(path: str, text: str, fsecs: dict[str, str]) -> list[str]:
     """Check one page; a page without the marker has no fault."""
     errs = []
@@ -91,42 +100,40 @@ def check_page(path: str, text: str, fsecs: dict[str, str]) -> list[str]:
         errs.append(f"{path}: footer text is missing or changed")
     if base not in NO_NOTES and not re.search(r"^## Release notes\s*$", text, re.MULTILINE):
         errs.append(f"{path}: ## Release notes is missing")
-    body = text
-    cut = text.rfind("\n## Technical notes")
-    if cut >= 0 and not re.search(r"^## ", text[cut + 3:], re.MULTILINE):
-        body = text[:cut]
-    for word in BANNED:
-        if word in body:
-            errs.append(f"{path}: banned text '{word}'")
+    errs += [f"{path}: banned text '{w}'" for w in BANNED if w in outside_notes(text)]
     if base in NO_NOTES:
         return errs
+    return errs + check_plain(path, text, fsecs)
+
+
+def check_plain(path: str, text: str, fsecs: dict[str, str]) -> list[str]:
+    """Check that the page keeps the In plain words text of each function it documents."""
+    errs = []
     left = set()
     for m in re.finditer(r"^Not in this language: *(.+)$", text, re.MULTILINE):
         left |= {strip_new(norm(n)) for n in m.group(1).split(",")}
     psecs = {strip_new(k): v for k, v in sections(text).items()}
     for key, fs in fsecs.items():
-        want = plain(fs)
         got = psecs.get(strip_new(key))
-        if got is None:
-            if strip_new(key) not in left:
-                errs.append(f"{path}: function {key} is not documented and not in a Not in this language line")
-        elif plain(got) != want:
+        if got is None and strip_new(key) not in left:
+            errs.append(f"{path}: function {key} is not documented (see Not in this language)")
+        elif got is not None and plain(got) != plain(fs):
             errs.append(f"{path}: function {key} has changed In plain words text")
     return errs
 
 
 def run(root: str) -> list[str]:
     """Check functions.md and every user page under root."""
-    root = Path(root)
-    ftext = (root / "docs/pages/functions.md").read_text()
-    names = crate_functions((root / "src/lib.rs").read_text())
+    top = Path(root)
+    ftext = (top / "docs/pages/functions.md").read_text()
+    names = crate_functions((top / "src/lib.rs").read_text())
     errs = check_functions(ftext, names)
     fsecs = {k: v for k, v in sections(ftext).items() if plain(v)}
-    files = PAGES + sorted(str(p.relative_to(root)) for pat in ("docs/*.md", "docs/pages/*.md")
-                           for p in root.glob(pat))
+    files = PAGES + sorted(str(p.relative_to(top)) for pat in ("docs/*.md", "docs/pages/*.md")
+                           for p in top.glob(pat))
     for f in dict.fromkeys(files):
-        if (root / f).is_file():
-            errs += check_page(f, (root / f).read_text(), fsecs)
+        if (top / f).is_file():
+            errs += check_page(f, (top / f).read_text(), fsecs)
     return errs
 
 
@@ -134,12 +141,14 @@ def self_test() -> None:
     """Run each check on small made-up pages."""
     lib = "pub use a::{foo_bar, Baz};\npub use b::qux;\n"
     assert crate_functions(lib) == ["foo_bar", "qux"]
-    fun = ("### foo_bar\n\n**In plain words:** Tells a thing.\n\n### qux::new\n\n**In plain words:** Tells b.\n")
+    para = "**In plain words:** Tells"
+    fun = f"### foo_bar\n\n{para} a thing.\n\n### qux::new\n\n{para} b.\n"
     assert not check_functions(fun, ["foo_bar", "qux::new"])
     assert check_functions(fun.replace("### qux", "### other"), ["foo_bar", "qux::new"])
     assert check_functions(fun.replace("**In plain words:**", "**Words:**"), ["foo_bar"])
     fs = {k: v for k, v in sections(fun).items() if plain(v)}
-    good = f"# T\n\n{LANGUAGES_LINE}\n\n## Release notes\n\nx\n\n### FooBar\n\n**In plain words:** Tells a thing.\n\n### NewQux\n\n**In plain words:** Tells b.\n\n{FOOTER}\n\n{MARKER}\n"
+    head = f"# T\n\n{LANGUAGES_LINE}\n\n## Release notes\n\nx\n\n"
+    good = f"{head}### FooBar\n\n{para} a thing.\n\n### NewQux\n\n{para} b.\n\n{FOOTER}\n\n{MARKER}\n"
     assert not check_page("p.md", good, fs), check_page("p.md", good, fs)
     assert not check_page("p.md", "no marker, fixture", fs)
     bad = {
