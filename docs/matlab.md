@@ -2,8 +2,6 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-interp/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-interp/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-interp/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-interp/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-interp/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-interp/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-interp/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#vb)
 
-Interpolation in Rust: find a value between the points that you know, with checked inputs and no memory allocation.
-
 Sometimes you know a value at only a few places. For example, you measure the temperature at 8:00, 12:00 and 16:00. You want to know the temperature at 10:30. This library works out that missing value. This is called interpolation. It also tells you how fast the value changes, and the total amount that builds up over a range. Engineers, scientists and programmers use it for sensor data, tables and curves. Example: you have the speed of a car at every 10 seconds. You ask the library for the speed at 25 seconds, and for the distance that the car drove in the first minute. The library checks your numbers and gives you an error, not a wrong answer, when they are bad.
 
 ## Install
@@ -140,6 +138,7 @@ The MATLAB binding has no `Linear` or `PiecewiseCubic` object. It builds the cur
 ### check_grid
 
 - **In plain words:** Tells you if a list of knots is good to use. Use it when the list comes from a file or a user.
+
 - **Call:** `ok = ricemath.interp.check_grid(x, min_points)`
 - **Inputs:**
 
@@ -171,6 +170,7 @@ fprintf('%d\n', ok);
 ### check_values
 
 - **In plain words:** Tells you if a list of values is good to use with a list of knots. Use it before you give the values to a function.
+
 - **Call:** `ok = ricemath.interp.check_values(v)`
 - **Inputs:**
 
@@ -201,6 +201,7 @@ fprintf('%d\n', ok);
 ### find_interval
 
 - **In plain words:** Tells you which piece of the knot list holds your point. Use it when you write your own code to pick a piece.
+
 - **Call:** `k = ricemath.interp.find_interval(x, t)`
 - **Inputs:**
 
@@ -228,6 +229,7 @@ fprintf('%d ', k); fprintf('\n');
 ### linear_eval
 
 - **In plain words:** Gives you the value and the steepness of the line at one point, in one call.
+
 - **Call:** `r = ricemath.interp.linear_eval(x, y, t, extrapolate)`
 - **Inputs:**
 
@@ -262,6 +264,7 @@ fprintf('%.12g %.12g\n', r.value, r.derivative);
 ### linear_integral
 
 - **In plain words:** Tells you the area under the line between two points. Use it for a total, such as the distance when you know the speed.
+
 - **Call:** `q = ricemath.interp.linear_integral(x, y, a, b, extrapolate)`
 - **Inputs:**
 
@@ -294,9 +297,14 @@ fprintf('%.12g\n', q);
 
 - **Method:** It adds the exact area of each piece (a trapezoid) between the two points.
 
-### cubic_eval
+<a id="cubic_eval"></a>
+
+### PiecewiseCubic::eval
+
+MATLAB name: `ricemath.interp.cubic_eval`
 
 - **In plain words:** Gives you the value, the slope and the bend of the curve at one point, in one call.
+
 - **Call:** `r = ricemath.interp.cubic_eval(x, y, d, t, extrapolate)`
 - **Inputs:**
 
@@ -331,9 +339,14 @@ fprintf('%.12g %.12g %.12g\n', r.value, r.first_derivative, r.second_derivative)
 
 - **Method:** It finds the piece and evaluates its cubic and the derivatives of the cubic.
 
-### cubic_integral
+<a id="cubic_integral"></a>
+
+### PiecewiseCubic::integral
+
+MATLAB name: `ricemath.interp.cubic_integral`
 
 - **In plain words:** Tells you the area under the curve between two points.
+
 - **Call:** `q = ricemath.interp.cubic_integral(x, y, d, a, b, extrapolate)`
 - **Inputs:**
 
@@ -372,6 +385,7 @@ fprintf('%.12g\n', q);
 ### cubic_spline_slopes
 
 - **In plain words:** Makes the slopes of the smoothest curve through your points (a cubic spline: the curve bends without a jump in its slope or its bend). Use it for smooth data without noise.
+
 - **Call:** `d = ricemath.interp.cubic_spline_slopes(x, y, kind, left, right)`
 - **Inputs:**
 
@@ -408,6 +422,7 @@ fprintf('%.12g ', d); fprintf('\n');
 ### periodic_spline_slopes
 
 - **In plain words:** Makes the slopes for data that repeat, such as the hour of the day or an angle. The curve joins smoothly where the data wrap around.
+
 - **Call:** `d = ricemath.interp.periodic_spline_slopes(x, y)`
 - **Inputs:**
 
@@ -440,6 +455,7 @@ fprintf('%.12g ', d); fprintf('\n');
 ### pchip_slopes
 
 - **In plain words:** Makes slopes that never let the curve overshoot your data. Use it when the data only go up or only go down, such as a running total.
+
 - **Call:** `d = ricemath.interp.pchip_slopes(x, y)`
 - **Inputs:**
 
@@ -471,6 +487,7 @@ fprintf('%.12g ', d); fprintf('\n');
 ### akima_slopes
 
 - **In plain words:** Makes slopes that follow local changes of the data and are not pulled by a far point. Use it for data with a bump.
+
 - **Call:** `d = ricemath.interp.akima_slopes(x, y)`
 - **Inputs:**
 
@@ -502,6 +519,7 @@ fprintf('%.12g ', d); fprintf('\n');
 ### makima_slopes
 
 - **In plain words:** Makes slopes like Akima, with less overshoot on flat parts. Use it for data with flat parts and bumps.
+
 - **Call:** `d = ricemath.interp.makima_slopes(x, y)`
 - **Inputs:**
 
@@ -533,6 +551,7 @@ fprintf('%.12g ', d); fprintf('\n');
 ### linear_values_sorted
 
 - **In plain words:** Gives you the values of a `Linear` curve at many points that are already in order.
+
 - **Call:** `v = ricemath.interp.linear_values_sorted(x, y, t, extrapolate)`
 - **Inputs:**
 
@@ -568,6 +587,7 @@ fprintf('%.12g ', v); fprintf('\n');
 ### cubic_values_sorted
 
 - **In plain words:** Gives you the values of a `PiecewiseCubic` curve at many points that are already in order.
+
 - **Call:** `v = ricemath.interp.cubic_values_sorted(x, y, d, t, extrapolate)`
 - **Inputs:**
 
@@ -606,6 +626,7 @@ fprintf('%.12g ', v); fprintf('\n');
 ### bilinear
 
 - **In plain words:** Tells you the height of a surface at one point when you know the heights on a grid. It is simple and fast, and the surface has creases.
+
 - **Call:** `r = ricemath.interp.bilinear(x, y, z, px, py, extrapolate)`
 - **Inputs:**
 
@@ -641,6 +662,7 @@ fprintf('%.12g %.12g %.12g\n', r.value, r.dz_dx, r.dz_dy);
 ### bicubic_slopes
 
 - **In plain words:** Makes the slopes that `bicubic` needs. Call it once for each grid.
+
 - **Call:** `s = ricemath.interp.bicubic_slopes(x, y, z)`
 - **Inputs:**
 
@@ -673,6 +695,7 @@ fprintf('%.12g ', s); fprintf('\n');
 ### bicubic
 
 - **In plain words:** Tells you the height of a smooth surface at one point when you know the heights on a grid. Use it when a surface with creases is not good enough.
+
 - **Call:** `r = ricemath.interp.bicubic(x, y, z, slopes, px, py, extrapolate)`
 - **Inputs:**
 
