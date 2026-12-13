@@ -2,6 +2,7 @@
 
 Standard library only. `--self-test` runs the checks on small made-up pages.
 """
+
 import re
 import sys
 from pathlib import Path
@@ -9,15 +10,22 @@ from pathlib import Path
 BASE = "https://github.com/ricemath/ricemath-interp/blob/main/"
 UC = "docs/pages/under-construction.md#"
 _LANGS = [
-    ("Rust", "README.md"), ("Go", "go/README.md"), ("Python", "python/README.md"),
-    ("JavaScript and TypeScript", "wasm/js/README.md"), ("C", "docs/c-api.md"),
-    ("R (under construction)", UC + "r"), ("Perl", "docs/perl.md"),
-    ("Java (under construction)", UC + "java"), ("Ada (under construction)", UC + "ada"),
+    ("Rust", "README.md"),
+    ("Go", "go/README.md"),
+    ("Python", "python/README.md"),
+    ("JavaScript and TypeScript", "wasm/js/README.md"),
+    ("C", "docs/c-api.md"),
+    ("R (under construction)", UC + "r"),
+    ("Perl", "docs/perl.md"),
+    ("Java (under construction)", UC + "java"),
+    ("Ada (under construction)", UC + "ada"),
     ("Kotlin (under construction)", UC + "kotlin"),
     ("Fortran (under construction)", UC + "fortran"),
     ("MATLAB and Octave", "docs/matlab.md"),
-    ("C# and .NET (under construction)", UC + "csharp"), ("Excel", "docs/excel.md"),
-    ("PHP (under construction)", UC + "php"), ("Swift (under construction)", UC + "swift"),
+    ("C# and .NET (under construction)", UC + "csharp"),
+    ("Excel", "docs/excel.md"),
+    ("PHP (under construction)", UC + "php"),
+    ("Swift (under construction)", UC + "swift"),
     ("Visual Basic (under construction)", UC + "vb"),
 ]
 LANGUAGES_LINE = "**Languages:** " + " | ".join(f"[{n}]({BASE}{p})" for n, p in _LANGS)
@@ -30,8 +38,18 @@ FOOTER = (
     f"[Apache Licence 2.0]({BASE}LICENSE-APACHE), at your option."
 )
 MARKER = "<!-- user-page -->"
-BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture",
-          "route O", "route X", "not yet published", "names no overlap"]
+BANNED = [
+    "factory-progress",
+    "dev-0",
+    "PLAN.md",
+    "mutants",
+    "lint standard",
+    "fixture",
+    "route O",
+    "route X",
+    "not yet published",
+    "names no overlap",
+]
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md"]
 NO_NOTES = ("functions.md", "under-construction.md")
 
@@ -83,7 +101,7 @@ def check_functions(text: str, names: list[str]) -> list[str]:
 def outside_notes(text: str) -> str:
     """Return the text without a last ## Technical notes section."""
     cut = text.rfind("\n## Technical notes")
-    if cut >= 0 and not re.search(r"^## ", text[cut + 3:], re.MULTILINE):
+    if cut >= 0 and not re.search(r"^## ", text[cut + 3 :], re.MULTILINE):
         return text[:cut]
     return text
 
@@ -129,8 +147,9 @@ def run(root: str) -> list[str]:
     names = crate_functions((top / "src/lib.rs").read_text())
     errs = check_functions(ftext, names)
     fsecs = {k: v for k, v in sections(ftext).items() if plain(v)}
-    files = PAGES + sorted(str(p.relative_to(top)) for pat in ("docs/*.md", "docs/pages/*.md")
-                           for p in top.glob(pat))
+    files = PAGES + sorted(
+        str(p.relative_to(top)) for pat in ("docs/*.md", "docs/pages/*.md") for p in top.glob(pat)
+    )
     for f in dict.fromkeys(files):
         if (top / f).is_file():
             errs += check_page(f, (top / f).read_text(), fsecs)
@@ -148,7 +167,9 @@ def self_test() -> None:
     assert check_functions(fun.replace("**In plain words:**", "**Words:**"), ["foo_bar"])
     fs = {k: v for k, v in sections(fun).items() if plain(v)}
     head = f"# T\n\n{LANGUAGES_LINE}\n\n## Release notes\n\nx\n\n"
-    good = f"{head}### FooBar\n\n{para} a thing.\n\n### NewQux\n\n{para} b.\n\n{FOOTER}\n\n{MARKER}\n"
+    good = (
+        f"{head}### FooBar\n\n{para} a thing.\n\n### NewQux\n\n{para} b.\n\n{FOOTER}\n\n{MARKER}\n"
+    )
     assert not check_page("p.md", good, fs), check_page("p.md", good, fs)
     assert not check_page("p.md", "no marker, fixture", fs)
     bad = {
