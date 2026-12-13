@@ -97,11 +97,12 @@ const y = [1, 3, 2, 5];
 | [`bicubicSlopes`](#bicubicslopes) | Slopes that `bicubic` needs. |
 | [`bicubic`](#bicubic) | Smooth surface value on a grid. |
 
-Not in this language: Linear::new, Linear::value, Linear::derivative, PiecewiseCubic::new, PiecewiseCubic::value, PiecewiseCubic::derivative, PiecewiseCubic::second_derivative
+Not in this language: Linear::new, Linear::value, Linear::derivative, PiecewiseCubic::new, PiecewiseCubic::eval, PiecewiseCubic::integral, PiecewiseCubic::value, PiecewiseCubic::derivative, PiecewiseCubic::second_derivative
 
 ### `checkGrid`
 
 - **In plain words:** Tells you if a list of knots is good to use. Use it when the list comes from a file or a user.
+
 - **Call:** `m.f64.checkGrid(x, minPoints)`
 - **Inputs:**
 
@@ -131,6 +132,7 @@ undefined
 ### `checkValues`
 
 - **In plain words:** Tells you if a list of values is good to use with a list of knots. Use it before you give the values to a function.
+
 - **Call:** `m.f64.checkValues(v)`
 - **Inputs:**
 
@@ -158,6 +160,7 @@ undefined
 ### `findInterval`
 
 - **In plain words:** Tells you which piece of the knot list holds your point. Use it when you write your own code to pick a piece.
+
 - **Call:** `m.f64.findInterval(x, t)`
 - **Inputs:**
 
@@ -187,6 +190,7 @@ console.log(m.f64.findInterval(x, 3));
 ### `linearEval`
 
 - **In plain words:** Gives you the value and the steepness of the line at one point, in one call.
+
 - **Call:** `m.f64.linearEval(x, y, t, extrapolate)`
 - **Inputs:**
 
@@ -222,6 +226,7 @@ console.log(m.f64.linearEval(x, y, 3));
 ### `linearIntegral`
 
 - **In plain words:** Tells you the area under the line between two points. Use it for a total, such as the distance when you know the speed.
+
 - **Call:** `m.f64.linearIntegral(x, y, a, b, extrapolate)`
 - **Inputs:**
 
@@ -258,6 +263,7 @@ console.log(m.f64.linearIntegral(x, y, 0, 4));
 ### `cubicEval`
 
 - **In plain words:** Gives you the value, the slope and the bend of the curve at one point, in one call.
+
 - **Call:** `m.f64.cubicEval(x, y, d, t, extrapolate)`
 - **Inputs:**
 
@@ -299,6 +305,7 @@ console.log(m.f64.cubicEval(x, y, d, 3));
 ### `cubicIntegral`
 
 - **In plain words:** Tells you the area under the curve between two points.
+
 - **Call:** `m.f64.cubicIntegral(x, y, d, a, b, extrapolate)`
 - **Inputs:**
 
@@ -337,6 +344,7 @@ console.log(m.f64.cubicIntegral(x, y, d, 0, 4));
 ### `cubicSplineSlopes`
 
 - **In plain words:** Makes the slopes of the smoothest curve through your points (a cubic spline: the curve bends without a jump in its slope or its bend). Use it for smooth data without noise.
+
 - **Call:** `m.f64.cubicSplineSlopes(x, y, end)`
 - **Inputs:**
 
@@ -375,6 +383,7 @@ console.log(Array.from(m.f64.cubicSplineSlopes(x, y)));
 ### `periodicSplineSlopes`
 
 - **In plain words:** Makes the slopes for data that repeat, such as the hour of the day or an angle. The curve joins smoothly where the data wrap around.
+
 - **Call:** `m.f64.periodicSplineSlopes(x, y)`
 - **Inputs:**
 
@@ -409,6 +418,7 @@ console.log(Array.from(m.f64.periodicSplineSlopes(x, yp)));
 ### `pchipSlopes`
 
 - **In plain words:** Makes slopes that never let the curve overshoot your data. Use it when the data only go up or only go down, such as a running total.
+
 - **Call:** `m.f64.pchipSlopes(x, y)`
 - **Inputs:**
 
@@ -440,6 +450,7 @@ console.log(Array.from(m.f64.pchipSlopes(x, y)));
 ### `akimaSlopes`
 
 - **In plain words:** Makes slopes that follow local changes of the data and are not pulled by a far point. Use it for data with a bump.
+
 - **Call:** `m.f64.akimaSlopes(x, y)`
 - **Inputs:**
 
@@ -471,6 +482,7 @@ console.log(Array.from(m.f64.akimaSlopes(x, y)));
 ### `makimaSlopes`
 
 - **In plain words:** Makes slopes like Akima, with less overshoot on flat parts. Use it for data with flat parts and bumps.
+
 - **Call:** `m.f64.makimaSlopes(x, y)`
 - **Inputs:**
 
@@ -502,6 +514,7 @@ console.log(Array.from(m.f64.makimaSlopes(x, y)));
 ### `linearValuesSorted`
 
 - **In plain words:** Gives you the values of a `Linear` curve at many points that are already in order.
+
 - **Call:** `m.f64.linearValuesSorted(x, y, t, extrapolate)`
 - **Inputs:**
 
@@ -538,6 +551,7 @@ console.log(Array.from(m.f64.linearValuesSorted(x, y, [0.5, 1.5, 3])));
 ### `cubicValuesSorted`
 
 - **In plain words:** Gives you the values of a `PiecewiseCubic` curve at many points that are already in order.
+
 - **Call:** `m.f64.cubicValuesSorted(x, y, d, t, extrapolate)`
 - **Inputs:**
 
@@ -576,6 +590,7 @@ console.log(Array.from(m.f64.cubicValuesSorted(x, y, d, [0.5, 1.5, 3])));
 ### `bilinear`
 
 - **In plain words:** Tells you the height of a surface at one point when you know the heights on a grid. It is simple and fast, and the surface has creases.
+
 - **Call:** `m.f64.bilinear(x, y, z, px, py, extrapolate)`
 - **Inputs:**
 
@@ -613,6 +628,7 @@ console.log(m.f64.bilinear([0, 1], [0, 2], [2, 8, 1, 7], 0.5, 1));
 ### `bicubicSlopes`
 
 - **In plain words:** Makes the slopes that `bicubic` needs. Call it once for each grid.
+
 - **Call:** `m.f64.bicubicSlopes(x, y, z)`
 - **Inputs:**
 
@@ -650,6 +666,7 @@ console.log(Array.from(m.f64.bicubicSlopes([0, 1], [0, 2], [2, 8, 1, 7])));
 ### `bicubic`
 
 - **In plain words:** Tells you the height of a smooth surface at one point when you know the heights on a grid. Use it when a surface with creases is not good enough.
+
 - **Call:** `m.f64.bicubic(x, y, z, slopes, px, py, extrapolate)`
 - **Inputs:**
 
