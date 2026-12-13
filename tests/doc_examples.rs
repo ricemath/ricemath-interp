@@ -12,7 +12,7 @@ thread_local! {
 macro_rules! println {
     ($($arg:tt)*) => {{
         let text = format!($($arg)*);
-        OUT.with(|out| {
+        crate::OUT.with(|out| {
             let mut out = out.borrow_mut();
             out.push_str(&text);
             out.push('\n');
@@ -34,7 +34,7 @@ mod program_0 {
         Ok(())
     }
 
-    pub fn run() -> Result<(), ricemath_interp::Error> {
+    pub(crate) fn run() -> Result<(), ricemath_interp::Error> {
         main()
     }
 }
@@ -52,7 +52,7 @@ mod program_1 {
         }
     }
 
-    pub fn run() -> Result<(), ricemath_interp::Error> {
+    pub(crate) fn run() -> Result<(), ricemath_interp::Error> {
         main();
         Ok(())
     }

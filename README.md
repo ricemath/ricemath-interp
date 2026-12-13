@@ -60,7 +60,8 @@ fn main() -> Result<(), ricemath_interp::Error> {
 ```
 
 ```text
-PENDING
+distance: 1 m, speed: 2 m/s
+area: 4 m s
 ```
 
 This program shows an error. The point 3.0 is outside the knots, and the rule is `Extrapolate::Error`.
@@ -80,7 +81,7 @@ fn main() {
 ```
 
 ```text
-PENDING
+error: the point is outside the grid
 ```
 
 ## Functions
@@ -196,7 +197,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+grid x is not strictly increasing at index 2
 ```
 
 **Method:** It counts the knots, then looks at each knot once.
@@ -239,7 +240,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+y[2] is not finite
 ```
 
 **Method:** It compares the length, then looks at each value once.
@@ -278,7 +279,8 @@ Ok(())
 ```
 
 ```text
-PENDING
+2
+1
 ```
 
 **Method:** It does a binary search (it halves the search range again and again).
@@ -325,7 +327,8 @@ Ok(())
 ```
 
 ```text
-PENDING
+[0.0, 1.0, 2.0]
+[0.0, 2.0, 3.0]
 ```
 
 **Method:** It checks the data and keeps it.
@@ -366,7 +369,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+[2.5, 1.0]
 ```
 
 **Method:** It finds the piece, then uses the line of that piece.
@@ -407,7 +410,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+2.5
 ```
 
 **Method:** It finds the piece, then adds the slope of the piece times the distance from its left knot.
@@ -448,7 +451,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+2
 ```
 
 **Method:** It divides the rise of the piece by its width.
@@ -490,7 +493,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+3.5
 ```
 
 **Method:** It adds the exact area of each piece (a trapezoid) between the two points.
@@ -536,7 +539,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+[0.0, 2.0, 4.0]
 ```
 
 **Method:** It checks the data and keeps it.
@@ -578,7 +581,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+[2.25, 3.0, 2.0]
 ```
 
 **Method:** It finds the piece and evaluates its cubic and the derivatives of the cubic.
@@ -620,7 +623,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+2.25
 ```
 
 **Method:** It finds the piece and evaluates its cubic.
@@ -662,7 +665,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+3
 ```
 
 **Method:** It evaluates the first derivative of the cubic of the piece.
@@ -704,7 +707,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+2
 ```
 
 **Method:** It evaluates the second derivative of the cubic of the piece.
@@ -747,7 +750,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+2.6666666666666665
 ```
 
 **Method:** It adds the exact integral of the cubic of each piece between the two points.
@@ -800,7 +803,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+[3.552713678800501e-15, 2.9999999999999982, 12.000000000000004, 26.999999999999993]
 ```
 
 **Method:** It solves a tridiagonal system of equations for the slopes (the Thomas method).
@@ -850,7 +853,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+[1.4999999999999998, 5.551115123125783e-17, -1.5, 0.0, 1.4999999999999998]
 ```
 
 **Method:** It solves a cyclic tridiagonal system of equations for the slopes.
@@ -896,7 +899,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+[1.25, 0.6666666666666666, 0.1666666666666668, 0.0]
 ```
 
 **Method:** It uses a weighted mean of the neighbour secants (the lines between points), and it sets a slope to 0 where the data change direction.
@@ -942,7 +945,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+[1.0, 1.0, 1.0, 0.3333333333333333, 0.75]
 ```
 
 **Method:** It uses the Akima (1970) weighted mean of the nearby secants.
@@ -988,7 +991,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+[1.0, 1.0, 0.4285714285714286, 0.2727272727272727, 0.65]
 ```
 
 **Method:** It uses the modified Akima weights.
@@ -1035,7 +1038,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+[0.0, 1.0, 2.5]
 ```
 
 **Method:** It walks forward along the knots once, so it needs time in proportion to the knots plus the points.
@@ -1084,7 +1087,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+[0.5729166666666666, 1.3125, 1.5708333333333333]
 ```
 
 **Method:** It walks forward along the knots once, so it needs time in proportion to the knots plus the points.
@@ -1134,7 +1137,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+[1.0, 1.0, 1.0]
 ```
 
 **Method:** It does linear interpolation in one direction, then in the other.
@@ -1185,7 +1188,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+[0.0, 1.0, 2.0, 0.0, 1.0, 2.0, 0.0, 1.0, 2.0]
 ```
 
 **Method:** It fits a not-a-knot cubic spline along each row and each column.
@@ -1239,7 +1242,7 @@ Ok(())
 ```
 
 ```text
-PENDING
+[0.75, 1.5, 0.5]
 ```
 
 **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.
