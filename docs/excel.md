@@ -17,7 +17,7 @@ The steps below are owner steps: install tools, serve HTTPS, upload into Excel a
 
 1. Follow the [WebAssembly build steps](https://github.com/ricemath/ricemath-interp/blob/main/docs/wasm.md) to produce
    `target/wasm/ricemath_interp_wasm.wasm` (the gate also builds it).
-2. Put the host tools below on PATH, then build:
+2. Put the host tools (see Lint and tests in the Technical notes below) on PATH, then build:
 
    ```sh
    node excel/tools/addin.mjs build target/excel/dist

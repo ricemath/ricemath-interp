@@ -4,6 +4,9 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { formatCell } from "../examples/example.ts";
+import { setEngine } from "../src/engine.ts";
+import { load } from "../../wasm/js/interp.js";
+import { replayCell } from "./lib/formula.ts";
 
 const root = new URL("../../", import.meta.url);
 const documentPath = new URL("docs/excel.md", root);
@@ -90,13 +93,15 @@ await test("Given the guide, when checked, then every function and required sect
   };
   for (const { id } of metadata.functions) assert.ok(document.includes(`\`INTERP.${id}\``), id);
   for (const section of [
-    "Status",
+    "Install",
+    "Quick start",
     "Functions",
     "Errors",
-    "How it works",
-    "Build and sideload",
-    "Lint and tests",
-    "Example",
+    "Number types",
+    "Accuracy",
+    "Release notes",
+    "Help",
+    "Technical notes",
   ]) {
     assert.ok(document.includes(`## ${section}\n`), section);
   }
@@ -105,4 +110,24 @@ await test("Given the guide, when checked, then every function and required sect
   assert.doesNotMatch(document, /TODO/);
   const readme = await readFile(new URL("README.md", root), "utf8");
   assert.equal(readme.split("- [Excel add-in](docs/excel.md)").length - 1, 1);
+});
+
+await test("Given the guide, when each example formula is replayed through the add-in code, then the printed result is the block after it", async (): Promise<void> => {
+  const document = await readFile(documentPath, "utf8");
+  const path = process.env.RICEMATH_INTERP_WASM;
+  assert.ok(path, "RICEMATH_INTERP_WASM must name the wasm module");
+  setEngine(await load(await readFile(path)));
+  const pairs = [
+    ...document.matchAll(/<!-- example -->\n```text\n(=INTERP[^\n]*)\n```\n\n```text\n([^\n]*)\n```/g),
+  ];
+  const metadata = JSON.parse(
+    await readFile(new URL("excel/generated/functions.json", root), "utf8"),
+  ) as { functions: { id: string }[] };
+  assert.ok(pairs.length >= metadata.functions.length, "an example for each function");
+  for (const [, formula, result] of pairs) {
+    assert.equal(replayCell(formula ?? ""), result, formula);
+  }
+  for (const { id } of metadata.functions) {
+    assert.ok(document.includes(`### ${id}\n`) || document.includes(`INTERP.${id}\``), id);
+  }
 });

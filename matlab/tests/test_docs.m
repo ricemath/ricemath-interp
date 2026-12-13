@@ -21,6 +21,7 @@ function test_docs(document)
         assert(k <= numel(want) && k <= numel(got) && strcmp(want{k}, got{k}), ...
                'example output differs at line %d', k);
     end
+    check_function_examples(document);
     [status, names] = system('python3 -I tools/matlab/gen_mex.py --list');
     assert(status, 0);
     names = strsplit(strtrim(names), sprintf('\n'));
@@ -28,6 +29,21 @@ function test_docs(document)
         assert(~isempty(strfind(document, ['ricemath.interp.' names{k} '('])), ...
                'document does not name function %s', names{k});
     end
+end
+
+function check_function_examples(document)
+    % CHECK_FUNCTION_EXAMPLES Run each marked example block and compare its output with the next text block.
+    pairs = regexp(document, '<!-- example -->\n```matlab\n([\s\S]*?)```\n\n```text\n([\s\S]*?)```', 'tokens');
+    assert(numel(pairs) >= 18, 'expected an example for each function');
+    for k = 1:numel(pairs)
+        actual = run_block(pairs{k}{1});
+        assert(strcmp(actual, pairs{k}{2}), 'function example %d output differs', k);
+    end
+end
+
+function out = run_block(code__)
+    % RUN_BLOCK Run example code in its own workspace and return what it prints.
+    out = evalc(code__);
 end
 
 %!test
