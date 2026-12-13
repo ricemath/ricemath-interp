@@ -577,11 +577,7 @@ Ask a question or report a fault on the [issues page](https://github.com/ricemat
 - No error state is shared between calls.
 - The tests `perl/t/20-docs.t` and `perl/t/22-page-examples.t` run the examples of this page and compare their output with the page. The second skips when the C library is not found. The numbers of the function examples were made by the Go port of the same functions.
 - The gate `tools/gate.sh` has these Perl steps: `perl -c` and `podchecker`, `perlcritic` (severity 3, `perl/.perlcriticrc`), `perltidy` (no change with `perl/.perltidyrc`) and `prove -r perl/t`.
-A policy is switched off for one line only, with this syntax:
-- 
-## no critic (Policy::Name) -- reason
-
-- The gate refuses a `## no critic` line without a policy name and a reason.
+- A policy is switched off for one line only, with the syntax `## no critic (Policy::Name) -- reason`. The gate refuses a `## no critic` line without a policy name and a reason.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
