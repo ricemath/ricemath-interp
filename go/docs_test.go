@@ -244,7 +244,12 @@ func docLinks(t *testing.T, name string) []string {
 	t.Helper()
 	var out []string
 	for _, l := range readmeLines(t, name) {
-		for rest := l; ; {
+		// Text in backticks is code, not a link.
+		parts := strings.Split(l, "`")
+		for i := 1; i < len(parts); i += 2 {
+			parts[i] = ""
+		}
+		for rest := strings.Join(parts, ""); ; {
 			i := strings.Index(rest, "](")
 			if i < 0 {
 				break
@@ -263,7 +268,7 @@ func docLinks(t *testing.T, name string) []string {
 func TestDocLinks(t *testing.T) {
 	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
 		for _, link := range docLinks(t, name) {
-			if strings.HasPrefix(link, "https://") {
+			if strings.HasPrefix(link, "https://") || strings.HasPrefix(link, "#") {
 				continue
 			}
 			if strings.Contains(link, "://") || strings.HasPrefix(link, "/") || strings.HasPrefix(link, "..") {
