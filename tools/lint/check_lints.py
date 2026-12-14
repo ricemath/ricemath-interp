@@ -122,6 +122,9 @@ def rust_attributes(text: str) -> Iterator[tuple[str, str, bool]]:
                 break
 
 
+LIB_FORBID = '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]'
+
+
 class Policy:
     """Collect diagnostics while validating the independent lint policy rules."""
 
@@ -412,11 +415,11 @@ def self_test(root: Path) -> list[str]:
                 ),
                 (
                     "src/lib.rs",
-                    lambda text: text.replace('#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]', '#[cfg_attr(not(feature = "simd"), forbid(unsafe_code))]'),
+                    lambda text: text.replace(LIB_FORBID, LIB_FORBID.replace("#!", "#")),
                 ),
                 (
                     "src/lib.rs",
-                    lambda text: text.replace('#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]', '// #![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]'),
+                    lambda text: text.replace(LIB_FORBID, "// " + LIB_FORBID),
                 ),
                 (
                     "Cargo.toml",
