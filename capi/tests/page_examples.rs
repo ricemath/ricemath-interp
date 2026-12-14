@@ -113,7 +113,7 @@ fn library() -> std::io::Result<PathBuf> {
 }
 
 #[test]
-fn every_c_example_prints_the_output_on_the_page() -> Result<(), Box<dyn std::error::Error>> {
+fn every_c_example_prints_the_output_on_the_page() -> Result<(), Box<dyn core::error::Error>> {
     // Given the C page, when each example is compiled and run, then its output equals the block after it.
     let lib = library()?;
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("c-page-examples");
