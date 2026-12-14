@@ -4,6 +4,7 @@ use strict;
 use warnings;
 use Test2::V0;
 use Carp qw(croak);
+use version ();
 use File::Find;
 use File::Spec;
 use FindBin qw($Bin);
@@ -31,6 +32,7 @@ find(
             return if !-f $File::Find::name;
             my $rel = File::Spec->abs2rel( $File::Find::name, $root );
             $rel =~ s{\\}{/}gmsx;
+            return if $rel =~ m{\A(?:META|MYMETA)[.](?:yml|json)\z|\A(?:Makefile|Makefile[.]old|pm_to_blib)\z|\Ablib/}msx;
             $on_disk{$rel} = 1;
             return;
         },
@@ -48,12 +50,14 @@ for my $f ( sort keys %listed ) {
     ok( -f File::Spec->catfile( $root, split m{/}msx, $f ), "in MANIFEST and on disk: $f" );
 }
 
-my ($version)
-    = map { /^version\s*=\s*"([^"]+)"/msx ? ($1) : () }
-    read_lines( File::Spec->catfile( $root, File::Spec->updir, 'Cargo.toml' ) );
-
+my $cargo = File::Spec->catfile( $root, File::Spec->updir, 'Cargo.toml' );
 ok( lives { require Math::RiceMath::Interp; 1 }, 'module loads' );
-is( $Math::RiceMath::Interp::VERSION, $version, 'VERSION equals Cargo.toml' );
+ok( version::is_strict($Math::RiceMath::Interp::VERSION), 'VERSION is a strict version' );
+if ( -f $cargo ) {
+    my ($version) = map { /^version\s*=\s*"([^"]+)"/msx ? ($1) : () } read_lines($cargo);
+    ( my $have = $Math::RiceMath::Interp::VERSION ) =~ s/\Av//msx;
+    is( $have, $version, 'VERSION equals Cargo.toml' );
+}
 
 done_testing;
 

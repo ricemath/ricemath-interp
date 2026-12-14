@@ -7,6 +7,12 @@ use Carp qw(croak);
 use File::Spec;
 use FindBin qw($Bin);
 
+BEGIN {
+    my $up = File::Spec->catdir( $Bin, File::Spec->updir, File::Spec->updir );
+    plan( skip_all => 'repository checkout required' )
+        if !-e File::Spec->catfile( $up, '.git' );
+}
+
 my $root   = File::Spec->catdir( $Bin, File::Spec->updir );
 my $script = File::Spec->catfile( $root, 'examples', 'example.pl' );
 my $doc    = File::Spec->catfile( $root, File::Spec->updir, 'docs', 'perl.md' );

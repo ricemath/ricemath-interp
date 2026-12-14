@@ -7,6 +7,7 @@ WriteMakefile(
     VERSION_FROM     => 'lib/Math/RiceMath/Interp.pm',
     ABSTRACT_FROM    => 'lib/Math/RiceMath/Interp.pm',
     AUTHOR           => 'Kevin J. Rice <info@ricemath.com>',
+    AUTHOR           => 'Kevin J. Rice <info@ricemath.com>',
     MIN_PERL_VERSION => '5.020',
     PREREQ_PM        => { 'FFI::Platypus' => '2.00' },
     TEST_REQUIRES    => { 'Test2::V0'     => 0 },

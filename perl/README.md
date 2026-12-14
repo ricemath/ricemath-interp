@@ -1,7 +1,8 @@
 # Math::RiceMath::Interp
 
-This module calls the ricemath-interp C library. It finds interpolation slopes
-(Akima, makima, PCHIP, cubic spline) and evaluates bilinear and bicubic grids.
+This module calls the ricemath-interp C library.
+It finds interpolation slopes (Akima, makima, PCHIP, cubic spline).
+It also evaluates bilinear and bicubic grids.
 
 ## Install
 

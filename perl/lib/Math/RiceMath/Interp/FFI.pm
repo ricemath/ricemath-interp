@@ -88,6 +88,62 @@ sub find_library {
     return not_found('no library in the standard places');
 }
 
+sub library_names {
+    my ($os) = @_;
+    $os //= $^O;
+    return qw(ricemath_interp_capi.dll libricemath_interp_capi.dll) if $os eq 'MSWin32';
+    return qw(libricemath_interp_capi.dylib)                        if $os eq 'darwin';
+    return qw(libricemath_interp_capi.so);
+}
+
+sub not_found {
+    my ($detail) = @_;
+    my $names = join q{/}, library_names();
+    Math::RiceMath::Interp::Error::LibraryNotFound->throw( message =>
+            "Library not found: set RICEMATH_INTERP_LIB to the path of $names ($detail). "
+            . 'Prebuilt archives: https://github.com/ricemath/ricemath-interp/releases' );
+    return;
+}
+
+sub first_file {
+    my @dirs = @_;
+    for my $dir ( grep { defined && length } @dirs ) {
+        for my $name ( library_names() ) {
+            my $path = File::Spec->catfile( $dir, $name );
+            return $path if -f $path;
+        }
+    }
+    return;
+}
+
+sub search_dirs {
+    my $sep  = $^O eq 'MSWin32' ? q{;} : q{:};
+    my @dirs = map { split /\Q$sep\E/msx, $_ // q{} } @ENV{qw(LD_LIBRARY_PATH DYLD_LIBRARY_PATH)};
+    push @dirs, split /\Q$sep\E/msx, $ENV{PATH} // q{} if $^O eq 'MSWin32';
+    return ( @dirs, qw(/usr/local/lib /usr/lib /opt/homebrew/lib) );
+}
+
+sub find_library {
+    my $env = $ENV{RICEMATH_INTERP_LIB};
+    if ( defined $env && length $env ) {
+        return $env if -f $env;
+        not_found("RICEMATH_INTERP_LIB=$env does not exist");
+    }
+    my $alien = eval { require Alien::RiceMath; [ Alien::RiceMath->dynamic_libs ] };
+    my $found = ( grep { -f } @{ $alien || [] } )[0];
+    return $found if $found;
+    $found = first_file( map { File::Spec->catdir( $_, qw(auto share dist Math-RiceMath-Interp) ) } @INC );
+    return $found if $found;
+    my $check = eval { require FFI::CheckLib; FFI::CheckLib::find_lib( lib => 'ricemath_interp_capi' ) };
+    return $check if $check && -f $check;
+    $found = first_file( search_dirs() );
+    return $found if $found;
+    my $root = dirname( dirname( dirname( dirname( dirname( dirname(__FILE__) ) ) ) ) );
+    $found = first_file( File::Spec->catdir( $root, qw(target release) ) );
+    return $found if $found;
+    return not_found('no library in the standard places');
+}
+
 sub library {
     return $ffi if $ffi;
     my $path = find_library();
