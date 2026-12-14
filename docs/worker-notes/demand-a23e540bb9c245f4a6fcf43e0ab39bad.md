@@ -22,3 +22,4 @@ fixed excel docs test for new README link; rerun gate
 - 2026-12-14T00:10:36Z launcher: no commit for 60 s; 1461 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-a23e540bb9c245f4a6fcf43e0ab39bad.md, excel/tests/docs.test.ts, tests/doc_examples.rs, tests/readme_for_users.rs.
 - 2026-12-14T00:11:41Z launcher: no commit for 61 s; 1526 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-a23e540bb9c245f4a6fcf43e0ab39bad.md, excel/tests/docs.test.ts, tests/doc_examples.rs, tests/readme_for_users.rs.
 - 2026-12-14T00:12:45Z launcher: no commit for 61 s; 1590 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-a23e540bb9c245f4a6fcf43e0ab39bad.md, excel/tests/docs.test.ts, tests/doc_examples.rs, tests/readme_for_users.rs.
+gate green; finished
