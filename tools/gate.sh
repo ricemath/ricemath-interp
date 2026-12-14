@@ -193,7 +193,7 @@ if rustup target list --installed | grep -qx "$A64"; then
 else echo "SKIPPED: Rust target $A64 is not installed"; fi
 
 step "batch tests for aarch64 under qemu-aarch64 with the feature simd"
-if command -v qemu-aarch64 >/dev/null 2>&1 && command -v aarch64-linux-gnu-gcc >/dev/null 2>&1 \
+if [ -n "$(type -P qemu-aarch64)" ] && [ -n "$(type -P aarch64-linux-gnu-gcc)" ] \
   && rustup target list --installed | grep -qx "$A64" && [ -d /usr/aarch64-linux-gnu ]; then
   CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
   CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="qemu-aarch64 -L /usr/aarch64-linux-gnu" \
