@@ -8,7 +8,10 @@ use crate::grid::get_mut;
 use core::sync::atomic::{AtomicBool, Ordering};
 
 #[cfg(all(feature = "simd", target_arch = "x86_64"))]
-#[expect(unsafe_code, reason = "AVX2 kernels need a call to a target-feature function")]
+#[expect(
+    unsafe_code,
+    reason = "AVX2 kernels need a call to a target-feature function"
+)]
 mod x86_64;
 
 static FORCE_SCALAR: AtomicBool = AtomicBool::new(false);

@@ -216,7 +216,13 @@ fn walk<T: Float>(
         })();
         if let Err(e) = step {
             // Outputs before the failing point are written first, as in the scalar walk.
-            flush(out, start, (pi.get(..n).unwrap_or(&[]), pt.get(..n).unwrap_or(&[])), None, &value)?;
+            flush(
+                out,
+                start,
+                (pi.get(..n).unwrap_or(&[]), pt.get(..n).unwrap_or(&[])),
+                None,
+                &value,
+            )?;
             return Err(e);
         }
         while i < x.len() - 2 && point >= *get(x, i + 1)? {
@@ -233,5 +239,11 @@ fn walk<T: Float>(
             n = 0;
         }
     }
-    flush(out, start, (pi.get(..n).unwrap_or(&[]), pt.get(..n).unwrap_or(&[])), None, &value)
+    flush(
+        out,
+        start,
+        (pi.get(..n).unwrap_or(&[]), pt.get(..n).unwrap_or(&[])),
+        None,
+        &value,
+    )
 }

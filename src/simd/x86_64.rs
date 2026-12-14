@@ -5,7 +5,14 @@
 //! form is flagged, and the caller computes that lane with the scalar code.
 
 use super::{Done, Lanes};
-use core::arch::x86_64::*;
+use core::arch::x86_64::{
+    __m256, __m256d, _CMP_LT_OQ, _CMP_NEQ_UQ, _CMP_NLE_UQ, _mm256_add_pd, _mm256_add_ps,
+    _mm256_and_pd, _mm256_and_ps, _mm256_andnot_pd, _mm256_andnot_ps, _mm256_castps256_ps128,
+    _mm256_cmp_pd, _mm256_cmp_ps, _mm256_cvtpd_ps, _mm256_cvtps_pd, _mm256_div_pd, _mm256_div_ps,
+    _mm256_extractf128_ps, _mm256_movemask_pd, _mm256_movemask_ps, _mm256_mul_pd, _mm256_mul_ps,
+    _mm256_or_pd, _mm256_or_ps, _mm256_set_m128, _mm256_set_pd, _mm256_set1_pd, _mm256_set1_ps,
+    _mm256_storeu_pd, _mm256_sub_pd, _mm256_sub_ps,
+};
 
 macro_rules! kernel {
     ($name:ident, $t:ty, $v:ty, $ld:ident, $st:ident, $mm:ident, $set1:ident, $add:ident,
@@ -78,13 +85,37 @@ fn st_ps(v: __m256) -> [f64; 8] {
 }
 
 kernel!(
-    kernel_f64, f64, __m256d, ld_pd, st_pd, _mm256_movemask_pd, _mm256_set1_pd, _mm256_add_pd,
-    _mm256_sub_pd, _mm256_mul_pd, _mm256_div_pd, _mm256_cmp_pd, _mm256_andnot_pd, _mm256_and_pd,
+    kernel_f64,
+    f64,
+    __m256d,
+    ld_pd,
+    st_pd,
+    _mm256_movemask_pd,
+    _mm256_set1_pd,
+    _mm256_add_pd,
+    _mm256_sub_pd,
+    _mm256_mul_pd,
+    _mm256_div_pd,
+    _mm256_cmp_pd,
+    _mm256_andnot_pd,
+    _mm256_and_pd,
     _mm256_or_pd
 );
 kernel!(
-    kernel_f32, f32, __m256, ld_ps, st_ps, _mm256_movemask_ps, _mm256_set1_ps, _mm256_add_ps,
-    _mm256_sub_ps, _mm256_mul_ps, _mm256_div_ps, _mm256_cmp_ps, _mm256_andnot_ps, _mm256_and_ps,
+    kernel_f32,
+    f32,
+    __m256,
+    ld_ps,
+    st_ps,
+    _mm256_movemask_ps,
+    _mm256_set1_ps,
+    _mm256_add_ps,
+    _mm256_sub_ps,
+    _mm256_mul_ps,
+    _mm256_div_ps,
+    _mm256_cmp_ps,
+    _mm256_andnot_ps,
+    _mm256_and_ps,
     _mm256_or_ps
 );
 
