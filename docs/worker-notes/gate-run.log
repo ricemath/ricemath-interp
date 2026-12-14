@@ -483,3 +483,4 @@ All checks passed!
    Compiling libm v0.2.16
    Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work)
    Compiling ricemath-interp-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work/capi)
+   Compiling ricemath-interp-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work/wasm)
