@@ -1,5 +1,8 @@
 with AUnit.Assertions; use AUnit.Assertions;
+with Ada.Directories;
 with Ada.Text_IO;
+pragma Warnings
+  (Off, "condition is always", Reason => "the tests compare constants");
 with Ricemath_Interp;           use Ricemath_Interp;
 with Ricemath_Interp.Constants;
 
@@ -12,7 +15,10 @@ package body Ricemath_Interp_Tests is
    function Cargo_Version return String is
       File : Ada.Text_IO.File_Type;
    begin
-      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "../Cargo.toml");
+      Ada.Text_IO.Open
+        (File, Ada.Text_IO.In_File,
+         (if Ada.Directories.Exists ("../Cargo.toml")
+          then "../Cargo.toml" else "../../Cargo.toml"));
       while not Ada.Text_IO.End_Of_File (File) loop
          declare
             Line : constant String := Ada.Text_IO.Get_Line (File);
