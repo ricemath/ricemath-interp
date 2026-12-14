@@ -106,3 +106,24 @@ await test("Given the guide, when checked, then every function and required sect
   const readme = await readFile(new URL("README.md", root), "utf8");
   assert.equal(readme.split("- [Excel add-in](docs/excel.md)").length - 1, 1);
 });
+
+await test("Given the user pages, when read, then install and complete function sections precede help", async (): Promise<void> => {
+  for (const name of ["matlab", "excel"]) {
+    const document = await readFile(new URL(`docs/${name}.md`, root), "utf8");
+    let previous = -1;
+    for (const section of ["Install", "Quick start", "Functions", "Errors", "Number types", "Accuracy", "Release notes", "Help", "Technical notes"]) {
+      const position = document.indexOf(`\n## ${section}\n`);
+      assert.ok(position > previous, `${name}: missing or misplaced ${section}`);
+      previous = position;
+    }
+    assert.ok(document.includes("<!-- user-page -->"));
+    const functions = document.split("\n## Functions\n")[1]?.split("\n## Errors\n")[0] ?? "";
+    const sections = functions.split(/^### /m).slice(1);
+    assert.equal(sections.length, name === "matlab" ? 18 : 17);
+    for (const section of sections) {
+      for (const label of ["In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"]) {
+        assert.ok(section.includes(`**${label}:**`), `${name}: ${section.split("\n")[0]} lacks ${label}`);
+      }
+    }
+  }
+});
