@@ -228,7 +228,7 @@ func readmeExamples(src []string) (code, out [][]string) {
 		case strings.HasPrefix(l, "func "):
 			flush()
 		case s == "// readme:start":
-			state, cur = 1, []string{}
+			state, cur = 1, make([]string, 0, 16)
 		case s == "// readme:end":
 			state = 2
 		case s == "// Output:" && cur != nil:
