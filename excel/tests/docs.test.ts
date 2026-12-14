@@ -90,13 +90,15 @@ await test("Given the guide, when checked, then every function and required sect
   };
   for (const { id } of metadata.functions) assert.ok(document.includes(`\`INTERP.${id}\``), id);
   for (const section of [
-    "Status",
+    "Install",
     "Functions",
     "Errors",
-    "How it works",
-    "Build and sideload",
-    "Lint and tests",
-    "Example",
+    "Quick start",
+    "Number types",
+    "Accuracy",
+    "Release notes",
+    "Help",
+    "Technical notes",
   ]) {
     assert.ok(document.includes(`## ${section}\n`), section);
   }
