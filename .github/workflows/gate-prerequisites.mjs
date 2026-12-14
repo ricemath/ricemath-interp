@@ -32,6 +32,40 @@ if (process.argv[2] === '--check-workflows') {
     process.exitCode = 1;
   }
 } else {
+  // Run setup with command stubs. No package manager may reach the network.
+  function setupCommands(lockfiles = ['Cargo.lock', 'python/pyo3/Cargo.lock']) {
+    const folder = mkdtempSync(join(tmpdir(), 'gate-setup-'));
+    try {
+      const bin = join(folder, 'bin');
+      mkdirSync(bin);
+      symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
+      for (const tool of ['sudo', 'rustup', 'npm', 'python3', 'go', 'cargo']) {
+        writeFileSync(join(bin, tool), `#!/bin/bash\nprintf '%s\\n' '${tool}'\" $*\"\n`, { mode: 0o755 });
+      }
+      writeFileSync(join(bin, 'git'), `#!/bin/bash\nprintf '%s\\0' ${lockfiles.map((path) => `'${path}'`).join(' ')}\n`, { mode: 0o755 });
+      const result = spawnSync('/bin/bash', [join(root, '.github/workflows/gate-setup.sh')], {
+        env: { HOME: folder, PATH: bin }, encoding: 'utf8', timeout: 5000,
+      });
+      assert.equal(result.status, 0, result.stderr);
+      return result.stdout.trim().split('\n');
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }
+
+  test('Given repository lockfiles, when setup runs, then each manifest is fetched locked', () => {
+    const result = spawnSync('git', ['ls-files', '-z', '--', 'Cargo.lock', '**/Cargo.lock'], {
+      cwd: root, encoding: 'utf8', timeout: 5000,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const locks = [...result.stdout.split('\0').filter(Boolean), 'new crate/Cargo.lock'];
+    const commands = setupCommands(locks);
+    for (const lock of locks) {
+      const manifest = lock.replace(/Cargo.lock$/, 'Cargo.toml');
+      assert.ok(commands.includes(`cargo fetch --locked --manifest-path ${manifest}`), `missing locked fetch: ${manifest}`);
+    }
+  });
+
   function prerequisiteCase({ missingTool, missingTarget, brokenRustup, missingModule, component }) {
     const folder = mkdtempSync(join(tmpdir(), 'gate-prerequisites-'));
     try {
