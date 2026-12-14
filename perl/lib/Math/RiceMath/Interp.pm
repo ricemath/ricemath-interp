@@ -123,7 +123,6 @@ It returns C<undef> and changes no input.
 
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>.
-
 Example (import the function names used here):
 
     check_grid( 'x', [ 0, 1, 2, 3 ], 2 );
@@ -141,7 +140,6 @@ It returns C<undef> and changes no input.
 
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>.
-
 Example (import the function names used here):
 
     check_grid_f32( 'x', [ 0, 1, 2, 3 ], 2 );
@@ -158,7 +156,6 @@ It checks length before finiteness. It returns C<undef> and changes no input.
 
 Calculation uses double precision.
 Errors: C<LengthMismatch>. C<NotFinite>.
-
 Example (import the function names used here):
 
     check_values( 'y', [ 0, 1, 4, 9 ], 4 );
@@ -175,7 +172,6 @@ It checks length before finiteness. It returns C<undef> and changes no input.
 
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<LengthMismatch>. C<NotFinite>.
-
 Example (import the function names used here):
 
     check_values_f32( 'y', [ 0, 1, 4, 9 ], 4 );
@@ -195,7 +191,6 @@ Fewer than two knots give index zero.
 Calculation uses double precision.
 Errors: C<LengthMismatch> if C<$x> is not an array reference.
 There are no core calculation errors.
-
 Example (import the function names used here):
 
     my $i = find_interval( [ 0, 1, 2, 3 ], 1.5 );
@@ -216,7 +211,6 @@ Fewer than two knots give index zero.
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<LengthMismatch> if C<$x> is not an array reference.
 There are no core calculation errors.
-
 Example (import the function names used here):
 
     my $i = find_interval_f32( [ 0, 1, 2, 3 ], 1.5 );
@@ -235,7 +229,6 @@ The function returns C<undef> and writes one slope per knot into C<$d>.
 
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
-
 Example (import the function names used here):
 
     my @d = (0) x 4;
@@ -255,7 +248,6 @@ The function returns C<undef> and writes one slope per knot into C<$d>.
 
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
-
 Example (import the function names used here):
 
     my @d = (0) x 4;
@@ -275,7 +267,6 @@ The function returns C<undef> and writes one slope per knot into C<$d>.
 
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
-
 Example (import the function names used here):
 
     my @d = (0) x 4;
@@ -295,7 +286,6 @@ The function returns C<undef> and writes one slope per knot into C<$d>.
 
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
-
 Example (import the function names used here):
 
     my @d = (0) x 4;
@@ -315,7 +305,6 @@ The function returns C<undef> and writes one slope per knot into C<$d>.
 
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
-
 Example (import the function names used here):
 
     my @d = (0) x 4;
@@ -335,7 +324,6 @@ The function returns C<undef> and writes one slope per knot into C<$d>.
 
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
-
 Example (import the function names used here):
 
     my @d = (0) x 4;
@@ -362,7 +350,6 @@ Not-a-knot uses a line for two knots and a parabola for three knots.
 
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>. C<InvalidInput>.
-
 Example (import the function names used here):
 
     my @d = (0) x 4;
@@ -391,7 +378,6 @@ Not-a-knot uses a line for two knots and a parabola for three knots.
 
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>. C<InvalidInput>.
-
 Example (import the function names used here):
 
     my @d = (0) x 4;
@@ -415,7 +401,6 @@ Periodic end conditions do not make evaluation points wrap.
 
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>. C<InvalidInput>.
-
 Example (import the function names used here):
 
     my @d = (0) x 4;
@@ -438,7 +423,6 @@ Periodic end conditions do not make evaluation points wrap.
 
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>. C<InvalidInput>.
-
 Example (import the function names used here):
 
     my @d = (0) x 4;
@@ -464,7 +448,6 @@ These are the surface value and its two first derivatives.
 
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<OutsideGrid>. C<InvalidInput>.
-
 Example (import the function names used here):
 
     my $v = bilinear( [ 0, 1 ], [ 0, 1 ], [ 0, 1, 1, 2 ], [ 0.5, 0.5 ], 0 );
@@ -488,7 +471,6 @@ These are the surface value and its two first derivatives.
 
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<OutsideGrid>. C<InvalidInput>.
-
 Example (import the function names used here):
 
     my $v = bilinear_f32( [ 0, 1 ], [ 0, 1 ], [ 0, 1, 1, 2 ], [ 0.5, 0.5 ], 0 );
@@ -513,7 +495,6 @@ splines along each row and column.
 
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>.
-
 Example (import the function names used here):
 
     my @work = (0) x 9;
@@ -540,7 +521,6 @@ splines along each row and column.
 
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>.
-
 Example (import the function names used here):
 
     my @work = (0) x 9;
@@ -569,7 +549,6 @@ These are the surface value and its two first derivatives.
 
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<OutsideGrid>. C<InvalidInput>.
-
 Example (import the function names used here):
 
     my @x = ( 0, 1, 2 );
@@ -601,7 +580,6 @@ These are the surface value and its two first derivatives.
 
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<OutsideGrid>. C<InvalidInput>.
-
 Example (import the function names used here):
 
     my @x = ( 0, 1, 2 );
