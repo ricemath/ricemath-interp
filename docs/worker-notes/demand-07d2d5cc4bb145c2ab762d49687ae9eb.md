@@ -9,3 +9,4 @@ Workspace test compilation is still running with two jobs. No failures have been
 The gate stopped at the existing source audit: tracked_text_names_no_machine_branch_or_home_path scanned only 8 tracked text files (requires >100). Numerical and batch tests passed. Investigating the audit's repository discovery without editing tests or git metadata.
 The managed git wrapper returned only 8 NUL-separated paths; /usr/bin/git returned 328. Rerunning the unchanged gate with system executable directories earlier on PATH to supply the complete read-only index query.
 With the complete system Git index query, all workspace tests and doctests passed, including the source audit. The generated validation report matches. The gate is now compiling and testing no_std mode.
+The no_std host numerical tests are passing; the gate continues through platform and binding checks. The candidate report is the only product change.
