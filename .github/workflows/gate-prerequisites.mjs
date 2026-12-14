@@ -32,6 +32,10 @@ if (process.argv[2] === '--check-workflows') {
     process.exitCode = 1;
   }
 } else {
+  test('Given Excel TypeScript tests, when Node runs, then native type stripping is available', () => {
+    assert.ok(process.features.typescript, 'node must support --experimental-strip-types for Excel tests');
+  });
+
   // Run setup with command stubs. No package manager may reach the network.
   function setupCommands(lockfiles = ['Cargo.lock', 'python/pyo3/Cargo.lock']) {
     const folder = mkdtempSync(join(tmpdir(), 'gate-setup-'));
