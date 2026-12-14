@@ -163,7 +163,6 @@ the 1-D slope inputs, output and errors above.
 
 Same contract as L</pchip_slopes>, with inputs and calculations in single precision.
 
-    my @d = (0) x 4;
     pchip_slopes_f32( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ], \@d );
 
 =head2 akima_slopes
@@ -178,7 +177,6 @@ Uses the 1-D slope inputs, output and errors above.
 
 Same contract as L</akima_slopes>, with inputs and calculations in single precision.
 
-    my @d = (0) x 4;
     akima_slopes_f32( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ], \@d );
 
 =head2 makima_slopes
@@ -193,7 +191,6 @@ flat parts. Uses the 1-D slope inputs, output and errors above.
 
 Same contract as L</makima_slopes>, with inputs and calculations in single precision.
 
-    my @d = (0) x 4;
     makima_slopes_f32( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ], \@d );
 
 =head2 cubic_spline_slopes
@@ -215,8 +212,6 @@ three knots. Extra errors: C<BufferTooShort>, C<InvalidInput>.
 
 Same contract as L</cubic_spline_slopes>, with inputs and calculations in single precision.
 
-    my @d = (0) x 4;
-    my @work = (0) x 4;
     cubic_spline_slopes_f32( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ],
         { kind => 1, left => 0, right => 0 }, \@work, \@d );
 
@@ -236,8 +231,6 @@ C<BufferTooShort>, C<InvalidInput>.
 
 Same contract as L</periodic_spline_slopes>, with inputs and calculations in single precision.
 
-    my @d = (0) x 4;
-    my @work = (0) x 8;
     periodic_spline_slopes_f32( [ 0, 1, 2, 3 ], [ 0, 1, 0, 0 ], \@work, \@d );
 
 =head2 bilinear
@@ -271,8 +264,6 @@ not-a-knot splines along each row and column. Extra error: C<BufferTooShort>.
 
 Same contract as L</bicubic_slopes>, with inputs and calculations in single precision.
 
-    my @work = (0) x 9;
-    my @slopes = (0) x 27;
     bicubic_slopes_f32( [ 0, 1, 2 ], [ 0, 1, 2 ],
         [ 0, 0, 0, 0, 1, 2, 0, 2, 4 ], \@work, \@slopes );
 
@@ -294,11 +285,6 @@ C<zy>, C<zxy>, in that order. Extra errors: C<OutsideGrid>, C<InvalidInput>.
 
 Same contract as L</bicubic>, with inputs and calculations in single precision.
 
-    my @x = ( 0, 1, 2 );
-    my @z = ( 0, 0, 0, 0, 1, 2, 0, 2, 4 );
-    my @work = (0) x 9;
-    my @slopes = (0) x 27;
-    bicubic_slopes( \@x, \@x, \@z, \@work, \@slopes );
     my $v = bicubic_f32( \@x, \@x, \@z, \@slopes, [ 0.5, 1.5 ], 0 );
 
 =head1 ERRORS
@@ -307,34 +293,19 @@ A nonzero C status throws an object in a subclass of L<Math::RiceMath::Interp::E
 lengths are checked before entering C. No mutable error state is shared between calls. The
 classes below use the prefix C<Math::RiceMath::Interp::Error::>.
 
-C<TooFewPoints>: A grid has fewer knots than required.
-
-C<NotIncreasing>: A knot is not greater than its predecessor.
-
-C<NotFinite>: An array entry is NaN or infinite.
-
-C<LengthMismatch>: An array has the wrong length, or an array argument is not an array
-reference.
-
-C<BufferTooShort>: A work array has fewer entries than required.
-
-C<InvalidInput>: An end condition or extrapolation code is invalid. A required end value or
-query point is not finite. Periodic endpoint values differ.
-
-C<OutsideGrid>: A point is outside a grid and extrapolation is 0.
-
-C<OutOfRange>: A computed slope or result is not finite in the selected number type.
-
-C<NullPointer>: The C library received a required null pointer.
-
-C<Panic>: The C boundary caught a Rust panic.
-
-C<UnknownError>: The C library returned an unknown error kind.
-
-C<LibraryNotFound>: The native library could not be found. The message gives the library names
-and the C<RICEMATH_INTERP_LIB> setting to use.
-
-C<Ok>: This class exists in the hierarchy. Success does not throw it.
+    TooFewPoints     Grid has fewer knots than required.
+    NotIncreasing    Knot is not greater than its predecessor.
+    NotFinite        Array entry is NaN or infinite.
+    LengthMismatch   Wrong array length, or argument is not an array reference.
+    BufferTooShort   Work array is shorter than required.
+    InvalidInput     Invalid end/extrapolation code, nonfinite end/query, or unequal periodic ends.
+    OutsideGrid      Point is outside and extrapolation is 0.
+    OutOfRange       Computed slope or result is not finite in the selected type.
+    NullPointer      C received a required null pointer.
+    Panic            C boundary caught a Rust panic.
+    UnknownError     C returned an unknown error kind.
+    LibraryNotFound  Native library was not found; message explains how to set its path.
+    Ok               Exists in the hierarchy; success never throws it.
 
 Each field has a method of the same name. C<status> is the complete C status. C<kind> and
 C<kind_name> are its numeric kind and text name. C<field> is the input or result name. C<reason>
