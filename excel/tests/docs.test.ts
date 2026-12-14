@@ -104,5 +104,6 @@ await test("Given the guide, when checked, then every function and required sect
   assert.match(document, /office-addin-manifest validate/);
   assert.doesNotMatch(document, /TODO/);
   const readme = await readFile(new URL("README.md", root), "utf8");
-  assert.equal(readme.split("- [Excel add-in](docs/excel.md)").length - 1, 1);
+  assert.equal(readme.split("[Excel](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel.md)").length - 1,
+    1);
 });
