@@ -22,7 +22,7 @@ cargo build --release -p ricemath-interp-capi
 - The build makes a static library, `target/release/libricemath_interp_capi.a`, and a shared library, `target/release/libricemath_interp_capi.so`.
 - Add the header to your program:
 
-```c
+```h
 #include "ricemath_interp.h"
 ```
 
@@ -270,7 +270,7 @@ printf("f32: %.9g %g\n", outf[0], outf[1]);
 
 ```text
 f64: 3.9499999999999997 1.5
-f32: 3.9499998 1.5
+f32: 3.94999981 1.5
 ```
 
 - **Method:** It finds the piece, then uses the line of that piece.
