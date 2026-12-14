@@ -80,18 +80,17 @@ Arrays are array references. Allocate output and work arrays before the call. Wo
 temporary numbers. Checks and slope functions return C<undef>. Indices start at zero. Import
 names used in examples.
 
-For all 1-D slope functions, C<n> is the length of C<$x>. C<$x> has at least two finite,
-strictly increasing knots, except where stated. C<$y> has C<n> finite values. C<$d> has exactly
-C<n> entries. The function writes one slope per knot into C<$d>. These functions can throw
-C<TooFewPoints>, C<NotIncreasing>, C<NotFinite>, C<LengthMismatch> and C<OutOfRange>. Extra
-errors are stated below.
+All 1-D slope functions use C<n> knots in C<$x>, finite and strictly increasing.
+At least two knots are required, except where stated. C<$y> has C<n> finite values.
+C<$d> has exactly C<n> entries and receives one slope per knot.
+Errors: C<TooFewPoints>, C<NotIncreasing>, C<NotFinite>, C<LengthMismatch>, C<OutOfRange>.
 
-For all surface functions, each axis has at least two finite, increasing knots. C<nx> and C<ny>
-are the lengths of C<$x> and C<$y>. C<$z> has C<nx*ny> finite values. Entry C<i*ny+j> is at
-C<(x[i], y[j])>. They can throw the same five errors as the 1-D slope functions. For evaluation,
-C<$p> is two finite numbers: x, then y. C<$extrapolate> is 0 to reject outside points, or 1 to
-extend the end piece. The result is a hash reference of numbers: C<value>, C<dx>, C<dy>. These
-are the value and its two first derivatives.
+Surface functions require at least two finite, strictly increasing knots on each axis.
+C<nx> and C<ny> are the axis lengths. C<$z> has C<nx*ny> finite values in row order.
+Entry C<i*ny+j> is at C<(x[i], y[j])>. The same five errors above apply.
+For evaluation, C<$p> is two finite numbers: x, then y.
+C<$extrapolate> is 0 to reject outside points, or 1 to extend the end piece.
+Returns a hash reference of numbers: C<value>, C<dx>, C<dy> (value and first derivatives).
 
 Use consistent units. Finite excludes NaN and infinity. Error names use the prefix
 C<Math::RiceMath::Interp::Error::>. Every function can throw C<LibraryNotFound>. See L</ERRORS>.
@@ -278,9 +277,8 @@ Same contract as L</bicubic>, with inputs and calculations in single precision.
 
 =head1 ERRORS
 
-A nonzero C status throws an object in a subclass of L<Math::RiceMath::Interp::Error>. Array
-lengths are checked before entering C. No mutable error state is shared between calls. The
-classes below use the prefix C<Math::RiceMath::Interp::Error::>.
+A nonzero C status throws a subclass of L<Math::RiceMath::Interp::Error>.
+Array lengths are checked before C. Classes use C<Math::RiceMath::Interp::Error::>.
 
     TooFewPoints     Grid has fewer knots than required.
     NotIncreasing    Knot is not greater than its predecessor.
