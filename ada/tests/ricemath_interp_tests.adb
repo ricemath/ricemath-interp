@@ -67,7 +67,7 @@ package body Ricemath_Interp_Tests is
               and Half = 0.5, "small constants");
       Assert (Epsilon = 2.0 ** (-23), "epsilon");
       Assert (Min_Positive = 2.0 ** (-126), "min positive");
-      Assert (Max = 3.40282347E+38, "max");
+      Assert (Max = (2.0 - 2.0 ** (-23)) * 2.0 ** 127, "max");
       Assert (Mantissa_Digits = 24, "mantissa digits");
    end Test_Float;
 

@@ -9,7 +9,7 @@ project Ricemath_Interp is
    package Compiler is
       for Default_Switches ("Ada") use
         ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
-         "-gnaty3abcefhiklmnoprtux", "-gnatyM100",
+         "-gnaty3abcefhiklmnprtux", "-gnatyM100",
          "-ffp-contract=off", "-O1");
    end Compiler;
 

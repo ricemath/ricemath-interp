@@ -407,6 +407,31 @@ git archive --format=tar HEAD go | tar -xf - -C "$go_tmp"
   go mod tidy -diff
 )
 rm -rf "$go_tmp"
+ADA_OBJ="$PWD/target/ada"
+export RICEMATH_OBJ="$ADA_OBJ"
+step "Ada: build with warnings as errors (ada/)"
+if command -v gprbuild >/dev/null 2>&1 && command -v gnatmake >/dev/null 2>&1; then
+  (cd ada && gprbuild -q -p -P ricemath_interp.gpr -j2)
+else echo "SKIPPED: gprbuild is not installed"; fi
+step "Ada: gnatformat --check"
+if command -v gnatformat >/dev/null 2>&1; then
+  (cd ada && gnatformat --check -P ricemath_interp.gpr)
+else echo "SKIPPED: gnatformat is not installed"; fi
+step "Ada: gnatcheck with ada/gnatcheck.rules"
+if command -v gnatcheck >/dev/null 2>&1; then
+  (cd ada && gnatcheck -q -P ricemath_interp.gpr -rules -from=gnatcheck.rules)
+else echo "SKIPPED: gnatcheck is not installed"; fi
+step "Ada: gnatprove level 2 (silver) on the SPARK units"
+if command -v gnatprove >/dev/null 2>&1; then
+  (cd ada && gnatprove -P ricemath_interp.gpr --level=2 --mode=silver -j2 --warnings=error)
+else echo "SKIPPED: gnatprove is not installed"; fi
+step "Ada: AUnit tests for Float and Long_Float"
+if command -v gprbuild >/dev/null 2>&1 && command -v gnatmake >/dev/null 2>&1; then
+  if (cd ada/tests && gprbuild -q -p -P ricemath_interp_tests.gpr -j2 2>/dev/null); then
+    (cd ada && "$ADA_OBJ/tests/test_runner")
+  else echo "SKIPPED: AUnit is not installed"; fi
+else echo "SKIPPED: gprbuild is not installed"; fi
+unset RICEMATH_OBJ
 perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort; }
 step "Perl: perl -c and podchecker (perl/)"
 for f in $(perl_files); do
