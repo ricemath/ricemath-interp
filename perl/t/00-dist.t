@@ -3,7 +3,7 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
-use Carp qw(croak);
+use Carp    qw(croak);
 use version ();
 use File::Find;
 use File::Spec;
@@ -53,7 +53,7 @@ for my $f ( sort keys %listed ) {
 }
 
 my $cargo = File::Spec->catfile( $root, File::Spec->updir, 'Cargo.toml' );
-ok( lives { require Math::RiceMath::Interp; 1 }, 'module loads' );
+ok( lives { require Math::RiceMath::Interp; 1 },          'module loads' );
 ok( version::is_strict($Math::RiceMath::Interp::VERSION), 'VERSION is a strict version' );
 if ( -f $cargo ) {
     my ($version) = map { /^version\s*=\s*"([^"]+)"/msx ? ($1) : () } read_lines($cargo);

@@ -41,9 +41,9 @@ sub library_names {
 
 sub not_found {
     my ($detail) = @_;
-    my $names = join q{/}, library_names();
-    Math::RiceMath::Interp::Error::LibraryNotFound->throw( message =>
-            "Library not found: set RICEMATH_INTERP_LIB to the path of $names ($detail). "
+    my $names    = join q{/}, library_names();
+    Math::RiceMath::Interp::Error::LibraryNotFound->throw(
+        message => "Library not found: set RICEMATH_INTERP_LIB to the path of $names ($detail). "
             . 'Prebuilt archives: https://github.com/ricemath/ricemath-interp/releases' );
     return;
 }
@@ -73,11 +73,13 @@ sub find_library {
         not_found("RICEMATH_INTERP_LIB=$env does not exist");
     }
     my $alien = eval { require Alien::RiceMath; [ Alien::RiceMath->dynamic_libs ] };
-    my $found = ( grep { -f } @{ $alien || [] } )[0];
+    my $found = ( grep {-f} @{ $alien || [] } )[0];
     return $found if $found;
-    $found = first_file( map { File::Spec->catdir( $_, qw(auto share dist Math-RiceMath-Interp) ) } @INC );
+    $found = first_file( map { File::Spec->catdir( $_, qw(auto share dist Math-RiceMath-Interp) ) }
+            @INC );
     return $found if $found;
-    my $check = eval { require FFI::CheckLib; FFI::CheckLib::find_lib( lib => 'ricemath_interp_capi' ) };
+    my $check
+        = eval { require FFI::CheckLib; FFI::CheckLib::find_lib( lib => 'ricemath_interp_capi' ) };
     return $check if $check && -f $check;
     $found = first_file( search_dirs() );
     return $found if $found;

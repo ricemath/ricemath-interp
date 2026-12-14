@@ -12,13 +12,16 @@ use Math::RiceMath::Interp::FFI;
 ok( version::is_strict($Math::RiceMath::Interp::VERSION), 'VERSION is strict' );
 is( [ Math::RiceMath::Interp::FFI::library_names('MSWin32') ],
     [qw(ricemath_interp_capi.dll libricemath_interp_capi.dll)],
-    'Windows names' );
+    'Windows names'
+);
 is( [ Math::RiceMath::Interp::FFI::library_names('darwin') ],
     ['libricemath_interp_capi.dylib'],
-    'macOS name' );
+    'macOS name'
+);
 is( [ Math::RiceMath::Interp::FFI::library_names('linux') ],
     ['libricemath_interp_capi.so'],
-    'Linux name' );
+    'Linux name'
+);
 
 {
     local $ENV{RICEMATH_INTERP_LIB} = '/nonexistent/ricemath/missing-lib';
@@ -36,8 +39,8 @@ if ( !eval { Math::RiceMath::Interp::FFI::find_library() } ) {
     diag('no native library found: live FFI calls skipped');
 }
 else {
-    is( find_interval( [ 0, 1, 2, 3 ], 1.5 ), 1, 'find_interval' );
-    is( check_grid( 'x', [ 0, 1, 2 ], 2 ), undef, 'check_grid accepts a good grid' );
+    is( find_interval( [ 0, 1, 2, 3 ], 1.5 ), 1,     'find_interval' );
+    is( check_grid( 'x', [ 0, 1, 2 ], 2 ),    undef, 'check_grid accepts a good grid' );
     ok( dies { check_grid( 'x', [ 0, 0, 2 ], 2 ) }, 'check_grid rejects a bad grid' );
 }
 
