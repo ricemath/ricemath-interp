@@ -18,3 +18,4 @@ Writable-cache rerun passed Go static analysis with 0 issues. Rust, no_std, WebA
 Go race tests and one-pass benchmarks passed. Cross builds and standalone-module checks are continuing; the gate has reported no further errors.
 Go standalone and cross-build checks passed. Perl passed 211 tests plus its standalone smoke test. MATLAB lint and initial Octave checks passed; remaining gate stages continue.
 MATLAB completed all replay and shape tests: 14,063 replay lines, zero differences. Excel type, lint, formatting and manifest checks passed; Node custom-function checks are running.
+Excel passed all 19 Node tests and its build. XLL cross build and static analysis passed; Wine then failed to create its runtime directory in read-only /run/user/1000. Rerunning with a private XDG_RUNTIME_DIR under target/ as well as the writable cache and system Git.
