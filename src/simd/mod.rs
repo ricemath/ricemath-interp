@@ -17,11 +17,44 @@ mod x86_64;
 static FORCE_SCALAR: AtomicBool = AtomicBool::new(false);
 
 /// Test hook: `true` forces the scalar kernel, `false` restores the run-time choice.
+///
+/// # Usage
+///
+/// Call it in a test to compare the vector kernel with the scalar kernel. Results have the
+/// same bits for both. A common mistake is to leave it on after the test.
+///
+/// # Examples
+///
+/// ```
+/// ricemath_interp::simd::force_scalar(true);
+/// assert_eq!(ricemath_interp::simd::batch_kernel(), "scalar");
+/// ricemath_interp::simd::force_scalar(false);
+/// ```
+///
+/// # See also
+///
+/// - [`batch_kernel`]: the name of the kernel in use.
 pub fn force_scalar(on: bool) {
     FORCE_SCALAR.store(on, Ordering::Relaxed);
 }
 
 /// The name of the kernel that the batch functions use now: `"avx2"` or `"scalar"`.
+///
+/// # Usage
+///
+/// Use it to see which kernel runs. It says `"avx2"` only with the feature `simd`, the
+/// feature `std`, an x86-64 processor with AVX2, and no forced scalar kernel.
+///
+/// # Examples
+///
+/// ```
+/// let name = ricemath_interp::simd::batch_kernel();
+/// assert!(name == "avx2" || name == "scalar");
+/// ```
+///
+/// # See also
+///
+/// - [`force_scalar`]: the test hook.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     if avx2() { "avx2" } else { "scalar" }
