@@ -124,11 +124,11 @@ if (process.argv[2] === '--check-workflows') {
   test('Given a removed setup install, when prerequisites are checked, then the tool is named', () => {
     const commands = setupCommands();
     for (const [packageName, names] of Object.entries(providers)) {
-      const changed = commands.filter((command) => !command.split(' ').includes(packageName));
+      const changed = commands.map((command) => command.split(' ').filter((arg) => arg !== packageName).join(' '));
       assert.throws(() => checkSetup(changed), (error) => error.message.includes(names[0]), names[0]);
     }
     for (const target of [...targets, 'x86_64-pc-windows-gnu']) {
-      assert.throws(() => checkSetup(commands.filter((command) => !command.includes(target))),
+      assert.throws(() => checkSetup(commands.map((command) => command.split(' ').filter((arg) => arg !== target).join(' '))),
         (error) => error.message.includes(target), target);
     }
   });
