@@ -1,12 +1,10 @@
 //! Checks `.github/workflows/c-release.yml` and `docs/c-api.md` as text. No network.
 
-#![allow(clippy::panic, clippy::unwrap_used, clippy::expect_used, reason = "test code: a failed check must stop the test")]
-
 use std::fs;
 
-fn root_file(path: &str) -> String {
+fn root_file(path: &str) -> Result<String, String> {
     let p = format!("{}/../{}", env!("CARGO_MANIFEST_DIR"), path);
-    fs::read_to_string(&p).unwrap_or_else(|e| panic!("cannot read {p}: {e}"))
+    fs::read_to_string(&p).map_err(|e| format!("cannot read {p}: {e}"))
 }
 
 /// Returns the problems found in a workflow text. An empty list means the text is good.
@@ -73,32 +71,35 @@ fn check_workflow(w: &str) -> Vec<String> {
 }
 
 #[test]
-fn workflow_is_good() {
-    let bad = check_workflow(&root_file(".github/workflows/c-release.yml"));
+fn workflow_is_good() -> Result<(), String> {
+    let bad = check_workflow(&root_file(".github/workflows/c-release.yml")?);
     assert!(bad.is_empty(), "{bad:?}");
+    Ok(())
 }
 
 #[test]
-fn check_fails_when_release_can_run_on_dispatch() {
-    let w = root_file(".github/workflows/c-release.yml").replace(
+fn check_fails_when_release_can_run_on_dispatch() -> Result<(), String> {
+    let w = root_file(".github/workflows/c-release.yml")?.replace(
         "github.event_name == 'push' &&",
         "github.event_name == 'workflow_dispatch' ||",
     );
     assert_ne!(check_workflow(&w), Vec::<String>::new());
+    Ok(())
 }
 
 #[test]
-fn check_fails_when_pin_removed() {
-    let w = root_file(".github/workflows/c-release.yml").replace(
+fn check_fails_when_pin_removed() -> Result<(), String> {
+    let w = root_file(".github/workflows/c-release.yml")?.replace(
         "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
         "actions/checkout@v7",
     );
     assert!(check_workflow(&w).iter().any(|b| b.contains("unpinned")));
+    Ok(())
 }
 
 #[test]
-fn docs_have_prebuilt_section() {
-    let d = root_file("docs/c-api.md");
+fn docs_have_prebuilt_section() -> Result<(), String> {
+    let d = root_file("docs/c-api.md")?;
     for needle in [
         "## Prebuilt archives",
         "https://github.com/ricemath/ricemath-interp/releases",
@@ -107,4 +108,5 @@ fn docs_have_prebuilt_section() {
     ] {
         assert!(d.contains(needle), "docs/c-api.md lacks {needle}");
     }
+    Ok(())
 }
