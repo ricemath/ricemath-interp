@@ -7,3 +7,4 @@ Existing tests/batch.rs passed all 8 tests in 0.33 seconds. The full offline pro
 Gate passed specification and page checks, formatting, Clippy and language lints; workspace tests are compiling. Clarified the report's numeric support methods; no timing claims or API changes are made.
 Workspace test compilation is still running with two jobs. No failures have been reported; waiting for the required gate rather than changing unrelated files.
 The gate stopped at the existing source audit: tracked_text_names_no_machine_branch_or_home_path scanned only 8 tracked text files (requires >100). Numerical and batch tests passed. Investigating the audit's repository discovery without editing tests or git metadata.
+The managed git wrapper returned only 8 NUL-separated paths; /usr/bin/git returned 328. Rerunning the unchanged gate with system executable directories earlier on PATH to supply the complete read-only index query.
