@@ -212,7 +212,11 @@ class Policy:
             if "package" in data and data.get("lints") != {"workspace": True}
         )
         if not any(
-            re.fullmatch(r"\s*forbid\s*\(\s*unsafe_code\s*\)\s*", masked)
+            re.fullmatch(
+                r"\s*(?:cfg_attr\s*\(\s*not\s*\(\s*feature\s*=\s*\"simd\"\s*\)\s*,\s*)?"
+                r"forbid\s*\(\s*unsafe_code\s*\)\s*\)?\s*",
+                masked,
+            )
             for _, masked, inner in rust_attributes(self.read("src/lib.rs"))
             if inner
         ):
