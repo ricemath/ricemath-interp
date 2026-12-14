@@ -106,6 +106,7 @@ const show = (values) => Array.from(values, (v) => Number(v.toFixed(4)) + 0).joi
 ### `checkGrid`
 
 - **In plain words:** Tells you if a list of knots is good to use. Use it when the list comes from a file or a user.
+
 - **Call:** `m.f64.checkGrid(x, minPoints)`. Returns `undefined`.
 - **Inputs:**
 
@@ -128,6 +129,7 @@ console.log("grid ok"); // grid ok
 ### `checkValues`
 
 - **In plain words:** Tells you if a list of values is good to use with a list of knots. Use it before you give the values to a function.
+
 - **Call:** `m.f64.checkValues(v)`. Returns `undefined`.
 - **Inputs:**
 
@@ -149,6 +151,7 @@ console.log("values ok"); // values ok
 ### `findInterval`
 
 - **In plain words:** Tells you which piece of the knot list holds your point. Use it when you write your own code to pick a piece.
+
 - **Call:** `m.f64.findInterval(x, t)`. Returns a `number`.
 - **Inputs:**
 
@@ -170,6 +173,7 @@ console.log(m.f64.findInterval(x, 3)); // 2
 ### `linearEval`
 
 - **In plain words:** Gives you the value and the steepness of the line at one point, in one call.
+
 - **Call:** `m.f64.linearEval(x, y, t, extrapolate?)`. Returns `{ value, d1 }`. `m.f32.linearEval` takes the same arguments and gives single precision values.
 - **Inputs:**
 
@@ -195,6 +199,7 @@ console.log(m.f32.linearEval(x, y, 3.3).value); // 3.9499998092651367
 ### `linearIntegral`
 
 - **In plain words:** Tells you the area under the line between two points. Use it for a total, such as the distance when you know the speed.
+
 - **Call:** `m.f64.linearIntegral(x, y, a, b, extrapolate?)`. Returns a `number`.
 - **Inputs:**
 
@@ -219,6 +224,7 @@ console.log(m.f64.linearIntegral(x, y, 0, 4)); // 11.5
 ### `cubicEval`
 
 - **In plain words:** Gives you the value, the slope and the bend of the curve at one point, in one call.
+
 - **Call:** `m.f64.cubicEval(x, y, d, t, extrapolate?)`. Returns `{ value, d1, d2 }`. `m.f32.cubicEval` gives single precision values.
 - **Inputs:**
 
@@ -244,6 +250,7 @@ console.log(show([cp.value, cp.d1, cp.d2])); // 1.5 0.9167 4
 ### `cubicIntegral`
 
 - **In plain words:** Tells you the area under the curve between two points.
+
 - **Call:** `m.f64.cubicIntegral(x, y, d, a, b, extrapolate?)`. Returns a `number`.
 - **Inputs:**
 
@@ -269,6 +276,7 @@ console.log(show([m.f64.cubicIntegral(x, y, d, 0, 4)])); // 9.3333
 ### `cubicSplineSlopes`
 
 - **In plain words:** Makes the slopes of the smoothest curve through your points (a cubic spline: the curve bends without a jump in its slope or its bend). Use it for smooth data without noise.
+
 - **Call:** `m.f64.cubicSplineSlopes(x, y, end?)`. Returns a `Float64Array`.
 - **Inputs:**
 
@@ -292,6 +300,7 @@ console.log(show(m.f64.cubicSplineSlopes(x, y, "natural"))); // 2.8913 0.2174 -0
 ### `periodicSplineSlopes`
 
 - **In plain words:** Makes the slopes for data that repeat, such as the hour of the day or an angle. The curve joins smoothly where the data wrap around.
+
 - **Call:** `m.f64.periodicSplineSlopes(x, y)`. Returns a `Float64Array`.
 - **Inputs:**
 
@@ -313,6 +322,7 @@ console.log(show(m.f64.periodicSplineSlopes([0, 1, 2, 3], [1, 3, 2, 1]))); // 1 
 ### `pchipSlopes`
 
 - **In plain words:** Makes slopes that never let the curve overshoot your data. Use it when the data only go up or only go down, such as a running total.
+
 - **Call:** `m.f64.pchipSlopes(x, y)`. Returns a `Float64Array`.
 - **Inputs:**
 
@@ -335,6 +345,7 @@ console.log(show(m.f32.pchipSlopes(x, y))); // 3.5 0 0 3.1667
 ### `akimaSlopes`
 
 - **In plain words:** Makes slopes that follow local changes of the data and are not pulled by a far point. Use it for data with a bump.
+
 - **Call:** `m.f64.akimaSlopes(x, y)`. Returns a `Float64Array`.
 - **Inputs:**
 
@@ -356,6 +367,7 @@ console.log(show(m.f64.akimaSlopes(x, y))); // 3.5 0.3636 0.3636 2.75
 ### `makimaSlopes`
 
 - **In plain words:** Makes slopes like Akima, with less overshoot on flat parts. Use it for data with flat parts and bumps.
+
 - **Call:** `m.f64.makimaSlopes(x, y)`. Returns a `Float64Array`.
 - **Inputs:**
 
@@ -377,6 +389,7 @@ console.log(show(m.f64.makimaSlopes(x, y))); // 2.8077 -0.1081 0 2.1548
 ### `linearValuesSorted`
 
 - **In plain words:** Gives you the values of a `Linear` curve at many points that are already in order.
+
 - **Call:** `m.f64.linearValuesSorted(x, y, t, extrapolate?)`. Returns a `Float64Array`.
 - **Inputs:**
 
