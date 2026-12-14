@@ -20,3 +20,4 @@ Go standalone and cross-build checks passed. Perl passed 211 tests plus its stan
 MATLAB completed all replay and shape tests: 14,063 replay lines, zero differences. Excel type, lint, formatting and manifest checks passed; Node custom-function checks are running.
 Excel passed all 19 Node tests and its build. XLL cross build and static analysis passed; Wine then failed to create its runtime directory in read-only /run/user/1000. Rerunning with a private XDG_RUNTIME_DIR under target/ as well as the writable cache and system Git.
 Fourth gate run again passed Rust, no_std and WebAssembly; Python wheel build passed. Waiting for the remaining binding checks with both cache and runtime directories inside target/.
+Fourth run passed Python, pyo3, Go lint/race/cross/standalone checks and Perl checks. MATLAB is replaying fixtures before Excel and XLL; all completed checks passed.
