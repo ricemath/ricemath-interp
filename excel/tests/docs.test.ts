@@ -88,7 +88,7 @@ await test("Given the guide, when checked, then every function and required sect
   ) as {
     functions: { id: string }[];
   };
-  for (const { id } of metadata.functions) assert.ok(document.includes(`\`INTERP.${id}\``), id);
+  for (const { id } of metadata.functions) assert.ok(document.includes(`=INTERP.${id}(`), id);
   for (const section of [
     "Install",
     "Functions",
@@ -144,7 +144,7 @@ await test("Given the user pages, when read, then install and complete function 
       ]) {
         assert.ok(
           section.includes(`**${label}:**`),
-          `${name}: ${section.split("\n")[0]} lacks ${label}`,
+          `${name}: ${section.split("\n")[0] ?? ""} lacks ${label}`,
         );
       }
     }

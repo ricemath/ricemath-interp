@@ -145,7 +145,7 @@ Not in this language: PiecewiseCubic::eval, PiecewiseCubic::integral, Linear::ne
 
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
-| `x` | real double or single vector, n entries | U | Knots; finite, strictly increasing; n >= 2. |
+| `x` | real double or single vector, n entries | U | Knots; finite, strictly increasing; n >= min_points. |
 | `min_points` | real double or single scalar | none | Minimum count; integer 0..16777216; normally 2, or 3 for periodic data. |
 
 **Result:** Logical true on success.
@@ -175,6 +175,9 @@ fprintf('%d\n', ricemath.interp.check_grid([0 1 2], 2));
 **In plain words:** Tells you if a list of values is good to use with a list of knots. Use it before you give the values to a function.
 
 **Call:** `ricemath.interp.check_values(v)`
+
+This binding checks only that the entries are finite. It has no expected-length argument.
+The curve functions check the value count against the knot count.
 
 **Inputs:**
 

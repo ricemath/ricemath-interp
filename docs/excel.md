@@ -19,8 +19,15 @@ There is no import statement: enable the add-in, then type =INTERP.NAME(...) in 
 These are owner steps: install tools, serve HTTPS, upload into Excel and validate
 online. The gate checks the local build and manifest; it launches no Excel or server.
 
-1. Follow the [WebAssembly build steps](https://github.com/ricemath/ricemath-interp/blob/main/docs/wasm.md) to produce
-   `target/wasm/ricemath_interp_wasm.wasm` (the gate also builds it).
+1. Install Rust with its wasm32-unknown-unknown target, Node 22 or later and TypeScript. From the checkout root, build the module:
+
+   ```sh
+   nice -n 10 cargo build --offline --locked -j 2 --release --target wasm32-unknown-unknown -p ricemath-interp-wasm
+   mkdir -p target/wasm
+   cp target/wasm32-unknown-unknown/release/ricemath_interp_wasm.wasm target/wasm/ricemath_interp_wasm.wasm
+   ```
+
+   The offline build needs the locked dependencies in the Cargo cache.
 2. Put the host tools below on PATH, then build:
 
    ```sh
@@ -44,7 +51,20 @@ online. The gate checks the local build and manifest; it launches no Excel or se
 
 ### XLL
 
-Build and install with the [XLL instructions](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel-xll.md#build).
+Build from the checkout with the Rust x86_64-pc-windows-gnu target and mingw-w64 compiler installed.
+The full gate also needs Wine and the repository lint tools:
+
+```sh
+nice -n 10 tools/gate.sh
+```
+
+Check that the XLL build ran; a SKIPPED message does not produce an add-in.
+The output is target/xll/ricemath_interp.xll.
+On Windows, copy it to a trusted folder. In file Properties, select Unblock if shown.
+In Excel, open File > Options > Add-ins. Select Excel Add-ins > Go > Browse.
+Select the XLL and enable it. Load only one INTERP add-in.
+
+See the [XLL instructions](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel-xll.md#build).
 They cover the Windows compiler, trusted folder, Unblock option and Excel Add-ins dialog.
 The XLL is unsigned. Local policy can prevent loading it.
 
@@ -97,7 +117,7 @@ Not in this language: PiecewiseCubic::eval, PiecewiseCubic::integral, Linear::ne
 
 [check_grid](#check_grid) | [check_values](#check_values) | [find_interval](#find_interval) | [cubic_spline_slopes](#cubic_spline_slopes) | [periodic_spline_slopes](#periodic_spline_slopes) | [pchip_slopes](#pchip_slopes) | [akima_slopes](#akima_slopes) | [makima_slopes](#makima_slopes) | [linear_eval](#linear_eval) | [cubic_eval](#cubic_eval) | [linear_integral](#linear_integral) | [cubic_integral](#cubic_integral) | [linear_values_sorted](#linear_values_sorted) | [cubic_values_sorted](#cubic_values_sorted) | [bilinear](#bilinear) | [bicubic_slopes](#bicubic_slopes) | [bicubic](#bicubic)
 
-### check_grid
+### CHECK_GRID
 
 **In plain words:** Tells you if a list of knots is good to use. Use it when the list comes from a file or a user.
 
@@ -110,7 +130,7 @@ Office and XLL.
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
 | `name` | text cell | none | Label for errors; ignored by XLL. |
-| `x` | numeric range; vector, n entries | U | Knots; finite, strictly increasing; n >= 2. |
+| `x` | numeric range; vector, n entries | U | Knots; finite, strictly increasing; n >= min_points. |
 | `min_points` | numeric cell | none | Minimum count; integer 0..16777216; normally 2, or 3 for periodic data. |
 
 **Result:** TRUE on success in Office; numeric 1 in the XLL. No unit.
@@ -132,7 +152,7 @@ TRUE
 
 **Method:** It counts the knots, then looks at each knot once.
 
-### check_values
+### CHECK_VALUES
 
 **In plain words:** Tells you if a list of values is good to use with a list of knots. Use it before you give the values to a function.
 
@@ -167,7 +187,7 @@ TRUE
 
 **Method:** It compares the length, then looks at each value once.
 
-### find_interval
+### FIND_INTERVAL
 
 **In plain words:** Tells you which piece of the knot list holds your point. Use it when you write your own code to pick a piece.
 
@@ -201,7 +221,7 @@ Office and XLL.
 
 **Method:** It does a binary search (it halves the search range again and again).
 
-### cubic_spline_slopes
+### CUBIC_SPLINE_SLOPES
 
 **In plain words:** Makes the slopes of the smoothest curve through your points (a cubic spline: the curve bends without a jump in its slope or its bend). Use it for smooth data without noise.
 
@@ -237,7 +257,7 @@ Office and XLL. XLL uses `=INTERP.CUBIC_SPLINE_SLOPES(x,y,{kind,left,right})`; a
 
 **Method:** It solves a tridiagonal system of equations for the slopes (the Thomas method).
 
-### periodic_spline_slopes
+### PERIODIC_SPLINE_SLOPES
 
 **In plain words:** Makes the slopes for data that repeat, such as the hour of the day or an angle. The curve joins smoothly where the data wrap around.
 
@@ -271,7 +291,7 @@ Office and XLL.
 
 **Method:** It solves a cyclic tridiagonal system of equations for the slopes.
 
-### pchip_slopes
+### PCHIP_SLOPES
 
 **In plain words:** Makes slopes that never let the curve overshoot your data. Use it when the data only go up or only go down, such as a running total.
 
@@ -305,7 +325,7 @@ Office and XLL.
 
 **Method:** It uses a weighted mean of the neighbour secants (the lines between points), and it sets a slope to 0 where the data change direction.
 
-### akima_slopes
+### AKIMA_SLOPES
 
 **In plain words:** Makes slopes that follow local changes of the data and are not pulled by a far point. Use it for data with a bump.
 
@@ -339,7 +359,7 @@ Office and XLL.
 
 **Method:** It uses the Akima (1970) weighted mean of the nearby secants.
 
-### makima_slopes
+### MAKIMA_SLOPES
 
 **In plain words:** Makes slopes like Akima, with less overshoot on flat parts. Use it for data with flat parts and bumps.
 
@@ -373,7 +393,7 @@ Office and XLL.
 
 **Method:** It uses the modified Akima weights.
 
-### linear_eval
+### LINEAR_EVAL
 
 **In plain words:** Gives you the value and the steepness of the line at one point, in one call.
 
@@ -409,7 +429,7 @@ Office add-in only.
 
 **Method:** It finds the piece, then uses the line of that piece.
 
-### cubic_eval
+### CUBIC_EVAL
 
 **In plain words:** Gives you the value, the slope and the bend of the curve at one point, in one call.
 
@@ -446,7 +466,7 @@ Office add-in only.
 
 **Method:** It finds the piece and evaluates its cubic and the derivatives of the cubic.
 
-### linear_integral
+### LINEAR_INTEGRAL
 
 **In plain words:** Tells you the area under the line between two points. Use it for a total, such as the distance when you know the speed.
 
@@ -482,7 +502,7 @@ Office add-in only.
 
 **Method:** It adds the exact area of each piece (a trapezoid) between the two points.
 
-### cubic_integral
+### CUBIC_INTEGRAL
 
 **In plain words:** Tells you the area under the curve between two points.
 
@@ -519,7 +539,7 @@ Office add-in only.
 
 **Method:** It adds the exact integral of the cubic of each piece between the two points.
 
-### linear_values_sorted
+### LINEAR_VALUES_SORTED
 
 **In plain words:** Gives you the values of a `Linear` curve at many points that are already in order.
 
@@ -555,7 +575,7 @@ Office add-in only.
 
 **Method:** It walks forward along the knots once, so it needs time in proportion to the knots plus the points.
 
-### cubic_values_sorted
+### CUBIC_VALUES_SORTED
 
 **In plain words:** Gives you the values of a `PiecewiseCubic` curve at many points that are already in order.
 
@@ -592,7 +612,7 @@ Office add-in only.
 
 **Method:** It walks forward along the knots once, so it needs time in proportion to the knots plus the points.
 
-### bilinear
+### BILINEAR
 
 **In plain words:** Tells you the height of a surface at one point when you know the heights on a grid. It is simple and fast, and the surface has creases.
 
@@ -629,7 +649,7 @@ Office and XLL. XLL requires every argument, including extrapolate.
 
 **Method:** It does linear interpolation in one direction, then in the other.
 
-### bicubic_slopes
+### BICUBIC_SLOPES
 
 **In plain words:** Makes the slopes that `bicubic` needs. Call it once for each grid.
 
@@ -664,7 +684,7 @@ Office and XLL.
 
 **Method:** It fits a not-a-knot cubic spline along each row and each column.
 
-### bicubic
+### BICUBIC
 
 **In plain words:** Tells you the height of a smooth surface at one point when you know the heights on a grid. Use it when a surface with creases is not good enough.
 
