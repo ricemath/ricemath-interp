@@ -1894,3 +1894,7 @@ Excel steps: 43 seconds
 [1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work/excel-xll/src/xll.c.
 77884 warnings generated.
 [2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work/excel-xll/tests/harness.c.
+158768 warnings generated.
+
+== XLL: UDF harness under wine
+wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work/target/xll/wine'
