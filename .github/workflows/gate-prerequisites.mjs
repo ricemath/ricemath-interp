@@ -40,9 +40,9 @@ if (process.argv[2] === '--check-workflows') {
       mkdirSync(bin);
       symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
       for (const tool of ['sudo', 'rustup', 'npm', 'python3', 'go', 'cargo']) {
-        writeFileSync(join(bin, tool), `#!/bin/bash\nprintf '%s\\n' '${tool}'\" $*\"\n`, { mode: 0o755 });
+        writeFileSync(join(bin, tool), `#!/bin/bash\nprintf '%s\\n' '${tool}'" $*"\n`, { mode: 0o755 });
       }
-      writeFileSync(join(bin, 'git'), `#!/bin/bash\nprintf '%s\\0' ${lockfiles.map((path) => `'${path}'`).join(' ')}\n`, { mode: 0o755 });
+      writeFileSync(join(bin, 'git'), `#!/bin/bash\nprintf '%s\\0' ${lockfiles.map((path) => "'" + path.replaceAll("'", "'\\''") + "'").join(' ')}\n`, { mode: 0o755 });
       const result = spawnSync('/bin/bash', [join(root, '.github/workflows/gate-setup.sh')], {
         env: { HOME: folder, PATH: bin }, encoding: 'utf8', timeout: 5000,
       });
@@ -58,7 +58,7 @@ if (process.argv[2] === '--check-workflows') {
       cwd: root, encoding: 'utf8', timeout: 5000,
     });
     assert.equal(result.status, 0, result.stderr);
-    const locks = [...result.stdout.split('\0').filter(Boolean), 'new crate/Cargo.lock'];
+    const locks = [...result.stdout.split('\0').filter(Boolean), 'new crate/Cargo.lock', "quote'crate/Cargo.lock"];
     const commands = setupCommands(locks);
     for (const lock of locks) {
       const manifest = lock.replace(/Cargo.lock$/, 'Cargo.toml');
@@ -88,7 +88,7 @@ if (process.argv[2] === '--check-workflows') {
     'github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0': ['golangci-lint'],
   };
 
-  function checkSetup(commands) {
+  function checkSetup(commands, gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8')) {
     for (const [packageName, names] of Object.entries(providers)) {
       const install = commands.some((command) => /(?:install|pip install)/.test(command)
         && command.split(' ').includes(packageName));
@@ -102,7 +102,8 @@ if (process.argv[2] === '--check-workflows') {
       assert.ok(commands.some((command) => command.startsWith('rustup component add ')
         && command.split(' ').includes(component)), `setup does not install Rust component ${component}`);
     }
-    const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+    assert.ok(commands.some((command) => /npm install --prefix .*\/.local\/share\/ricemath-js-tools /.test(command)),
+      'Excel lint packages must use the prefix of excel/eslint.config.mjs');
     const required = gate.match(/for tool in (.+); do/)[1].split(' ');
     const optional = [...gate.matchAll(/command -v ([\w+-]+)/g)].map((match) => match[1]);
     const supplied = [...imageTools, 'cargo', 'rustup', 'go', 'node', ...Object.values(providers).flat()];
@@ -130,6 +131,19 @@ if (process.argv[2] === '--check-workflows') {
     for (const target of [...targets, 'x86_64-pc-windows-gnu']) {
       assert.throws(() => checkSetup(commands.map((command) => command.split(' ').filter((arg) => arg !== target).join(' '))),
         (error) => error.message.includes(target), target);
+    }
+  });
+
+  test('Given a new gate tool, when setup has no provider, then the tool is named', () => {
+    const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+    assert.throws(() => checkSetup(setupCommands(), gate.replace('for tool in ', 'for tool in new-gate-tool ')),
+      /gate tool new-gate-tool has no setup provider/);
+  });
+  test('Given removed Rust components, when prerequisites are checked, then the component is named', () => {
+    const commands = setupCommands();
+    for (const component of ['rustfmt', 'clippy']) {
+      const changed = commands.map((command) => command.split(' ').filter((arg) => arg !== component).join(' '));
+      assert.throws(() => checkSetup(changed), (error) => error.message.includes(component), component);
     }
   });
 
