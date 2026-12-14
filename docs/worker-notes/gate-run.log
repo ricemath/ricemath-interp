@@ -484,3 +484,71 @@ All checks passed!
    Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-127150-df67afd3b0de49e68541da2f025844c8/demand-6b5c831830c04808a839fe4c664494b7-20261214-164440/work)
    Compiling ricemath-interp-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-127150-df67afd3b0de49e68541da2f025844c8/demand-6b5c831830c04808a839fe4c664494b7-20261214-164440/work/capi)
    Compiling ricemath-interp-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-127150-df67afd3b0de49e68541da2f025844c8/demand-6b5c831830c04808a839fe4c664494b7-20261214-164440/work/wasm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 45.56s
+     Running unittests src/lib.rs (target/debug/build/ricemath-interp/591559a40a52161b/out/ricemath_interp-591559a40a52161b)
+
+running 13 tests
+test cubic::tests::checks_and_rules ... ok
+test cubic::tests::local_form_of_a_cubic ... ok
+test error::tests::checks ... ok
+test error::tests::errors_display ... ok
+test float::tests::constants_conversions_and_flags ... ok
+test float::tests::libm_functions_and_abs ... ok
+test grid::tests::grid_checks_in_order ... ok
+test grid::tests::interval_rule ... ok
+test grid::tests::outside_rule ... ok
+test grid::tests::checked_access_rejects_invalid_indices_and_ranges ... ok
+test tests::version_is_set ... ok
+test linear::tests::checks_and_rules ... ok
+test float::tests::narrowing_preserves_binary32_and_rounds_halfway_to_even ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/akima.rs (target/debug/build/ricemath-interp/b087704fa2e29422/out/akima-b087704fa2e29422)
+
+running 19 tests
+test akima_slope_uses_two_knots_on_each_side ... ok
+test akima_slopes_f32 ... ok
+test akima_slopes_f64 ... ok
+test line_on_the_knots_of_case_03 ... ok
+test makima_flat_piece_of_case_05_is_one ... ok
+test akima_integrals_f64 ... ok
+test akima_integrals_f32 ... ok
+test makima_integrals_f64 ... ok
+test makima_integrals_f32 ... ok
+test makima_slopes_f32 ... ok
+test makima_slopes_f64 ... ok
+test slope_slice_of_the_wrong_length ... ok
+test two_points_give_the_line ... ok
+test complementary_fixture_routes ... ok
+test akima_points_f64 ... ok
+test akima_points_f32 ... ok
+test makima_points_f32 ... ok
+test makima_points_f64 ... ok
+test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/batch.rs (target/debug/build/ricemath-interp/a0d808116bab2e57/out/batch-a0d808116bab2e57)
+
+running 8 tests
+test input_rules_and_partial_writes ... ok
+test nonfinite_results_leave_the_current_output_unwritten ... ok
+test complementary_fixture_routes ... ok
+test linear_f64 ... ok
+test linear_f32 ... ok
+test cubic_f64 ... ok
+test cubic_f32 ... ok
+test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/bicubic.rs (target/debug/build/ricemath-interp/661476f2ff1f76a2/out/bicubic-661476f2ff1f76a2)
+
+running 7 tests
+test output_and_work_lengths_are_checked_in_order ... ok
+test cubic_tensor_is_reproduced_at_twenty_points ... ok
+test every_node_reproduces_its_value ... ok
+test x_slopes_match_each_one_dimensional_spline_bit_for_bit ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
