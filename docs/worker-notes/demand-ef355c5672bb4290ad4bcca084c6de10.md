@@ -1,0 +1,1 @@
+- Plan: fix gate (exit 2), add cpan.yml, docs/perl.md install, README line, 00-dist.t checks.
