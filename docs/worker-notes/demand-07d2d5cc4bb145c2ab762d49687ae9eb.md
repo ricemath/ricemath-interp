@@ -16,3 +16,4 @@ The second gate run passed Python and pyo3 tests, then Staticcheck failed becaus
 The third gate run is progressing through cached Rust checks with a writable cache. Product scope remains the candidate report; there are no source, fixture, dependency or test edits.
 Writable-cache rerun passed Go static analysis with 0 issues. Rust, no_std, WebAssembly, Python and pyo3 checks passed again; Go race tests and remaining binding checks are running.
 Go race tests and one-pass benchmarks passed. Cross builds and standalone-module checks are continuing; the gate has reported no further errors.
+Go standalone and cross-build checks passed. Perl passed 211 tests plus its standalone smoke test. MATLAB lint and initial Octave checks passed; remaining gate stages continue.
