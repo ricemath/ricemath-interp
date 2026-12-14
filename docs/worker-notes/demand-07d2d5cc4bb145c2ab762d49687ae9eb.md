@@ -12,3 +12,4 @@ With the complete system Git index query, all workspace tests and doctests passe
 The no_std host numerical tests are passing; the gate continues through platform and binding checks. The candidate report is the only product change.
 The no_std tests and WebAssembly replay passed (30,412 calls with equal bits). The gate is building the Python wheel and checking remaining bindings; no code changes are needed.
 Python wheel build and its 8 tests passed. The gate is compiling and linting the separate pyo3 package; continuing the required validation.
+The second gate run passed Python and pyo3 tests, then Staticcheck failed because its default cache is read-only. Rerunning with XDG_CACHE_HOME under target/ and the same system-Git PATH; no gate or source edits.
