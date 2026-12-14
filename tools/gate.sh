@@ -435,6 +435,14 @@ cargo build --offline --locked $J --release -p ricemath-interp-capi
 mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_INTERP_LIB="$PWD/target/release/libricemath_interp_capi.so" RICEMATH_INTERP_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+step "Perl: standalone tarball smoke test outside the repository"
+perl_lib="$PWD/target/release/libricemath_interp_capi.so"
+perl_tmp=$(mktemp -d)
+cp -R perl "$perl_tmp/src"
+(cd "$perl_tmp/src" && perl Makefile.PL >/dev/null && make distcheck >/dev/null && make dist >/dev/null)
+mkdir "$perl_tmp/unpacked"
+tar -xzf "$perl_tmp/src/Math-RiceMath-Interp-v0.1.1.tar.gz" -C "$perl_tmp/unpacked"
+(cd "$perl_tmp/unpacked/Math-RiceMath-Interp-v0.1.1" && perl Makefile.PL >/dev/null && RICEMATH_INTERP_LIB="$perl_lib" make test)
 M_T0=$SECONDS
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
