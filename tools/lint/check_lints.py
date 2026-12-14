@@ -213,7 +213,7 @@ class Policy:
         )
         if not any(
             re.fullmatch(
-                r"\s*(?:cfg_attr\s*\(\s*not\s*\(\s*feature\s*=\s*\"simd\"\s*\)\s*,\s*)?"
+                r"\s*(?:cfg_attr\s*\(\s*not\s*\(\s*feature\s*=\s*\)\s*,\s*)?"
                 r"forbid\s*\(\s*unsafe_code\s*\)\s*\)?\s*",
                 masked,
             )
@@ -412,13 +412,11 @@ def self_test(root: Path) -> list[str]:
                 ),
                 (
                     "src/lib.rs",
-                    lambda text: text.replace("#![forbid(unsafe_code)]", "#[forbid(unsafe_code)]"),
+                    lambda text: text.replace('#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]', '#[cfg_attr(not(feature = "simd"), forbid(unsafe_code))]'),
                 ),
                 (
                     "src/lib.rs",
-                    lambda text: text.replace(
-                        "#![forbid(unsafe_code)]", "// #![forbid(unsafe_code)]"
-                    ),
+                    lambda text: text.replace('#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]', '// #![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]'),
                 ),
                 (
                     "Cargo.toml",
