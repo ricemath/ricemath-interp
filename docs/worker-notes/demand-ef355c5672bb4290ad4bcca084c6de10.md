@@ -1,2 +1,3 @@
 - start: bloat finding 162>150; compacting 00-dist.t cpan.yml checks into a table loop, keep coverage, then run gate
 - 2026-12-14T21:42:06Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, .github/workflows/release.yml, docs/worker-notes/demand-ef355c5672bb4290ad4bcca084c6de10.md, perl/t/00-dist.t.
+- 2026-12-14T21:43:07Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, .github/workflows/release.yml, docs/worker-notes/demand-ef355c5672bb4290ad4bcca084c6de10.md, perl/t/00-dist.t.
