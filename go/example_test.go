@@ -73,3 +73,34 @@ func Example_errors() {
 	// name x, index 2
 	// 1 points, needs 2
 }
+
+func Example_readmeQuickStart() {
+	// readme:start
+	x := []float64{0, 1, 2, 3}
+	y := []float64{0, 1, 4, 9}
+	d := make([]float64, 4)
+	if err := interp.PchipSlopes(x, y, d); err != nil {
+		fmt.Println("error:", err)
+		return
+	}
+	c, _ := interp.NewPiecewiseCubic(x, y, d, interp.ExtrapolateError)
+	v, _ := c.Value(1.5)
+	fmt.Printf("value at 1.5: %.4f\n", v)
+	// readme:end
+
+	// Output:
+	// value at 1.5: 2.2188
+}
+
+func Example_readmeQuickStartError() {
+	// readme:start
+	err := interp.CheckGrid("x", []float64{0, 1, 1}, 2)
+	var bad *interp.NotIncreasingError
+	if errors.Is(err, interp.ErrNotIncreasing) && errors.As(err, &bad) {
+		fmt.Printf("name %s, index %d\n", bad.Name, bad.Index)
+	}
+	// readme:end
+
+	// Output:
+	// name x, index 2
+}
