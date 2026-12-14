@@ -1536,3 +1536,38 @@ all doctests ran in 0.80s; merged doctests compilation took 0.76s
     Checking ricemath-interp-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work/capi)
  Documenting ricemath-interp-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work/capi)
  Documenting ricemath-interp-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.03s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work/target/doc/ricemath_interp/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+   Compiling libm v0.2.16
+   Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.02s
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.08s
+
+== C library: release workflow check
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running tests/c_release_workflow.rs (target/debug/build/ricemath-interp-capi/17334470fb3aea59/out/c_release_workflow-17334470fb3aea59)
+
+running 4 tests
+test docs_have_prebuilt_section ... ok
+test check_fails_when_release_can_run_on_dispatch ... ok
+test check_fails_when_pin_removed ... ok
+test workflow_is_good ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+
+== C library: C99 smoke test
+399 checks
+
+== C library: header is valid C++11
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build (f64 and f32)
+   Compiling libm v0.2.16
+   Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work)
+   Compiling ricemath-interp-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work/capi)
