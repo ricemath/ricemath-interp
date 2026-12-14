@@ -42,13 +42,14 @@ find(
     $root
 );
 
-my %listed = map { ( clean_line($_) => 1 ) }
+my %listed = map { ( ( split /\s/msx, clean_line($_) )[0] => 1 ) }
     grep {/\S/msx} read_lines( File::Spec->catfile( $root, 'MANIFEST' ) );
 
 for my $f ( sort keys %on_disk ) {
     ok( $listed{$f}, "on disk and in MANIFEST: $f" );
 }
 for my $f ( sort keys %listed ) {
+    next if $f =~ m{\A(?:MY)?META[.](?:yml|json)\z}msx;
     ok( -f File::Spec->catfile( $root, split m{/}msx, $f ), "in MANIFEST and on disk: $f" );
 }
 

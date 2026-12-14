@@ -8,6 +8,7 @@ use Math::RiceMath::Interp ();
 
 # Replay the gate's native Rust fixture_results run; pack f restores f32 bits.
 my $path = $ENV{RICEMATH_INTERP_RESULTS} // "$Bin/../../target/perl/fixture_results.tsv";
+plan( skip_all => 'fixture results required' ) if !-f $path;
 open my $fh, '<', $path or croak "$path: $!";
 my @lines = <$fh>;
 close $fh or croak "$path: $!";
