@@ -7,19 +7,14 @@ use crate::Error;
 use crate::grid::get_mut;
 use core::sync::atomic::{AtomicBool, Ordering};
 
-#[cfg(all(feature = "simd", target_arch = "x86_64"))]
+#[cfg(all(feature = "simd", any(target_arch = "x86_64", target_arch = "aarch64")))]
+#[cfg_attr(target_arch = "x86_64", path = "x86_64.rs")]
+#[cfg_attr(target_arch = "aarch64", path = "aarch64.rs")]
 #[expect(
     unsafe_code,
-    reason = "AVX2 kernels need a call to a target-feature function"
+    reason = "vector kernels need a call to a target-feature function"
 )]
-mod x86_64;
-
-#[cfg(all(feature = "simd", target_arch = "aarch64"))]
-#[expect(
-    unsafe_code,
-    reason = "NEON kernels need a call to a target-feature function"
-)]
-mod aarch64;
+mod native;
 
 static FORCE_SCALAR: AtomicBool = AtomicBool::new(false);
 
@@ -140,14 +135,14 @@ pub(crate) fn width(single: bool) -> usize {
 pub(crate) fn run(cubic: bool, single: bool, l: &Lanes) -> Option<Done> {
     #[cfg(all(feature = "simd", target_arch = "aarch64"))]
     if neon() {
-        return Some(aarch64::run(cubic, single, l));
+        return Some(native::run(cubic, single, l));
     }
     if !avx2() {
         return None;
     }
     #[cfg(all(feature = "simd", target_arch = "x86_64"))]
     {
-        Some(x86_64::run(cubic, single, l))
+        Some(native::run(cubic, single, l))
     }
     #[cfg(not(all(feature = "simd", target_arch = "x86_64")))]
     {
