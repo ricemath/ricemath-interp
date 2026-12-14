@@ -195,7 +195,7 @@ fprintf('%d\n', ricemath.interp.check_values([12 14 18]));
 1
 ```
 
-**Method:** It compares the length, then looks at each value once.
+**Method:** It looks at each value once and checks that it is finite.
 
 ### find_interval
 
