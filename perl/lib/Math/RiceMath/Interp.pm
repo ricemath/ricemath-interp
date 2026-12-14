@@ -55,9 +55,7 @@ modified Akima, cubic spline and periodic spline slopes in one dimension. It als
 bilinear and bicubic surface values and their first derivatives on a rectangular grid.
 
 The module calls the verified Rust core through the C shared library C<ricemath-interp-capi>
-with L<FFI::Platypus>. It has no second copy of the numeric code. Prebuilt libraries are at
-L<https://github.com/ricemath/ricemath-interp/releases>. Set C<RICEMATH_INTERP_LIB> to load a
-library from a specific path.
+with L<FFI::Platypus>. See L</INSTALLATION> for prebuilt libraries and C<RICEMATH_INTERP_LIB>.
 
 This Perl API has no Linear or PiecewiseCubic objects. It has no 1-D curve evaluation, integral
 or sorted batch functions.
@@ -71,27 +69,20 @@ Or set C<RICEMATH_INTERP_LIB> to its full path. Then install the Perl module:
 
     cpanm Math::RiceMath::Interp
 
-The native library name is C<libricemath_interp_capi.so> on Linux,
-C<libricemath_interp_capi.dylib> on macOS, and C<ricemath_interp_capi.dll> or
-C<libricemath_interp_capi.dll> on Windows. A missing library throws
-C<Math::RiceMath::Interp::Error::LibraryNotFound> when you call a function. Loading the Perl
-module alone does not load it. The module has no compiler step. Tests use L<Test2::V0>.
-
 =head1 EXPORTS
 
 Nothing is exported by default. Select names from C<@EXPORT_OK>:
 
     use Math::RiceMath::Interp qw(check_grid pchip_slopes);
 
-Every function below is in C<@EXPORT_OK>. Each name without a suffix computes in double
-precision. Each C<_f32> name computes in single precision. You can also use the full name, such
-as C<Math::RiceMath::Interp::check_grid('x', [0, 1], 2)>.
+All functions below are in C<@EXPORT_OK>. Unsuffixed names compute in double precision. Names
+with C<_f32> compute in single precision.
 
 =head1 FUNCTIONS
 
 Arrays are array references. Allocate output and work arrays before the call. Work arrays hold
 temporary numbers. Checks and slope functions return C<undef>. Indices start at zero. Import
-names used in the examples. Names without a suffix compute in double precision.
+names used in examples.
 
 For all 1-D slope functions, C<n> is the length of C<$x>. C<$x> has at least two finite,
 strictly increasing knots, except where stated. C<$y> has C<n> finite values. C<$d> has exactly
@@ -113,200 +104,163 @@ See L</ERRORS> for C-level failures.
 
 =head2 check_grid
 
-Tells you if a list of knots is good to use.
-
-    check_grid($name, $x, $min_points)
-
-C<$name> is text for the error field. C<$x> is an array reference of knots. C<$min_points> is a
-nonnegative whole-number count passed as C<size_t>. The function checks the count, then
-finiteness and strict increase. It returns C<undef> and changes no input. Calculation uses
-double precision. Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>.
+C<check_grid($name, $x, $min_points)>: Tells you if a list of knots is good to use. C<$name> is
+text for the error field. C<$x> is an array reference of knots. C<$min_points> is a nonnegative
+whole-number count passed as C<size_t>. The function checks the count, then finiteness and
+strict increase. It returns C<undef> and changes no input. Calculation uses double precision.
+Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>.
 
     check_grid( 'x', [ 0, 1, 2, 3 ], 2 );
 
 =head2 check_grid_f32
 
-Single-precision form of L</check_grid>. Inputs round to C<float>. It has the same domains,
-return type and errors. With that example's variables:
+Same contract as L</check_grid>, with inputs and calculations in single precision.
 
-    check_grid_f32($name, $x, $min_points)
+    check_grid_f32( 'x', [ 0, 1, 2, 3 ], 2 );
 
 =head2 check_values
 
-Tells you if a list of values has the required length and finite entries.
-
-    check_values($name, $v, $len)
-
-C<$name> is text for the error field. C<$v> is an array reference of numbers. C<$len> is the
-required nonnegative whole-number length. It checks length before finiteness. It returns
-C<undef> and changes no input. Calculation uses double precision. Errors: C<LengthMismatch>.
-C<NotFinite>.
+C<check_values($name, $v, $len)>: Tells you if a list of values has the required length and
+finite entries. C<$name> is text for the error field. C<$v> is an array reference of numbers.
+C<$len> is the required nonnegative whole-number length. It checks length before finiteness. It
+returns C<undef> and changes no input. Calculation uses double precision. Errors:
+C<LengthMismatch>. C<NotFinite>.
 
     check_values( 'y', [ 0, 1, 4, 9 ], 4 );
 
 =head2 check_values_f32
 
-Single-precision form of L</check_values>. Inputs round to C<float>. It has the same domains,
-return type and errors. With that example's variables:
+Same contract as L</check_values>, with inputs and calculations in single precision.
 
-    check_values_f32($name, $v, $len)
+    check_values_f32( 'y', [ 0, 1, 4, 9 ], 4 );
 
 =head2 find_interval
 
-Finds the piece of the knot list that holds a point.
-
-    find_interval($x, $t)
-
-C<$x> is an array reference of knots. Supply a valid grid and a finite numeric point C<$t>. The
-core does not validate them here. It returns an integer piece index. An interior knot selects
-the piece on its right. Points outside the grid select the first or last piece. Fewer than two
-knots give index zero. Calculation uses double precision. Errors: C<LengthMismatch> if C<$x> is
-not an array reference. There are no core calculation errors.
+C<find_interval($x, $t)>: Finds the piece of the knot list that holds a point. C<$x> is an array
+reference of knots. Supply a valid grid and a finite numeric point C<$t>. The core does not
+validate them here. It returns an integer piece index. An interior knot selects the piece on its
+right. Points outside the grid select the first or last piece. Fewer than two knots give index
+zero. Calculation uses double precision. Errors: C<LengthMismatch> if C<$x> is not an array
+reference. There are no core calculation errors.
 
     my $i = find_interval( [ 0, 1, 2, 3 ], 1.5 );
-    print "$i\n";
 
 =head2 find_interval_f32
 
-Single-precision form of L</find_interval>. Inputs round to C<float>. It has the same domains,
-return type and errors. With that example's variables:
+Same contract as L</find_interval>, with inputs and calculations in single precision.
 
-    find_interval_f32($x, $t)
+    my $i = find_interval_f32( [ 0, 1, 2, 3 ], 1.5 );
 
 =head2 pchip_slopes
 
-Makes slopes that preserve monotone data without overshoot.
-
-    pchip_slopes($x, $y, $d)
-
-Uses the 1-D slope inputs, output and errors above.
+C<pchip_slopes($x, $y, $d)>: Makes slopes that preserve monotone data without overshoot. Uses
+the 1-D slope inputs, output and errors above.
 
     my @d = (0) x 4;
     pchip_slopes( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ], \@d );
-    print join( q{ }, @d ), "\n";
 
 =head2 pchip_slopes_f32
 
-Single-precision form of L</pchip_slopes>. Inputs round to C<float>. It has the same domains,
-return type and errors. With that example's variables:
+Same contract as L</pchip_slopes>, with inputs and calculations in single precision.
 
-    pchip_slopes_f32($x, $y, $d)
+    my @d = (0) x 4;
+    pchip_slopes_f32( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ], \@d );
 
 =head2 akima_slopes
 
-Makes slopes from local changes in the data with the Akima weights.
-
-    akima_slopes($x, $y, $d)
-
+C<akima_slopes($x, $y, $d)>: Makes slopes from local changes in the data with the Akima weights.
 Uses the 1-D slope inputs, output and errors above.
 
     my @d = (0) x 4;
     akima_slopes( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ], \@d );
-    print join( q{ }, @d ), "\n";
 
 =head2 akima_slopes_f32
 
-Single-precision form of L</akima_slopes>. Inputs round to C<float>. It has the same domains,
-return type and errors. With that example's variables:
+Same contract as L</akima_slopes>, with inputs and calculations in single precision.
 
-    akima_slopes_f32($x, $y, $d)
+    my @d = (0) x 4;
+    akima_slopes_f32( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ], \@d );
 
 =head2 makima_slopes
 
-Makes slopes with modified Akima weights to reduce overshoot on flat parts.
-
-    makima_slopes($x, $y, $d)
-
-Uses the 1-D slope inputs, output and errors above.
+C<makima_slopes($x, $y, $d)>: Makes slopes with modified Akima weights to reduce overshoot on
+flat parts. Uses the 1-D slope inputs, output and errors above.
 
     my @d = (0) x 4;
     makima_slopes( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ], \@d );
-    print join( q{ }, @d ), "\n";
 
 =head2 makima_slopes_f32
 
-Single-precision form of L</makima_slopes>. Inputs round to C<float>. It has the same domains,
-return type and errors. With that example's variables:
+Same contract as L</makima_slopes>, with inputs and calculations in single precision.
 
-    makima_slopes_f32($x, $y, $d)
+    my @d = (0) x 4;
+    makima_slopes_f32( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ], \@d );
 
 =head2 cubic_spline_slopes
 
-Makes slopes for a cubic spline with a selected rule at each end.
-
-    cubic_spline_slopes($x, $y, $end, $work, $d)
-
-Uses the 1-D slope contract above. C<$work> is an array reference with at least C<n> entries.
-C<$end> is a hash reference with C<kind>, C<left> and C<right>. Kind 0 means not-a-knot. Kind 1
-means natural (zero second derivatives). Kind 2 uses the supplied left and right first
-derivatives. Kind 3 uses the supplied left and right second derivatives. For kinds 2 and 3, both
-end values must be finite. Not-a-knot uses a line for two knots and a parabola for three knots.
-Extra errors: C<BufferTooShort>, C<InvalidInput>.
+C<cubic_spline_slopes($x, $y, $end, $work, $d)>: Makes slopes for a cubic spline with a selected
+rule at each end. Uses the 1-D slope contract above. C<$work> is an array reference with at
+least C<n> entries. C<$end> is a hash reference with C<kind>, C<left> and C<right>. Kind 0 means
+not-a-knot. Kind 1 means natural (zero second derivatives). Kind 2 uses the supplied left and
+right first derivatives. Kind 3 uses the supplied left and right second derivatives. For kinds 2
+and 3, both end values must be finite. Not-a-knot uses a line for two knots and a parabola for
+three knots. Extra errors: C<BufferTooShort>, C<InvalidInput>.
 
     my @d = (0) x 4;
     my @work = (0) x 4;
     cubic_spline_slopes( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ],
         { kind => 1, left => 0, right => 0 }, \@work, \@d );
-    print join( q{ }, @d ), "\n";
 
 =head2 cubic_spline_slopes_f32
 
-Single-precision form of L</cubic_spline_slopes>. Inputs round to C<float>. It has the same
-domains, return type and errors. With that example's variables:
+Same contract as L</cubic_spline_slopes>, with inputs and calculations in single precision.
 
-    cubic_spline_slopes_f32($x, $y, $end, $work, $d)
+    my @d = (0) x 4;
+    my @work = (0) x 4;
+    cubic_spline_slopes_f32( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ],
+        { kind => 1, left => 0, right => 0 }, \@work, \@d );
 
 =head2 periodic_spline_slopes
 
-Makes slopes for data that repeat and join smoothly at the ends.
-
-    periodic_spline_slopes($x, $y, $work, $d)
-
-Uses the 1-D slope contract, with at least three knots. The first and last C<$y> values must be
-exactly equal. C<$work> has at least C<2*n> entries. The period is the last knot minus the
-first. Periodic end conditions do not make evaluation points wrap. Extra errors:
+C<periodic_spline_slopes($x, $y, $work, $d)>: Makes slopes for data that repeat and join
+smoothly at the ends. Uses the 1-D slope contract, with at least three knots. The first and last
+C<$y> values must be exactly equal. C<$work> has at least C<2*n> entries. The period is the last
+knot minus the first. Periodic end conditions do not make evaluation points wrap. Extra errors:
 C<BufferTooShort>, C<InvalidInput>.
 
     my @d = (0) x 4;
     my @work = (0) x 8;
     periodic_spline_slopes( [ 0, 1, 2, 3 ], [ 0, 1, 0, 0 ], \@work, \@d );
-    print join( q{ }, @d ), "\n";
 
 =head2 periodic_spline_slopes_f32
 
-Single-precision form of L</periodic_spline_slopes>. Inputs round to C<float>. It has the same
-domains, return type and errors. With that example's variables:
+Same contract as L</periodic_spline_slopes>, with inputs and calculations in single precision.
 
-    periodic_spline_slopes_f32($x, $y, $work, $d)
+    my @d = (0) x 4;
+    my @work = (0) x 8;
+    periodic_spline_slopes_f32( [ 0, 1, 2, 3 ], [ 0, 1, 0, 0 ], \@work, \@d );
 
 =head2 bilinear
 
-Finds a surface value and its slopes with bilinear interpolation.
-
-    bilinear($x, $y, $z, $p, $extrapolate)
-
-Uses the surface inputs and result above. Extra errors: C<OutsideGrid>, C<InvalidInput>.
+C<bilinear($x, $y, $z, $p, $extrapolate)>: Finds a surface value and its slopes with bilinear
+interpolation. Uses the surface inputs and result above. Extra errors: C<OutsideGrid>,
+C<InvalidInput>.
 
     my $v = bilinear( [ 0, 1 ], [ 0, 1 ], [ 0, 1, 1, 2 ], [ 0.5, 0.5 ], 0 );
-    printf "%.4f\n", $v->{value};
 
 =head2 bilinear_f32
 
-Single-precision form of L</bilinear>. Inputs round to C<float>. It has the same domains, return
-type and errors. With that example's variables:
+Same contract as L</bilinear>, with inputs and calculations in single precision.
 
-    bilinear_f32($x, $y, $z, $p, $extrapolate)
+    my $v = bilinear_f32( [ 0, 1 ], [ 0, 1 ], [ 0, 1, 1, 2 ], [ 0.5, 0.5 ], 0 );
 
 =head2 bicubic_slopes
 
-Makes the node slopes needed for a smooth bicubic surface.
-
-    bicubic_slopes($x, $y, $z, $work, $slopes)
-
-Uses the surface grid contract above. C<$work> has at least C<3*max(nx,ny)> entries. C<$slopes>
-has exactly C<3*nx*ny> entries. It receives three blocks: C<zx>, C<zy>, C<zxy>. Each block has
-C<nx*ny> entries in row order: x, y and mixed derivatives. Returns C<undef>. Fits not-a-knot
-splines along each row and column. Extra error: C<BufferTooShort>.
+C<bicubic_slopes($x, $y, $z, $work, $slopes)>: Makes the node slopes needed for a smooth bicubic
+surface. Uses the surface grid contract above. C<$work> has at least C<3*max(nx,ny)> entries.
+C<$slopes> has exactly C<3*nx*ny> entries. It receives three blocks: C<zx>, C<zy>, C<zxy>. Each
+block has C<nx*ny> entries in row order: x, y and mixed derivatives. Returns C<undef>. Fits
+not-a-knot splines along each row and column. Extra error: C<BufferTooShort>.
 
     my @work = (0) x 9;
     my @slopes = (0) x 27;
@@ -315,20 +269,19 @@ splines along each row and column. Extra error: C<BufferTooShort>.
 
 =head2 bicubic_slopes_f32
 
-Single-precision form of L</bicubic_slopes>. Inputs round to C<float>. It has the same domains,
-return type and errors. With that example's variables:
+Same contract as L</bicubic_slopes>, with inputs and calculations in single precision.
 
-    bicubic_slopes_f32($x, $y, $z, $work, $slopes)
+    my @work = (0) x 9;
+    my @slopes = (0) x 27;
+    bicubic_slopes_f32( [ 0, 1, 2 ], [ 0, 1, 2 ],
+        [ 0, 0, 0, 0, 1, 2, 0, 2, 4 ], \@work, \@slopes );
 
 =head2 bicubic
 
-Finds a smooth surface value and its slopes with a cubic patch.
-
-    bicubic($x, $y, $z, $slopes, $p, $extrapolate)
-
-Uses the surface inputs and result above. C<$slopes> has C<3*nx*ny> finite entries. Use
-L</bicubic_slopes> output for the same grid and values. The blocks are C<zx>, C<zy>, C<zxy>, in
-that order. Extra errors: C<OutsideGrid>, C<InvalidInput>.
+C<bicubic($x, $y, $z, $slopes, $p, $extrapolate)>: Finds a smooth surface value and its slopes
+with a cubic patch. Uses the surface inputs and result above. C<$slopes> has C<3*nx*ny> finite
+entries. Use L</bicubic_slopes> output for the same grid and values. The blocks are C<zx>,
+C<zy>, C<zxy>, in that order. Extra errors: C<OutsideGrid>, C<InvalidInput>.
 
     my @x = ( 0, 1, 2 );
     my @z = ( 0, 0, 0, 0, 1, 2, 0, 2, 4 );
@@ -336,14 +289,17 @@ that order. Extra errors: C<OutsideGrid>, C<InvalidInput>.
     my @slopes = (0) x 27;
     bicubic_slopes( \@x, \@x, \@z, \@work, \@slopes );
     my $v = bicubic( \@x, \@x, \@z, \@slopes, [ 0.5, 1.5 ], 0 );
-    printf "%.4f\n", $v->{value};
 
 =head2 bicubic_f32
 
-Single-precision form of L</bicubic>. Inputs round to C<float>. It has the same domains, return
-type and errors. With that example's variables:
+Same contract as L</bicubic>, with inputs and calculations in single precision.
 
-    bicubic_f32($x, $y, $z, $slopes, $p, $extrapolate)
+    my @x = ( 0, 1, 2 );
+    my @z = ( 0, 0, 0, 0, 1, 2, 0, 2, 4 );
+    my @work = (0) x 9;
+    my @slopes = (0) x 27;
+    bicubic_slopes( \@x, \@x, \@z, \@work, \@slopes );
+    my $v = bicubic_f32( \@x, \@x, \@z, \@slopes, [ 0.5, 1.5 ], 0 );
 
 =head1 ERRORS
 
@@ -380,32 +336,15 @@ and the C<RICEMATH_INTERP_LIB> setting to use.
 
 C<Ok>: This class exists in the hierarchy. Success does not throw it.
 
-Each exception has methods with the same names as its fields:
+Each field has a method of the same name. C<status> is the complete C status. C<kind> and
+C<kind_name> are its numeric kind and text name. C<field> is the input or result name. C<reason>
+is the reason text. C<position> is the zero-based C argument position, or -1 when absent.
+C<$name> replaces C<field> for C<check_grid> and C<check_values>. C<expected> and C<found> are
+lengths. C<index> is the invalid entry index. C<expected_value> and C<found_value> give numeric
+details. Unset details are C<undef>. C<message> gives the exception text, as does string
+conversion. C<LibraryNotFound> sets only C<message>.
 
-C<status>, C<kind>, C<kind_name>: The complete C status, numeric error kind and text name of the
-kind.
-
-C<field>, C<reason>, C<position>: The input or result name, reason text and zero-based C
-argument position. Position is -1 when the status has no argument position. C<$name> replaces
-the error field for C<check_grid> and C<check_values>.
-
-C<expected>, C<found>, C<index>: Required and actual lengths, or the index of the invalid entry.
-A field is C<undef> when the C detail does not set it.
-
-C<expected_value>, C<found_value>: Numeric details when set. Otherwise these methods return
-C<undef>.
-
-C<message>: The exception text. String conversion gives this text too. C<LibraryNotFound> sets
-the message only. Its other fields are C<undef>.
-
-Catch an exception with C<eval>. Keep C<$@> before you make another call:
-
-    if ( !eval { check_grid( 'x', [ 0, 2, 1 ], 2 ); 1 } ) {
-        my $error = $@;
-        if ( ref $error && $error->isa('Math::RiceMath::Interp::Error::NotIncreasing') ) {
-            print 'bad knot: ', $error->index, "\n";
-        }
-    }
+Catch exceptions with C<eval>. Save C<$@>, then test its class with C<< ->isa >>.
 
 =head1 NUMBER TYPES AND ACCURACY
 
