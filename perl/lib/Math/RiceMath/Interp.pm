@@ -126,15 +126,8 @@ Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>.
 
 =head2 check_grid_f32
 
-Tells you if a list of knots is good to use.
-
-    check_grid_f32($name, $x, $min_points)
-
-C<$name> is text for the error field. C<$x> is an array reference of knots.
-C<$min_points> is a nonnegative whole-number count passed as C<size_t>.
-The function checks the count, then finiteness and strict increase.
-It returns C<undef> and changes no input. Inputs are rounded to single precision. Calculation uses single precision.
-Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>.
+Single-precision form of L</check_grid>. It rounds inputs to C<float>.
+The call form, domains, output type and errors are the same.
 
     check_grid_f32( 'x', [ 0, 1, 2, 3 ], 2 );
 
@@ -153,14 +146,8 @@ Errors: C<LengthMismatch>. C<NotFinite>.
 
 =head2 check_values_f32
 
-Tells you if a list of values has the required length and finite entries.
-
-    check_values_f32($name, $v, $len)
-
-C<$name> is text for the error field. C<$v> is an array reference of numbers.
-C<$len> is the required nonnegative whole-number length.
-It checks length before finiteness. It returns C<undef> and changes no input. Inputs are rounded to single precision. Calculation uses single precision.
-Errors: C<LengthMismatch>. C<NotFinite>.
+Single-precision form of L</check_values>. It rounds inputs to C<float>.
+The call form, domains, output type and errors are the same.
 
     check_values_f32( 'y', [ 0, 1, 4, 9 ], 4 );
 
@@ -183,17 +170,8 @@ There are no core calculation errors.
 
 =head2 find_interval_f32
 
-Finds the piece of the knot list that holds a point.
-
-    find_interval_f32($x, $t)
-
-C<$x> is an array reference of knots. Supply a valid grid and a finite
-numeric point C<$t>. The core does not validate them here.
-It returns an integer piece index. An interior knot selects the piece on its
-right. Points outside the grid select the first or last piece.
-Fewer than two knots give index zero. Inputs are rounded to single precision. Calculation uses single precision.
-Errors: C<LengthMismatch> if C<$x> is not an array reference.
-There are no core calculation errors.
+Single-precision form of L</find_interval>. It rounds inputs to C<float>.
+The call form, domains, output type and errors are the same.
 
     my $i = find_interval_f32( [ 0, 1, 2, 3 ], 1.5 );
     print "$i\n";
@@ -216,15 +194,8 @@ Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<Ou
 
 =head2 pchip_slopes_f32
 
-Makes slopes that preserve monotone data without overshoot.
-
-    pchip_slopes_f32($x, $y, $d)
-
-C<$x> has at least two finite, strictly increasing knots.
-C<$y> has one finite value per knot. C<$d> has exactly C<n> entries,
-where C<n> is the length of C<$x>. Both are array references.
-The function returns C<undef> and writes one slope per knot into C<$d>. Inputs are rounded to single precision. Calculation uses single precision.
-Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
+Single-precision form of L</pchip_slopes>. It rounds inputs to C<float>.
+The call form, domains, output type and errors are the same.
 
     my @d = (0) x 4;
     pchip_slopes_f32( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ], \@d );
@@ -248,15 +219,8 @@ Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<Ou
 
 =head2 akima_slopes_f32
 
-Makes slopes from local changes in the data with the Akima weights.
-
-    akima_slopes_f32($x, $y, $d)
-
-C<$x> has at least two finite, strictly increasing knots.
-C<$y> has one finite value per knot. C<$d> has exactly C<n> entries,
-where C<n> is the length of C<$x>. Both are array references.
-The function returns C<undef> and writes one slope per knot into C<$d>. Inputs are rounded to single precision. Calculation uses single precision.
-Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
+Single-precision form of L</akima_slopes>. It rounds inputs to C<float>.
+The call form, domains, output type and errors are the same.
 
     my @d = (0) x 4;
     akima_slopes_f32( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ], \@d );
@@ -280,15 +244,8 @@ Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<Ou
 
 =head2 makima_slopes_f32
 
-Makes slopes with modified Akima weights to reduce overshoot on flat parts.
-
-    makima_slopes_f32($x, $y, $d)
-
-C<$x> has at least two finite, strictly increasing knots.
-C<$y> has one finite value per knot. C<$d> has exactly C<n> entries,
-where C<n> is the length of C<$x>. Both are array references.
-The function returns C<undef> and writes one slope per knot into C<$d>. Inputs are rounded to single precision. Calculation uses single precision.
-Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
+Single-precision form of L</makima_slopes>. It rounds inputs to C<float>.
+The call form, domains, output type and errors are the same.
 
     my @d = (0) x 4;
     makima_slopes_f32( [ 0, 1, 2, 3 ], [ 0, 1, 4, 9 ], \@d );
@@ -321,22 +278,8 @@ Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<Ou
 
 =head2 cubic_spline_slopes_f32
 
-Makes slopes for a cubic spline with a selected rule at each end.
-
-    cubic_spline_slopes_f32($x, $y, $end, $work, $d)
-
-C<$x> has at least two finite, strictly increasing knots.
-C<$y> has one finite value per knot. C<$d> has exactly C<n> entries,
-where C<n> is the length of C<$x>. Both are array references.
-The function returns C<undef> and writes one slope per knot into C<$d>.
-C<$work> is an array reference with at least C<n> entries.
-C<$end> is a hash reference with C<kind>, C<left> and C<right>.
-Kind 0 means not-a-knot. Kind 1 means natural (zero second derivatives).
-Kind 2 uses the supplied left and right first derivatives.
-Kind 3 uses the supplied left and right second derivatives.
-For kinds 2 and 3, both end values must be finite.
-Not-a-knot uses a line for two knots and a parabola for three knots. Inputs are rounded to single precision. Calculation uses single precision.
-Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>. C<InvalidInput>.
+Single-precision form of L</cubic_spline_slopes>. It rounds inputs to C<float>.
+The call form, domains, output type and errors are the same.
 
     my @d = (0) x 4;
     my @work = (0) x 4;
@@ -365,17 +308,8 @@ Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<Ou
 
 =head2 periodic_spline_slopes_f32
 
-Makes slopes for data that repeat and join smoothly at the ends.
-
-    periodic_spline_slopes_f32($x, $y, $work, $d)
-
-C<$x> has at least three finite, strictly increasing knots.
-C<$y> has C<n> finite entries. Its first and last values must be exactly equal.
-C<$d> has exactly C<n> entries. C<$work> has at least C<2*n> entries.
-All four arguments are array references. The function returns C<undef>.
-It writes slopes into C<$d>. The period is the last knot minus the first.
-Periodic end conditions do not make evaluation points wrap. Inputs are rounded to single precision. Calculation uses single precision.
-Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>. C<InvalidInput>.
+Single-precision form of L</periodic_spline_slopes>. It rounds inputs to C<float>.
+The call form, domains, output type and errors are the same.
 
     my @d = (0) x 4;
     my @work = (0) x 8;
@@ -404,20 +338,8 @@ Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<Ou
 
 =head2 bilinear_f32
 
-Finds a surface value and its slopes with bilinear interpolation.
-
-    bilinear_f32($x, $y, $z, $p, $extrapolate)
-
-C<$x> and C<$y> are array references with at least two finite, strictly
-increasing knots each. Their lengths are C<nx> and C<ny>.
-C<$z> has exactly C<nx*ny> finite entries in row order.
-Entry C<i*ny+j> is the value at C<($x-E<gt>[i], $y-E<gt>[j])>.
-C<$p> is an array reference of two finite numbers: x, then y.
-C<$extrapolate> is 0 to reject an outside point, or 1 to extend the end piece.
-The result is a hash reference with keys C<value>, C<dx> and C<dy>.
-Each entry is numeric.
-These are the surface value and its two first derivatives. Inputs are rounded to single precision. Calculation uses single precision.
-Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<OutsideGrid>. C<InvalidInput>.
+Single-precision form of L</bilinear>. It rounds inputs to C<float>.
+The call form, domains, output type and errors are the same.
 
     my $v = bilinear_f32( [ 0, 1 ], [ 0, 1 ], [ 0, 1, 1, 2 ], [ 0.5, 0.5 ], 0 );
     printf "%.4f\n", $v->{value};
@@ -447,21 +369,8 @@ Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<Ou
 
 =head2 bicubic_slopes_f32
 
-Makes the node slopes needed for a smooth bicubic surface.
-
-    bicubic_slopes_f32($x, $y, $z, $work, $slopes)
-
-C<$x> and C<$y> are array references with at least two finite, strictly
-increasing knots each. Their lengths are C<nx> and C<ny>.
-C<$z> has exactly C<nx*ny> finite entries in row order.
-Entry C<i*ny+j> is the value at C<($x-E<gt>[i], $y-E<gt>[j])>.
-C<$work> is an array reference with at least C<3*max(nx,ny)> entries.
-C<$slopes> is an array reference with exactly C<3*nx*ny> entries.
-The function returns C<undef>. It fills C<$slopes> with three consecutive
-blocks: C<zx>, C<zy>, C<zxy>. Each block has C<nx*ny> entries in row order.
-These are the x, y and mixed derivatives. The method fits not-a-knot cubic
-splines along each row and column. Inputs are rounded to single precision. Calculation uses single precision.
-Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>.
+Single-precision form of L</bicubic_slopes>. It rounds inputs to C<float>.
+The call form, domains, output type and errors are the same.
 
     my @work = (0) x 9;
     my @slopes = (0) x 27;
@@ -498,23 +407,8 @@ Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<Ou
 
 =head2 bicubic_f32
 
-Finds a smooth surface value and its slopes with a cubic patch.
-
-    bicubic_f32($x, $y, $z, $slopes, $p, $extrapolate)
-
-C<$x> and C<$y> are array references with at least two finite, strictly
-increasing knots each. Their lengths are C<nx> and C<ny>.
-C<$z> has exactly C<nx*ny> finite entries in row order.
-Entry C<i*ny+j> is the value at C<($x-E<gt>[i], $y-E<gt>[j])>.
-C<$slopes> has exactly C<3*nx*ny> finite entries. Use the output of
-C<bicubic_slopes> for the same grid and values. Its blocks are C<zx>, C<zy>,
-and C<zxy>, in that order.
-C<$p> is an array reference of two finite numbers: x, then y.
-C<$extrapolate> is 0 to reject an outside point, or 1 to extend the end piece.
-The result is a hash reference with keys C<value>, C<dx> and C<dy>.
-Each entry is numeric.
-These are the surface value and its two first derivatives. Inputs are rounded to single precision. Calculation uses single precision.
-Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<OutsideGrid>. C<InvalidInput>.
+Single-precision form of L</bicubic>. It rounds inputs to C<float>.
+The call form, domains, output type and errors are the same.
 
     my @x = ( 0, 1, 2 );
     my @z = ( 0, 0, 0, 0, 1, 2, 0, 2, 4 );
@@ -531,93 +425,49 @@ L<Math::RiceMath::Interp::Error>. Array lengths are checked before entering C.
 No mutable error state is shared between calls.
 The classes below use the prefix C<Math::RiceMath::Interp::Error::>.
 
-=over 4
+C<TooFewPoints>: A grid has fewer knots than required.
 
-=item C<TooFewPoints>
+C<NotIncreasing>: A knot is not greater than its predecessor.
 
-A grid has fewer knots than required.
+C<NotFinite>: An array entry is NaN or infinite.
 
-=item C<NotIncreasing>
+C<LengthMismatch>: An array has the wrong length, or an array argument is not an array reference.
 
-A knot is not greater than its predecessor.
+C<BufferTooShort>: A work array has fewer entries than required.
 
-=item C<NotFinite>
-
-An array entry is NaN or infinite.
-
-=item C<LengthMismatch>
-
-An array has the wrong length, or an array argument is not an array reference.
-
-=item C<BufferTooShort>
-
-A work array has fewer entries than required.
-
-=item C<InvalidInput>
-
-An end condition or extrapolation code is invalid. A required end value or
+C<InvalidInput>: An end condition or extrapolation code is invalid. A required end value or
 query point is not finite. Periodic endpoint values differ.
 
-=item C<OutsideGrid>
+C<OutsideGrid>: A point is outside a grid and extrapolation is 0.
 
-A point is outside a grid and extrapolation is 0.
+C<OutOfRange>: A computed slope or result is not finite in the selected number type.
 
-=item C<OutOfRange>
+C<NullPointer>: The C library received a required null pointer.
 
-A computed slope or result is not finite in the selected number type.
+C<Panic>: The C boundary caught a Rust panic.
 
-=item C<NullPointer>
+C<UnknownError>: The C library returned an unknown error kind.
 
-The C library received a required null pointer.
-
-=item C<Panic>
-
-The C boundary caught a Rust panic.
-
-=item C<UnknownError>
-
-The C library returned an unknown error kind.
-
-=item C<LibraryNotFound>
-
-The native library could not be found. The message gives the library names
+C<LibraryNotFound>: The native library could not be found. The message gives the library names
 and the C<RICEMATH_INTERP_LIB> setting to use.
 
-=item C<Ok>
-
-This class exists in the hierarchy. Success does not throw it.
-
-=back
+C<Ok>: This class exists in the hierarchy. Success does not throw it.
 
 Each exception has methods with the same names as its fields:
 
-=over 4
+C<status>, C<kind>, C<kind_name>: The complete C status, numeric error kind and text name of the kind.
 
-=item C<status>, C<kind>, C<kind_name>
-
-The complete C status, numeric error kind and text name of the kind.
-
-=item C<field>, C<reason>, C<position>
-
-The input or result name, reason text and zero-based C argument position.
+C<field>, C<reason>, C<position>: The input or result name, reason text and zero-based C argument position.
 Position is -1 when the status has no argument position. C<$name> replaces
 the error field for C<check_grid> and C<check_values>.
 
-=item C<expected>, C<found>, C<index>
-
-Required and actual lengths, or the index of the invalid entry.
+C<expected>, C<found>, C<index>: Required and actual lengths, or the index of the invalid entry.
 A field is C<undef> when the C detail does not set it.
 
-=item C<expected_value>, C<found_value>
+C<expected_value>, C<found_value>: Numeric details when set. Otherwise these methods return C<undef>.
 
-Numeric details when set. Otherwise these methods return C<undef>.
-
-=item C<message>
-
-The exception text. String conversion gives this text too.
+C<message>: The exception text. String conversion gives this text too.
 C<LibraryNotFound> sets the message only. Its other fields are C<undef>.
-
-=back
 
 Catch an exception with C<eval>. Keep C<$@> before you make another call:
 
