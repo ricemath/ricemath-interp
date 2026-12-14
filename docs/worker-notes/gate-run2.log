@@ -1555,3 +1555,94 @@ wasm replay: 30412 calls with equal bits (f64 15387, f32 15025), 15 wrapper chec
 
 == WebAssembly: example of docs/wasm.md, output as in the document
 TAP version 13
+# Subtest: title, Languages line and sections are in order
+ok 1 - title, Languages line and sections are in order
+  ---
+  duration_ms: 7.27701
+  type: 'test'
+  ...
+# Subtest: links are https or \# links and none names the old repository
+ok 2 - links are https or \# links and none names the old repository
+  ---
+  duration_ms: 2.897267
+  type: 'test'
+  ...
+# Subtest: each function has its own section with every part, and the index links to it
+ok 3 - each function has its own section with every part, and the index links to it
+  ---
+  duration_ms: 5.394178
+  type: 'test'
+  ...
+# Subtest: the quick start programs print the output of their comments
+ok 4 - the quick start programs print the output of their comments
+  ---
+  duration_ms: 276.103983
+  type: 'test'
+  ...
+# Subtest: the examples of every function print the output of their comments
+ok 5 - the examples of every function print the output of their comments
+  ---
+  duration_ms: 111.526055
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 578.410098
+
+== workflow files name no retired macOS runner
+check_runners self-test: retired runners rejected, current runners accepted
+
+== PyPI: wheels.yml publishes only on a py-v tag, with trusted publishing and pinned actions
+wheels.yml: publish job checked
+
+== Python: package name prefix is pyrmath
+
+== Python: wheel (maturin, pyo3 abi3) build, install in a fresh venv, import check and replay
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
+📦 Including files matching "pyrmathinterp/py.typed"
+📦 Including files matching "pyrmathinterp/__init__.pyi"
+📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathinterp-0.1.1-cp311-abi3-linux_x86_64.whl
+........                                                                 [100%]
+8 passed in 2.27s
+
+== Python: pyo3 package build, clippy and error-class tests (python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.64s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.31s
+....                                                                     [100%]
+4 passed in 0.14s
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/interp	4.941s
+ok  	ricemath.com/interp/cgo	4.929s
+?   	ricemath.com/interp/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/interp	0.007s
+goos: linux
+goarch: amd64
+pkg: ricemath.com/interp/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkCheckGridGo-88         	       1	      1385 ns/op
+BenchmarkCheckGridCgo-88        	       1	     20242 ns/op
+BenchmarkBicubicSlopesGo-88     	       1	     13085 ns/op
+BenchmarkBicubicSlopesCgo-88    	       1	     32536 ns/op
+PASS
+ok  	ricemath.com/interp/cgo	0.153s
+?   	ricemath.com/interp/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
