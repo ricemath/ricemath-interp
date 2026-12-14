@@ -21,6 +21,15 @@ function test_docs(document)
         assert(k <= numel(want) && k <= numel(got) && strcmp(want{k}, got{k}), ...
                'example output differs at line %d', k);
     end
+    examples = regexp(document, ...
+                      ['<!-- replay-example -->\n```matlab\n([\s\S]*?)```' ...
+                       '\n\n```text\n([\s\S]*?)```'], ...
+                      'tokens');
+    assert(numel(examples), 19);
+    for k = 1:numel(examples)
+        actual = evalc(examples{k}{1});
+        assert(strcmp(actual, examples{k}{2}), 'function example %d differs', k);
+    end
     [status, names] = system('python3 -I tools/matlab/gen_mex.py --list');
     assert(status, 0);
     names = strsplit(strtrim(names), sprintf('\n'));
@@ -40,3 +49,9 @@ end
 %! tail = regexprep(tail, '(```text\n)[^\n]*', '$1changed output', 'once');
 %! text = [text(1:start - 1) tail];
 %! fail('test_docs(text)', 'example output differs at line 1');
+%!test
+%! text = fileread('docs/matlab.md');
+%! text = regexprep(text, ...
+%!                  '(<!-- replay-example -->[\s\S]*?```text\n)[^\n]*', ...
+%!                  '$1changed output', 'once');
+%! fail('test_docs(text)', 'function example 1 differs');

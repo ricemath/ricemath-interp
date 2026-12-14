@@ -1,15 +1,18 @@
 # Excel XLL
 
+The [main Excel page](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel.md#functions) explains every function in plain words.
+Use this page to build and install the native Windows add-in.
+
 ## Status
 
 The native add-in supports **64-bit Excel for Windows only**. It uses double
-precision through the [C library](c-api.md). It is not signed and not published.
+precision through the [C library](https://github.com/ricemath/ricemath-interp/blob/main/docs/c-api.md). It is not signed and not published.
 The XLL is never code-signed (owner decision D55); installation and validation
 inside Excel are owner steps.
 
 ## Which route
 
-Use the [Office.js add-in](excel.md) on Excel web, Mac and Windows where its
+Use the [Office.js add-in](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel.md) on Excel web, Mac and Windows where its
 custom-function runtime is available. The XLL runs in Windows desktop Excel,
 needs no web server and avoids the JavaScript/WebAssembly boundary on large
 sheets. It is intended to be faster there; no benchmark is claimed here.
@@ -121,7 +124,7 @@ does not override such a policy. Do not add a signing step to this build.
 
 ## The declarations
 
-[The interface header](../excel-xll/src/xll_abi.h) contains our own declarations
+[The interface header](https://github.com/ricemath/ricemath-interp/blob/main/excel-xll/src/xll_abi.h) contains our own declarations
 of the public Excel C API interface. No Microsoft SDK file is in the tree or
 fetched by the build. The declarations are project text under **MIT OR Apache-2.0**,
 the same licence as the rest of this repository; they do not carry an SDK licence.
