@@ -51,37 +51,33 @@ const PARTS: [&str; 7] = [
     "- **Method:**",
 ];
 
+/// Read a fenced block and reject a missing closing fence.
+fn block<'a>(lines: &mut impl Iterator<Item = &'a str>) -> Result<String, &'static str> {
+    let mut contents = Vec::new();
+    for line in lines.by_ref() {
+        if line.starts_with("```") {
+            return Ok(contents.join("\n"));
+        }
+        contents.push(line);
+    }
+    Err("code block is not closed")
+}
+
 /// Pairs of (C source, expected output) from the page, in order.
-fn examples() -> Vec<(String, String)> {
-    let lines: Vec<&str> = PAGE.lines().collect();
+fn examples() -> Result<Vec<(String, String)>, &'static str> {
+    let mut lines = PAGE.lines();
     let mut pairs = Vec::new();
-    let mut i = 0;
-    while i < lines.len() {
-        if lines[i] != "```c" {
-            i += 1;
+    while let Some(line) = lines.next() {
+        if line != "```c" {
             continue;
         }
-        let close = (i + 1..lines.len())
-            .find(|&j| lines[j].starts_with("```"))
-            .expect("c block is closed");
-        let code = lines[i + 1..close].join("\n");
-        let mut next = close + 1;
-        while next < lines.len() && lines[next].is_empty() {
-            next += 1;
+        let code = block(&mut lines)?;
+        if lines.find(|line| !line.is_empty()) != Some("```text") {
+            return Err("a C block has no output block");
         }
-        assert_eq!(
-            lines.get(next),
-            Some(&"```text"),
-            "the c block at line {} has no output block",
-            i + 1
-        );
-        let end = (next + 1..lines.len())
-            .find(|&j| lines[j].starts_with("```"))
-            .expect("text block is closed");
-        pairs.push((code, lines[next + 1..end].join("\n")));
-        i = end + 1;
+        pairs.push((code, block(&mut lines)?));
     }
-    pairs
+    Ok(pairs)
 }
 
 fn root() -> PathBuf {
@@ -89,7 +85,7 @@ fn root() -> PathBuf {
 }
 
 /// The static library; builds it when the release build is missing.
-fn library() -> PathBuf {
+fn library() -> std::io::Result<PathBuf> {
     let lib = root().join("target/release/libricemath_interp_capi.a");
     if !lib.exists() {
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
@@ -97,13 +93,15 @@ fn library() -> PathBuf {
             .args([
                 "build",
                 "--offline",
+                "--locked",
+                "-j",
+                "2",
                 "--release",
                 "-p",
                 "ricemath-interp-capi",
             ])
             .current_dir(root())
-            .status()
-            .expect("cargo runs")
+            .status()?
             .success();
         assert!(
             ok && lib.exists(),
@@ -111,16 +109,16 @@ fn library() -> PathBuf {
             lib.display()
         );
     }
-    lib
+    Ok(lib)
 }
 
 #[test]
-fn every_c_example_prints_the_output_on_the_page() {
+fn every_c_example_prints_the_output_on_the_page() -> Result<(), Box<dyn std::error::Error>> {
     // Given the C page, when each example is compiled and run, then its output equals the block after it.
-    let lib = library();
+    let lib = library()?;
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("c-page-examples");
-    fs::create_dir_all(&dir).expect("temporary folder");
-    let pairs = examples();
+    fs::create_dir_all(&dir)?;
+    let pairs = examples()?;
     assert!(
         pairs.len() >= FUNCTIONS.len() + 2,
         "too few examples: {}",
@@ -136,7 +134,7 @@ fn every_c_example_prints_the_output_on_the_page() {
         };
         let file = dir.join(format!("example{n}.c"));
         let program = dir.join(format!("example{n}"));
-        fs::write(&file, source).expect("write source");
+        fs::write(&file, source)?;
         let build = Command::new("cc")
             .args(["-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic", "-I"])
             .arg(root().join("capi/include"))
@@ -144,14 +142,13 @@ fn every_c_example_prints_the_output_on_the_page() {
             .arg(&lib)
             .args(["-ldl", "-lpthread", "-lm", "-o"])
             .arg(&program)
-            .output()
-            .expect("cc runs");
+            .output()?;
         assert!(
             build.status.success(),
             "example {n} does not build:\n{code}\n{}",
             String::from_utf8_lossy(&build.stderr)
         );
-        let run = Command::new(&program).output().expect("example runs");
+        let run = Command::new(&program).output()?;
         assert!(run.status.success(), "example {n} fails:\n{code}");
         let got = String::from_utf8_lossy(&run.stdout);
         let got: Vec<&str> = got.lines().map(str::trim_end).collect();
@@ -161,6 +158,7 @@ fn every_c_example_prints_the_output_on_the_page() {
             "example {n} prints other text than the page:\n{code}"
         );
     }
+    Ok(())
 }
 
 #[test]
@@ -175,7 +173,7 @@ fn the_page_has_its_sections_in_order_and_a_full_section_for_each_function() {
             .unwrap_or_else(|| panic!("{s} is missing or out of order"));
         at += found + 1;
     }
-    assert!(PAGE.lines().next() == Some("# ricemath-interp, for C"));
+    assert_eq!(PAGE.lines().next(), Some("# ricemath-interp, for C"));
     assert!(
         PAGE.lines()
             .nth(2)
@@ -187,14 +185,15 @@ fn the_page_has_its_sections_in_order_and_a_full_section_for_each_function() {
             .iter()
             .position(|l| *l == format!("### `{f}`"))
             .unwrap_or_else(|| panic!("no section for {f}"));
-        let end = (start + 1..lines.len())
-            .find(|&j| lines[j].starts_with('#'))
-            .unwrap_or(lines.len());
-        let mut from = start;
+        let mut body = lines
+            .iter()
+            .skip(start + 1)
+            .take_while(|l| !l.starts_with('#'));
         for part in PARTS {
-            let p = (from..end).find(|&j| lines[j].starts_with(part));
-            assert!(p.is_some(), "{f}: part {part} is missing or out of order");
-            from = p.unwrap() + 1;
+            assert!(
+                body.any(|l| l.starts_with(part)),
+                "{f}: part {part} is missing or out of order"
+            );
         }
         assert!(PAGE.contains(&format!("](#{f})")), "no index link to {f}");
     }
@@ -212,16 +211,16 @@ fn every_link_is_absolute_or_inside_the_page() {
             continue;
         }
         let mut rest = line;
-        while let Some(p) = rest.find("](") {
-            let tail = &rest[p + 2..];
-            let end = tail.find(')').expect("link is closed");
-            let link = &tail[..end];
+        while let Some((_, tail)) = rest.split_once("](") {
+            let Some((link, remaining)) = tail.split_once(')') else {
+                panic!("line {}: link is not closed", i + 1);
+            };
             assert!(
                 link.starts_with("https://") || link.starts_with('#'),
                 "line {}: link {link}",
                 i + 1
             );
-            rest = &tail[end..];
+            rest = remaining;
         }
     }
 }
