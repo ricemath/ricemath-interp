@@ -3,6 +3,7 @@
 use crate::cubic::hermite_local;
 use crate::error::{check_point, finite};
 use crate::grid::{get, get_mut};
+use crate::simd::{self, Lanes};
 use crate::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 
 /// Writes a piecewise cubic's values at nondecreasing points `t` into `out`.
@@ -61,7 +62,17 @@ pub fn cubic_values_sorted<T: Float>(
     out: &mut [T],
 ) -> Result<(), Error> {
     let (x, y, d) = (c.knots(), c.values(), c.slopes());
-    walk(x, c.extrapolate(), t, out, |i, point| {
+    let wide = |idx: &[usize], pts: &[T]| {
+        let mut l = Lanes::default();
+        for (k, (&i, &p)) in idx.iter().zip(pts).enumerate() {
+            let (x0, x1, y0, y1) = (*get(x, i)?, *get(x, i + 1)?, *get(y, i)?, *get(y, i + 1)?);
+            let (d0, d1) = (*get(d, i)?, *get(d, i + 1)?);
+            let w = [x0, x1, y0, y1, d0, d1, p].map(Float::to_f64);
+            l.set(k, w)?;
+        }
+        Ok(lanes_out(true, T::MANTISSA_DIGITS == 24, &l, idx.len()))
+    };
+    walk(x, c.extrapolate(), t, out, wide, |i, point| {
         Ok(hermite_local(
             [*get(x, i)?, *get(x, i + 1)?],
             [*get(y, i)?, *get(y, i + 1)?],
@@ -124,7 +135,15 @@ pub fn linear_values_sorted<T: Float>(
     out: &mut [T],
 ) -> Result<(), Error> {
     let (x, y) = (line.knots(), line.values());
-    walk(x, line.extrapolate(), t, out, |i, point| {
+    let wide = |idx: &[usize], pts: &[T]| {
+        let mut l = Lanes::default();
+        for (k, (&i, &p)) in idx.iter().zip(pts).enumerate() {
+            let (x0, x1, y0, y1) = (*get(x, i)?, *get(x, i + 1)?, *get(y, i)?, *get(y, i + 1)?);
+            l.set(k, [x0, x1, y0, y1, T::ZERO, T::ZERO, p].map(Float::to_f64))?;
+        }
+        Ok(lanes_out(false, T::MANTISSA_DIGITS == 24, &l, idx.len()))
+    };
+    walk(x, line.extrapolate(), t, out, wide, |i, point| {
         let h = *get(x, i + 1)? - *get(x, i)?;
         let dy = *get(y, i + 1)? - *get(y, i)?;
         let s = (point - *get(x, i)?) / h;
@@ -132,11 +151,43 @@ pub fn linear_values_sorted<T: Float>(
     })
 }
 
+/// Results of one vector chunk: `None` for a lane that the scalar code computes.
+type Chunk<T> = Result<Option<[Option<T>; 8]>, Error>;
+
+fn lanes_out<T: Float>(cubic: bool, single: bool, l: &Lanes, n: usize) -> Option<[Option<T>; 8]> {
+    let (r, mask) = simd::run(cubic, single, l)?;
+    let mut res = [None; 8];
+    for (k, (slot, v)) in res.iter_mut().zip(r).enumerate().take(n) {
+        if (mask >> k) & 1 == 0 {
+            *slot = Some(T::from_f64(v));
+        }
+    }
+    Some(res)
+}
+
+fn flush<T: Float>(
+    out: &mut [T],
+    start: usize,
+    (idx, pts): (&[usize], &[T]),
+    fast: Option<[Option<T>; 8]>,
+    value: &impl Fn(usize, T) -> Result<T, Error>,
+) -> Result<(), Error> {
+    for (k, (&i, &p)) in idx.iter().zip(pts).enumerate() {
+        let v = match fast.and_then(|f| f.get(k).copied().flatten()) {
+            Some(v) => v,
+            None => value(i, p)?,
+        };
+        *get_mut(out, start + k)? = finite("value", v)?;
+    }
+    Ok(())
+}
+
 fn walk<T: Float>(
     x: &[T],
     ext: Extrapolate,
     t: &[T],
     out: &mut [T],
+    wide: impl Fn(&[usize], &[T]) -> Chunk<T>,
     value: impl Fn(usize, T) -> Result<T, Error>,
 ) -> Result<(), Error> {
     if out.len() != t.len() {
@@ -146,22 +197,53 @@ fn walk<T: Float>(
             got: out.len(),
         });
     }
-    let mut i = 0;
+    let lanes = simd::width(T::MANTISSA_DIGITS == 24);
+    let (mut i, mut start, mut n) = (0, 0, 0);
+    let (mut pi, mut pt) = ([0_usize; 8], [T::ZERO; 8]);
     for (j, &point) in t.iter().enumerate() {
-        check_point("t", point)?;
-        if j > 0 && point < *get(t, j - 1)? {
-            return Err(Error::InvalidInput {
-                name: "t",
-                reason: "must be nondecreasing",
-            });
-        }
-        if ext == Extrapolate::Error && (point < *get(x, 0)? || point > *get(x, x.len() - 1)?) {
-            return Err(Error::OutsideGrid);
+        let step = (|| {
+            check_point("t", point)?;
+            if j > 0 && point < *get(t, j - 1)? {
+                return Err(Error::InvalidInput {
+                    name: "t",
+                    reason: "must be nondecreasing",
+                });
+            }
+            if ext == Extrapolate::Error && (point < *get(x, 0)? || point > *get(x, x.len() - 1)?) {
+                return Err(Error::OutsideGrid);
+            }
+            Ok(())
+        })();
+        if let Err(e) = step {
+            // Outputs before the failing point are written first, as in the scalar walk.
+            flush(
+                out,
+                start,
+                (pi.get(..n).unwrap_or(&[]), pt.get(..n).unwrap_or(&[])),
+                None,
+                &value,
+            )?;
+            return Err(e);
         }
         while i < x.len() - 2 && point >= *get(x, i + 1)? {
             i += 1;
         }
-        *get_mut(out, j)? = finite("value", value(i, point)?)?;
+        *get_mut(&mut pi, n)? = i;
+        *get_mut(&mut pt, n)? = point;
+        n += 1;
+        if n == lanes.max(1) {
+            let (si, st) = (pi.get(..n).unwrap_or(&[]), pt.get(..n).unwrap_or(&[]));
+            let fast = if n == lanes { wide(si, st)? } else { None };
+            flush(out, start, (si, st), fast, &value)?;
+            start += n;
+            n = 0;
+        }
     }
-    Ok(())
+    flush(
+        out,
+        start,
+        (pi.get(..n).unwrap_or(&[]), pt.get(..n).unwrap_or(&[])),
+        None,
+        &value,
+    )
 }
