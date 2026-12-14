@@ -252,3 +252,11 @@ fn kernels_have_equal_bits() {
         assert!(a.iter().zip(&b).all(|(p, q)| p.to_bits() == q.to_bits()));
     }
 }
+
+#[cfg(all(feature = "simd", target_arch = "aarch64"))]
+#[test]
+fn neon_kernel_is_chosen() {
+    // Given an ARM64 build with the feature, when no hook forces scalar, then NEON runs.
+    ricemath_interp::simd::force_scalar(false);
+    assert_eq!(ricemath_interp::simd::batch_kernel(), "neon");
+}
