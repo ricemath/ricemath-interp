@@ -66,6 +66,73 @@ if (process.argv[2] === '--check-workflows') {
     }
   });
 
+  // These commands come with ubuntu-24.04 or the toolchain workflow steps.
+  const imageTools = 'awk basename bash cat cmp cp diff dirname env find git grep mkdir mktemp nice npm printf python3 rm sed sort tail tar test'.split(' ');
+  const providers = {
+    'build-essential': ['c++', 'cc', 'g++', 'gcc'],
+    'clang-tidy': ['clang-tidy'], cppcheck: ['cppcheck'],
+    'libffi-platypus-perl': ['FFI::Platypus', 'FFI::Platypus::Record'],
+    'libperl-critic-perl': ['perlcritic'], 'libtest2-suite-perl': ['Test2::V0'],
+    perltidy: ['perltidy'], perl: ['perl', 'podchecker', 'prove'],
+    'python3-venv': ['venv'], 'python3-pip': ['pip'],
+    octave: ['octave'], 'liboctave-dev': ['mkoctfile'],
+    'gcc-mingw-w64-x86-64': ['x86_64-w64-mingw32-gcc'], wine64: ['wine'],
+    'ruff==0.17.6': ['ruff'], 'maturin==1.16.0': ['maturin'],
+    'pytest==9.0.2': ['pytest'], 'miss_hit==0.9.44': ['mh_style', 'mh_lint', 'mh_metric'],
+    'typescript@5.9.3': ['tsc', 'typescript'], 'eslint@9.39.5': ['eslint'],
+    'typescript-eslint@8.74.0': ['typescript-eslint'], 'prettier@3.10.1': ['prettier'],
+    '@types/node@22.20.7': ['@types/node'],
+    'mvdan.cc/gofumpt@v0.8.0': ['gofumpt'],
+    'golang.org/x/tools/cmd/goimports@v0.31.0': ['goimports'],
+    'honnef.co/go/tools/cmd/staticcheck@v0.8.2': ['staticcheck'],
+    'github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0': ['golangci-lint'],
+  };
+
+  function checkSetup(commands) {
+    for (const [packageName, names] of Object.entries(providers)) {
+      const install = commands.some((command) => /(?:install|pip install)/.test(command)
+        && command.split(' ').includes(packageName));
+      assert.ok(install, `setup does not install ${names.join(', ')} (${packageName})`);
+    }
+    for (const target of [...targets, 'x86_64-pc-windows-gnu']) {
+      assert.ok(commands.some((command) => command.startsWith('rustup target add ')
+        && command.split(' ').includes(target)), `setup does not install Rust target ${target}`);
+    }
+    for (const component of ['rustfmt', 'clippy']) {
+      assert.ok(commands.some((command) => command.startsWith('rustup component add ')
+        && command.split(' ').includes(component)), `setup does not install Rust component ${component}`);
+    }
+    const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+    const required = gate.match(/for tool in (.+); do/)[1].split(' ');
+    const optional = [...gate.matchAll(/command -v ([\w+-]+)/g)].map((match) => match[1]);
+    const supplied = [...imageTools, 'cargo', 'rustup', 'go', 'node', ...Object.values(providers).flat()];
+    for (const tool of [...required, ...optional]) {
+      assert.ok(supplied.includes(tool), `gate tool ${tool} has no setup provider or image entry`);
+    }
+    // Keep variable-based gate checks in the inventory too.
+    for (const match of gate.matchAll(/(?:XLL_CC=|for t in )([^;\n]+)/g)) {
+      for (const tool of match[1].split(' ')) assert.ok(supplied.includes(tool), `missing provider for ${tool}`);
+    }
+    for (const match of gate.matchAll(/python3 -m ([\w]+)/g)) {
+      assert.ok(supplied.includes(match[1]), `missing provider for Python module ${match[1]}`);
+    }
+  }
+
+  test('Given all gate prerequisites, when setup runs, then it supplies each prerequisite', () => {
+    checkSetup(setupCommands());
+  });
+  test('Given a removed setup install, when prerequisites are checked, then the tool is named', () => {
+    const commands = setupCommands();
+    for (const [packageName, names] of Object.entries(providers)) {
+      const changed = commands.filter((command) => !command.split(' ').includes(packageName));
+      assert.throws(() => checkSetup(changed), (error) => error.message.includes(names[0]), names[0]);
+    }
+    for (const target of [...targets, 'x86_64-pc-windows-gnu']) {
+      assert.throws(() => checkSetup(commands.filter((command) => !command.includes(target))),
+        (error) => error.message.includes(target), target);
+    }
+  });
+
   function prerequisiteCase({ missingTool, missingTarget, brokenRustup, missingModule, component }) {
     const folder = mkdtempSync(join(tmpdir(), 'gate-prerequisites-'));
     try {
