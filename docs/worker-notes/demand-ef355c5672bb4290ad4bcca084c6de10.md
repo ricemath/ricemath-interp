@@ -1,0 +1,1 @@
+- start: bloat finding 162>150; compacting 00-dist.t cpan.yml checks into a table loop, keep coverage, then run gate
