@@ -1,2 +1,3 @@
 - Plan: fix gate (exit 2), add cpan.yml, docs/perl.md install, README line, 00-dist.t checks.
 - 2026-12-14T21:07:46Z launcher: no commit for 60 s; 247 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, .github/workflows/release.yml, docs/worker-notes/demand-ef355c5672bb4290ad4bcca084c6de10.md, docs/worker-notes/gate-run.log.
+- 2026-12-14T21:13:57Z launcher: no commit for 60 s; 618 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, .github/workflows/release.yml, docs/worker-notes/demand-ef355c5672bb4290ad4bcca084c6de10.md, docs/worker-notes/gate-run.log.
