@@ -1291,3 +1291,343 @@ test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 3 tests
 test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
 test given_oracle_inputs_when_methods_run_then_exact_properties_and_callers_hold ... ok
+test given_repository_when_lint_self_test_runs_then_policy_and_mutations_pass ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.64s
+
+     Running tests/mutants_1_grid_pchip.rs (target/debug/build/ricemath-interp/5ac4fa17ca9bc659/out/mutants_1_grid_pchip-5ac4fa17ca9bc659)
+
+running 9 tests
+test akima_two_points_slope_uses_the_knot_difference ... ok
+test bicubic_point_right_of_grid_is_outside ... ok
+test integral_inside_one_piece_matches_exact_value ... ok
+test integral_of_empty_range_is_positive_zero ... ok
+test pchip_underflow_at_end_limiter_preserves_positive_zero ... ok
+test bilinear_point_right_of_grid_is_outside ... ok
+test pchip_negative_zero_secants_give_positive_zero_slopes ... ok
+test boundary_regressions_also_replay_reference_routes ... ok
+test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/mutants_2_linear_periodic.rs (target/debug/build/ricemath-interp/15d03280948028dd/out/mutants_2_linear_periodic-15d03280948028dd)
+
+running 9 tests
+test f32::equal_integral_bounds_return_positive_zero ... ok
+test f32::short_not_a_knot_splines_accept_translated_grids ... ok
+test f64::equal_integral_bounds_return_positive_zero ... ok
+test f64::short_not_a_knot_splines_accept_translated_grids ... ok
+test f32::periodic_slopes_do_not_read_initial_buffer_contents ... ok
+test f64::periodic_slopes_do_not_read_initial_buffer_contents ... ok
+test f32::spline_consumers_do_not_read_initial_buffer_contents ... ok
+test f64::spline_consumers_do_not_read_initial_buffer_contents ... ok
+test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/mutants_3_grid_cubic.rs (target/debug/build/ricemath-interp/ae21df06821e018d/out/mutants_3_grid_cubic-ae21df06821e018d)
+
+running 5 tests
+test cubic_integral_retains_nonzero_fourth_degree_term ... ok
+test binary_search_returns_each_piece_at_knots_and_between_them ... ok
+test short_grids_and_first_knot_have_piece_zero ... ok
+test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+test fixture_routes_cover_grid_consumers_without_lint_exceptions ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/mutants_4_float_grid.rs (target/debug/build/ricemath-interp/d2459403e4494089/out/mutants_4_float_grid-d2459403e4494089)
+
+running 4 tests
+test find_interval_at_boundaries_and_on_short_grids ... ok
+test nan_payload_keeps_the_top_23_fraction_bits ... ok
+test the_smallest_normal_and_the_largest_subnormal_narrow_exactly ... ok
+test values_just_above_half_the_smallest_subnormal_round_up ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/oracle_density.rs (target/debug/build/ricemath-interp/3b4268c480d1ea94/out/oracle_density-3b4268c480d1ea94)
+
+running 3 tests
+test default_fixtures_still_replay_all_families ... ok
+test density_sampling_and_output_policy ... ok
+test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/pchip.rs (target/debug/build/ricemath-interp/1ffd0cd127a8f961/out/pchip-1ffd0cd127a8f961)
+
+running 13 tests
+test flat_and_sign_changes_f32 ... ok
+test flat_and_sign_changes_f64 ... ok
+test monotone_f32 ... ok
+test slopes_f32 ... ok
+test two_points_and_length_f32 ... ok
+test two_points_and_length_f64 ... ok
+test slopes_f64 ... ok
+test monotone_f64 ... ok
+test integrals_f64 ... ok
+test integrals_f32 ... ok
+test points_f64 ... ok
+test points_f32 ... ok
+test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/periodic.rs (target/debug/build/ricemath-interp/e7934c528f45589a/out/periodic-e7934c528f45589a)
+
+running 11 tests
+test buffer_lengths_and_check_order ... ok
+test slopes_f32 ... ok
+test constant_data_have_zero_slopes ... ok
+test periodic_first_and_second_derivatives ... ok
+test integrals_f64 ... ok
+test integrals_f32 ... ok
+test points_f64 ... ok
+test points_f32 ... ok
+test three_points_solve_two_unknowns ... ok
+test slopes_f64 ... ok
+test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/readme_for_users.rs (target/debug/build/ricemath-interp/222e8f5b47118e50/out/readme_for_users-222e8f5b47118e50)
+
+running 4 tests
+test readme_has_footer_release_dates_and_no_progress_text ... ok
+test readme_has_no_text_about_the_work_on_the_repository ... ok
+test readme_starts_with_the_crate_name_and_a_description ... ok
+test readme_sections_are_in_order_and_install_uses_cargo_add ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-interp/82e8b529760aa718/out/replay_guard-82e8b529760aa718)
+
+running 9 tests
+test the_error_code_text ... ok
+test a_wrong_integral_fails - should panic ... ok
+test complementary_fixture_routes ... ok
+test a_value_off_by_a_small_factor_fails - should panic ... ok
+test a_value_off_in_f32_fails - should panic ... ok
+test a_missing_check_fails - should panic ... ok
+test a_fixed_threshold_fails_the_scale_rule - should panic ... ok
+test the_left_piece_at_a_knot_fails - should panic ... ok
+test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/spline.rs (target/debug/build/ricemath-interp/c326c180b7e92c5c/out/spline-c326c180b7e92c5c)
+
+running 29 tests
+test buffer_lengths_are_checked_in_order ... ok
+test clamped::slopes_f32 ... ok
+test cubic_polynomial_is_reproduced ... ok
+test complementary_fixture_routes ... ok
+test clamped::integrals_f32 ... ok
+test clamped::slopes_f64 ... ok
+test clamped::integrals_f64 ... ok
+test natural::slopes_f32 ... ok
+test natural::integrals_f64 ... ok
+test natural::slopes_f64 ... ok
+test not_a_knot::integrals_f32 ... ok
+test not_a_knot::integrals_f64 ... ok
+test natural::integrals_f32 ... ok
+test clamped::points_f64 ... ok
+test natural::points_f64 ... ok
+test clamped::points_f32 ... ok
+test natural::points_f32 ... ok
+test not_a_knot::slopes_f32 ... ok
+test not_a_knot::slopes_f64 ... ok
+test second::slopes_f32 ... ok
+test second::slopes_f64 ... ok
+test second::integrals_f64 ... ok
+test second::integrals_f32 ... ok
+test second_derivatives_are_continuous_and_natural_ends_vanish ... ok
+test not_a_knot::points_f32 ... ok
+test second::points_f32 ... ok
+test not_a_knot::points_f64 ... ok
+test second::points_f64 ... ok
+test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-interp/1561f35b6892ee81/out/sverif-1561f35b6892ee81)
+
+running 21 tests
+test all_error_variants_are_reachable ... ok
+test audit::detector_finds_each_kind_and_ignores_clean_text ... ok
+test edges::slope_error_fields_and_precedence_both_precisions ... ok
+test audit::every_spec_obligation_maps_to_an_existing_test ... ok
+test edges::evaluation_nonfinite_and_boundary_matrix ... ok
+test edge_matrix_both_precisions ... ok
+test extreme_cases_both_precisions ... ok
+test edges::grid2d_error_fields_and_precedence ... ok
+test integral_equal_and_reversed_bounds ... ok
+test slope_props::reflected_inputs_flip_slope_sign ... ok
+test slope_props::c2_across_adjacent_representable_points ... ok
+test slope_props::route_s_derivative_quadrature ... ok
+test slope_props::node_slopes_match_independent_route_s ... ok
+test wide_cubic_interval ... ok
+test slope_props::route_s_central_gradients_and_transpose ... ok
+test slope_props::tensor_node_slopes_and_reflection ... ok
+test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+test audit::tracked_text_names_no_machine_branch_or_home_path ... ok
+test more_than_100000_knots_all_slope_families ... ok
+test fresh_search_and_chunked_batch_both_precisions ... ok
+test fresh_points_f64_and_f32 ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+
+     Running tests/version_check.rs (target/debug/build/ricemath-interp/2e402830104abe85/out/version_check-2e402830104abe85)
+
+running 3 tests
+test lock_files_state_the_crate_version_for_own_packages ... ok
+test manifests_and_citation_state_the_crate_version ... ok
+test gate_check_fails_when_the_python_version_differs ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+   Doc-tests ricemath_interp
+
+running 35 tests
+test src/bicubic.rs - bicubic::bicubic (line 164) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic (line 32) ... ok
+test src/akima.rs - akima::makima_slopes (line 112) ... ok
+test src/batch.rs - batch::linear_values_sorted (line 108) ... ok
+test src/bilinear.rs - bilinear::bilinear (line 48) ... ok
+test src/bicubic.rs - bicubic::bicubic_slopes (line 45) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::extrapolate (line 238) ... ok
+test src/batch.rs - batch::cubic_values_sorted (line 44) ... ok
+test src/akima.rs - akima::akima_slopes (line 56) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::eval (line 283) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::new (line 82) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::slopes (line 202) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::value (line 336) ... ok
+test src/grid.rs - grid::check_grid (line 59) ... ok
+test src/grid.rs - grid::check_values (line 118) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::second_derivative (line 416) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::integral (line 466) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::derivative (line 375) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::knots (line 130) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::values (line 166) ... ok
+test src/linear.rs - linear::Linear<'a,T>::integral (line 372) ... ok
+test src/linear.rs - linear::Linear<'a,T>::knots (line 111) ... ok
+test src/linear.rs - linear::Linear<'a,T>::extrapolate (line 183) ... ok
+test src/linear.rs - linear::Linear<'a,T>::new (line 72) ... ok
+test src/linear.rs - linear::Linear<'a,T>::value (line 280) ... ok
+test src/linear.rs - linear::Linear<'a,T>::values (line 147) ... ok
+test src/pchip.rs - pchip::pchip_slopes (line 51) ... ok
+test src/periodic.rs - periodic::periodic_spline_slopes (line 56) ... ok
+test src/linear.rs - linear::Linear (line 18) ... ok
+test src/linear.rs - linear::Linear<'a,T>::eval (line 228) ... ok
+test src/lib.rs - (line 30) ... ok
+test src/lib.rs - (line 18) ... ok
+test src/grid.rs - grid::find_interval (line 171) ... ok
+test src/spline.rs - spline::cubic_spline_slopes (line 80) ... ok
+test src/linear.rs - linear::Linear<'a,T>::derivative (line 325) ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+all doctests ran in 0.96s; merged doctests compilation took 0.88s
+
+== cargo doc, warnings are errors
+    Checking ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-127150-df67afd3b0de49e68541da2f025844c8/demand-6b5c831830c04808a839fe4c664494b7-20261214-164440/work)
+ Documenting ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-127150-df67afd3b0de49e68541da2f025844c8/demand-6b5c831830c04808a839fe4c664494b7-20261214-164440/work)
+    Checking ricemath-interp-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-127150-df67afd3b0de49e68541da2f025844c8/demand-6b5c831830c04808a839fe4c664494b7-20261214-164440/work/capi)
+ Documenting ricemath-interp-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-127150-df67afd3b0de49e68541da2f025844c8/demand-6b5c831830c04808a839fe4c664494b7-20261214-164440/work/capi)
+ Documenting ricemath-interp-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-127150-df67afd3b0de49e68541da2f025844c8/demand-6b5c831830c04808a839fe4c664494b7-20261214-164440/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.01s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-127150-df67afd3b0de49e68541da2f025844c8/demand-6b5c831830c04808a839fe4c664494b7-20261214-164440/work/target/doc/ricemath_interp/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+   Compiling libm v0.2.16
+   Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-127150-df67afd3b0de49e68541da2f025844c8/demand-6b5c831830c04808a839fe4c664494b7-20261214-164440/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.61s
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.03s
+
+== C library: release workflow check
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running tests/c_release_workflow.rs (target/debug/build/ricemath-interp-capi/17334470fb3aea59/out/c_release_workflow-17334470fb3aea59)
+
+running 4 tests
+test check_fails_when_release_can_run_on_dispatch ... ok
+test workflow_is_good ... ok
+test check_fails_when_pin_removed ... ok
+test docs_have_prebuilt_section ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+== C library: C99 smoke test
+399 checks
+
+== C library: header is valid C++11
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build (f64 and f32)
+   Compiling libm v0.2.16
+   Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-127150-df67afd3b0de49e68541da2f025844c8/demand-6b5c831830c04808a839fe4c664494b7-20261214-164440/work)
+   Compiling ricemath-interp-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-127150-df67afd3b0de49e68541da2f025844c8/demand-6b5c831830c04808a839fe4c664494b7-20261214-164440/work/capi)
+   Compiling ricemath-interp-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-127150-df67afd3b0de49e68541da2f025844c8/demand-6b5c831830c04808a839fe4c664494b7-20261214-164440/work/wasm)
+    Finished `release` profile [optimized] target(s) in 8.05s
+types check: 3 exports, 9 declarations, 41 members match
+wasm replay: 30412 calls with equal bits (f64 15387, f32 15025), 15 wrapper checks
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+TAP version 13
+# Subtest: title, Languages line and sections are in order
+ok 1 - title, Languages line and sections are in order
+  ---
+  duration_ms: 7.465621
+  type: 'test'
+  ...
+# Subtest: links are https or \# links and none names the old repository
+ok 2 - links are https or \# links and none names the old repository
+  ---
+  duration_ms: 3.063089
+  type: 'test'
+  ...
+# Subtest: each function has its own section with every part, and the index links to it
+ok 3 - each function has its own section with every part, and the index links to it
+  ---
+  duration_ms: 4.288231
+  type: 'test'
+  ...
+# Subtest: the quick start programs print the output of their comments
+ok 4 - the quick start programs print the output of their comments
+  ---
+  duration_ms: 225.232941
+  type: 'test'
+  ...
+# Subtest: the examples of every function print the output of their comments
+ok 5 - the examples of every function print the output of their comments
+  ---
+  duration_ms: 129.142451
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 536.741458
+
+== workflow files name no retired macOS runner
+check_runners self-test: retired runners rejected, current runners accepted
+
+== PyPI: wheels.yml publishes only on a py-v tag, with trusted publishing and pinned actions
+wheels.yml: publish job checked
+
+== Python: package name prefix is pyrmath
+
+== Python: wheel (maturin, pyo3 abi3) build, install in a fresh venv, import check and replay
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
