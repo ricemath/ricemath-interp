@@ -29,7 +29,7 @@ Math::RiceMath::Interp - Interpolation slopes and surface values from tabulated 
 
 =head1 VERSION
 
-This document describes version v0.1.1.
+Version v0.1.1.
 
 =head1 SYNOPSIS
 
@@ -73,9 +73,9 @@ with C<_f32> compute in single precision.
 
 =head1 FUNCTIONS
 
-Arrays are array references. Allocate output and work arrays before the call. Work arrays hold
-temporary numbers. Checks and slope functions return C<undef>. Indices start at zero. Import
-names used in examples. Precision variants reuse their double-precision example setup.
+Arrays are array references. Allocate output and temporary work arrays before the call.
+Checks and slope functions return C<undef>. Indices start at zero. Import example names.
+Precision variants reuse their double-precision example setup.
 
 All 1-D slope functions use C<n> knots in C<$x>, finite and strictly increasing.
 At least two knots are required, except where stated. C<$y> has C<n> finite values.
@@ -299,8 +299,6 @@ lengths. C<index> is the invalid entry index. C<expected_value> and C<found_valu
 details. Unset details are C<undef>. C<message> gives the exception text, as does string
 conversion. C<LibraryNotFound> sets only C<message>.
 
-Catch exceptions with C<eval>. Save C<$@>, then test its class with C<< ->isa >>.
-
 =head1 NUMBER TYPES AND ACCURACY
 
 Results are Perl numbers. Unsuffixed functions compute in double precision (about 16 digits).
@@ -313,10 +311,9 @@ That conversion need not be exact. There is no arbitrary-precision or exact-rati
 Numeric strings use Perl and FFI conversion. There is no separate parser or precision guarantee.
 Supply numeric values.
 
-Rust tests compare with exact fractions and a second calculation at 60 digits across 5,872 rows.
-About 940 rows must give errors. The largest measured fractions of the allowed error are
-0.1254 for double and 0.1215 for single precision. At most 1 passes. Tolerances are per row.
-These measurements are not a bound for all inputs. Perl calls the same Rust code through C.
+Rust tests compare 5,872 rows with exact fractions and a second calculation at 60 digits.
+About 940 rows must give errors. The largest allowed-error fractions are 0.1254 (double)
+and 0.1215 (single). At most 1 passes. Tolerances are per row, not a bound for all inputs.
 
 =head1 SEE ALSO
 
