@@ -73,7 +73,9 @@ await test("Given each worksheet example, when replayed through the Office bindi
   assert.ok(path);
   setEngine(await load(await readFile(path)));
   const document = await readFile(new URL("../../docs/excel.md", import.meta.url), "utf8");
-  const blocks = [...document.matchAll(/<!-- replay-example -->\n```excel\n([^`]+)```\n\n```text\n([^`]+)```/g)];
+  const blocks = [
+    ...document.matchAll(/<!-- replay-example -->\n```excel\n([^`]+)```\n\n```text\n([^`]+)```/g),
+  ];
   assert.equal(blocks.length, 19, "two quick starts and seventeen function examples");
   for (const block of blocks) {
     assert.equal(printedFormula(block[1] ?? ""), block[2]?.trimEnd(), block[1]);

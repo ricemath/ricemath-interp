@@ -113,7 +113,17 @@ await test("Given the user pages, when read, then install and complete function 
   for (const name of ["matlab", "excel"]) {
     const document = await readFile(new URL(`docs/${name}.md`, root), "utf8");
     let previous = -1;
-    for (const section of ["Install", "Quick start", "Functions", "Errors", "Number types", "Accuracy", "Release notes", "Help", "Technical notes"]) {
+    for (const section of [
+      "Install",
+      "Quick start",
+      "Functions",
+      "Errors",
+      "Number types",
+      "Accuracy",
+      "Release notes",
+      "Help",
+      "Technical notes",
+    ]) {
       const position = document.indexOf(`\n## ${section}\n`);
       assert.ok(position > previous, `${name}: missing or misplaced ${section}`);
       previous = position;
@@ -123,8 +133,19 @@ await test("Given the user pages, when read, then install and complete function 
     const sections = functions.split(/^### /m).slice(1);
     assert.equal(sections.length, name === "matlab" ? 18 : 17);
     for (const section of sections) {
-      for (const label of ["In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"]) {
-        assert.ok(section.includes(`**${label}:**`), `${name}: ${section.split("\n")[0]} lacks ${label}`);
+      for (const label of [
+        "In plain words",
+        "Call",
+        "Inputs",
+        "Result",
+        "Errors",
+        "Example",
+        "Method",
+      ]) {
+        assert.ok(
+          section.includes(`**${label}:**`),
+          `${name}: ${section.split("\n")[0]} lacks ${label}`,
+        );
       }
     }
   }
