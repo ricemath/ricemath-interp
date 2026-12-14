@@ -16,7 +16,7 @@ is
    end Image;
 
    function Count_Image (N : Natural) return String
-     with Post => Count_Image'Result'Length >= 1;
+   with Post => Count_Image'Result'Length >= 1;
 
    function Count_Image (N : Natural) return String is
       Raw : constant String := Natural'Image (N);
@@ -27,33 +27,58 @@ is
    function Message (E : Error) return String is
    begin
       case E.Kind is
-         when Too_Few_Points =>
-            return "grid " & Image (E.TF_Name) & " has "
-              & Count_Image (E.TF_Count) & " points, needs at least "
+         when Too_Few_Points   =>
+            return
+              "grid "
+              & Image (E.TF_Name)
+              & " has "
+              & Count_Image (E.TF_Count)
+              & " points, needs at least "
               & Count_Image (E.TF_Needed);
-         when Not_Increasing =>
-            return "grid " & Image (E.NI_Name)
+
+         when Not_Increasing   =>
+            return
+              "grid "
+              & Image (E.NI_Name)
               & " is not strictly increasing at index "
               & Count_Image (E.NI_Index);
-         when Not_Finite =>
-            return Image (E.NI_Name) & "[" & Count_Image (E.NI_Index)
+
+         when Not_Finite       =>
+            return
+              Image (E.NI_Name)
+              & "["
+              & Count_Image (E.NI_Index)
               & "] is not finite";
-         when Length_Mismatch =>
-            return Image (E.LM_Name) & " has length "
-              & Count_Image (E.LM_Got) & ", expected "
+
+         when Length_Mismatch  =>
+            return
+              Image (E.LM_Name)
+              & " has length "
+              & Count_Image (E.LM_Got)
+              & ", expected "
               & Count_Image (E.LM_Expected);
+
          when Buffer_Too_Short =>
-            return Image (E.BS_Name) & " has length "
-              & Count_Image (E.BS_Got) & ", needs at least "
+            return
+              Image (E.BS_Name)
+              & " has length "
+              & Count_Image (E.BS_Got)
+              & ", needs at least "
               & Count_Image (E.BS_Needed);
-         when Invalid_Input =>
-            return "invalid input " & Image (E.II_Name) & ": "
+
+         when Invalid_Input    =>
+            return
+              "invalid input "
+              & Image (E.II_Name)
+              & ": "
               & Image (E.II_Reason);
-         when Outside_Grid =>
+
+         when Outside_Grid     =>
             return "the point is outside the grid";
-         when Out_Of_Range =>
-            return Image (E.OR_Name)
-              & " is out of the range of the float type";
+
+         when Out_Of_Range     =>
+            return
+              Image (E.OR_Name) & " is out of the range of the float type";
       end case;
    end Message;
 
