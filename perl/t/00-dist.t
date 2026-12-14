@@ -74,36 +74,21 @@ SKIP: {
         qr/^\s*tags:\s*\[\s*"v\*",\s*"perl-v\*"\s*\]/msx,
         'cpan.yml triggers on v* and perl-v* tags'
     );
-    like(
-        $yml,
-        qr/^\s*workflow_dispatch:/msx,
-        'cpan.yml has workflow_dispatch'
-    );
-    like(
-        $yml,
-        qr/cargo \s+ build \s+ --locked/msx,
-        'cpan.yml runs cargo build --locked'
-    );
+    like( $yml, qr/^\s*workflow_dispatch:/msx,       'cpan.yml has workflow_dispatch' );
+    like( $yml, qr/cargo \s+ build \s+ --locked/msx, 'cpan.yml runs cargo build --locked' );
     like(
         $yml,
         qr/--release \s+ -p \s+ ricemath-interp-capi/msx,
         'cpan.yml builds ricemath-interp-capi'
     );
-    like(
-        $yml,
-        qr/RICEMATH_INTERP_LIB/msx,
-        'cpan.yml tests the unpacked tarball against the built library'
-    );
+    like( $yml, qr/RICEMATH_INTERP_LIB/msx,
+        'cpan.yml tests the unpacked tarball against the built library' );
     like(
         $yml,
         qr{fastapi\.metacpan\.org/v1/release/Math-RiceMath-Interp-}msx,
         'cpan.yml checks MetaCPAN for duplicates'
     );
-    like(
-        $yml,
-        qr/environment:\s*cpan/msx,
-        'cpan.yml uses environment cpan'
-    );
+    like( $yml, qr/environment:\s*cpan/msx, 'cpan.yml uses environment cpan' );
     like(
         $yml,
         qr/cpan-upload\s+-u\s+"\$PAUSE_USER"\s+-p\s+"\$PAUSE_PASSWORD"/msx,
@@ -119,11 +104,7 @@ SKIP: {
         qr{startsWith [(] github[.]ref, \s* 'refs/tags/v'}msx,
         'cpan.yml gates the upload on v tags'
     );
-    like(
-        $yml,
-        qr{'refs/tags/perl-v'}msx,
-        'cpan.yml gates the upload on perl-v tags'
-    );
+    like( $yml, qr{'refs/tags/perl-v'}msx, 'cpan.yml gates the upload on perl-v tags' );
 }
 
 done_testing;

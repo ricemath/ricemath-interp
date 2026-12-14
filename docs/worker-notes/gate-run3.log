@@ -1648,3 +1648,94 @@ ok  	ricemath.com/interp/cgo	0.134s
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
 
 == Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/interp	0.752s
+?   	ricemath.com/interp/cgo	[no test files]
+?   	ricemath.com/interp/internal/fixture	[no test files]
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/Interp/Error.pm syntax OK
+perl/lib/Math/RiceMath/Interp/FFI.pm syntax OK
+perl/lib/Math/RiceMath/Interp.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/01-smoke.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/Interp/Error.pm source OK
+perl/lib/Math/RiceMath/Interp/FFI.pm source OK
+perl/lib/Math/RiceMath/Interp.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/01-smoke.t source OK
+perl/t/02-part2.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
+--- perl/t/00-dist.t	2026-12-14 15:28:45.779264782 -0600
++++ -	2026-12-14 15:30:52.474748190 -0600
+@@ -74,36 +74,21 @@
+         qr/^\s*tags:\s*\[\s*"v\*",\s*"perl-v\*"\s*\]/msx,
+         'cpan.yml triggers on v* and perl-v* tags'
+     );
+-    like(
+-        $yml,
+-        qr/^\s*workflow_dispatch:/msx,
+-        'cpan.yml has workflow_dispatch'
+-    );
+-    like(
+-        $yml,
+-        qr/cargo \s+ build \s+ --locked/msx,
+-        'cpan.yml runs cargo build --locked'
+-    );
++    like( $yml, qr/^\s*workflow_dispatch:/msx,       'cpan.yml has workflow_dispatch' );
++    like( $yml, qr/cargo \s+ build \s+ --locked/msx, 'cpan.yml runs cargo build --locked' );
+     like(
+         $yml,
+         qr/--release \s+ -p \s+ ricemath-interp-capi/msx,
+         'cpan.yml builds ricemath-interp-capi'
+     );
+-    like(
+-        $yml,
+-        qr/RICEMATH_INTERP_LIB/msx,
+-        'cpan.yml tests the unpacked tarball against the built library'
+-    );
++    like( $yml, qr/RICEMATH_INTERP_LIB/msx,
++        'cpan.yml tests the unpacked tarball against the built library' );
+     like(
+         $yml,
+         qr{fastapi\.metacpan\.org/v1/release/Math-RiceMath-Interp-}msx,
+         'cpan.yml checks MetaCPAN for duplicates'
+     );
+-    like(
+-        $yml,
+-        qr/environment:\s*cpan/msx,
+-        'cpan.yml uses environment cpan'
+-    );
++    like( $yml, qr/environment:\s*cpan/msx, 'cpan.yml uses environment cpan' );
+     like(
+         $yml,
+         qr/cpan-upload\s+-u\s+"\$PAUSE_USER"\s+-p\s+"\$PAUSE_PASSWORD"/msx,
+@@ -119,11 +104,7 @@
+         qr{startsWith [(] github[.]ref, \s* 'refs/tags/v'}msx,
+         'cpan.yml gates the upload on v tags'
+     );
+-    like(
+-        $yml,
+-        qr{'refs/tags/perl-v'}msx,
+-        'cpan.yml gates the upload on perl-v tags'
+-    );
++    like( $yml, qr{'refs/tags/perl-v'}msx, 'cpan.yml gates the upload on perl-v tags' );
+ }
+ 
+ done_testing;
+gate-exit=1
