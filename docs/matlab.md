@@ -35,14 +35,6 @@ pkg('install', '-local', archive);
 pkg('load', 'ricemath-interp');
 ```
 
-`build_pkg(out_dir, mex_file)` stages the sources, generated wrappers, MEX file,
-DESCRIPTION, generated INDEX and both licences under `out_dir`, then removes the
-staging folder and returns the absolute `ricemath-interp-0.1.1.tar.gz` path.
-It rejects checkout output paths, including symlinks. Building uses Python 3 for
-`--list`; installation and use need neither Python nor Rust. Installation uses
-Octave's local prefix and list unless set with `pkg prefix` and `pkg local_list`.
-Remove the package with `pkg uninstall -local ricemath-interp`.
-
 ### Build with MATLAB
 
 Build the C static library with the cargo command above. On a Linux MATLAB host,
@@ -57,8 +49,8 @@ addpath(fullfile(pwd(), 'matlab/src'), fullfile(pwd(), 'matlab/generated'), ...
         fullfile(pwd(), 'target/matlab'));
 ```
 
-Adapt library names for other platforms. The gate has no MATLAB licence; `checkcode` is an owner step (D54).
-The builder and `%!test` runner use Octave; MATLAB users load the checkout paths directly.
+Adapt library names for other platforms. MATLAB users load the checkout paths directly.
+The Octave package builder does not install a MATLAB package.
 
 ## Quick start
 
@@ -146,7 +138,7 @@ Not in this language: PiecewiseCubic::eval, PiecewiseCubic::integral, Linear::ne
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
 | `x` | real double or single vector, n entries | U | Knots; finite, strictly increasing; n >= min_points. |
-| `min_points` | real double or single scalar | none | Minimum count; integer 0..16777216; normally 2, or 3 for periodic data. |
+| `min_points` | real double or single scalar | none | Minimum count; integer 0 <= min_points < 1e9; normally 2, or 3 for periodic data. |
 
 **Result:** Logical true on success.
 
@@ -893,6 +885,17 @@ Report a problem on the [issues page](https://github.com/ricemath/ricemath-inter
 Include your application version, input data and error message.
 
 ## Technical notes
+
+The gate has no MATLAB licence; checkcode is an owner step (D54).
+The builder and %!test runner use Octave.
+
+`build_pkg(out_dir, mex_file)` stages the sources, generated wrappers, MEX file,
+DESCRIPTION, generated INDEX and both licences under `out_dir`, then removes the
+staging folder and returns the absolute `ricemath-interp-0.1.1.tar.gz` path.
+It rejects checkout output paths, including symlinks. Building uses Python 3 for
+`--list`; installation and use need neither Python nor Rust. Installation uses
+Octave's local prefix and list unless set with `pkg prefix` and `pkg local_list`.
+Remove the package with `pkg uninstall -local ricemath-interp`.
 
 The numerical wrappers call one MEX gateway and the C library. The gateway allocates work buffers and descriptors.
 C status and kind helpers appear through error structs. ricemath_interp_call is internal.

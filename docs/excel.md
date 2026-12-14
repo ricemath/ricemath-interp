@@ -16,8 +16,9 @@ There is no import statement: enable the add-in, then type =INTERP.NAME(...) in 
 
 ### Office add-in
 
-These are owner steps: install tools, serve HTTPS, upload into Excel and validate
-online. The gate checks the local build and manifest; it launches no Excel or server.
+Install the tools, serve the files over HTTPS, then upload the manifest into Excel.
+A manifest is the file that tells Excel where to load the add-in.
+HTTPS is an encrypted web connection. Use a certificate that your computer trusts.
 
 1. Install Rust with its wasm32-unknown-unknown target, Node 22 or later and TypeScript. From the checkout root, build the module:
 
@@ -771,6 +772,9 @@ Report a problem on the [issues page](https://github.com/ricemath/ricemath-inter
 Include your application version, input data and error message.
 
 ## Technical notes
+
+Sideloading and online validation are owner steps.
+The gate checks the local build and manifest; it launches no Excel or server.
 
 ### How it works
 
