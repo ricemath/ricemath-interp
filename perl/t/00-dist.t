@@ -62,6 +62,33 @@ if ( -f $cargo ) {
     is( $have, $version, 'VERSION equals Cargo.toml' );
 }
 
+# The CPAN workflow lives in the repository, outside perl/. Check it only in a checkout.
+my $workflow = File::Spec->catfile( $root, File::Spec->updir, '.github', 'workflows', 'cpan.yml' );
+SKIP: {
+    skip 'repository checkout required'
+        if !-e File::Spec->catfile( $root, File::Spec->updir, '.git' );
+    ok( -f $workflow, 'cpan.yml exists' );
+    my $yml    = join q{}, read_lines($workflow);
+    my @checks = (
+        [ qr/^\s*tags:\s*\[\s*"v\*",\s*"perl-v\*"\s*\]/msx,  'triggers on v* and perl-v* tags' ],
+        [ qr/^\s*workflow_dispatch:/msx,                     'has workflow_dispatch' ],
+        [ qr/cargo \s+ build \s+ --locked \s+ --release/msx, 'builds the C library with cargo' ],
+        [ qr/-p \s+ ricemath-interp-capi/msx,                'builds ricemath-interp-capi' ],
+        [ qr/RICEMATH_INTERP_LIB/msx, 'tests the unpacked tarball against the library' ],
+        [   qr{fastapi\.metacpan\.org/v1/release/Math-RiceMath-Interp-}msx,
+            'checks MetaCPAN for duplicates'
+        ],
+        [ qr/environment:\s*cpan/msx, 'uses environment cpan' ],
+        [   qr/cpan-upload\s+-u\s+"\$PAUSE_USER"\s+-p\s+"\$PAUSE_PASSWORD"/msx,
+            'uploads with cpan-upload'
+        ],
+        [ qr/github[.]event_name \s* == \s* 'push'/msx, 'gates the upload on push events' ],
+        [ qr{startsWith [(] github[.]ref, \s* 'refs/tags/v'}msx, 'gates the upload on v tags' ],
+        [ qr{'refs/tags/perl-v'}msx, 'gates the upload on perl-v tags' ],
+    );
+    like( $yml, $_->[0], "cpan.yml $_->[1]" ) for @checks;
+}
+
 done_testing;
 
 1;
