@@ -122,6 +122,9 @@ def rust_attributes(text: str) -> Iterator[tuple[str, str, bool]]:
                 break
 
 
+LIB_FORBID = '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]'
+
+
 class Policy:
     """Collect diagnostics while validating the independent lint policy rules."""
 
@@ -212,7 +215,11 @@ class Policy:
             if "package" in data and data.get("lints") != {"workspace": True}
         )
         if not any(
-            re.fullmatch(r"\s*forbid\s*\(\s*unsafe_code\s*\)\s*", masked)
+            re.fullmatch(
+                r"\s*(?:cfg_attr\s*\(\s*not\s*\(\s*feature\s*=\s*\)\s*,\s*)?"
+                r"forbid\s*\(\s*unsafe_code\s*\)\s*\)?\s*",
+                masked,
+            )
             for _, masked, inner in rust_attributes(self.read("src/lib.rs"))
             if inner
         ):
@@ -408,13 +415,11 @@ def self_test(root: Path) -> list[str]:
                 ),
                 (
                     "src/lib.rs",
-                    lambda text: text.replace("#![forbid(unsafe_code)]", "#[forbid(unsafe_code)]"),
+                    lambda text: text.replace(LIB_FORBID, LIB_FORBID.replace("#!", "#")),
                 ),
                 (
                     "src/lib.rs",
-                    lambda text: text.replace(
-                        "#![forbid(unsafe_code)]", "// #![forbid(unsafe_code)]"
-                    ),
+                    lambda text: text.replace(LIB_FORBID, "// " + LIB_FORBID),
                 ),
                 (
                     "Cargo.toml",
