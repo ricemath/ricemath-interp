@@ -1611,3 +1611,40 @@ wheels.yml: publish job checked
 📦 Including files matching "pyrmathinterp/py.typed"
 📦 Including files matching "pyrmathinterp/__init__.pyi"
 📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathinterp-0.1.1-cp311-abi3-linux_x86_64.whl
+........                                                                 [100%]
+8 passed in 2.09s
+
+== Python: pyo3 package build, clippy and error-class tests (python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.20s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.25s
+....                                                                     [100%]
+4 passed in 0.05s
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/interp	4.958s
+ok  	ricemath.com/interp/cgo	5.097s
+?   	ricemath.com/interp/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/interp	0.012s
+goos: linux
+goarch: amd64
+pkg: ricemath.com/interp/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkCheckGridGo-88         	       1	      2276 ns/op
+BenchmarkCheckGridCgo-88        	       1	     18085 ns/op
+BenchmarkBicubicSlopesGo-88     	       1	     17581 ns/op
+BenchmarkBicubicSlopesCgo-88    	       1	     26439 ns/op
+PASS
+ok  	ricemath.com/interp/cgo	0.134s
+?   	ricemath.com/interp/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
