@@ -1,0 +1,20 @@
+with "aunit";
+with "../ricemath_interp.gpr";
+
+project Ricemath_Interp_Tests is
+
+   Obj_Dir := external ("RICEMATH_OBJ", "../../target/ada");
+
+   for Source_Dirs use (".");
+   for Object_Dir use Obj_Dir & "/tests";
+   for Exec_Dir use Obj_Dir & "/tests";
+   for Main use ("test_runner.adb");
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
+         "-ffp-contract=off", "-O1");
+   end Compiler;
+
+end Ricemath_Interp_Tests;
