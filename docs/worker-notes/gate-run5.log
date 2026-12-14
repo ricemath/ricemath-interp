@@ -1683,3 +1683,41 @@ perl/t/lib/Replay.pm source OK
 == Perl: perltidy -st shows no change
 
 == Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.02s
+perl/t/00-dist.t .... ok
+perl/t/01-smoke.t ... ok
+perl/t/02-part2.t ... ok
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+perl/t/21-dist.t .... ok
+All tests successful.
+Files=6, Tests=223,  6 wallclock secs ( 0.07 usr  0.02 sys +  3.90 cusr  0.49 csys =  4.48 CPU)
+Result: PASS
+
+== Perl: standalone tarball smoke test outside the repository
+cp lib/Math/RiceMath/Interp/Error.pm blib/lib/Math/RiceMath/Interp/Error.pm
+cp lib/Math/RiceMath/Interp.pm blib/lib/Math/RiceMath/Interp.pm
+cp lib/Math/RiceMath/Interp/FFI.pm blib/lib/Math/RiceMath/Interp/FFI.pm
+PERL_DL_NONLAZY=1 "/usr/bin/perl" "-MExtUtils::Command::MM" "-MTest::Harness" "-e" "undef *Test::Harness::Switches; test_harness(0, 'blib/lib', 'blib/arch')" t/*.t
+t/00-dist.t .... ok
+t/01-smoke.t ... ok
+t/02-part2.t ... skipped: fixture results required
+t/10-replay.t .. skipped: repository checkout or RICEMATH_INTERP_RESULTS required
+t/20-docs.t .... skipped: repository checkout required
+t/21-dist.t .... skipped: repository checkout required
+All tests successful.
+Files=6, Tests=49,  2 wallclock secs ( 0.05 usr  0.01 sys +  1.18 cusr  0.17 csys =  1.41 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+MISS_HIT Lint Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+MISS_HIT Metric Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+2031 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests with checkout-local TMPDIR
+    Finished `release` profile [optimized] target(s) in 0.02s
