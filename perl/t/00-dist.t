@@ -32,7 +32,9 @@ find(
             return if !-f $File::Find::name;
             my $rel = File::Spec->abs2rel( $File::Find::name, $root );
             $rel =~ s{\\}{/}gmsx;
-            return if $rel =~ m{\A(?:META|MYMETA)[.](?:yml|json)\z|\A(?:Makefile|Makefile[.]old|pm_to_blib)\z|\Ablib/}msx;
+            return if $rel =~ m{\A(?:MY)?META[.](?:yml|json)\z}msx;
+            return if $rel =~ m{\A(?:Makefile|pm_to_blib)\z}msx;
+            return if $rel =~ m{\Ablib/}msx;
             $on_disk{$rel} = 1;
             return;
         },
