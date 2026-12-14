@@ -15,6 +15,10 @@ use core::sync::atomic::{AtomicBool, Ordering};
 mod x86_64;
 
 #[cfg(all(feature = "simd", target_arch = "aarch64"))]
+#[expect(
+    unsafe_code,
+    reason = "NEON kernels need a call to a target-feature function"
+)]
 mod aarch64;
 
 static FORCE_SCALAR: AtomicBool = AtomicBool::new(false);
