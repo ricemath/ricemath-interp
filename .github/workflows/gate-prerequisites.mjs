@@ -72,7 +72,7 @@ if (process.argv[2] === '--check-workflows') {
 
   // These commands come with ubuntu-24.04 or the toolchain workflow steps.
   // gnatformat, gnatcheck and gnatprove are optional Alire tools: the gate prints SKIPPED without them.
-  const imageTools = 'awk basename bash cat cmp cp diff dirname env find git grep mkdir mktemp nice npm printf python3 rm sed sort tail tar test'.split(' ');
+  const imageTools = 'awk basename bash cat cmp cp diff dirname env find git grep mkdir mktemp nice npm printf python3 rm sed sort tail tar test gnatformat gnatcheck gnatprove'.split(' ');
   const providers = {
     'build-essential': ['c++', 'cc', 'g++', 'gcc'],
     'clang-tidy': ['clang-tidy'], cppcheck: ['cppcheck'],
