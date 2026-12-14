@@ -233,6 +233,9 @@ step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-interp-capi
 mkdir -p target/capi
 
+step "C library: release workflow check"
+cargo test --offline --locked $J -p ricemath-interp-capi --test c_release_workflow
+
 step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_interp_capi.a -ldl -lpthread -lm -o target/capi/smoke
 target/capi/smoke

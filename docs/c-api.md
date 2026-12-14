@@ -40,6 +40,25 @@ cc -std=c99 -I capi/include prog.c -L target/release -lricemath_interp_capi -lm 
 LD_LIBRARY_PATH=target/release ./prog
 ```
 
+## Prebuilt archives
+
+Prebuilt archives are on the releases page: <https://github.com/ricemath/ricemath-interp/releases>.
+
+- A tag that starts with `v` or `c-v` makes the release workflow build the archives.
+- The archive name is `ricemath-interp-capi-<version>-<target>.tar.gz`. On Windows it is `ricemath-interp-capi-<version>-<target>.zip`.
+- Each archive holds `include/ricemath_interp.h`, the shared and static libraries in `lib/`, `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE`.
+- The supported targets are:
+  - `x86_64-unknown-linux-gnu`
+  - `aarch64-unknown-linux-gnu`
+  - `x86_64-apple-darwin`
+  - `aarch64-apple-darwin`
+  - `x86_64-pc-windows-msvc`
+- Each release has a file `SHA256SUMS.txt`. Download it into the same folder as the archives. Then verify the archives:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+```
+
 ## Quick start
 
 A program that gets a result:
