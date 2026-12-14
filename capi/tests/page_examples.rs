@@ -61,14 +61,23 @@ fn examples() -> Vec<(String, String)> {
             i += 1;
             continue;
         }
-        let close = (i + 1..lines.len()).find(|&j| lines[j].starts_with("```")).expect("c block is closed");
+        let close = (i + 1..lines.len())
+            .find(|&j| lines[j].starts_with("```"))
+            .expect("c block is closed");
         let code = lines[i + 1..close].join("\n");
         let mut next = close + 1;
         while next < lines.len() && lines[next].is_empty() {
             next += 1;
         }
-        assert_eq!(lines.get(next), Some(&"```text"), "the c block at line {} has no output block", i + 1);
-        let end = (next + 1..lines.len()).find(|&j| lines[j].starts_with("```")).expect("text block is closed");
+        assert_eq!(
+            lines.get(next),
+            Some(&"```text"),
+            "the c block at line {} has no output block",
+            i + 1
+        );
+        let end = (next + 1..lines.len())
+            .find(|&j| lines[j].starts_with("```"))
+            .expect("text block is closed");
         pairs.push((code, lines[next + 1..end].join("\n")));
         i = end + 1;
     }
@@ -85,12 +94,22 @@ fn library() -> PathBuf {
     if !lib.exists() {
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
         let ok = Command::new(cargo)
-            .args(["build", "--offline", "--release", "-p", "ricemath-interp-capi"])
+            .args([
+                "build",
+                "--offline",
+                "--release",
+                "-p",
+                "ricemath-interp-capi",
+            ])
             .current_dir(root())
             .status()
             .expect("cargo runs")
             .success();
-        assert!(ok && lib.exists(), "the C library is missing: {}", lib.display());
+        assert!(
+            ok && lib.exists(),
+            "the C library is missing: {}",
+            lib.display()
+        );
     }
     lib
 }
@@ -102,12 +121,18 @@ fn every_c_example_prints_the_output_on_the_page() {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("c-page-examples");
     fs::create_dir_all(&dir).expect("temporary folder");
     let pairs = examples();
-    assert!(pairs.len() >= FUNCTIONS.len() + 2, "too few examples: {}", pairs.len());
+    assert!(
+        pairs.len() >= FUNCTIONS.len() + 2,
+        "too few examples: {}",
+        pairs.len()
+    );
     for (n, (code, expected)) in pairs.iter().enumerate() {
         let source = if code.contains("int main") {
             code.clone()
         } else {
-            format!("#include <stdio.h>\n#include \"ricemath_interp.h\"\nint main(void)\n{{\n{code}\nreturn 0;\n}}\n")
+            format!(
+                "#include <stdio.h>\n#include \"ricemath_interp.h\"\nint main(void)\n{{\n{code}\nreturn 0;\n}}\n"
+            )
         };
         let file = dir.join(format!("example{n}.c"));
         let program = dir.join(format!("example{n}"));
@@ -121,13 +146,20 @@ fn every_c_example_prints_the_output_on_the_page() {
             .arg(&program)
             .output()
             .expect("cc runs");
-        assert!(build.status.success(), "example {n} does not build:\n{code}\n{}", String::from_utf8_lossy(&build.stderr));
+        assert!(
+            build.status.success(),
+            "example {n} does not build:\n{code}\n{}",
+            String::from_utf8_lossy(&build.stderr)
+        );
         let run = Command::new(&program).output().expect("example runs");
         assert!(run.status.success(), "example {n} fails:\n{code}");
         let got = String::from_utf8_lossy(&run.stdout);
         let got: Vec<&str> = got.lines().map(str::trim_end).collect();
         let want: Vec<&str> = expected.lines().map(str::trim_end).collect();
-        assert_eq!(got, want, "example {n} prints other text than the page:\n{code}");
+        assert_eq!(
+            got, want,
+            "example {n} prints other text than the page:\n{code}"
+        );
     }
 }
 
@@ -136,15 +168,28 @@ fn the_page_has_its_sections_in_order_and_a_full_section_for_each_function() {
     // Given the C page, when its headings are read, then the sections come in order and each function has all its parts.
     let mut at = 0;
     for s in SECTIONS {
-        let found = PAGE.lines().skip(at).position(|l| l == s).unwrap_or_else(|| panic!("{s} is missing or out of order"));
+        let found = PAGE
+            .lines()
+            .skip(at)
+            .position(|l| l == s)
+            .unwrap_or_else(|| panic!("{s} is missing or out of order"));
         at += found + 1;
     }
     assert!(PAGE.lines().next() == Some("# ricemath-interp, for C"));
-    assert!(PAGE.lines().nth(2).is_some_and(|l| l.starts_with("**Languages:** ")));
+    assert!(
+        PAGE.lines()
+            .nth(2)
+            .is_some_and(|l| l.starts_with("**Languages:** "))
+    );
     let lines: Vec<&str> = PAGE.lines().collect();
     for f in FUNCTIONS {
-        let start = lines.iter().position(|l| *l == format!("### `{f}`")).unwrap_or_else(|| panic!("no section for {f}"));
-        let end = (start + 1..lines.len()).find(|&j| lines[j].starts_with('#')).unwrap_or(lines.len());
+        let start = lines
+            .iter()
+            .position(|l| *l == format!("### `{f}`"))
+            .unwrap_or_else(|| panic!("no section for {f}"));
+        let end = (start + 1..lines.len())
+            .find(|&j| lines[j].starts_with('#'))
+            .unwrap_or(lines.len());
         let mut from = start;
         for part in PARTS {
             let p = (from..end).find(|&j| lines[j].starts_with(part));
@@ -171,7 +216,11 @@ fn every_link_is_absolute_or_inside_the_page() {
             let tail = &rest[p + 2..];
             let end = tail.find(')').expect("link is closed");
             let link = &tail[..end];
-            assert!(link.starts_with("https://") || link.starts_with('#'), "line {}: link {link}", i + 1);
+            assert!(
+                link.starts_with("https://") || link.starts_with('#'),
+                "line {}: link {link}",
+                i + 1
+            );
             rest = &tail[end..];
         }
     }
