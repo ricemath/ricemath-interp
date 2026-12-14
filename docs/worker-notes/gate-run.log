@@ -1692,3 +1692,37 @@ ok  	ricemath.com/interp/cgo	0.230s
 ?   	ricemath.com/interp/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/interp	0.581s
+?   	ricemath.com/interp/cgo	[no test files]
+?   	ricemath.com/interp/internal/fixture	[no test files]
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/Interp/Error.pm syntax OK
+perl/lib/Math/RiceMath/Interp/FFI.pm syntax OK
+perl/lib/Math/RiceMath/Interp.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/01-smoke.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/Interp/Error.pm source OK
+perl/lib/Math/RiceMath/Interp/FFI.pm source OK
+perl/lib/Math/RiceMath/Interp.pm source OK
+perl/Makefile.PL source OK
+[RegularExpressions::ProhibitComplexRegexes] Split long regexps into smaller qr// chunks at line 73, column 17.  (Severity: 3)
+[RegularExpressions::ProhibitComplexRegexes] Split long regexps into smaller qr// chunks at line 78, column 17.  (Severity: 3)
+perl/t/01-smoke.t source OK
+perl/t/02-part2.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/lib/Replay.pm source OK
