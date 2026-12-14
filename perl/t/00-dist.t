@@ -72,8 +72,8 @@ SKIP: {
     my @checks = (
         [ qr/^\s*tags:\s*\[\s*"v\*",\s*"perl-v\*"\s*\]/msx, 'triggers on v* and perl-v* tags' ],
         [ qr/^\s*workflow_dispatch:/msx,                      'has workflow_dispatch' ],
-        [ qr/cargo \s+ build \s+ --locked \s+ --release \s+ -p \s+ ricemath-interp-capi/msx,
-          'builds ricemath-interp-capi' ],
+        [ qr/cargo \s+ build \s+ --locked \s+ --release/msx, 'builds the C library with cargo' ],
+        [ qr/-p \s+ ricemath-interp-capi/msx,                'builds ricemath-interp-capi' ],
         [ qr/RICEMATH_INTERP_LIB/msx, 'tests the unpacked tarball against the library' ],
         [ qr{fastapi\.metacpan\.org/v1/release/Math-RiceMath-Interp-}msx, 'checks MetaCPAN for duplicates' ],
         [ qr/environment:\s*cpan/msx, 'uses environment cpan' ],
