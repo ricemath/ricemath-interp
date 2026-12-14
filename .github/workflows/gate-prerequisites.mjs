@@ -108,6 +108,9 @@ if (process.argv[2] === '--check-workflows') {
       assert.ok(commands.some((command) => command.startsWith('rustup component add ')
         && command.split(' ').includes(component)), `setup does not install Rust component ${component}`);
     }
+    assert.ok(commands.some((command) => command.startsWith('sudo npm install --global ')
+      && command.split(' ').includes('typescript@5.9.3')),
+    'tsc must be installed globally before the Excel tools enter PATH');
     assert.ok(commands.some((command) => /npm install --prefix .*\/.local\/share\/ricemath-js-tools /.test(command)),
       'Excel lint packages must use the prefix of excel/eslint.config.mjs');
     const required = gate.match(/for tool in (.+); do/)[1].split(' ');
@@ -145,6 +148,11 @@ if (process.argv[2] === '--check-workflows') {
     const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
     assert.throws(() => checkSetup(setupCommands(), `${gate}\nrequire_target new-rust-target\n`),
       /setup does not install Rust target new-rust-target/);
+  });
+
+  test('Given removed global TypeScript, when setup is checked, then tsc is named', () => {
+    const commands = setupCommands().filter((command) => !command.startsWith('sudo npm install --global '));
+    assert.throws(() => checkSetup(commands), /tsc must be installed globally/);
   });
 
   test('Given all gate prerequisites, when setup runs, then it supplies each prerequisite', () => {
