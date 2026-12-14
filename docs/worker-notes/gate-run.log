@@ -1631,3 +1631,24 @@ wheels.yml: publish job checked
 🐍 Found CPython 3.14 at /usr/bin/python3
 🔗 Found pyo3 bindings with abi3-py3.11 support
 📡 Using build options features, bindings from pyproject.toml
+📦 Including files matching "pyrmathinterp/py.typed"
+📦 Including files matching "pyrmathinterp/__init__.pyi"
+📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathinterp-0.1.1-cp311-abi3-linux_x86_64.whl
+........                                                                 [100%]
+8 passed in 1.92s
+
+== Python: pyo3 package build, clippy and error-class tests (python/pyo3)
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling pyo3-build-config v0.30.1
+   Compiling libc v0.2.191
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling libm v0.2.16
+   Compiling pyo3 v0.30.1
+   Compiling once_cell v1.21.4
+   Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-127150-df67afd3b0de49e68541da2f025844c8/demand-6b5c831830c04808a839fe4c664494b7-20261214-164440/work)
