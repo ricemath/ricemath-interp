@@ -50,15 +50,11 @@ The output lines are C<slopes: 2 2 2 2> and C<value 1.0000 dx 1.0000 dy 1.0000>.
 
 =head1 DESCRIPTION
 
-Interpolation finds values between known data points. This module calculates PCHIP, Akima,
-modified Akima, cubic spline and periodic spline slopes in one dimension. It also calculates
-bilinear and bicubic surface values and their first derivatives on a rectangular grid.
+Computes PCHIP, Akima, modified Akima and cubic spline slopes in one dimension.
+Computes bilinear and bicubic surface values and first derivatives in two dimensions.
 
 The module calls the verified Rust core through the C shared library C<ricemath-interp-capi>
 with L<FFI::Platypus>. See L</INSTALLATION> for prebuilt libraries and C<RICEMATH_INTERP_LIB>.
-
-This Perl API has no Linear or PiecewiseCubic objects. It has no 1-D curve evaluation, integral
-or sorted batch functions.
 
 =head1 INSTALLATION
 
@@ -97,10 +93,8 @@ C<$p> is two finite numbers: x, then y. C<$extrapolate> is 0 to reject outside p
 extend the end piece. The result is a hash reference of numbers: C<value>, C<dx>, C<dy>. These
 are the value and its two first derivatives.
 
-Use consistent physical units. A 1-D slope has value units per coordinate unit. Surface
-derivatives have value units per axis unit. Finite excludes NaN and infinity. Error names below
-have the prefix C<Math::RiceMath::Interp::Error::>. Every function can throw C<LibraryNotFound>.
-See L</ERRORS> for C-level failures.
+Use consistent units. Finite excludes NaN and infinity. Error names use the prefix
+C<Math::RiceMath::Interp::Error::>. Every function can throw C<LibraryNotFound>. See L</ERRORS>.
 
 =head2 check_grid
 
@@ -274,18 +268,16 @@ with a cubic patch. Uses the surface inputs and result above. C<$slopes> has C<3
 entries. Use L</bicubic_slopes> output for the same grid and values. The blocks are C<zx>,
 C<zy>, C<zxy>, in that order. Extra errors: C<OutsideGrid>, C<InvalidInput>.
 
-    my @x = ( 0, 1, 2 );
-    my @z = ( 0, 0, 0, 0, 1, 2, 0, 2, 4 );
-    my @work = (0) x 9;
-    my @slopes = (0) x 27;
-    bicubic_slopes( \@x, \@x, \@z, \@work, \@slopes );
-    my $v = bicubic( \@x, \@x, \@z, \@slopes, [ 0.5, 1.5 ], 0 );
+    # Use the grid and slopes from the bicubic_slopes example.
+    my $v = bicubic( [ 0, 1, 2 ], [ 0, 1, 2 ],
+        [ 0, 0, 0, 0, 1, 2, 0, 2, 4 ], \@slopes, [ 0.5, 1.5 ], 0 );
 
 =head2 bicubic_f32
 
 Same contract as L</bicubic>, with inputs and calculations in single precision.
 
-    my $v = bicubic_f32( \@x, \@x, \@z, \@slopes, [ 0.5, 1.5 ], 0 );
+    my $v = bicubic_f32( [ 0, 1, 2 ], [ 0, 1, 2 ],
+        [ 0, 0, 0, 0, 1, 2, 0, 2, 4 ], \@slopes, [ 0.5, 1.5 ], 0 );
 
 =head1 ERRORS
 
