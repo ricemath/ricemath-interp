@@ -3,6 +3,8 @@
 //! The scalar function is the definition. A vector kernel does the same operations in the
 //! same order on each lane, with no fused multiply-add, so every result has the scalar bits.
 
+use crate::Error;
+use crate::grid::get_mut;
 use core::sync::atomic::{AtomicBool, Ordering};
 
 #[cfg(all(feature = "simd", target_arch = "x86_64"))]
@@ -42,6 +44,20 @@ pub(crate) struct Lanes {
     pub d0: [f64; 8],
     pub d1: [f64; 8],
     pub t: [f64; 8],
+}
+
+impl Lanes {
+    /// Sets lane `k` to `[x0, x1, y0, y1, d0, d1, t]`.
+    pub(crate) fn set(&mut self, k: usize, v: [f64; 7]) -> Result<(), Error> {
+        *get_mut(&mut self.x0, k)? = v[0];
+        *get_mut(&mut self.x1, k)? = v[1];
+        *get_mut(&mut self.y0, k)? = v[2];
+        *get_mut(&mut self.y1, k)? = v[3];
+        *get_mut(&mut self.d0, k)? = v[4];
+        *get_mut(&mut self.d1, k)? = v[5];
+        *get_mut(&mut self.t, k)? = v[6];
+        Ok(())
+    }
 }
 
 /// Lane results and a bit mask of the lanes that the scalar code must redo.
