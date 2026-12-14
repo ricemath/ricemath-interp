@@ -35,18 +35,15 @@ This document describes version v0.1.1.
 
     use strict;
     use warnings;
-    use Math::RiceMath::Interp qw(check_grid pchip_slopes bilinear);
+    use Math::RiceMath::Interp qw(pchip_slopes bilinear);
 
     my @x = ( 0, 1, 2, 3 );
     my @y = ( 1, 3, 5, 7 );
-    check_grid( 'x', \@x, 2 );
     my @d = (0) x 4;
     pchip_slopes( \@x, \@y, \@d );
     print 'slopes: ', join( q{ }, @d ), "\n";
     my $surface = bilinear( [ 0, 1 ], [ 0, 1 ], [ 0, 1, 1, 2 ], [ 0.5, 0.5 ], 0 );
     printf "value %.4f dx %.4f dy %.4f\n", @{$surface}{qw(value dx dy)};
-
-The output lines are C<slopes: 2 2 2 2> and C<value 1.0000 dx 1.0000 dy 1.0000>.
 
 =head1 DESCRIPTION
 
@@ -78,7 +75,7 @@ with C<_f32> compute in single precision.
 
 Arrays are array references. Allocate output and work arrays before the call. Work arrays hold
 temporary numbers. Checks and slope functions return C<undef>. Indices start at zero. Import
-names used in examples.
+names used in examples. Precision variants reuse their double-precision example setup.
 
 All 1-D slope functions use C<n> knots in C<$x>, finite and strictly increasing.
 At least two knots are required, except where stated. C<$y> has C<n> finite values.
@@ -338,8 +335,7 @@ Kevin J. Rice E<lt>info@ricemath.comE<gt>
 
 =head1 COPYRIGHT AND LICENSE
 
-Copyright (c) 2026 Kevin J. Rice. Licensed under C<MIT OR Apache-2.0>, at your option. See the
-LICENSE file in this distribution for both license texts. The author's home page is
-L<https://justanyone.com>.
+Copyright (c) 2026 Kevin J. Rice. Licensed under C<MIT OR Apache-2.0>, at your option.
+See LICENSE for both texts. Author's home page: L<https://justanyone.com>.
 
 =cut

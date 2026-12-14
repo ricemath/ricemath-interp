@@ -35,14 +35,10 @@ find(
 );
 ok( scalar @modules, 'found modules under lib' );
 for my $path ( sort @modules ) {
-    my $checker     = Pod::Checker->new( -warnings => 2 );
-    my $diagnostics = q{};
-    open my $sink, '>', \$diagnostics or croak $!;
-    $checker->parse_from_file( $path, $sink );
-    close $sink or croak $!;
+    my $checker = Pod::Checker->new( -warnings => 2 );
+    $checker->parse_from_file( $path, File::Spec->devnull );
     is( $checker->num_errors,   0, "$path has no POD errors" );
     is( $checker->num_warnings, 0, "$path has no POD warnings" );
-    diag($diagnostics) if $checker->num_errors || $checker->num_warnings;
 }
 
 my $module = File::Spec->catfile( $lib, qw(Math RiceMath Interp.pm) );
