@@ -1748,3 +1748,144 @@ MATLAB steps: 87 seconds
 
 == Excel: eslint (typescript-eslint strict) and prettier --check
 Checking formatting...
+All matched files use Prettier code style!
+
+== Excel: manifest check
+
+== Excel: custom functions under Node over the wasm module
+TAP version 13
+# Subtest: Given JSDoc, when checked, then metadata matches every exported function
+ok 1 - Given JSDoc, when checked, then metadata matches every exported function
+  ---
+  duration_ms: 483.637801
+  type: 'test'
+  ...
+# Subtest: Given a manifest, when checked, then bad namespace, resource and XML fail
+ok 2 - Given a manifest, when checked, then bad namespace, resource and XML fail
+  ---
+  duration_ms: 1002.368249
+  type: 'test'
+  ...
+# Subtest: Given metadata, when registered, then the map holds exactly its ids
+ok 3 - Given metadata, when registered, then the map holds exactly its ids
+  ---
+  duration_ms: 66.474998
+  type: 'test'
+  ...
+# Subtest: Given build inputs, when built, then every runtime asset exists
+ok 4 - Given build inputs, when built, then every runtime asset exists
+  ---
+  duration_ms: 8883.633349
+  type: 'test'
+  ...
+# Subtest: engine requires initialization
+ok 5 - engine requires initialization
+  ---
+  duration_ms: 2.572878
+  type: 'test'
+  ...
+# Subtest: grid functions dispatch f64 ranges in row order
+ok 6 - grid functions dispatch f64 ranges in row order
+  ---
+  duration_ms: 6.103163
+  type: 'test'
+  ...
+# Subtest: invalid inputs map to NUM and retain the input name
+ok 7 - invalid inputs map to NUM and retain the input name
+  ---
+  duration_ms: 2.943734
+  type: 'test'
+  ...
+# Subtest: error factory receives mapped codes; other exceptions pass through
+ok 8 - error factory receives mapped codes; other exceptions pass through
+  ---
+  duration_ms: 1.398968
+  type: 'test'
+  ...
+# Subtest: Excel gate skips missing tools and finishes green
+ok 9 - Excel gate skips missing tools and finishes green
+  ---
+  duration_ms: 56.21171
+  type: 'test'
+  ...
+# Subtest: gate rejects lint exceptions without a rule or reason and names the line
+ok 10 - gate rejects lint exceptions without a rule or reason and names the line
+  ---
+  duration_ms: 493.091255
+  type: 'test'
+  ...
+# Subtest: Given the guide, when the Node example runs, then its output and source match
+ok 11 - Given the guide, when the Node example runs, then its output and source match
+  ---
+  duration_ms: 389.425431
+  type: 'test'
+  ...
+# Subtest: Given a changed output line, when compared, then the document line is named
+ok 12 - Given a changed output line, when compared, then the document line is named
+  ---
+  duration_ms: 51.240197
+  type: 'test'
+  ...
+# Subtest: Given the guide, when checked, then every function and required section is present
+ok 13 - Given the guide, when checked, then every function and required section is present
+  ---
+  duration_ms: 43.571451
+  type: 'test'
+  ...
+# Subtest: Given the user pages, when read, then install and complete function sections precede help
+ok 14 - Given the user pages, when read, then install and complete function sections precede help
+  ---
+  duration_ms: 29.165231
+  type: 'test'
+  ...
+# Subtest: Given each worksheet example, when replayed through the Office binding, then its displayed cells match
+ok 15 - Given each worksheet example, when replayed through the Office binding, then its displayed cells match
+  ---
+  duration_ms: 43.215205
+  type: 'test'
+  ...
+# Excel replay: 7210 f64 lines, 0 unbound lines
+# Subtest: every f64 wrapper member has a custom function
+ok 16 - every f64 wrapper member has a custom function
+  ---
+  duration_ms: 3.776067
+  type: 'test'
+  ...
+# Subtest: every native f64 trace gives equal bits or the mapped Excel error
+ok 17 - every native f64 trace gives equal bits or the mapped Excel error
+  ---
+  duration_ms: 499.302018
+  type: 'test'
+  ...
+# Subtest: fixture reader covers all eight generated tables and absent bit fields
+ok 18 - fixture reader covers all eight generated tables and absent bit fields
+  ---
+  duration_ms: 46.850773
+  type: 'test'
+  ...
+# Subtest: enum and point checks reject malformed Excel inputs
+ok 19 - enum and point checks reject malformed Excel inputs
+  ---
+  duration_ms: 3.009268
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10718.998297
+
+== Excel: add-in build
+Excel steps: 43 seconds
+
+== XLL: capi static library (windows-gnu)
+   Compiling libm v0.2.16
+   Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work)
+   Compiling ricemath-interp-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-126642-c756bd875425419c85e23fc30984e7ae/demand-ef355c5672bb4290ad4bcca084c6de10-20261214-150337/work/capi)
+    Finished `release` profile [optimized] target(s) in 10.97s
+
+== XLL: cross build with -Werror
