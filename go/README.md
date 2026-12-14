@@ -37,7 +37,6 @@ A program that gets a result:
 package main
 
 import (
-	"errors"
 	"fmt"
 
 	interp "ricemath.com/interp"
@@ -54,7 +53,6 @@ func main() {
 	c, _ := interp.NewPiecewiseCubic(x, y, d, interp.ExtrapolateError)
 	v, _ := c.Value(1.5)
 	fmt.Printf("value at 1.5: %.4f\n", v)
-	_ = errors.Is
 }
 ```
 
@@ -80,7 +78,6 @@ func main() {
 	if errors.Is(err, interp.ErrNotIncreasing) && errors.As(err, &bad) {
 		fmt.Printf("name %s, index %d\n", bad.Name, bad.Index)
 	}
-	_ = errors.Is
 }
 ```
 
@@ -117,13 +114,16 @@ Each name links to its section. A method of `Linear` or `PiecewiseCubic` is writ
 | [`BicubicSlopes`](#bicubicslopes) | Makes the slopes that `bicubic` needs. |
 | [`Bicubic`](#bicubic) | Tells you the height of a smooth surface at one point when you know the heights on a grid. |
 
-Not in this language: linear_values_sorted, cubic_values_sorted. Loop over `Value` for many points.
+Not in this language: linear_values_sorted, cubic_values_sorted
+
+Loop over `Value` for many points.
 
 Each example below is the body of `func main`. Put it inside `main` with the imports `errors`, `fmt` and `interp "ricemath.com/interp"`. The text block after an example is its printed result.
 
 ### `CheckGrid`
 
 - **In plain words:** Tells you if a list of knots is good to use. Use it when the list comes from a file or a user.
+
 - **Call:** `func CheckGrid[T Float](name string, x []T, minPoints int) error`
 - **Inputs:**
 
@@ -131,7 +131,7 @@ Each example below is the body of `func main`. Put it inside `main` with the imp
 |---|---|---|---|---|
 | `name` | `string` | none | the name that an error shows | any text |
 | `x` | `[]T` | any unit | the knots to check | any length |
-| `min_points` | `int` | none | the least number of knots that you accept | a whole number |
+| `minPoints` | `int` | none | the least number of knots that you accept | a whole number |
 
 - **Result:** `error`: `nil` when the grid is good.
 - **Errors:**
@@ -156,6 +156,7 @@ error: <nil>
 ### `CheckValues`
 
 - **In plain words:** Tells you if a list of values is good to use with a list of knots. Use it before you give the values to a function.
+
 - **Call:** `func CheckValues[T Float](name string, v []T, length int) error`
 - **Inputs:**
 
@@ -187,6 +188,7 @@ error: <nil>
 ### `FindInterval`
 
 - **In plain words:** Tells you which piece of the knot list holds your point. Use it when you write your own code to pick a piece.
+
 - **Call:** `func FindInterval[T Float](x []T, t T) int`
 - **Inputs:**
 
@@ -215,6 +217,7 @@ fmt.Println(i)
 ### `NewLinear`
 
 - **In plain words:** Builds a broken line through your points. Do this once, then ask the line for values as often as you like.
+
 - **Call:** `func NewLinear[T Float](x, y []T, extrapolate Extrapolate) (Linear[T], error)`
 - **Inputs:**
 
@@ -251,6 +254,7 @@ fmt.Println(line.Knots())
 ### `Linear.Eval`
 
 - **In plain words:** Gives you the value and the steepness of the line at one point, in one call.
+
 - **Call:** `func (c Linear[T]) Eval(t T) ([2]T, error)`
 - **Inputs:**
 
@@ -285,6 +289,7 @@ fmt.Printf("%.4f\n", v)
 ### `Linear.Value`
 
 - **In plain words:** Tells you the height of the line at one point.
+
 - **Call:** `func (c Linear[T]) Value(t T) (T, error)`
 - **Inputs:**
 
@@ -319,6 +324,7 @@ fmt.Printf("%.4f\n", v)
 ### `Linear.Derivative`
 
 - **In plain words:** Tells you how steep the line is at one point (the slope).
+
 - **Call:** `func (c Linear[T]) Derivative(t T) (T, error)`
 - **Inputs:**
 
@@ -353,6 +359,7 @@ fmt.Printf("%.4f\n", v)
 ### `Linear.Integral`
 
 - **In plain words:** Tells you the area under the line between two points. Use it for a total, such as the distance when you know the speed.
+
 - **Call:** `func (c Linear[T]) Integral(a, b T) (T, error)`
 - **Inputs:**
 
@@ -388,6 +395,7 @@ fmt.Printf("%.4f\n", v)
 ### `NewPiecewiseCubic`
 
 - **In plain words:** Builds a smooth curve through your points with the slopes that you give. Do this once, then ask the curve for values.
+
 - **Call:** `func NewPiecewiseCubic[T Float](x, y, d []T, extrapolate Extrapolate) (PiecewiseCubic[T], error)`
 - **Inputs:**
 
@@ -427,6 +435,7 @@ fmt.Println(c.Slopes())
 ### `PiecewiseCubic.Eval`
 
 - **In plain words:** Gives you the value, the slope and the bend of the curve at one point, in one call.
+
 - **Call:** `func (c PiecewiseCubic[T]) Eval(t T) ([3]T, error)`
 - **Inputs:**
 
@@ -463,6 +472,7 @@ fmt.Printf("%.4f\n", v)
 ### `PiecewiseCubic.Value`
 
 - **In plain words:** Tells you the height of the curve at one point.
+
 - **Call:** `func (c PiecewiseCubic[T]) Value(t T) (T, error)`
 - **Inputs:**
 
@@ -499,6 +509,7 @@ fmt.Printf("%.4f\n", v)
 ### `PiecewiseCubic.Derivative`
 
 - **In plain words:** Tells you how steep the curve is at one point.
+
 - **Call:** `func (c PiecewiseCubic[T]) Derivative(t T) (T, error)`
 - **Inputs:**
 
@@ -535,6 +546,7 @@ fmt.Printf("%.4f\n", v)
 ### `PiecewiseCubic.SecondDerivative`
 
 - **In plain words:** Tells you how fast the steepness changes at one point. A large number means a sharp bend.
+
 - **Call:** `func (c PiecewiseCubic[T]) SecondDerivative(t T) (T, error)`
 - **Inputs:**
 
@@ -571,6 +583,7 @@ fmt.Printf("%.4f\n", v)
 ### `PiecewiseCubic.Integral`
 
 - **In plain words:** Tells you the area under the curve between two points.
+
 - **Call:** `func (c PiecewiseCubic[T]) Integral(a, b T) (T, error)`
 - **Inputs:**
 
@@ -608,6 +621,7 @@ fmt.Printf("%.4f\n", v)
 ### `PchipSlopes`
 
 - **In plain words:** Makes slopes that never let the curve overshoot your data. Use it when the data only go up or only go down, such as a running total.
+
 - **Call:** `func PchipSlopes[T Float](x, y, d []T) error`
 - **Inputs:**
 
@@ -646,6 +660,7 @@ fmt.Printf("%.4f\n", d)
 ### `AkimaSlopes`
 
 - **In plain words:** Makes slopes that follow local changes of the data and are not pulled by a far point. Use it for data with a bump.
+
 - **Call:** `func AkimaSlopes[T Float](x, y, d []T) error`
 - **Inputs:**
 
@@ -684,6 +699,7 @@ fmt.Printf("%.4f\n", d)
 ### `MakimaSlopes`
 
 - **In plain words:** Makes slopes like Akima, with less overshoot on flat parts. Use it for data with flat parts and bumps.
+
 - **Call:** `func MakimaSlopes[T Float](x, y, d []T) error`
 - **Inputs:**
 
@@ -722,6 +738,7 @@ fmt.Printf("%.4f\n", d)
 ### `CubicSplineSlopes`
 
 - **In plain words:** Makes the slopes of the smoothest curve through your points (a cubic spline: the curve bends without a jump in its slope or its bend). Use it for smooth data without noise.
+
 - **Call:** `func CubicSplineSlopes[T Float](x, y []T, end EndCondition[T], work, d []T) error`
 - **Inputs:**
 
@@ -765,6 +782,7 @@ fmt.Printf("%.4f\n", d)
 ### `PeriodicSplineSlopes`
 
 - **In plain words:** Makes the slopes for data that repeat, such as the hour of the day or an angle. The curve joins smoothly where the data wrap around.
+
 - **Call:** `func PeriodicSplineSlopes[T Float](x, y, work, d []T) error`
 - **Inputs:**
 
@@ -807,6 +825,7 @@ fmt.Printf("%.4f\n", d)
 ### `Bilinear`
 
 - **In plain words:** Tells you the height of a surface at one point when you know the heights on a grid. It is simple and fast, and the surface has creases.
+
 - **Call:** `func Bilinear[T Float](x, y, z []T, p [2]T, extrapolate Extrapolate) ([3]T, error)`
 - **Inputs:**
 
@@ -849,6 +868,7 @@ fmt.Printf("%.4f\n", v)
 ### `BicubicSlopes`
 
 - **In plain words:** Makes the slopes that `bicubic` needs. Call it once for each grid.
+
 - **Call:** `func BicubicSlopes[T Float](x, y, z, work, slopes []T) error`
 - **Inputs:**
 
@@ -892,6 +912,7 @@ fmt.Printf("%.4f\n", slopes[:9])
 ### `Bicubic`
 
 - **In plain words:** Tells you the height of a smooth surface at one point when you know the heights on a grid. Use it when a surface with creases is not good enough.
+
 - **Call:** `func Bicubic[T Float](x, y, z, slopes []T, p [2]T, extrapolate Extrapolate) ([3]T, error)`
 - **Inputs:**
 

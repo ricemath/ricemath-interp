@@ -102,6 +102,7 @@ Each example is a complete program. Run it with `perl -Iperl/lib`. The text bloc
 ### `check_grid`
 
 - **In plain words:** Tells you if a list of knots is good to use. Use it when the list comes from a file or a user.
+
 - **Call:** `check_grid($name, $x, $min_points)`
 - **Inputs:**
 
@@ -139,6 +140,7 @@ error: <nil>
 ### `check_values`
 
 - **In plain words:** Tells you if a list of values is good to use with a list of knots. Use it before you give the values to a function.
+
 - **Call:** `check_values($name, $v, $len)`
 - **Inputs:**
 
@@ -175,6 +177,7 @@ error: <nil>
 ### `find_interval`
 
 - **In plain words:** Tells you which piece of the knot list holds your point. Use it when you write your own code to pick a piece.
+
 - **Call:** `find_interval($x, $t)`
 - **Inputs:**
 
@@ -208,6 +211,7 @@ print "$i\n";
 ### `pchip_slopes`
 
 - **In plain words:** Makes slopes that never let the curve overshoot your data. Use it when the data only go up or only go down, such as a running total.
+
 - **Call:** `pchip_slopes($x, $y, $d)`
 - **Inputs:**
 
@@ -250,6 +254,7 @@ printf "[%s]\n", join q{ }, map { sprintf '%.4f', $_ } @d;
 ### `akima_slopes`
 
 - **In plain words:** Makes slopes that follow local changes of the data and are not pulled by a far point. Use it for data with a bump.
+
 - **Call:** `akima_slopes($x, $y, $d)`
 - **Inputs:**
 
@@ -292,6 +297,7 @@ printf "[%s]\n", join q{ }, map { sprintf '%.4f', $_ } @d;
 ### `makima_slopes`
 
 - **In plain words:** Makes slopes like Akima, with less overshoot on flat parts. Use it for data with flat parts and bumps.
+
 - **Call:** `makima_slopes($x, $y, $d)`
 - **Inputs:**
 
@@ -334,6 +340,7 @@ printf "[%s]\n", join q{ }, map { sprintf '%.4f', $_ } @d;
 ### `cubic_spline_slopes`
 
 - **In plain words:** Makes the slopes of the smoothest curve through your points (a cubic spline: the curve bends without a jump in its slope or its bend). Use it for smooth data without noise.
+
 - **Call:** `cubic_spline_slopes($x, $y, $end, $work, $d)`
 - **Inputs:**
 
@@ -381,6 +388,7 @@ printf "[%s]\n", join q{ }, map { sprintf '%.4f', $_ } @d;
 ### `periodic_spline_slopes`
 
 - **In plain words:** Makes the slopes for data that repeat, such as the hour of the day or an angle. The curve joins smoothly where the data wrap around.
+
 - **Call:** `periodic_spline_slopes($x, $y, $work, $d)`
 - **Inputs:**
 
@@ -427,6 +435,7 @@ printf "[%s]\n", join q{ }, map { sprintf '%.4f', $_ } @d;
 ### `bilinear`
 
 - **In plain words:** Tells you the height of a surface at one point when you know the heights on a grid. It is simple and fast, and the surface has creases.
+
 - **Call:** `bilinear($x, $y, $z, $p, $extrapolate)`
 - **Inputs:**
 
@@ -470,6 +479,7 @@ printf "[%s]\n", join q{ }, map { sprintf '%.4f', $_ } @{$v}{qw(value dx dy)};
 ### `bicubic_slopes`
 
 - **In plain words:** Makes the slopes that `bicubic` needs. Call it once for each grid.
+
 - **Call:** `bicubic_slopes($x, $y, $z, $work, $slopes)`
 - **Inputs:**
 
@@ -517,6 +527,7 @@ printf "[%s]\n", join q{ }, map { sprintf '%.4f', $_ } @slopes[ 0 .. 8 ];
 ### `bicubic`
 
 - **In plain words:** Tells you the height of a smooth surface at one point when you know the heights on a grid. Use it when a surface with creases is not good enough.
+
 - **Call:** `bicubic($x, $y, $z, $slopes, $p, $extrapolate)`
 - **Inputs:**
 
