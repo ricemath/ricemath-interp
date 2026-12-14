@@ -1,5 +1,7 @@
 //! Checks `.github/workflows/c-release.yml` and `docs/c-api.md` as text. No network.
 
+#![allow(clippy::panic, clippy::unwrap_used, clippy::expect_used, reason = "test code: a failed check must stop the test")]
+
 use std::fs;
 
 fn root_file(path: &str) -> String {
@@ -36,7 +38,7 @@ fn check_workflow(w: &str) -> Vec<String> {
         .lines()
         .filter(|l| l.trim_start().trim_start_matches("- ").starts_with("uses:"))
     {
-        let spec = line.split("uses:").nth(1).unwrap().trim();
+        let spec = line.split("uses:").nth(1).unwrap_or("").trim();
         let sha = spec
             .split('@')
             .nth(1)
@@ -82,7 +84,7 @@ fn check_fails_when_release_can_run_on_dispatch() {
         "github.event_name == 'push' &&",
         "github.event_name == 'workflow_dispatch' ||",
     );
-    assert!(!check_workflow(&w).is_empty());
+    assert_ne!(check_workflow(&w), Vec::<String>::new());
 }
 
 #[test]
