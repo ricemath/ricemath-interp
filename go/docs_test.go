@@ -175,76 +175,90 @@ func TestReadmeSectionsInOrder(t *testing.T) {
 
 func TestReadmeHoldsTheExample(t *testing.T) {
 	lines := readmeLines(t, "README.md")
-	src := readmeLines(t, "example_test.go")
-	marked := markedCode(src)
-	if len(marked) == 0 {
-		t.Fatal("example_test.go has no marked part")
+	code, out := readmeExamples(readmeLines(t, "example_test.go"))
+	if len(code) != 2 {
+		t.Fatalf("example_test.go has %d readme examples, want 2", len(code))
 	}
 	goBlocks := fenced(lines, "go")
-	if len(goBlocks) == 0 {
-		t.Fatal("go/README.md has no go block")
-	}
-	body := make([]string, 0, len(goBlocks[0]))
-	inMain := false
-	for _, l := range goBlocks[0] {
-		if inMain {
-			body = append(body, l)
-		}
-		if l == "func main() {" {
-			inMain = true
-		}
-	}
-	if len(body) > 0 && body[len(body)-1] == "}" {
-		body = body[:len(body)-1]
-	}
-	if got, want := strings.Join(body, "\n"), strings.Join(marked[0], "\n"); got != want {
-		t.Fatalf("go/README.md go block differs from the first marked example:\n%s\nwant:\n%s", got, want)
-	}
 	texts := fenced(lines, "text")
-	if len(texts) < 2 {
-		t.Fatal("go/README.md has no output text block")
+	if len(goBlocks) < 2 {
+		t.Fatal("go/README.md has fewer than 2 go blocks")
 	}
-	got, want := texts[1], firstOutput(src)
-	for i := 0; i < len(want) || i < len(got); i++ {
-		switch {
-		case i >= len(got):
-			t.Fatalf("go/README.md output lacks line %d: %q", i+1, want[i])
-		case i >= len(want):
-			t.Fatalf("go/README.md output has extra line %d: %q", i+1, got[i])
-		case got[i] != want[i]:
-			t.Fatalf("go/README.md output line %d is %q, the example prints %q", i+1, got[i], want[i])
+	for n := 0; n < 2; n++ {
+		var body []string
+		inMain := false
+		for _, l := range goBlocks[n] {
+			if inMain {
+				body = append(body, l)
+			}
+			if l == "func main() {" {
+				inMain = true
+			}
+		}
+		if len(body) > 0 && body[len(body)-1] == "}" {
+			body = body[:len(body)-1]
+		}
+		if got, want := strings.Join(body, "\n"), strings.Join(code[n], "\n"); got != want {
+			t.Fatalf("go/README.md go block %d differs from the example:\n%s\nwant:\n%s", n+1, got, want)
+		}
+		found := false
+		for _, tb := range texts {
+			found = found || strings.Join(tb, "\n") == strings.Join(out[n], "\n")
+		}
+		if !found {
+			t.Fatalf("go/README.md has no text block equal to the output %q of example %d", out[n], n+1)
 		}
 	}
 }
 
-// firstOutput returns the Output lines of the first example that holds a docs:start line.
-func firstOutput(src []string) []string {
-	var out []string
-	started, in := false, false
+// readmeExamples returns the code between readme:start and readme:end, and the Output
+// lines, of each example function that holds a readme:start line.
+func readmeExamples(src []string) (code, out [][]string) {
+	var cur, o []string
+	state := 0 // 1 in code, 2 after code, 3 in output
+	flush := func() {
+		if cur != nil {
+			code, out = append(code, cur), append(out, o)
+		}
+		cur, o, state = nil, nil, 0
+	}
 	for _, l := range src {
 		s := strings.TrimSpace(l)
 		switch {
 		case strings.HasPrefix(l, "func "):
-			if started {
-				return out
-			}
-			in = false
-		case s == "// docs:start":
-			started = true
-		case started && s == "// Output:":
-			in = true
-		case started && in && strings.HasPrefix(s, "// "):
-			out = append(out, strings.TrimPrefix(s, "// "))
+			flush()
+		case s == "// readme:start":
+			state, cur = 1, []string{}
+		case s == "// readme:end":
+			state = 2
+		case s == "// Output:" && cur != nil:
+			state = 3
+		case state == 1:
+			cur = append(cur, s) // fenced() also trims each line
+		case state == 3 && strings.HasPrefix(s, "// "):
+			o = append(o, strings.TrimPrefix(s, "// "))
 		}
 	}
-	return out
+	flush()
+	return code, out
 }
 
 func docLinks(t *testing.T, name string) []string {
 	t.Helper()
 	var out []string
+	fence := false
 	for _, l := range readmeLines(t, name) {
-		for rest := l; ; {
+		if strings.HasPrefix(l, "```") {
+			fence = !fence
+		}
+		if fence {
+			continue
+		}
+		parts := strings.Split(l, "`")
+		for i := 1; i < len(parts); i += 2 {
+			parts[i] = "" // text in a code span is not a link
+		}
+		for rest := strings.Join(parts, ""); ; {
 			i := strings.Index(rest, "](")
 			if i < 0 {
 				break
@@ -268,6 +282,9 @@ func TestDocLinks(t *testing.T) {
 			}
 			if strings.Contains(link, "://") || strings.HasPrefix(link, "/") || strings.HasPrefix(link, "..") {
 				t.Errorf("%s: link %q is not relative to go/ or https", name, link)
+				continue
+			}
+			if strings.HasPrefix(link, "#") {
 				continue
 			}
 			if _, err := os.Stat(strings.SplitN(link, "#", 2)[0]); err != nil {
