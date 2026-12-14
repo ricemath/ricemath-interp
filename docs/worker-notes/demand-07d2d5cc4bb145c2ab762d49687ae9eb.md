@@ -11,3 +11,4 @@ The managed git wrapper returned only 8 NUL-separated paths; /usr/bin/git return
 With the complete system Git index query, all workspace tests and doctests passed, including the source audit. The generated validation report matches. The gate is now compiling and testing no_std mode.
 The no_std host numerical tests are passing; the gate continues through platform and binding checks. The candidate report is the only product change.
 The no_std tests and WebAssembly replay passed (30,412 calls with equal bits). The gate is building the Python wheel and checking remaining bindings; no code changes are needed.
+Python wheel build and its 8 tests passed. The gate is compiling and linting the separate pyo3 package; continuing the required validation.
