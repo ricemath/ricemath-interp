@@ -98,7 +98,9 @@ if (process.argv[2] === '--check-workflows') {
         && command.split(' ').includes(packageName));
       assert.ok(install, `setup does not install ${names.join(', ')} (${packageName})`);
     }
-    for (const target of [...targets, 'x86_64-pc-windows-gnu']) {
+    const requiredTargets = [...gate.matchAll(/^require_target ([\w-]+)/gm)].map((match) => match[1]);
+    const xllTarget = gate.match(/^XLL_TARGET=([\w-]+)/m)?.[1];
+    for (const target of [...requiredTargets, ...(xllTarget ? [xllTarget] : [])]) {
       assert.ok(commands.some((command) => command.startsWith('rustup target add ')
         && command.split(' ').includes(target)), `setup does not install Rust target ${target}`);
     }
@@ -118,10 +120,32 @@ if (process.argv[2] === '--check-workflows') {
     for (const match of gate.matchAll(/(?:XLL_CC=|for t in )([^;\n]+)/g)) {
       for (const tool of match[1].split(' ')) assert.ok(supplied.includes(tool), `missing provider for ${tool}`);
     }
+    for (const match of gate.matchAll(/perl -M([\w:]+)/g)) {
+      assert.ok(supplied.includes(match[1]), `missing provider for Perl module ${match[1]}`);
+    }
     for (const match of gate.matchAll(/python3 -m ([\w]+)/g)) {
       assert.ok(supplied.includes(match[1]), `missing provider for Python module ${match[1]}`);
     }
   }
+
+  test('Given Ubuntu packages, when setup runs, then apt updates and installs without recommendations', () => {
+    const commands = setupCommands();
+    const update = commands.indexOf('sudo apt-get update');
+    const install = commands.findIndex((command) => command.startsWith('sudo apt-get install '));
+    assert.ok(update >= 0 && install > update, 'apt must update before it installs packages');
+    assert.ok(commands[install].split(' ').includes('--no-install-recommends'),
+      'apt must use --no-install-recommends');
+  });
+  test('Given a new Perl module, when setup has no provider, then the module is named', () => {
+    const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+    assert.throws(() => checkSetup(setupCommands(), `${gate}\nperl -MNew::GateModule -e1\n`),
+      /missing provider for Perl module New::GateModule/);
+  });
+  test('Given a new Rust target, when setup has no provider, then the target is named', () => {
+    const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
+    assert.throws(() => checkSetup(setupCommands(), `${gate}\nrequire_target new-rust-target\n`),
+      /setup does not install Rust target new-rust-target/);
+  });
 
   test('Given all gate prerequisites, when setup runs, then it supplies each prerequisite', () => {
     checkSetup(setupCommands());
