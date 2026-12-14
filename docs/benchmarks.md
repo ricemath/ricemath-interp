@@ -52,10 +52,12 @@ objects. They are not arithmetic lane functions. Their `knots`, `values`,
 `slopes` (cubic only) and `extrapolate` methods return stored data. These methods
 have no numerical kernel to accelerate.
 
-The sealed `Float` trait supplies primitive arithmetic support and conversions.
-It is not a curve evaluation API. Its transcendental operations are excluded by
-the task's selection rule. Error formatting, enum defaults and `VERSION` also
-have no interpolation kernel to batch.
+The sealed `Float` trait supplies primitive arithmetic support. Its `from_f64`,
+`from_u32`, `to_f64`, `abs`, `sqrt`, `is_nan` and `is_finite` methods are number
+operations, not interpolation routines. They do not supply a public interpolation
+kernel. Its `mul_add` method performs fused arithmetic; the task forbids adding
+fused operations to a kernel. Error formatting, enum defaults and `VERSION`
+also have no interpolation kernel to batch.
 
 The crate-private `cubic::hermite_local` contains polynomial arithmetic, but it is
 not a public scalar function. Promoting it or adding an API that accepts an
