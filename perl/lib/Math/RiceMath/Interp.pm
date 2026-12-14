@@ -120,7 +120,6 @@ C<$name> is text for the error field. C<$x> is an array reference of knots.
 C<$min_points> is a nonnegative whole-number count passed as C<size_t>.
 The function checks the count, then finiteness and strict increase.
 It returns C<undef> and changes no input.
-
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>.
 Example (import the function names used here):
@@ -137,7 +136,6 @@ C<$name> is text for the error field. C<$x> is an array reference of knots.
 C<$min_points> is a nonnegative whole-number count passed as C<size_t>.
 The function checks the count, then finiteness and strict increase.
 It returns C<undef> and changes no input.
-
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>.
 Example (import the function names used here):
@@ -153,7 +151,6 @@ Tells you if a list of values has the required length and finite entries.
 C<$name> is text for the error field. C<$v> is an array reference of numbers.
 C<$len> is the required nonnegative whole-number length.
 It checks length before finiteness. It returns C<undef> and changes no input.
-
 Calculation uses double precision.
 Errors: C<LengthMismatch>. C<NotFinite>.
 Example (import the function names used here):
@@ -169,7 +166,6 @@ Tells you if a list of values has the required length and finite entries.
 C<$name> is text for the error field. C<$v> is an array reference of numbers.
 C<$len> is the required nonnegative whole-number length.
 It checks length before finiteness. It returns C<undef> and changes no input.
-
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<LengthMismatch>. C<NotFinite>.
 Example (import the function names used here):
@@ -187,7 +183,6 @@ numeric point C<$t>. The core does not validate them here.
 It returns an integer piece index. An interior knot selects the piece on its
 right. Points outside the grid select the first or last piece.
 Fewer than two knots give index zero.
-
 Calculation uses double precision.
 Errors: C<LengthMismatch> if C<$x> is not an array reference.
 There are no core calculation errors.
@@ -207,7 +202,6 @@ numeric point C<$t>. The core does not validate them here.
 It returns an integer piece index. An interior knot selects the piece on its
 right. Points outside the grid select the first or last piece.
 Fewer than two knots give index zero.
-
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<LengthMismatch> if C<$x> is not an array reference.
 There are no core calculation errors.
@@ -226,7 +220,6 @@ C<$x> has at least two finite, strictly increasing knots.
 C<$y> has one finite value per knot. C<$d> has exactly C<n> entries,
 where C<n> is the length of C<$x>. Both are array references.
 The function returns C<undef> and writes one slope per knot into C<$d>.
-
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
 Example (import the function names used here):
@@ -245,7 +238,6 @@ C<$x> has at least two finite, strictly increasing knots.
 C<$y> has one finite value per knot. C<$d> has exactly C<n> entries,
 where C<n> is the length of C<$x>. Both are array references.
 The function returns C<undef> and writes one slope per knot into C<$d>.
-
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
 Example (import the function names used here):
@@ -264,7 +256,6 @@ C<$x> has at least two finite, strictly increasing knots.
 C<$y> has one finite value per knot. C<$d> has exactly C<n> entries,
 where C<n> is the length of C<$x>. Both are array references.
 The function returns C<undef> and writes one slope per knot into C<$d>.
-
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
 Example (import the function names used here):
@@ -283,7 +274,6 @@ C<$x> has at least two finite, strictly increasing knots.
 C<$y> has one finite value per knot. C<$d> has exactly C<n> entries,
 where C<n> is the length of C<$x>. Both are array references.
 The function returns C<undef> and writes one slope per knot into C<$d>.
-
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
 Example (import the function names used here):
@@ -302,7 +292,6 @@ C<$x> has at least two finite, strictly increasing knots.
 C<$y> has one finite value per knot. C<$d> has exactly C<n> entries,
 where C<n> is the length of C<$x>. Both are array references.
 The function returns C<undef> and writes one slope per knot into C<$d>.
-
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
 Example (import the function names used here):
@@ -321,7 +310,6 @@ C<$x> has at least two finite, strictly increasing knots.
 C<$y> has one finite value per knot. C<$d> has exactly C<n> entries,
 where C<n> is the length of C<$x>. Both are array references.
 The function returns C<undef> and writes one slope per knot into C<$d>.
-
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>.
 Example (import the function names used here):
@@ -347,7 +335,6 @@ Kind 2 uses the supplied left and right first derivatives.
 Kind 3 uses the supplied left and right second derivatives.
 For kinds 2 and 3, both end values must be finite.
 Not-a-knot uses a line for two knots and a parabola for three knots.
-
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>. C<InvalidInput>.
 Example (import the function names used here):
@@ -375,7 +362,6 @@ Kind 2 uses the supplied left and right first derivatives.
 Kind 3 uses the supplied left and right second derivatives.
 For kinds 2 and 3, both end values must be finite.
 Not-a-knot uses a line for two knots and a parabola for three knots.
-
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>. C<InvalidInput>.
 Example (import the function names used here):
@@ -398,7 +384,6 @@ C<$d> has exactly C<n> entries. C<$work> has at least C<2*n> entries.
 All four arguments are array references. The function returns C<undef>.
 It writes slopes into C<$d>. The period is the last knot minus the first.
 Periodic end conditions do not make evaluation points wrap.
-
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>. C<InvalidInput>.
 Example (import the function names used here):
@@ -420,7 +405,6 @@ C<$d> has exactly C<n> entries. C<$work> has at least C<2*n> entries.
 All four arguments are array references. The function returns C<undef>.
 It writes slopes into C<$d>. The period is the last knot minus the first.
 Periodic end conditions do not make evaluation points wrap.
-
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>. C<InvalidInput>.
 Example (import the function names used here):
@@ -445,7 +429,6 @@ C<$extrapolate> is 0 to reject an outside point, or 1 to extend the end piece.
 The result is a hash reference with keys C<value>, C<dx> and C<dy>.
 Each entry is numeric.
 These are the surface value and its two first derivatives.
-
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<OutsideGrid>. C<InvalidInput>.
 Example (import the function names used here):
@@ -468,7 +451,6 @@ C<$extrapolate> is 0 to reject an outside point, or 1 to extend the end piece.
 The result is a hash reference with keys C<value>, C<dx> and C<dy>.
 Each entry is numeric.
 These are the surface value and its two first derivatives.
-
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<OutsideGrid>. C<InvalidInput>.
 Example (import the function names used here):
@@ -492,7 +474,6 @@ The function returns C<undef>. It fills C<$slopes> with three consecutive
 blocks: C<zx>, C<zy>, C<zxy>. Each block has C<nx*ny> entries in row order.
 These are the x, y and mixed derivatives. The method fits not-a-knot cubic
 splines along each row and column.
-
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>.
 Example (import the function names used here):
@@ -518,7 +499,6 @@ The function returns C<undef>. It fills C<$slopes> with three consecutive
 blocks: C<zx>, C<zy>, C<zxy>. Each block has C<nx*ny> entries in row order.
 These are the x, y and mixed derivatives. The method fits not-a-knot cubic
 splines along each row and column.
-
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<BufferTooShort>.
 Example (import the function names used here):
@@ -546,7 +526,6 @@ C<$extrapolate> is 0 to reject an outside point, or 1 to extend the end piece.
 The result is a hash reference with keys C<value>, C<dx> and C<dy>.
 Each entry is numeric.
 These are the surface value and its two first derivatives.
-
 Calculation uses double precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<OutsideGrid>. C<InvalidInput>.
 Example (import the function names used here):
@@ -577,7 +556,6 @@ C<$extrapolate> is 0 to reject an outside point, or 1 to extend the end piece.
 The result is a hash reference with keys C<value>, C<dx> and C<dy>.
 Each entry is numeric.
 These are the surface value and its two first derivatives.
-
 Inputs are rounded to single precision. Calculation uses single precision.
 Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>. C<OutOfRange>. C<OutsideGrid>. C<InvalidInput>.
 Example (import the function names used here):
