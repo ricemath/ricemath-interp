@@ -31,6 +31,8 @@ ricemath-interp = "0.1"
 
 For `no_std`, use `ricemath-interp = { version = "0.1", default-features = false }`.
 The minimum Rust version is 1.85.
+
+For Perl, run `cpanm Math::RiceMath::Interp`. See [docs/perl.md](https://github.com/ricemath/ricemath-interp/blob/main/docs/perl.md) for the install steps.
 The crate has no operating-system code and no allocation. It works on every platform that Rust supports, and it gives the same bits on each one.
 It uses one dependency: `libm`.
 
