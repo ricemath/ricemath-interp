@@ -60,7 +60,7 @@ These formulas use US separators. Adapt separators for your Excel locale.
 ```
 
 ```text
-OUTPUT
+13.0000000000, 2.00000000000
 ```
 
 <!-- replay-example -->
@@ -69,7 +69,7 @@ OUTPUT
 ```
 
 ```text
-OUTPUT
+#NUM!
 ```
 
 ## Functions
@@ -127,7 +127,7 @@ Office and XLL.
 ```
 
 ```text
-OUTPUT
+TRUE
 ```
 
 **Method:** It counts the knots, then looks at each knot once.
@@ -162,7 +162,7 @@ Office and XLL.
 ```
 
 ```text
-OUTPUT
+TRUE
 ```
 
 **Method:** It compares the length, then looks at each value once.
@@ -196,7 +196,7 @@ Office and XLL.
 ```
 
 ```text
-OUTPUT
+1.00000000000
 ```
 
 **Method:** It does a binary search (it halves the search range again and again).
@@ -232,7 +232,7 @@ Office and XLL. XLL uses `=INTERP.CUBIC_SPLINE_SLOPES(x,y,{kind,left,right})`; a
 ```
 
 ```text
-OUTPUT
+1.00000000000; 3.00000000000; 5.00000000000
 ```
 
 **Method:** It solves a tridiagonal system of equations for the slopes (the Thomas method).
@@ -266,7 +266,7 @@ Office and XLL.
 ```
 
 ```text
-OUTPUT
+0.00000000000; 0.00000000000; 0.00000000000
 ```
 
 **Method:** It solves a cyclic tridiagonal system of equations for the slopes.
@@ -300,7 +300,7 @@ Office and XLL.
 ```
 
 ```text
-OUTPUT
+1.00000000000; 2.66666666667; 5.00000000000
 ```
 
 **Method:** It uses a weighted mean of the neighbour secants (the lines between points), and it sets a slope to 0 where the data change direction.
@@ -334,7 +334,7 @@ Office and XLL.
 ```
 
 ```text
-OUTPUT
+1.00000000000; 3.00000000000; 5.00000000000
 ```
 
 **Method:** It uses the Akima (1970) weighted mean of the nearby secants.
@@ -368,7 +368,7 @@ Office and XLL.
 ```
 
 ```text
-OUTPUT
+0.750000000000; 2.60000000000; 4.71428571429
 ```
 
 **Method:** It uses the modified Akima weights.
@@ -404,7 +404,7 @@ Office add-in only.
 ```
 
 ```text
-OUTPUT
+13.0000000000, 2.00000000000
 ```
 
 **Method:** It finds the piece, then uses the line of that piece.
@@ -441,7 +441,7 @@ Office add-in only.
 ```
 
 ```text
-OUTPUT
+12.7500000000, 2.00000000000, 2.00000000000
 ```
 
 **Method:** It finds the piece and evaluates its cubic and the derivatives of the cubic.
@@ -477,7 +477,7 @@ Office add-in only.
 ```
 
 ```text
-OUTPUT
+29.0000000000
 ```
 
 **Method:** It adds the exact area of each piece (a trapezoid) between the two points.
@@ -514,7 +514,7 @@ Office add-in only.
 ```
 
 ```text
-OUTPUT
+28.6666666667
 ```
 
 **Method:** It adds the exact integral of the cubic of each piece between the two points.
@@ -550,7 +550,7 @@ Office add-in only.
 ```
 
 ```text
-OUTPUT
+13.0000000000; 16.0000000000
 ```
 
 **Method:** It walks forward along the knots once, so it needs time in proportion to the knots plus the points.
@@ -587,7 +587,7 @@ Office add-in only.
 ```
 
 ```text
-OUTPUT
+12.7500000000; 15.7500000000
 ```
 
 **Method:** It walks forward along the knots once, so it needs time in proportion to the knots plus the points.
@@ -624,7 +624,7 @@ Office and XLL. XLL requires every argument, including extrapolate.
 ```
 
 ```text
-OUTPUT
+4.00000000000, -1.00000000000, 3.00000000000
 ```
 
 **Method:** It does linear interpolation in one direction, then in the other.
@@ -659,7 +659,7 @@ Office and XLL.
 ```
 
 ```text
-OUTPUT
+-1.00000000000; -1.00000000000; -1.00000000000; -1.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000
 ```
 
 **Method:** It fits a not-a-knot cubic spline along each row and each column.
@@ -697,7 +697,7 @@ Office and XLL. XLL requires every argument, including extrapolate.
 ```
 
 ```text
-OUTPUT
+4.00000000000, -1.00000000000, 3.00000000000
 ```
 
 **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.

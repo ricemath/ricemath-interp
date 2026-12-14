@@ -109,7 +109,7 @@ end
 ```
 
 ```text
-OUTPUT
+ricemath:interp:outside_grid
 ```
 
 ## Functions
@@ -165,7 +165,7 @@ fprintf('%d\n', ricemath.interp.check_grid([0 1 2], 2));
 ```
 
 ```text
-OUTPUT
+1
 ```
 
 **Method:** It counts the knots, then looks at each knot once.
@@ -197,7 +197,7 @@ fprintf('%d\n', ricemath.interp.check_values([12 14 18]));
 ```
 
 ```text
-OUTPUT
+1
 ```
 
 **Method:** It compares the length, then looks at each value once.
@@ -232,7 +232,7 @@ fprintf('%.12g\n', ricemath.interp.find_interval([0 1 2], 1));
 ```
 
 ```text
-OUTPUT
+1
 ```
 
 **Method:** It does a binary search (it halves the search range again and again).
@@ -273,7 +273,7 @@ fprintf('%.12g ', d); fprintf('\n');
 ```
 
 ```text
-OUTPUT
+1 3 5 
 ```
 
 **Method:** It solves a tridiagonal system of equations for the slopes (the Thomas method).
@@ -312,7 +312,7 @@ fprintf('%.12g ', d); fprintf('\n');
 ```
 
 ```text
-OUTPUT
+0 0 0 
 ```
 
 **Method:** It solves a cyclic tridiagonal system of equations for the slopes.
@@ -350,7 +350,7 @@ fprintf('%.12g ', d); fprintf('\n');
 ```
 
 ```text
-OUTPUT
+1 2.66666674614 5 
 ```
 
 **Method:** It uses a weighted mean of the neighbour secants (the lines between points), and it sets a slope to 0 where the data change direction.
@@ -388,7 +388,7 @@ fprintf('%.12g ', d); fprintf('\n');
 ```
 
 ```text
-OUTPUT
+1 3 5 
 ```
 
 **Method:** It uses the Akima (1970) weighted mean of the nearby secants.
@@ -426,7 +426,7 @@ fprintf('%.12g ', d); fprintf('\n');
 ```
 
 ```text
-OUTPUT
+0.75 2.59999990463 4.71428585052 
 ```
 
 **Method:** It uses the modified Akima weights.
@@ -468,7 +468,7 @@ fprintf('%.12g ', [r.value, r.derivative]); fprintf('\n');
 ```
 
 ```text
-OUTPUT
+13 2 
 ```
 
 **Method:** It finds the piece, then uses the line of that piece.
@@ -511,7 +511,7 @@ fprintf('%.12g ', [r.value, r.first_derivative, r.second_derivative]); fprintf('
 ```
 
 ```text
-OUTPUT
+12.75 2 2 
 ```
 
 **Method:** It finds the piece and evaluates its cubic and the derivatives of the cubic.
@@ -553,7 +553,7 @@ fprintf('%.12g ', v); fprintf('\n');
 ```
 
 ```text
-OUTPUT
+29 
 ```
 
 **Method:** It adds the exact area of each piece (a trapezoid) between the two points.
@@ -596,7 +596,7 @@ fprintf('%.12g ', v); fprintf('\n');
 ```
 
 ```text
-OUTPUT
+28.6666666667 
 ```
 
 **Method:** It adds the exact integral of the cubic of each piece between the two points.
@@ -639,7 +639,7 @@ fprintf('%.12g ', v); fprintf('\n');
 ```
 
 ```text
-OUTPUT
+13 16 
 ```
 
 **Method:** It walks forward along the knots once, so it needs time in proportion to the knots plus the points.
@@ -683,7 +683,7 @@ fprintf('%.12g ', v); fprintf('\n');
 ```
 
 ```text
-OUTPUT
+12.75 15.75 
 ```
 
 **Method:** It walks forward along the knots once, so it needs time in proportion to the knots plus the points.
@@ -726,7 +726,7 @@ fprintf('%.12g ', [v.value, v.dz_dx, v.dz_dy]); fprintf('\n');
 ```
 
 ```text
-OUTPUT
+4 -1 3 
 ```
 
 **Method:** It does linear interpolation in one direction, then in the other.
@@ -765,7 +765,7 @@ fprintf('%.12g ', v); fprintf('\n');
 ```
 
 ```text
-OUTPUT
+-1 -1 -1 -1 3 3 3 3 0 0 0 0 
 ```
 
 **Method:** It fits a not-a-knot cubic spline along each row and each column.
@@ -810,7 +810,7 @@ fprintf('%.12g ', [v.value, v.dz_dx, v.dz_dy]); fprintf('\n');
 ```
 
 ```text
-OUTPUT
+4 -1 3 
 ```
 
 **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.
@@ -835,7 +835,7 @@ fprintf('%s\n', ricemath.interp.version());
 ```
 
 ```text
-OUTPUT
+0.1.1
 ```
 
 **Method:** It reads the core version string.
