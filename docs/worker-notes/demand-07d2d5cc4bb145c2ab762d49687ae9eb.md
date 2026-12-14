@@ -14,3 +14,4 @@ The no_std tests and WebAssembly replay passed (30,412 calls with equal bits). T
 Python wheel build and its 8 tests passed. The gate is compiling and linting the separate pyo3 package; continuing the required validation.
 The second gate run passed Python and pyo3 tests, then Staticcheck failed because its default cache is read-only. Rerunning with XDG_CACHE_HOME under target/ and the same system-Git PATH; no gate or source edits.
 The third gate run is progressing through cached Rust checks with a writable cache. Product scope remains the candidate report; there are no source, fixture, dependency or test edits.
+Writable-cache rerun passed Go static analysis with 0 issues. Rust, no_std, WebAssembly, Python and pyo3 checks passed again; Go race tests and remaining binding checks are running.
