@@ -49,3 +49,9 @@ end
 %! tail = regexprep(tail, '(```text\n)[^\n]*', '$1changed output', 'once');
 %! text = [text(1:start - 1) tail];
 %! fail('test_docs(text)', 'example output differs at line 1');
+%!test
+%! text = fileread('docs/matlab.md');
+%! text = regexprep(text, ...
+%!                  '(<!-- replay-example -->[\s\S]*?```text\n)[^\n]*', ...
+%!                  '$1changed output', 'once');
+%! fail('test_docs(text)', 'function example 1 differs');
