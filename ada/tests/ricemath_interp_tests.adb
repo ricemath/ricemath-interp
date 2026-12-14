@@ -65,8 +65,8 @@ package body Ricemath_Interp_Tests is
    begin
       Assert (Zero = 0.0 and One = 1.0 and Two = 2.0 and Three = 3.0
               and Half = 0.5, "small constants");
-      Assert (Epsilon = 1.19209290E-07, "epsilon");
-      Assert (Min_Positive = 1.17549435E-38, "min positive");
+      Assert (Epsilon = 2.0 ** (-23), "epsilon");
+      Assert (Min_Positive = 2.0 ** (-126), "min positive");
       Assert (Max = 3.40282347E+38, "max");
       Assert (Mantissa_Digits = 24, "mantissa digits");
    end Test_Float;
