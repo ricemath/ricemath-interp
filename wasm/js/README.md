@@ -89,7 +89,9 @@ The `end` argument is `"notAKnot"` (default), `"natural"` (no bend at the ends),
 
 In JavaScript, `linearEval` and `cubicEval` take the arrays in each call and give the value and the derivatives together. So there is no curve object and no separate value or derivative call.
 
-Not in this language: Linear::new, Linear::value, Linear::derivative, PiecewiseCubic::new, PiecewiseCubic::value, PiecewiseCubic::derivative, PiecewiseCubic::second_derivative
+`cubicEval` and `cubicIntegral` are the JavaScript forms of `PiecewiseCubic::eval` and `PiecewiseCubic::integral`. Their sections give the plain words of those functions.
+
+Not in this language: Linear::new, Linear::value, Linear::derivative, PiecewiseCubic::new, PiecewiseCubic::eval, PiecewiseCubic::integral, PiecewiseCubic::value, PiecewiseCubic::derivative, PiecewiseCubic::second_derivative
 
 The examples in this section share this set-up. The function `show` rounds numbers to 4 decimal places.
 
@@ -413,6 +415,7 @@ console.log(show(m.f64.linearValuesSorted(x, y, [0.5, 1.5, 3]))); // 2 2.5 3.5
 ### `cubicValuesSorted`
 
 - **In plain words:** Gives you the values of a `PiecewiseCubic` curve at many points that are already in order.
+
 - **Call:** `m.f64.cubicValuesSorted(x, y, d, t, extrapolate?)`. Returns a `Float64Array`.
 - **Inputs:**
 
@@ -437,6 +440,7 @@ console.log(show(m.f64.cubicValuesSorted(x, y, d, [0.5, 1.5, 3]))); // 2.5938 2.
 ### `bilinear`
 
 - **In plain words:** Tells you the height of a surface at one point when you know the heights on a grid. It is simple and fast, and the surface has creases.
+
 - **Call:** `m.f64.bilinear(x, y, z, px, py, extrapolate?)`. Returns `{ value, dx, dy }`.
 - **Inputs:**
 
@@ -463,6 +467,7 @@ console.log(show([g.value, g.dx, g.dy])); // 4.5 -1 3
 ### `bicubicSlopes`
 
 - **In plain words:** Makes the slopes that `bicubic` needs. Call it once for each grid.
+
 - **Call:** `m.f64.bicubicSlopes(x, y, z)`. Returns a `Float64Array`.
 - **Inputs:**
 
@@ -486,6 +491,7 @@ console.log(show(slopes)); // -1 -1 -1 -1 3 3 3 3 0 0 0 0
 ### `bicubic`
 
 - **In plain words:** Tells you the height of a smooth surface at one point when you know the heights on a grid. Use it when a surface with creases is not good enough.
+
 - **Call:** `m.f64.bicubic(x, y, z, slopes, px, py, extrapolate?)`. Returns `{ value, dx, dy }`.
 - **Inputs:**
 
