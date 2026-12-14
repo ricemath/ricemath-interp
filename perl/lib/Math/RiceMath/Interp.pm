@@ -98,11 +98,10 @@ C<Math::RiceMath::Interp::Error::>. Every function can throw C<LibraryNotFound>.
 
 =head2 check_grid
 
-C<check_grid($name, $x, $min_points)>: Tells you if a list of knots is good to use. C<$name> is
-text for the error field. C<$x> is an array reference of knots. C<$min_points> is a nonnegative
-whole-number count passed as C<size_t>. The function checks the count, then finiteness and
-strict increase. It returns C<undef> and changes no input. Calculation uses double precision.
-Errors: C<TooFewPoints>. C<NotIncreasing>. C<NotFinite>. C<LengthMismatch>.
+C<check_grid($name, $x, $min_points)> validates knots in array reference C<$x>.
+C<$name> labels errors. C<$min_points> is a nonnegative whole count passed as C<size_t>.
+Checks count, finiteness, then strict increase. Returns C<undef>; changes no input.
+Errors: C<TooFewPoints>, C<NotIncreasing>, C<NotFinite>, C<LengthMismatch>.
 
     check_grid( 'x', [ 0, 1, 2, 3 ], 2 );
 
@@ -114,11 +113,10 @@ Same contract as L</check_grid>, with inputs and calculations in single precisio
 
 =head2 check_values
 
-C<check_values($name, $v, $len)>: Tells you if a list of values has the required length and
-finite entries. C<$name> is text for the error field. C<$v> is an array reference of numbers.
-C<$len> is the required nonnegative whole-number length. It checks length before finiteness. It
-returns C<undef> and changes no input. Calculation uses double precision. Errors:
-C<LengthMismatch>. C<NotFinite>.
+C<check_values($name, $v, $len)> checks the array reference C<$v>.
+C<$name> labels errors. C<$len> is the required nonnegative whole length.
+Checks length, then finiteness. Returns C<undef>; changes no input.
+Errors: C<LengthMismatch>, C<NotFinite>.
 
     check_values( 'y', [ 0, 1, 4, 9 ], 4 );
 
@@ -130,12 +128,11 @@ Same contract as L</check_values>, with inputs and calculations in single precis
 
 =head2 find_interval
 
-C<find_interval($x, $t)>: Finds the piece of the knot list that holds a point. C<$x> is an array
-reference of knots. Supply a valid grid and a finite numeric point C<$t>. The core does not
-validate them here. It returns an integer piece index. An interior knot selects the piece on its
-right. Points outside the grid select the first or last piece. Fewer than two knots give index
-zero. Calculation uses double precision. Errors: C<LengthMismatch> if C<$x> is not an array
-reference. There are no core calculation errors.
+C<find_interval($x, $t)> returns an integer piece index for knots C<$x> and point C<$t>.
+Supply a valid grid and finite point; the core does not validate them here.
+An interior knot selects the piece on its right. Outside points select an end piece.
+Fewer than two knots give zero. C<LengthMismatch> is thrown for a non-array C<$x>.
+There are no core calculation errors.
 
     my $i = find_interval( [ 0, 1, 2, 3 ], 1.5 );
 
@@ -311,24 +308,20 @@ Catch exceptions with C<eval>. Save C<$@>, then test its class with C<< ->isa >>
 
 =head1 NUMBER TYPES AND ACCURACY
 
-A number is a Perl number. Names without a suffix compute in double precision (about 16 decimal
-digits). Names ending in C<_f32> round inputs to single precision and compute in single
-precision (about 7 decimal digits). Array arguments are array references. Results are Perl
-numbers.
+Results are Perl numbers. Unsuffixed functions compute in double precision (about 16 digits).
+C<_f32> functions round inputs and compute in single precision (about 7 digits).
+Counts and indices are whole numbers. Use nonnegative counts.
+C<min_points> crosses C as C<size_t>. C<len> checks the length in Perl.
+End-condition and extrapolation codes are integers.
+Coordinates and values convert to the selected C floating type, including Perl integers.
+That conversion need not be exact. There is no arbitrary-precision or exact-rational API.
+Numeric strings use Perl and FFI conversion. There is no separate parser or precision guarantee.
+Supply numeric values.
 
-Counts and indices are whole numbers. C<min_points> crosses the C boundary as C<size_t>. C<len>
-is used to check an array length in Perl. Use nonnegative whole numbers for both. Extrapolation
-and end-condition codes are integers. The module has no arbitrary-precision integer or
-exact-rational interface. A Perl integer used as a coordinate or value is converted to the
-selected C floating type. It need not remain exact after that conversion. Numeric strings use
-Perl and FFI numeric conversion. There is no separate string-number parser or string precision
-guarantee. Supply numeric values.
-
-The tests compare the Rust results with exact fractions and a second calculation at 60 digits.
-They cover 5,872 rows. About 940 rows must give an error. The largest measured fractions of the
-allowed error are 0.1254 in double precision and 0.1215 in single precision. A fraction at most
-1 passes. The tolerance is set per row. These measurements are not one error bound for all
-inputs. The Perl binding calls the same Rust code through C.
+Rust tests compare with exact fractions and a second calculation at 60 digits across 5,872 rows.
+About 940 rows must give errors. The largest measured fractions of the allowed error are
+0.1254 for double and 0.1215 for single precision. At most 1 passes. Tolerances are per row.
+These measurements are not a bound for all inputs. Perl calls the same Rust code through C.
 
 =head1 SEE ALSO
 
