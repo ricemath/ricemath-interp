@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-interp"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.85"
 description = "Rust interpolation: linear and cubic splines, monotone PCHIP, Akima, makima, bilinear and bicubic grids, derivatives and integrals; f32/f64, no_std, no allocation."
@@ -16,18 +16,24 @@ include = [
     "!/tests/doc_examples.rs", "!/tests/fn_docs.rs", "!/tests/lint_standard.rs",
     "!/tests/oracle_density.rs", "!/tests/sverif.rs",
 ]
-# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
-publish = false
 
 [features]
 default = ["std"]
 std = []
+# AVX2 kernels for the batch functions (x86_64 only). Off by default: the crate keeps
+# `forbid(unsafe_code)` without it.
+simd = []
 
 # The only dependency (owner decision 2026-11-28: all math that is not exact in IEEE 754
 # arithmetic goes through libm, so results are bit-identical on every platform). No
 # dev-dependency.
 [dependencies]
 libm = "0.2"
+
+# Timing program with no benchmark crate: it has its own `main`.
+[[bench]]
+name = "batch"
+harness = false
 
 [workspace]
 members = ["capi", "wasm"]

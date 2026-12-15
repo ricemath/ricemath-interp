@@ -173,6 +173,10 @@ python3 -I tools/check_fixtures.py
 step "each public item has a spec, each spec names an item of a module (standard-library check)"
 python3 -I tools/check_specs.py
 
+step "user pages: plain words, Languages line, footer, no banned text (standard-library check)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py .
+
 step "public functions have Usage, Examples, See also and Result Errors sections"
 python3 -I tools/lint/check_fn_docs.py
 
@@ -181,6 +185,20 @@ cargo fmt --all --check
 
 step "cargo clippy -D warnings"
 cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
+
+step "cargo clippy for aarch64 with the feature simd"
+A64=aarch64-unknown-linux-gnu
+if rustup target list --installed | grep -qx "$A64"; then
+  cargo clippy --offline --locked $J --target "$A64" --features simd --all-targets -- -D warnings
+else echo "SKIPPED: Rust target $A64 is not installed"; fi
+
+step "batch tests for aarch64 under qemu-aarch64 with the feature simd"
+if [ -n "$(type -P qemu-aarch64)" ] && [ -n "$(type -P aarch64-linux-gnu-gcc)" ] \
+  && rustup target list --installed | grep -qx "$A64" && [ -d /usr/aarch64-linux-gnu ]; then
+  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="qemu-aarch64 -L /usr/aarch64-linux-gnu" \
+    cargo test --offline --locked $J --target "$A64" --features simd,std --test batch
+else echo "SKIPPED: qemu-aarch64, aarch64-linux-gnu-gcc or the aarch64 target is not installed"; fi
 
 step "lint standard v1"
 python3 -I tools/lint/check_lints.py
@@ -228,6 +246,9 @@ cargo build --offline --locked $J --no-default-features --target thumbv7em-none-
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-interp-capi
 mkdir -p target/capi
+
+step "C library: release workflow check"
+cargo test --offline --locked $J -p ricemath-interp-capi --test c_release_workflow
 
 step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_interp_capi.a -ldl -lpthread -lm -o target/capi/smoke
@@ -339,7 +360,7 @@ if command -v maturin >/dev/null 2>&1; then
   wheels=$(find target/wheels -name '*.whl' | sort)
   [ "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 ] || { printf 'wheel: want exactly one wheel, got:\n%s\n' "$wheels"; exit 1; }
   case "$(basename "$wheels")" in
-    pyrmathinterp-0.1.1-cp311-abi3-*.whl) ;;
+    pyrmathinterp-0.1.2-cp311-abi3-*.whl) ;;
     *) echo "wheel: $wheels is not a pyrmathinterp cp311-abi3 wheel"; exit 1 ;;
   esac
   python3 -m venv --system-site-packages target/wheel-venv
@@ -400,6 +421,31 @@ git archive --format=tar HEAD go | tar -xf - -C "$go_tmp"
   go mod tidy -diff
 )
 rm -rf "$go_tmp"
+ADA_OBJ="$PWD/target/ada"
+export RICEMATH_OBJ="$ADA_OBJ"
+step "Ada: build with warnings as errors (ada/)"
+if command -v gprbuild >/dev/null 2>&1 && command -v gnatmake >/dev/null 2>&1; then
+  (cd ada && gprbuild -q -p -P ricemath_interp.gpr -j2)
+else echo "SKIPPED: gprbuild is not installed"; fi
+step "Ada: gnatformat --check"
+if command -v gnatformat >/dev/null 2>&1; then
+  (cd ada && gnatformat --check -P ricemath_interp.gpr)
+else echo "SKIPPED: gnatformat is not installed"; fi
+step "Ada: gnatcheck with ada/gnatcheck.rules"
+if command -v gnatcheck >/dev/null 2>&1; then
+  (cd ada && gnatcheck -q -P ricemath_interp.gpr -rules -from=gnatcheck.rules)
+else echo "SKIPPED: gnatcheck is not installed"; fi
+step "Ada: gnatprove level 2 (silver) on the SPARK units"
+if command -v gnatprove >/dev/null 2>&1; then
+  (cd ada && gnatprove -P ricemath_interp.gpr --level=2 --mode=silver -j2 --warnings=error)
+else echo "SKIPPED: gnatprove is not installed"; fi
+step "Ada: AUnit tests for Float and Long_Float"
+if command -v gprbuild >/dev/null 2>&1 && command -v gnatmake >/dev/null 2>&1; then
+  if (cd ada/tests && gprbuild -q -p -P ricemath_interp_tests.gpr -j2 2>/dev/null); then
+    (cd ada && "$ADA_OBJ/tests/test_runner")
+  else echo "SKIPPED: AUnit is not installed"; fi
+else echo "SKIPPED: gprbuild is not installed"; fi
+unset RICEMATH_OBJ
 perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort; }
 step "Perl: perl -c and podchecker (perl/)"
 for f in $(perl_files); do
@@ -428,6 +474,14 @@ cargo build --offline --locked $J --release -p ricemath-interp-capi
 mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_INTERP_LIB="$PWD/target/release/libricemath_interp_capi.so" RICEMATH_INTERP_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+step "Perl: standalone tarball smoke test outside the repository"
+perl_lib="$PWD/target/release/libricemath_interp_capi.so"
+perl_tmp=$(mktemp -d)
+cp -R perl "$perl_tmp/src"
+(cd "$perl_tmp/src" && perl Makefile.PL >/dev/null && make distcheck >/dev/null && make dist >/dev/null)
+mkdir "$perl_tmp/unpacked"
+tar -xzf "$perl_tmp/src/Math-RiceMath-Interp-v0.1.2.tar.gz" -C "$perl_tmp/unpacked"
+(cd "$perl_tmp/unpacked/Math-RiceMath-Interp-v0.1.2" && perl Makefile.PL >/dev/null && RICEMATH_INTERP_LIB="$perl_lib" make test)
 M_T0=$SECONDS
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

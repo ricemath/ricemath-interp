@@ -206,3 +206,53 @@ fn complementary_fixture_routes() {
     });
     assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
 }
+
+fn kernel_bits<T: Float>(cubic: bool) -> (Vec<T>, Vec<T>) {
+    // A grid with wide, tiny and huge pieces, so the vector kernels meet the lanes that
+    // fall back to the scalar code, and 37 points so the last chunk is partial.
+    let conv = |v: &[f64]| -> Vec<T> { v.iter().map(|&a| T::from_f64(a)).collect() };
+    let x = conv(&[0.0, 1.0, 1.5, 4.0, 4.000_001, 9.0, 1e30, 3e30]);
+    let y = conv(&[0.3, -1.0, 2.5, 2.5, 7.0, -3.0, 1e3, 0.1]);
+    let d = conv(&[1.0, 0.5, -2.0, 0.0, 3.0, 0.25, 1e-3, 1.0]);
+    let t: Vec<T> = (0..37)
+        .map(|k| T::from_f64(f64::from(k) * 0.25 - 0.5))
+        .collect();
+    let run = |scalar: bool| {
+        ricemath_interp::simd::force_scalar(scalar);
+        let mut out = vec![T::ZERO; t.len()];
+        let r = if cubic {
+            let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::EndPiece).unwrap();
+            cubic_values_sorted(&c, &t, &mut out)
+        } else {
+            let line = Linear::new(&x, &y, Extrapolate::EndPiece).unwrap();
+            linear_values_sorted(&line, &t, &mut out)
+        };
+        ricemath_interp::simd::force_scalar(false);
+        r.unwrap();
+        out
+    };
+    (run(false), run(true))
+}
+
+// Given the vector kernel (when present) and the forced scalar kernel, when the same points
+// are evaluated, then every result has the same bits.
+#[test]
+fn kernels_have_equal_bits() {
+    // Keep dispatch assertions together: the scalar hook is process-wide, so separate
+    // tests that change it can race with each other.
+    #[cfg(all(feature = "simd", target_arch = "aarch64"))]
+    assert_eq!(ricemath_interp::simd::batch_kernel(), "neon");
+    #[cfg(all(feature = "simd", feature = "std", target_arch = "x86_64"))]
+    if std::is_x86_feature_detected!("avx2") {
+        assert_eq!(ricemath_interp::simd::batch_kernel(), "avx2");
+    }
+    ricemath_interp::simd::force_scalar(true);
+    assert_eq!(ricemath_interp::simd::batch_kernel(), "scalar");
+    ricemath_interp::simd::force_scalar(false);
+    for cubic in [false, true] {
+        let (a, b) = kernel_bits::<f64>(cubic);
+        assert!(a.iter().zip(&b).all(|(p, q)| p.to_bits() == q.to_bits()));
+        let (a, b) = kernel_bits::<f32>(cubic);
+        assert!(a.iter().zip(&b).all(|(p, q)| p.to_bits() == q.to_bits()));
+    }
+}

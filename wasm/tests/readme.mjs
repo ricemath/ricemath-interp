@@ -1,5 +1,7 @@
-// Prove wasm/js/README.md: the first "Example (Node)" block runs on the built package and prints the output
-// of its comments; the sections are in order; every link is absolute https; no line names the old repository.
+// Prove wasm/js/README.md: the sections are in order; every link is absolute https or a # link; each function has a
+// section with the parts of the page form; every ```js block runs on the built package and prints the output of
+// its comments (the "// ..." text after a console.log call).
+// Blocks of "## Quick start" run one by one. Blocks of "## Functions" run as one program (the first is the set-up).
 // Usage: node --test wasm/tests/readme.mjs (needs the built .wasm: wasm/js or target/wasm).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -14,38 +16,38 @@ const lines = readFileSync(join(root, 'wasm/js/README.md'), 'utf8').split('\n');
 const WASM = 'ricemath_interp_wasm.wasm';
 const OLD = 'ricemath-interp-rust';
 
-const SECTIONS = ['# @ricemath/interp', '## Install', '## Example (Node)', '## Example (browser)', '## Functions',
-  '## Errors', '## Numbers and accuracy', '## Documentation', '## Licence'];
+const SECTIONS = ['## Install', '## Quick start', '## Functions', '## Errors', '## Number types', '## Accuracy',
+  '## Release notes', '## Help', '## Technical notes'];
+const FUNCTIONS = ['checkGrid', 'checkValues', 'findInterval', 'linearEval', 'linearIntegral', 'cubicEval',
+  'cubicIntegral', 'cubicSplineSlopes', 'periodicSplineSlopes', 'pchipSlopes', 'akimaSlopes', 'makimaSlopes',
+  'linearValuesSorted', 'cubicValuesSorted', 'bilinear', 'bicubicSlopes', 'bicubic', 'call'];
+const PARTS = ['- **In plain words:**', '- **Call:**', '- **Inputs:**', '- **Result:**', '- **Errors:**',
+  '- **Example:**', '- **Method:**'];
 
-test('sections are in order', () => {
-  const found = [];
-  let fence = false;
-  for (const line of lines) {
-    if (line.startsWith('```')) fence = !fence;
-    if (!fence && SECTIONS.includes(line)) found.push(line);
+// The lines of a section (from its header to the next ## header), outside code fences for header search.
+function section(name) {
+  const start = lines.indexOf(name);
+  assert.ok(start >= 0, `${name} is missing`);
+  let end = lines.findIndex((l, i) => i > start && l.startsWith('## '));
+  if (end < 0) end = lines.length;
+  return lines.slice(start + 1, end);
+}
+
+// The ```js blocks of a list of lines, each as an array of code lines.
+function jsBlocks(part) {
+  const blocks = [];
+  for (let i = 0; i < part.length; i++) {
+    if (part[i] !== '```js') continue;
+    const close = part.findIndex((l, j) => j > i && l.startsWith('```'));
+    assert.ok(close > i, 'a js block is not closed');
+    blocks.push(part.slice(i + 1, close));
+    i = close;
   }
-  assert.deepEqual(found, SECTIONS);
-});
+  return blocks;
+}
 
-test('links are https and none names the old repository', () => {
-  lines.forEach((line, i) => {
-    assert.ok(!line.includes(OLD), `line ${i + 1} names ${OLD}: ${line}`);
-    for (const m of line.matchAll(/\]\(([^)]*)\)/g)) assert.ok(m[1].startsWith('https://'), `line ${i + 1}: link ${m[1]}`);
-    for (const m of line.matchAll(/<([a-z]+:\/\/[^>]*)>/g)) assert.ok(m[1].startsWith('https://'), `line ${i + 1}: link ${m[1]}`);
-  });
-});
-
-test('first Node example prints the output of its comments', () => {
-  const start = lines.indexOf('## Example (Node)');
-  assert.ok(start >= 0);
-  const open = lines.findIndex((l, i) => i > start && l.startsWith('```js'));
-  const close = lines.findIndex((l, i) => i > open && l.startsWith('```'));
-  assert.ok(open > start && close > open, 'no js block');
-  const code = lines.slice(open + 1, close);
-  // Expected output: the text after "// " on each console.log line, in order.
-  const expected = code.filter((l) => /^\s*console\.log\(/.test(l) && l.includes(' // '))
-    .map((l) => l.slice(l.indexOf(' // ') + 4));
-  assert.ok(expected.length >= 2, 'no expected output in comments');
+// Run one program on the packaged module; return its output lines.
+function run(code) {
   const dir = mkdtempSync(join(tmpdir(), 'ricemath-interp-readme-'));
   try {
     copyFileSync(join(root, 'wasm/js/interp.js'), join(dir, 'interp.js'));
@@ -53,11 +55,81 @@ test('first Node example prints the output of its comments', () => {
     assert.ok(wasm, 'built .wasm file is missing');
     copyFileSync(wasm, join(dir, WASM));
     const file = join(dir, 'example.mjs');
-    writeFileSync(file, code.join('\n').replace('"@ricemath/interp"', '"./interp.js"'));
+    writeFileSync(file, code.join('\n').replaceAll('"@ricemath/interp"', '"./interp.js"'));
     const r = spawnSync(process.execPath, [file], { encoding: 'utf8', timeout: 30000 });
     assert.equal(r.status, 0, r.stderr);
-    assert.deepEqual(r.stdout.trimEnd().split('\n'), expected);
+    return r.stdout.trimEnd().split('\n');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+// Expected output: the text after " // " on each console.log line, in order.
+function expectedOutput(code) {
+  return code.filter((l) => /^\s*console\.log\(/.test(l) && l.includes(' // '))
+    .map((l) => l.slice(l.indexOf(' // ') + 4));
+}
+
+test('title, Languages line and sections are in order', () => {
+  assert.equal(lines[0], '# @ricemath/interp, for JavaScript and TypeScript');
+  assert.ok(lines[2].startsWith('**Languages:** '));
+  const found = [];
+  let fence = false;
+  for (const line of lines) {
+    if (line.startsWith('```')) fence = !fence;
+    if (!fence && SECTIONS.includes(line)) found.push(line);
+  }
+  assert.deepEqual(found, SECTIONS);
+  assert.ok(lines.includes('<!-- user-page -->'));
+});
+
+test('links are https or # links and none names the old repository', () => {
+  let fence = false;
+  lines.forEach((line, i) => {
+    if (line.startsWith('```')) fence = !fence;
+    if (fence) return;
+    assert.ok(!line.includes(OLD), `line ${i + 1} names ${OLD}: ${line}`);
+    for (const m of line.matchAll(/\]\(([^)]*)\)/g)) {
+      assert.ok(m[1].startsWith('https://') || m[1].startsWith('#'), `line ${i + 1}: link ${m[1]}`);
+    }
+    for (const m of line.matchAll(/<([a-z]+:\/\/[^>]*)>/g)) assert.ok(m[1].startsWith('https://'), `line ${i + 1}: link ${m[1]}`);
+  });
+});
+
+test('each function has its own section with every part, and the index links to it', () => {
+  const text = lines.join('\n');
+  const names = lines.filter((l) => l.startsWith('### ')).map((l) => l.slice(4).replaceAll('`', ''));
+  assert.deepEqual(names, FUNCTIONS);
+  for (const f of FUNCTIONS) {
+    assert.ok(text.includes(`](#${f.toLowerCase()})`), `no index link to ${f}`);
+    const start = lines.indexOf(`### \`${f}\``);
+    let end = lines.findIndex((l, i) => i > start && /^##+ /.test(l));
+    if (end < 0) end = lines.length;
+    const body = lines.slice(start, end);
+    let at = 0;
+    for (const part of PARTS) {
+      const next = body.findIndex((l, i) => i >= at && l.startsWith(part));
+      assert.ok(next >= 0, `${f}: part ${part} is missing or out of order`);
+      at = next + 1;
+    }
+  }
+});
+
+test('the quick start programs print the output of their comments', () => {
+  const blocks = jsBlocks(section('## Quick start'));
+  assert.equal(blocks.length, 2, 'one program for a result and one for an error');
+  for (const code of blocks) {
+    const expected = expectedOutput(code);
+    assert.ok(expected.length >= 1, 'no expected output in comments');
+    assert.deepEqual(run(code), expected);
+  }
+});
+
+test('the examples of every function print the output of their comments', () => {
+  const blocks = jsBlocks(section('## Functions'));
+  assert.ok(blocks.length >= FUNCTIONS.length, 'a function has no example');
+  const code = blocks.flat();
+  const expected = expectedOutput(code);
+  assert.ok(expected.length >= FUNCTIONS.length, 'too few expected outputs');
+  assert.deepEqual(run(code), expected);
 });

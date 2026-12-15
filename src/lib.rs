@@ -77,7 +77,8 @@
 //! );
 //! # Ok::<(), ricemath_interp::Error>(())
 //! ```
-#![forbid(unsafe_code)]
+#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]
+#![cfg_attr(feature = "simd", deny(unsafe_code))]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 mod error;
@@ -92,6 +93,7 @@ pub mod grid;
 pub mod linear;
 pub mod pchip;
 pub mod periodic;
+pub mod simd;
 pub mod spline;
 
 pub use error::Error;

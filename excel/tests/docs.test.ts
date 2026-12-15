@@ -88,15 +88,17 @@ await test("Given the guide, when checked, then every function and required sect
   ) as {
     functions: { id: string }[];
   };
-  for (const { id } of metadata.functions) assert.ok(document.includes(`\`INTERP.${id}\``), id);
+  for (const { id } of metadata.functions) assert.ok(document.includes(`=INTERP.${id}(`), id);
   for (const section of [
-    "Status",
+    "Install",
     "Functions",
     "Errors",
-    "How it works",
-    "Build and sideload",
-    "Lint and tests",
-    "Example",
+    "Quick start",
+    "Number types",
+    "Accuracy",
+    "Release notes",
+    "Help",
+    "Technical notes",
   ]) {
     assert.ok(document.includes(`## ${section}\n`), section);
   }
@@ -104,5 +106,48 @@ await test("Given the guide, when checked, then every function and required sect
   assert.match(document, /office-addin-manifest validate/);
   assert.doesNotMatch(document, /TODO/);
   const readme = await readFile(new URL("README.md", root), "utf8");
-  assert.equal(readme.split("- [Excel add-in](docs/excel.md)").length - 1, 1);
+  const link = "[Excel](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel.md)";
+  assert.equal(readme.split(link).length - 1, 1);
+});
+
+await test("Given the user pages, when read, then install and complete function sections precede help", async (): Promise<void> => {
+  for (const name of ["matlab", "excel"]) {
+    const document = await readFile(new URL(`docs/${name}.md`, root), "utf8");
+    let previous = -1;
+    for (const section of [
+      "Install",
+      "Quick start",
+      "Functions",
+      "Errors",
+      "Number types",
+      "Accuracy",
+      "Release notes",
+      "Help",
+      "Technical notes",
+    ]) {
+      const position = document.indexOf(`\n## ${section}\n`);
+      assert.ok(position > previous, `${name}: missing or misplaced ${section}`);
+      previous = position;
+    }
+    assert.ok(document.includes("<!-- user-page -->"));
+    const functions = document.split("\n## Functions\n")[1]?.split("\n## Errors\n")[0] ?? "";
+    const sections = functions.split(/^### /m).slice(1);
+    assert.equal(sections.length, name === "matlab" ? 18 : 17);
+    for (const section of sections) {
+      for (const label of [
+        "In plain words",
+        "Call",
+        "Inputs",
+        "Result",
+        "Errors",
+        "Example",
+        "Method",
+      ]) {
+        assert.ok(
+          section.includes(`**${label}:**`),
+          `${name}: ${section.split("\n")[0] ?? ""} lacks ${label}`,
+        );
+      }
+    }
+  }
 });

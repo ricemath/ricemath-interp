@@ -2,11 +2,17 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
+use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/lib";
 use Replay ();
 
 # Replays every trace line of the Rust core that has a public Perl sub.
+BEGIN {
+    my $up = File::Spec->catdir( $Bin, File::Spec->updir, File::Spec->updir );
+    plan( skip_all => 'repository checkout or RICEMATH_INTERP_RESULTS required' )
+        if !$ENV{RICEMATH_INTERP_RESULTS} && !-e File::Spec->catfile( $up, '.git' );
+}
 my $path = $ENV{RICEMATH_INTERP_RESULTS}
     or die "RICEMATH_INTERP_RESULTS is not set: run through tools/gate.sh\n";
 my ( $lines, $end ) = Replay::read_results($path);
