@@ -2,9 +2,14 @@
 --  Rust tests of src/grid.rs and the replay of the fixture rows of the linear
 --  method, which uses the grid checks and the point rule before it evaluates.
 
+with Ricemath_Interp;
+
 generic
    type Real is digits <>;
 package Grid_Tests is
+
+   --  Fixture spelling of an error, shared by module replays.
+   function Code (E : Ricemath_Interp.Error) return String;
 
    --  The checks of a grid, in order (Rust test grid_checks_in_order).
    procedure Check_Order;

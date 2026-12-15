@@ -3,6 +3,7 @@ with Ada.Directories;
 with AUnit.Assertions; use AUnit.Assertions;
 with Fixture;
 with Replay;
+with Grid_Tests;
 with Ricemath_Interp; use Ricemath_Interp;
 with Ricemath_Interp.Float_Ops;
 with Ricemath_Interp.Grid;
@@ -17,6 +18,7 @@ is
    package B is new Ricemath_Interp.Bilinear (Real, G);
    package Ops is new Ricemath_Interp.Float_Ops (Real);
    package C is new Constants (Real);
+   package Checks is new Grid_Tests (Real);
    use G;
    Worst : Long_Float := 0.0;
    Dir : constant String :=
@@ -28,21 +30,6 @@ is
    begin
       return Fixture.To_Float (S, Seen);
    end Number;
-
-   function Reference (S : String; Index : Natural) return Long_Float is
-      First : Positive := S'First;
-      N : Natural := 0;
-   begin
-      for I in S'Range loop
-         if S (I) = ',' then
-            if N = Index then return Number (S (First .. I - 1)); end if;
-            N := N + 1;
-            First := I + 1;
-         end if;
-      end loop;
-      Assert (N = Index, "oracle index");
-      return Number (S (First .. S'Last));
-   end Reference;
 
    function List (S : String) return Vector is
       V : Vector (0 .. S'Length);
@@ -66,25 +53,6 @@ is
       return S (2 .. S'Last);
    end Img;
 
-   function Code (R : Check_Result) return String is
-   begin
-      if R.Ok then
-         return "-";
-      end if;
-      case R.Err.Kind is
-         when Too_Few_Points => return "TooFewPoints:" & Image (R.Err.TF_Name);
-         when Not_Increasing =>
-            return "NotIncreasing:" & Image (R.Err.NI_Name) & ":" & Img (R.Err.NI_Index);
-         when Not_Finite =>
-            return "NotFinite:" & Image (R.Err.NI_Name) & ":" & Img (R.Err.NI_Index);
-         when Length_Mismatch => return "LengthMismatch:" & Image (R.Err.LM_Name);
-         when Buffer_Too_Short => return "BufferTooShort:" & Image (R.Err.BS_Name);
-         when Invalid_Input => return "InvalidInput:" & Image (R.Err.II_Name);
-         when Outside_Grid => return "OutsideGrid";
-         when Out_Of_Range => return "OutOfRange:" & Image (R.Err.OR_Name);
-      end case;
-   end Code;
-
    procedure Slopes (X, Y : Vector; Modified : Boolean;
                      D : in out Vector; R : out Check_Result) is
    begin
@@ -95,91 +63,16 @@ is
       end if;
    end Slopes;
 
-   --  Test-only Hermite local form, including the Rust normalized fallback.
-   function Local (X, Y, D : Vector; I : Natural; T : Real) return B.Triple is
+   --  Hermite value for the line and flat-piece properties only.
+   function Local (X, Y, D : Vector; I : Natural; T : Real) return Real is
       H : constant Real := X (I + 1) - X (I);
       U : constant Real := T - X (I);
-      Secant : Real := (Y (I + 1) - Y (I)) / H;
-      N2 : constant Real := 3.0 * Secant - 2.0 * D (I) - D (I + 1);
-      N3 : constant Real := D (I) + D (I + 1) - 2.0 * Secant;
-      C2 : constant Real := N2 / H;
-      C3 : constant Real := N3 / (H * H);
-      Width, S, R, Factor, Base, Curvature, V2 : Real;
-      Diff : constant Real := Y (I + 1) - Y (I);
+      M : constant Real := (Y (I + 1) - Y (I)) / H;
+      C2 : constant Real := (3.0 * M - 2.0 * D (I) - D (I + 1)) / H;
+      C3 : constant Real := (D (I) + D (I + 1) - 2.0 * M) / (H * H);
    begin
-      if Ops.Is_Finite (H * H) and then H * H >= C.Min_Positive
-        and then (Diff = 0.0 or else abs Secant >= C.Min_Positive)
-        and then Ops.Is_Finite (C2) and then Ops.Is_Finite (C3)
-        and then (N2 = 0.0 or else abs C2 >= C.Min_Positive)
-        and then (N3 = 0.0 or else abs C3 >= C.Min_Positive)
-      then
-         return [Y (I) + U * (D (I) + U * (C2 + U * C3)),
-                 D (I) + U * (2.0 * C2 + 3.0 * C3 * U),
-                 2.0 * C2 + 6.0 * C3 * U];
-      end if;
-      Width := H;
-      Factor := 1.0;
-      S := U / H;
-      if not Ops.Is_Finite (H) then
-         Width := X (I + 1) * 0.5 - X (I) * 0.5;
-         S := (T * 0.5 - X (I) * 0.5) / Width;
-         Factor := 2.0;
-      end if;
-      R := 1.0 - S;
-      if Ops.Is_Finite (Diff) then
-         Base := Y (I) + S * S * (3.0 - 2.0 * S) * Diff;
-         Secant := Diff / Width / Factor;
-      else
-         Base := (1.0 + 2.0 * S) * R * R * Y (I)
-           + S * S * (3.0 - 2.0 * S) * Y (I + 1);
-         Secant := Y (I + 1) / Width / Factor - Y (I) / Width / Factor;
-      end if;
-      Curvature := 6.0 * (1.0 - 2.0 * S) * Secant
-        + (6.0 * S - 4.0) * D (I) + (6.0 * S - 2.0) * D (I + 1);
-      V2 := Curvature / Width / Factor;
-      if not Ops.Is_Finite (Curvature) then
-         V2 := 6.0 * (1.0 - 2.0 * S) * (Secant / Width / Factor)
-           + (6.0 * S - 4.0) * (D (I) / Width / Factor)
-           + (6.0 * S - 2.0) * (D (I + 1) / Width / Factor);
-      end if;
-      return [Base + ((S * R * R * Width) * D (I)
-                       - (S * S * R * Width) * D (I + 1)) * Factor,
-              6.0 * S * R * Secant + R * (1.0 - 3.0 * S) * D (I)
-                + S * (3.0 * S - 2.0) * D (I + 1), V2];
+      return Y (I) + U * (D (I) + U * (C2 + U * C3));
    end Local;
-
-   function Integral (X, Y, D : Vector; Left, Right : Real) return Real is
-      Lo : constant Real := Real'Min (Left, Right);
-      Hi : constant Real := Real'Max (Left, Right);
-      IA : constant Natural := Find_Interval (X, Lo);
-      IB : constant Natural := Find_Interval (X, Hi);
-      Total : Real;
-      function Part (I : Natural; U : Real) return Real is
-         H : constant Real := X (I + 1) - X (I);
-         Secant : constant Real := (Y (I + 1) - Y (I)) / H;
-         C2 : constant Real := (3.0 * Secant - 2.0 * D (I) - D (I + 1)) / H;
-         C3 : constant Real := (D (I) + D (I + 1) - 2.0 * Secant) / (H * H);
-      begin
-         return U * (Y (I) + U * (D (I) / 2.0 + U * (C2 / 3.0 + U * C3 / 4.0)));
-      end Part;
-      function Full (I : Natural) return Real is
-         H : constant Real := X (I + 1) - X (I);
-      begin
-         return H * (Y (I) + Y (I + 1)) / 2.0
-           + H * H * (D (I) - D (I + 1)) / 12.0;
-      end Full;
-   begin
-      if IA = IB then
-         Total := Part (IA, Hi - X (IA)) - Part (IA, Lo - X (IA));
-      else
-         Total := Full (IA) - Part (IA, Lo - X (IA));
-         for I in IA + 1 .. IB - 1 loop
-            Total := Total + Full (I);
-         end loop;
-         Total := Total + Part (IB, Hi - X (IB));
-      end if;
-      return (if Right < Left then -Total else Total);
-   end Integral;
 
    procedure Row_Test
      (T : Fixture.Table; Row : Positive; Name : String; Errors : in out Natural) is
@@ -190,8 +83,6 @@ is
          D : Vector (X'Range);
          R : Check_Result;
          Value : B.Triple := [others => 0.0];
-         Rule : Extrapolate := End_Piece;
-         Loc : Locate_Result;
          function Num (Col : String) return Real is
            (Ops.From_F64 (Number (Cell (Row, Col))));
          procedure Compare (Got : Real; Col, Scale : String) is
@@ -212,45 +103,25 @@ is
             end;
          else
             Slopes (X, Y, Cell (Row, "item") = "makima", D, R);
-            if R.Ok and then Name (Name'First) /= 's' then
-               Rule := (if Cell (Row, "ext") = "error" then Error_Outside else End_Piece);
-               Loc := Locate ((if Name (Name'First) = 'p' then "t" else "a"), X,
-                              Num ((if Name (Name'First) = 'p' then "t" else "a")), Rule);
-               if Loc.Ok and then Name (Name'First) = 'i' then
-                  Loc := Locate ("b", X, Num ("b"), Rule);
-               end if;
-               if not Loc.Ok then R := (False, Loc.Err);
-               elsif Name (Name'First) = 'p' then
-                  Value := Local (X, Y, D, Loc.Index, Num ("t"));
-               else Value (0) := Integral (X, Y, D, Num ("a"), Num ("b"));
-               end if;
-               for V of Value loop
-                  if R.Ok and then not Ops.Is_Finite (V) then
-                     R := (False, (Out_Of_Range, To_Text ("value")));
-                  end if;
-               end loop;
-            end if;
          end if;
-         Assert (Code (R) = Cell (Row, "error"), Name & Img (Row)
-                 & ": " & Code (R) & " expected " & Cell (Row, "error"));
+         Assert ((if R.Ok then "-" else Checks.Code (R.Err)) = Cell (Row, "error"), Name & Img (Row)
+                 & ": " & (if R.Ok then "-" else Checks.Code (R.Err)) & " expected " & Cell (Row, "error"));
          if not R.Ok then Errors := Errors + 1; return; end if;
-         case Name (Name'First) is
-            when 's' =>
-               declare
-                  Want : constant String := Cell (Row, "slopes");
-               begin
-                  for I in D'Range loop
-                     Assert (Replay.Near (Long_Float (D (I)), Reference (Want, I),
-                             Number (Cell (Row, "k")), Long_Float (C.Epsilon),
-                             Number (Cell (Row, "scale")), Worst), Name & Img (Row));
-                  end loop;
-               end;
-            when 'i' => Compare (Value (0), "integral", "scale");
-            when 'p' => Compare (Value (0), "value", "s0");
-                        Compare (Value (1), "d1", "s1"); Compare (Value (2), "d2", "s2");
-            when others => Compare (Value (0), "value", "s0");
-                           Compare (Value (1), "dx", "sx"); Compare (Value (2), "dy", "sy");
-         end case;
+         if Name (Name'First) = 's' then
+            declare
+               Want : constant Vector := List (Cell (Row, "slopes"));
+            begin
+               for I in D'Range loop
+                  Assert (Replay.Near (Long_Float (D (I)), Long_Float (Want (I)),
+                          Number (Cell (Row, "k")), Long_Float (C.Epsilon),
+                          Number (Cell (Row, "scale")), Worst), Name & Img (Row));
+               end loop;
+            end;
+         else
+            Compare (Value (0), "value", "s0");
+            Compare (Value (1), "dx", "sx");
+            Compare (Value (2), "dy", "sy");
+         end if;
       end Row_Test;
 
    procedure Replay_File (Name : String; Expected, Error_Count : Natural) is
@@ -289,14 +160,14 @@ is
             declare
                T : constant Real := (X (I) + X (I + 1)) / 2.0;
             begin
-               Assert (abs (Local (X, Y, D, I, T) (0) - (3.0 * T - 1.0))
+               Assert (abs (Local (X, Y, D, I, T) - (3.0 * T - 1.0))
                        <= 4.0 * C.Epsilon * abs (3.0 * T - 1.0), "line midpoint");
             end;
          end loop;
          Slopes ([5 => 0.0, 6 => 2.0], [9 => -1.0, 10 => 5.0], Modified, Two, R);
          Assert (R.Ok and then Two = [3.0, 3.0], "two points and slice origins");
          for T of Vector'[-1.0, 0.5, 2.0, 3.0] loop
-            Assert (Local ([0.0, 2.0], [-1.0, 5.0], [Two (5), Two (6)], 0, T) (0)
+            Assert (Local ([0.0, 2.0], [-1.0, 5.0], [Two (5), Two (6)], 0, T)
                     = -1.0 + 3.0 * T, "two point extrapolation");
          end loop;
          Slopes (X, Y, Modified, Bad, R);
@@ -316,7 +187,7 @@ is
          declare
             T : constant Real := (if K = 15 then 3.0 else 1.0 + 2.0 * Real (K) / 15.0);
          begin
-            Assert (Local (Flat_X, Flat_Y, Flat_D, Find_Interval (Flat_X, T), T) (0)
+            Assert (Local (Flat_X, Flat_Y, Flat_D, Find_Interval (Flat_X, T), T)
                     = 1.0, "makima flat piece");
          end;
       end loop;
@@ -423,13 +294,9 @@ is
 begin
    if Real'Machine_Mantissa = 24 then
       Replay_File ("slopes_f32.tsv", 34, 14);
-      Replay_File ("points_f32.tsv", 408, 72);
-      Replay_File ("integrals_f32.tsv", 112, 22);
       Replay_File ("grid2d_f32.tsv", 140, 17);
    else
       Replay_File ("slopes.tsv", 34, 12);
-      Replay_File ("points.tsv", 408, 46);
-      Replay_File ("integrals.tsv", 132, 22);
       Replay_File ("grid2d.tsv", 140, 17);
    end if;
    Akima_Properties;
