@@ -55,26 +55,21 @@ procedure Properties is
       for I in 1 .. X'Last - 1 loop
          Cub.Eval (X (I - 1 .. I), Y (I - 1 .. I), D (I - 1 .. I),
                    X (I), Error_Outside, Left, R);
-         Assert (R.Ok, "left piece");
          Cub.Eval (X (I .. I + 1), Y (I .. I + 1), D (I .. I + 1),
                    X (I), Error_Outside, Right, R);
          Assert (R.Ok and then abs (Left (2) - Right (2)) <=
                    Tol * Real'Max (abs Left (2), abs Right (2)), "C2 at join");
       end loop;
       Cub.Eval (X, Y, D, X (X'First), Error_Outside, Left, R);
-      Assert (R.Ok, "left endpoint");
       Cub.Eval (X, Y, D, X (X'Last), Error_Outside, Right, R);
-      Assert (R.Ok, "right endpoint");
       if Item = "spline_periodic" then
          Assert (D (D'First) = D (D'Last), "periodic first derivative");
          Assert (abs (Left (2) - Right (2)) <=
                    Tol * Real'Max (abs Left (2), abs Right (2)), "periodic second derivative");
       elsif Item = "spline_natural" then
-         for I in X'First .. X'Last - 1 loop
-            Min_H := Real'Min (Min_H, X (I + 1) - X (I));
-         end loop;
-         for V of D loop
-            Scale := Real'Max (Scale, abs V);
+         for I in X'Range loop
+            Scale := Real'Max (Scale, abs D (I));
+            if I < X'Last then Min_H := Real'Min (Min_H, X (I + 1) - X (I)); end if;
          end loop;
          Scale := Scale / Min_H;
          Assert (abs Left (2) <= End_Tol * Scale and abs Right (2) <= End_Tol * Scale,

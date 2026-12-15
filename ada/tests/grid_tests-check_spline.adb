@@ -41,38 +41,8 @@ procedure Check_Spline is
       end loop;
    end Compare;
    procedure Row_Test
-     (Table : Fixture.Table; Row : Positive; Item : String; Errors : in out Natural)
-   is
-      X    : constant Vector := List (Cell (Table, Row, "x"));
-      Y    : constant Vector := List (Cell (Table, Row, "y"));
-      D    : Vector (X'Range) := [others => 0.0];
-      Work : Vector (0 .. 2 * X'Length) := [others => 0.0];
-      R    : Check_Result;
-   begin
-      if Item = "spline_periodic" then
-         P.Periodic_Spline_Slopes (X, Y, Work, D, R);
-      else
-         S.Cubic_Spline_Slopes
-           (X, Y, Condition (Item, Cell (Table, Row, "extra")), Work, D, R);
-      end if;
-      Want (R, Cell (Table, Row, "error"));
-      if R.Ok then
-         Compare (D, Cell (Table, Row, "slopes"), Table, Row);
-         Assert (Item /= "spline_periodic" or else D (D'First) = D (D'Last), "end slope");
-         if Item = "spline_periodic" and Cell (Table, Row, "case") = "01-three-points" then
-            Assert ((for all Slope of D => Slope =
-                     (Y (1) - Y (0)) / (X (1) - X (0)) + (Y (2) - Y (1)) / (X (2) - X (1))),
-                    "three points solve two unknowns");
-         elsif Item = "spline_periodic" and Cell (Table, Row, "case") = "07-constant" then
-            Assert ((for all Slope of D => Slope = 0.0), "constant slopes");
-         end if;
-      else
-         Errors := Errors + 1;
-      end if;
-   end Row_Test;
-   --  Given point and integral fixtures, the curve and errors meet each row bound.
-   procedure Curve_Row (Table : Fixture.Table; Row : Positive; Integral : Boolean;
-                        Errors : in out Natural) is
+     (Table : Fixture.Table; Row : Positive; File : String; Errors : in out Natural) is
+      Item : constant String := Cell (Table, Row, "item");
       X : constant Vector := List (Cell (Table, Row, "x"));
       Y : constant Vector := List (Cell (Table, Row, "y"));
       D : Vector (X'Range) := [others => 0.0];
@@ -81,25 +51,25 @@ procedure Check_Spline is
       Values : Cub.Triple;
       Value : Real;
       Rule : constant Extrapolate :=
-        (if Cell (Table, Row, "ext") = "error" then Error_Outside else End_Piece);
+        (if File = "slopes" or else Cell (Table, Row, "ext") = "error"
+         then Error_Outside else End_Piece);
       function Num (Col : String) return Real is (V (Number (Cell (Table, Row, Col))));
       procedure Compare (Got : Real; Col, Scale : String) is
       begin
          Assert (Near (Long_Float (Got), Number (Cell (Table, Row, Col)),
                        Number (Cell (Table, Row, "k")), Long_Float (C.Epsilon),
                        Number (Cell (Table, Row, Scale)), Worst),
-                 "curve row" & Row'Image & " " & Col);
+                 File & Row'Image & " " & Col);
       end Compare;
    begin
-      if Cell (Table, Row, "item") = "spline_periodic" then
+      if Item = "spline_periodic" then
          P.Periodic_Spline_Slopes (X, Y, Work, D, R);
       else
          S.Cubic_Spline_Slopes
-           (X, Y, Condition (Cell (Table, Row, "item"), Cell (Table, Row, "extra")),
-            Work, D, R);
+           (X, Y, Condition (Item, Cell (Table, Row, "extra")), Work, D, R);
       end if;
-      if R.Ok then
-         if Integral then
+      if R.Ok and File /= "slopes" then
+         if File = "integrals" then
             Cub.Integral (X, Y, D, Num ("a"), Num ("b"), Rule, Value, R);
          else
             Cub.Eval (X, Y, D, Num ("t"), Rule, Values, R);
@@ -108,14 +78,24 @@ procedure Check_Spline is
       Want (R, Cell (Table, Row, "error"));
       if not R.Ok then
          Errors := Errors + 1;
-      elsif Integral then
+      elsif File = "slopes" then
+         Check_Spline.Compare (D, Cell (Table, Row, "slopes"), Table, Row);
+         Assert (Item /= "spline_periodic" or else D (D'First) = D (D'Last), "end slope");
+         if Item = "spline_periodic" and Cell (Table, Row, "case") = "01-three-points" then
+            Assert ((for all Slope of D => Slope =
+                     (Y (1) - Y (0)) / (X (1) - X (0)) + (Y (2) - Y (1)) / (X (2) - X (1))),
+                    "three points solve two unknowns");
+         elsif Item = "spline_periodic" and Cell (Table, Row, "case") = "07-constant" then
+            Assert ((for all Slope of D => Slope = 0.0), "constant slopes");
+         end if;
+      elsif File = "integrals" then
          Compare (Value, "integral", "scale");
       else
          Compare (Values (0), "value", "s0");
          Compare (Values (1), "d1", "s1");
          Compare (Values (2), "d2", "s2");
       end if;
-   end Curve_Row;
+   end Row_Test;
    procedure Replay_Item (Item : String; Expected, Expected_Errors : Natural;
                           File : String := "slopes") is
       Table : constant Fixture.Table := Fixture.Read ("../tests/fixtures/" & File & Suffix);
@@ -124,11 +104,7 @@ procedure Check_Spline is
       for Row in 1 .. Fixture.Row_Count (Table) loop
          if Cell (Table, Row, "item") = Item then
             Rows := Rows + 1;
-            if File = "slopes" then
-               Row_Test (Table, Row, Item, Errors);
-            else
-               Curve_Row (Table, Row, File = "integrals", Errors);
-            end if;
+            Row_Test (Table, Row, File, Errors);
          end if;
       end loop;
       Assert (Rows = Expected and Errors = Expected_Errors, Item & " " & File & " counts");
