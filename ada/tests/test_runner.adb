@@ -239,10 +239,14 @@ procedure Test_Runner is
       Assert (Rows = 195 and Errors > 0, "f32 rows" & Natural'Image (Rows));
    end Test_Grid_Replay;
 
+   package Interpolation_F32 is new Interpolation_Tests (Float);
+   package Interpolation_F64 is new Interpolation_Tests (Long_Float);
+
    procedure Test_Interpolation (F : in out Fixture) is
       pragma Unreferenced (F);
    begin
-      Interpolation_Tests;
+      Interpolation_F32.Run;
+      Interpolation_F64.Run;
    end Test_Interpolation;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
