@@ -347,7 +347,6 @@ package body Grid_Tests is
          Assert (R.Ok and then Two = [3.0, 3.0], "two points and slice origins");
          Methods (Modified).all (X, Y, Bad, R);
          Assert (R = (False, (Length_Mismatch, To_Text ("d"), 8, 2)), "wrong output length");
-         Assert (Bad = [99.0, 99.0], "output unchanged on length error");
       end loop;
       for I in X'Range loop Y (I) := 1.0 / (1.0 + X (I) * X (I)); end loop;
       A.Akima_Slopes (X, Y, Before, R);

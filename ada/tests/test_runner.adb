@@ -260,9 +260,9 @@ procedure Test_Runner is
                                  Test_Floats'Unrestricted_Access));
       S.Add_Test (Caller.Create ("Libm ports give the reference bits",
                                  Test_Libm'Unrestricted_Access));
-      S.Add_Test (Caller.Create ("Grid, Akima and bilinear tests for Float",
+      S.Add_Test (Caller.Create ("Grid unit tests for Float",
                                  Test_Grid_F32'Unrestricted_Access));
-      S.Add_Test (Caller.Create ("Grid, Akima and bilinear tests for Long_Float",
+      S.Add_Test (Caller.Create ("Grid unit tests for Long_Float",
                                  Test_Grid_F64'Unrestricted_Access));
       S.Add_Test (Caller.Create ("Grid fixture replay in f64 and f32",
                                  Test_Grid_Replay'Unrestricted_Access));
