@@ -1,12 +1,20 @@
 with AUnit.Assertions; use AUnit.Assertions;
 with Fixture;
+with Replay; use Replay;
+with Ricemath_Interp.Akima;
+with Ricemath_Interp.Bilinear;
 with Ricemath_Interp;  use Ricemath_Interp;
 with Ricemath_Interp.Float_Ops;
+with Ricemath_Interp.Grid;
 
 package body Grid_Tests is
 
+   package G is new Ricemath_Interp.Grid (Real);
    package Ops is new Ricemath_Interp.Float_Ops (Real);
    use G;
+   package A is new Ricemath_Interp.Akima (Real, G);
+   package B is new Ricemath_Interp.Bilinear (Real, G);
+   package C is new Constants (Real);
 
    function Make_NaN return Real is
       Z : constant Real := Ops.From_U32 (0);
@@ -242,5 +250,215 @@ package body Grid_Tests is
          end if;
       end loop;
    end Replay;
+
+   Worst : Long_Float := 0.0;
+
+   function Number (S : String) return Long_Float is
+      Seen : Boolean;
+   begin
+      return Fixture.To_Float (S, Seen);
+   end Number;
+
+   procedure Slopes (X, Y : Vector; Modified : Boolean;
+                     D : in out Vector; R : out Check_Result) is
+   begin
+      if Modified then
+         A.Makima_Slopes (X, Y, D, R);
+      else
+         A.Akima_Slopes (X, Y, D, R);
+      end if;
+   end Slopes;
+
+   procedure Row_Test
+     (T : Fixture.Table; Row : Positive; Name : String; Errors : in out Natural) is
+      function Cell (Row : Positive; Col : String) return String is
+        (Fixture.Cell (T, Row, Fixture.Column (T, Col)));
+         X : constant Vector := List (Cell (Row, "x"));
+         Y : constant Vector := List (Cell (Row, "y"));
+         D : Vector (X'Range);
+         R : Check_Result;
+         Value : B.Triple := [others => 0.0];
+         function Num (Col : String) return Real is
+           (Ops.From_F64 (Number (Cell (Row, Col))));
+         procedure Compare (Got : Real; Col, Scale : String) is
+         begin
+            Assert (Near (Long_Float (Got), Number (Cell (Row, Col)),
+                    Number (Cell (Row, "k")), Long_Float (C.Epsilon),
+                    Number (Cell (Row, Scale)), Worst), Name & Row'Image & ":" & Col);
+         end Compare;
+      begin
+         if Name (Name'First) = 'g' then
+            declare
+               V : constant B.Evaluation := B.Bilinear
+                 (X, Y, List (Cell (Row, "z")), [Num ("px"), Num ("py")],
+                  (if Cell (Row, "ext") = "error" then Error_Outside else End_Piece));
+            begin
+               R := (if V.Ok then (Ok => True) else (False, V.Err));
+               if V.Ok then Value := V.Value; end if;
+            end;
+         else
+            Slopes (X, Y, Cell (Row, "item") = "makima", D, R);
+         end if;
+         Assert ((if R.Ok then "-" else Code (R.Err)) = Cell (Row, "error"), Name & Row'Image & ": error");
+         if not R.Ok then Errors := Errors + 1; return; end if;
+         if Name (Name'First) = 's' then
+            declare
+               Want : constant String := Cell (Row, "slopes");
+               First : Positive := Want'First;
+               Last : Natural;
+            begin
+               for I in D'Range loop
+                  Last := First;
+                  while Last <= Want'Last and then Want (Last) /= ',' loop
+                     Last := Last + 1;
+                  end loop;
+                  Assert (Near (Long_Float (D (I)), Number (Want (First .. Last - 1)),
+                          Number (Cell (Row, "k")), Long_Float (C.Epsilon),
+                          Number (Cell (Row, "scale")), Worst), Name & Row'Image);
+                  First := Last + 1;
+               end loop;
+            end;
+         else
+            Compare (Value (0), "value", "s0");
+            Compare (Value (1), "dx", "sx");
+            Compare (Value (2), "dy", "sy");
+         end if;
+      end Row_Test;
+
+   procedure Replay_File (Name : String; Expected, Error_Count : Natural) is
+      T : constant Fixture.Table := Fx.Read ("../tests/fixtures/" & Name);
+      Rows, Errors : Natural := 0;
+      function Cell (Row : Positive; Col : String) return String is
+        (Fixture.Cell (T, Row, Fixture.Column (T, Col)));
+
+   begin
+      for Row in 1 .. Fixture.Row_Count (T) loop
+         if Cell (Row, "item") = "akima" or else Cell (Row, "item") = "makima"
+           or else Cell (Row, "item") = "bilinear"
+         then
+            Row_Test (T, Row, Name, Errors);
+            Rows := Rows + 1;
+         end if;
+      end loop;
+      Assert (Rows = Expected and Errors = Error_Count, Name & ": row counts");
+   end Replay_File;
+
+   procedure Akima_Properties is
+      X : constant Vector := [0.0, 0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0];
+      Y, D, Before : Vector (X'Range);
+      R : Check_Result;
+      Bad : Vector (5 .. 6) := [others => 99.0];
+      Two : Vector (5 .. 6);
+      Flat_X : Vector (0 .. 8);
+      Flat_Y : constant Vector := [0.0, 1.0, 1.0, 1.0, 0.0, -1.0, -1.0, 2.0, 2.0];
+      Flat_D : Vector (Flat_X'Range);
+   begin
+      for Modified in Boolean loop
+         for I in X'Range loop Y (I) := 3.0 * X (I) - 1.0; end loop;
+         Slopes (X, Y, Modified, D, R);
+         Assert (R.Ok and then (for all V of D => V = 3.0), "line slopes");
+         Slopes ([5 => 0.0, 6 => 2.0], [9 => -1.0, 10 => 5.0], Modified, Two, R);
+         Assert (R.Ok and then Two = [3.0, 3.0], "two points and slice origins");
+         Slopes (X, Y, Modified, Bad, R);
+         Assert (R = (False, (Length_Mismatch, To_Text ("d"), 8, 2))
+                 and then Bad = [99.0, 99.0], "wrong output length");
+      end loop;
+      for I in X'Range loop Y (I) := 1.0 / (1.0 + X (I) * X (I)); end loop;
+      A.Akima_Slopes (X, Y, Before, R);
+      Assert (R.Ok, "locality before");
+      Y (6) := Y (6) + 1.0;
+      A.Akima_Slopes (X, Y, D, R);
+      Assert (R.Ok and then D (0 .. 3) = Before (0 .. 3) and then D /= Before, "locality");
+      for I in Flat_X'Range loop Flat_X (I) := Real (I); end loop;
+      A.Makima_Slopes (Flat_X, Flat_Y, Flat_D, R);
+      Assert (R.Ok, "flat slopes");
+      Assert (Flat_D (1 .. 3) = [0.0, 0.0, 0.0], "makima flat piece slopes");
+   end Akima_Properties;
+
+   procedure Bilinear_Properties is
+      X : constant Vector := [0.0, Real (Long_Float'(0.1)), 0.35, 1.0, 1.5];
+      Y : constant Vector := [0.0, 0.25, 0.5, 2.0, 2.25, 4.0];
+      Z, Plane : Vector (0 .. 29);
+      V : B.Evaluation;
+      PX, PY, Want : Real;
+   begin
+      for I in X'Range loop
+         for J in Y'Range loop
+            Z (I * Y'Length + J) := Real (I * I) - 3.0 * Real (J * J) + Real (I * J);
+            Plane (I * Y'Length + J) := 2.0 - X (I) + 3.0 * Y (J);
+         end loop;
+      end loop;
+      for I in X'Range loop
+         for J in Y'Range loop
+            V := B.Bilinear (X, Y, Z, [X (I), Y (J)], Error_Outside);
+            Assert (V.Ok and then V.Value (0) = Z (I * Y'Length + J), "node");
+         end loop;
+      end loop;
+      for K in 0 .. 19 loop
+         PX := X (4) * Real (K) / 19.0;
+         PY := Y (5) * Real ((K * 7) mod 20) / 19.0;
+         Want := 2.0 - PX + 3.0 * PY;
+         V := B.Bilinear (X, Y, Plane, [PX, PY], Error_Outside);
+         Assert (V.Ok and then abs (V.Value (0) - Want) <= 16.0 * C.Epsilon * abs Want
+                 and then abs (V.Value (1) + 1.0) <= 48.0 * C.Epsilon
+                 and then abs (V.Value (2) - 3.0) <= 48.0 * C.Epsilon, "plane gradient");
+      end loop;
+      for K in 0 .. 9 loop
+         PX := X (4) * Real (K) / 9.0;
+         declare
+            I : constant Natural := Find_Interval (X, PX);
+            L : constant Natural := I * Y'Length + 2;
+         begin
+            Want := Z (L) + (PX - X (I)) * ((Z (L + Y'Length) - Z (L))
+                                           / (X (I + 1) - X (I)));
+            V := B.Bilinear (X, Y, Z, [PX, Y (2)], Error_Outside);
+            Assert (V.Ok and then abs (V.Value (0) - Want)
+                    <= 4.0 * C.Epsilon * abs Want, "grid line");
+         end;
+      end loop;
+   end Bilinear_Properties;
+
+   procedure Error_Properties is
+      Zero : constant Real := Ops.From_U32 (0);
+      Nan : constant Real := Zero / Zero;
+      Unit : constant Vector := [0.0, 1.0];
+      Tiny : constant Vector := [0.0, C.Min_Positive];
+      V : B.Evaluation;
+      D : Vector (0 .. 1);
+      R : Check_Result;
+   begin
+      for Rule in Extrapolate loop
+         for P of B.Point'[Nan, -1.0] loop
+            V := B.Bilinear (Unit, Unit, [0.0, 0.0, 0.0, 0.0], [P, Nan], Rule);
+            Assert (not V.Ok and then V.Err =
+                    (Invalid_Input, To_Text ("p"), To_Text ("must be finite")), "NaN y");
+         end loop;
+         V := B.Bilinear (Unit, Unit, [0.0, 0.0, 0.0, 0.0], [Nan, 0.0], Rule);
+         Assert (not V.Ok and then V.Err.Kind = Invalid_Input, "NaN x");
+      end loop;
+      V := B.Bilinear (Tiny, Unit, [0.0, 0.0, 8.0, 8.0], [0.0, 0.0]);
+      Assert (not V.Ok and then V.Err = (Out_Of_Range, To_Text ("value")), "dx overflow");
+      V := B.Bilinear (Unit, Tiny, [0.0, 8.0, 0.0, 8.0], [0.0, 0.0]);
+      Assert (not V.Ok and then V.Err = (Out_Of_Range, To_Text ("value")), "dy overflow");
+      V := B.Bilinear (Unit, Unit, [0.0, 0.0, 2.0, 2.0], [C.Max, 0.0], End_Piece);
+      Assert (not V.Ok and then V.Err = (Out_Of_Range, To_Text ("value")), "value overflow");
+      for Modified in Boolean loop
+         Slopes (Tiny, [-C.Max, C.Max], Modified, D, R);
+         Assert (R = (False, (Out_Of_Range, To_Text ("d"))), "slope overflow");
+      end loop;
+   end Error_Properties;
+   procedure Check_Interpolation is
+begin
+   if Real'Machine_Mantissa = 24 then
+      Replay_File ("slopes_f32.tsv", 34, 14);
+      Replay_File ("grid2d_f32.tsv", 140, 17);
+   else
+      Replay_File ("slopes.tsv", 34, 12);
+      Replay_File ("grid2d.tsv", 140, 17);
+   end if;
+   Akima_Properties;
+   Bilinear_Properties;
+   Error_Properties;
+   end Check_Interpolation;
 
 end Grid_Tests;

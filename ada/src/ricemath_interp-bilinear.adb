@@ -3,7 +3,6 @@ with Ricemath_Interp.Float_Ops;
 package body Ricemath_Interp.Bilinear
   with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
 is
-   use Grids;
    package Ops is new Ricemath_Interp.Float_Ops (Real);
 
    function Bilinear
