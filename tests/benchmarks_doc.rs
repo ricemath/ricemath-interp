@@ -23,7 +23,9 @@ fn table_has_three_measurements_for_each_function_type_and_size() {
                         && c[0] == name
                         && c[1] == ty
                         && c[2] == n
-                        && c[3..].iter().all(|v| v.parse::<f64>().is_ok_and(|x| x > 0.0))
+                        && c[3..]
+                            .iter()
+                            .all(|v| v.parse::<f64>().is_ok_and(|x| x > 0.0))
                 });
                 assert!(found, "missing row {name} {ty} {n}");
             }
