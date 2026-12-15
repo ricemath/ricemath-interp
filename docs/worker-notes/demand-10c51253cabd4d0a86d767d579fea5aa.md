@@ -26,3 +26,4 @@ Go cross builds and the isolated Go module checks passed. The full gate has reac
 The full gate passed the Ada build, formatting, proof command and AUnit stage; gnatcheck is unavailable and was skipped by the gate. Perl tests passed. The gate is now testing MATLAB/Octave.
 MATLAB/Octave completed successfully, including 14,063 replay lines with zero differences. The gate has reached the Excel checks; no source changes remain.
 Excel metadata, type checks, lint, all 19 tests and the add-in build passed. XLL cross compilation passed and its lint checks are running. Waiting for the final gate result.
+The gate passed XLL lint, then Wine could not create its test socket under the read-only runtime directory. Re-running the gate with XDG_RUNTIME_DIR under target/ as well as the writable cache; this is another environment-only adjustment.
