@@ -9,7 +9,9 @@ with Ricemath_Interp.Grid;
 with Ricemath_Interp.Akima;
 with Ricemath_Interp.Bilinear;
 
-package body Interpolation_Tests is
+package body Interpolation_Tests
+  with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
+is
    package G is new Ricemath_Interp.Grid (Real);
    package A is new Ricemath_Interp.Akima (Real, G);
    package B is new Ricemath_Interp.Bilinear (Real, G);
