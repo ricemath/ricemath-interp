@@ -32,10 +32,8 @@ is
            (False, (Invalid_Input, To_Text ("p"), To_Text ("must be finite")));
       end if;
       if Rule = Error_Outside
-        and then (P (0) < X (X'First)
-                  or else P (0) > X (X'Last)
-                  or else P (1) < Y (Y'First)
-                  or else P (1) > Y (Y'Last))
+        and then (P (0) not in X (X'First) .. X (X'Last)
+                  or else P (1) not in Y (Y'First) .. Y (Y'Last))
       then
          return (False, (Kind => Outside_Grid));
       end if;

@@ -341,7 +341,7 @@ package body Grid_Tests is
       R : Check_Result;
       Bad : Vector (5 .. 6) := [others => 99.0];
       Two : Vector (5 .. 6);
-      Flat_X : Vector (0 .. 8);
+      Flat_X : constant Vector := [for I in 0 .. 8 => Real (I)];
       Flat_Y : constant Vector := [0.0, 1.0, 1.0, 1.0, 0.0, -1.0, -1.0, 2.0, 2.0];
       Flat_D : Vector (Flat_X'Range);
    begin
@@ -361,7 +361,6 @@ package body Grid_Tests is
       Y (6) := Y (6) + 1.0;
       A.Akima_Slopes (X, Y, D, R);
       Assert (R.Ok and then D (0 .. 3) = Before (0 .. 3) and then D /= Before, "locality");
-      for I in Flat_X'Range loop Flat_X (I) := Real (I); end loop;
       A.Makima_Slopes (Flat_X, Flat_Y, Flat_D, R);
       Assert (R.Ok and then Flat_D (1 .. 3) = [0.0, 0.0, 0.0], "makima flat piece slopes");
    end Akima_Properties;
