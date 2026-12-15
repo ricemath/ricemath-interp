@@ -260,10 +260,7 @@ package body Grid_Tests is
    end Pchip_Checks;
    package body Pchip_Checks is separate;
 
-   procedure Check_Pchip is
-   begin
-      Pchip_Checks.Run;
-   end Check_Pchip;
+   procedure Check_Pchip renames Pchip_Checks.Run;
 
    type Method is access procedure (X, Y : Vector; D : in out Vector; Result : out Check_Result);
    Methods : constant array (Boolean) of Method :=

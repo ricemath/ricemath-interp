@@ -32,10 +32,8 @@ package body Pchip_Checks is
       function Part (I : Natural; U : Real) return Real is
          H      : constant Real := X (I + 1) - X (I);
          Secant : constant Real := (Y (I + 1) - Y (I)) / H;
-         C2     : constant Real :=
-           (3.0 * Secant - 2.0 * D (I) - D (I + 1)) / H;
-         C3     : constant Real :=
-           (D (I) + D (I + 1) - 2.0 * Secant) / (H * H);
+         C2 : constant Real := (3.0 * Secant - 2.0 * D (I) - D (I + 1)) / H;
+         C3 : constant Real := (D (I) + D (I + 1) - 2.0 * Secant) / (H * H);
       begin
          return
            U * (Y (I) + U * (D (I) / 2.0 + U * (C2 / 3.0 + U * C3 / 4.0)));
@@ -157,6 +155,46 @@ package body Pchip_Checks is
       end if;
    end Row_Test;
 
+   procedure Property
+     (Table : Fixture.Table; Row : Positive; Monotone : Boolean)
+   is
+      function Get (Column : String) return String
+      is (Cell (Table, Row, Column));
+      X                     : constant Vector := List (Get ("x"));
+      Y                     : constant Vector := List (Get ("y"));
+      D                     : Vector (X'Range);
+      R                     : Check_Result;
+      Previous              : Real := Y (0);
+      Value, T, Left, Right : Real;
+   begin
+      P.Pchip_Slopes (X, Y, D, R);
+      Assert (R.Ok, "property slopes");
+      if Monotone then
+         for I in 0 .. X'Last - 1 loop
+            for J in 1 .. 64 loop
+               T := X (I) + (X (I + 1) - X (I)) * Real (J) / 64.0;
+               Value := Eval (X, Y, D, T) (0);
+               Assert (Value >= Previous, "monotone");
+               Previous := Value;
+            end loop;
+         end loop;
+      else
+         for J in 0 .. 15 loop
+            Assert
+              (Eval (X, Y, D, 1.0 + 2.0 * Real (J) / 15.0) (0) = 1.0,
+               "flat");
+         end loop;
+         for I in 1 .. X'Last - 1 loop
+            Left := (Y (I) - Y (I - 1)) / (X (I) - X (I - 1));
+            Right := (Y (I + 1) - Y (I)) / (X (I + 1) - X (I));
+            if Left = 0.0 or Right = 0.0 or (Left > 0.0) /= (Right > 0.0)
+            then
+               Assert (D (I) = 0.0, "sign change");
+            end if;
+         end loop;
+      end if;
+   end Property;
+
    procedure Replay_File (Name : String; Expected, Expected_Errors : Natural)
    is
       Table        : constant Fixture.Table :=
@@ -167,63 +205,20 @@ package body Pchip_Checks is
          if Cell (Table, Row, "item") = "pchip" then
             Rows := Rows + 1;
             Row_Test (Table, Row, Name, Errors);
+            if Name = "slopes" then
+               if Cell (Table, Row, "case") = "06-monotone-steep" then
+                  Property (Table, Row, True);
+               elsif Cell (Table, Row, "case") = "05-flat-and-sign-changes" then
+                  Property (Table, Row, False);
+               end if;
+            end if;
          end if;
       end loop;
       Assert
         (Rows = Expected and Errors = Expected_Errors, Name & " row counts");
    end Replay_File;
 
-   procedure Fixture_Properties is
-      Table : constant Fixture.Table :=
-        Fixture.Read ("../tests/fixtures/slopes" & Suffix);
-      function Cell (Row : Positive; Column : String) return String
-      is (Fixture.Cell (Table, Row, Fixture.Column (Table, Column)));
-      procedure Property (Row : Positive; Monotone : Boolean) is
-         X                     : constant Vector := List (Cell (Row, "x"));
-         Y                     : constant Vector := List (Cell (Row, "y"));
-         D                     : Vector (X'Range);
-         R                     : Check_Result;
-         Previous              : Real := Y (0);
-         Value, T, Left, Right : Real;
-      begin
-         P.Pchip_Slopes (X, Y, D, R);
-         Assert (R.Ok, "property slopes");
-         if Monotone then
-            for I in 0 .. X'Last - 1 loop
-               for J in 1 .. 64 loop
-                  T := X (I) + (X (I + 1) - X (I)) * Real (J) / 64.0;
-                  Value := Eval (X, Y, D, T) (0);
-                  Assert (Value >= Previous, "monotone");
-                  Previous := Value;
-               end loop;
-            end loop;
-         else
-            for J in 0 .. 15 loop
-               Assert
-                 (Eval (X, Y, D, 1.0 + 2.0 * Real (J) / 15.0) (0) = 1.0,
-                  "flat");
-            end loop;
-            for I in 1 .. X'Last - 1 loop
-               Left := (Y (I) - Y (I - 1)) / (X (I) - X (I - 1));
-               Right := (Y (I + 1) - Y (I)) / (X (I + 1) - X (I));
-               if Left = 0.0 or Right = 0.0 or (Left > 0.0) /= (Right > 0.0)
-               then
-                  Assert (D (I) = 0.0, "sign change");
-               end if;
-            end loop;
-         end if;
-      end Property;
-   begin
-      for Row in 1 .. Fixture.Row_Count (Table) loop
-         if Cell (Row, "item") = "pchip" then
-            if Cell (Row, "case") = "06-monotone-steep" then
-               Property (Row, True);
-            elsif Cell (Row, "case") = "05-flat-and-sign-changes" then
-               Property (Row, False);
-            end if;
-         end if;
-      end loop;
-   end Fixture_Properties;
+
    --  Given two knots, the Hermite form is the line even outside the grid.
    procedure Two_Points_And_Length is
       X : constant Vector (4 .. 5) := [0.0, 2.0];
@@ -233,9 +228,7 @@ package body Pchip_Checks is
       Z : Real;
    begin
       P.Pchip_Slopes (X, Y, D, R);
-      Assert
-        (R.Ok and then D = [2.0, 2.0],
-         "two-point slopes with distinct bounds");
+      Assert (R.Ok and then D = [2.0, 2.0], "two-point slopes with distinct bounds");
       for J in 0 .. 32 loop
          Z := Real (J) / 8.0 - 1.0;
          Assert
@@ -269,9 +262,7 @@ package body Pchip_Checks is
       procedure Want (X, Y : Vector; Expected : Error) is
       begin
          P.Pchip_Slopes (X, Y, D, R);
-         Assert
-           (not R.Ok and then R.Err = Expected,
-            "error precedence: " & Code (R));
+         Assert (not R.Ok and then R.Err = Expected, "error precedence: " & Code (R));
          Assert (D = [9.0, 9.0], "output changed on invalid input");
       end Want;
    begin
@@ -289,9 +280,7 @@ package body Pchip_Checks is
             "finite values before output length");
       end;
       P.Pchip_Slopes ([0.0, Tiny], Unit, D, R);
-      Assert
-        (not R.Ok and then R.Err = (Out_Of_Range, To_Text ("d")),
-         "slope overflow");
+      Assert (not R.Ok and then R.Err = (Out_Of_Range, To_Text ("d")), "slope overflow");
       D := [Nan, Nan];
       P.Pchip_Slopes (Unit, Unit, D, R);
       Assert (R.Ok and then D = [1.0, 1.0], "overwrite nonfinite output");
@@ -302,18 +291,19 @@ package body Pchip_Checks is
       D : Vector (0 .. 2);
       R : Check_Result;
    begin
-      P.Pchip_Slopes ([0.0, 1.0, 2.0], [0.0, 1.0, 10.0], D, R);
-      Assert (R.Ok and then D (0) = 0.0, "left sign limit");
-      P.Pchip_Slopes ([0.0, 1.0, 2.0], [10.0, 1.0, 0.0], D, R);
-      Assert (R.Ok and then D (2) = 0.0, "right sign limit");
-      P.Pchip_Slopes ([0.0, 1.0, 2.0], [0.0, 1.0, -10.0], D, R);
-      Assert
-        (R.Ok and then D (0) = 3.0 and then D (1) = 0.0,
-         "left magnitude limit");
-      P.Pchip_Slopes ([0.0, 1.0, 2.0], [-10.0, 1.0, 0.0], D, R);
-      Assert
-        (R.Ok and then D (2) = -3.0 and then D (1) = 0.0,
-         "right magnitude limit");
+      for Reverse_End in Boolean loop
+         P.Pchip_Slopes
+           ([0.0, 1.0, 2.0],
+            (if Reverse_End then [10.0, 1.0, 0.0] else [0.0, 1.0, 10.0]), D, R);
+         Assert (R.Ok and then D (if Reverse_End then 2 else 0) = 0.0,
+                 "end sign limit");
+         P.Pchip_Slopes
+           ([0.0, 1.0, 2.0],
+            (if Reverse_End then [-10.0, 1.0, 0.0] else [0.0, 1.0, -10.0]), D, R);
+         Assert (R.Ok and then D (1) = 0.0
+                 and then D (if Reverse_End then 2 else 0) =
+                   (if Reverse_End then -3.0 else 3.0), "end magnitude limit");
+      end loop;
    end End_Limits;
    procedure Run is
    begin
@@ -326,6 +316,5 @@ package body Pchip_Checks is
         ("points", 204, (if Real'Machine_Mantissa = 24 then 36 else 23));
       Replay_File
         ("integrals", (if Real'Machine_Mantissa = 24 then 56 else 66), 11);
-      Fixture_Properties;
    end Run;
 end Pchip_Checks;
