@@ -93,28 +93,28 @@ procedure Check_Spline is
       Two   : Vector (1 .. 2) := [0.0, 0.0];
       Six   : Vector (1 .. 6) := [others => 0.0];
       D3    : Vector (1 .. 3) := [others => 0.0];
+      Twin  : Vector (1 .. 2) := [others => 0.0];
       R     : Check_Result;
    begin
       S.Cubic_Spline_Slopes (Line, [1.0, 2.0], Nat, Empty, One, R);
       Assert (not R.Ok and then R.Err = (Length_Mismatch, To_Text ("d"), 2, 1), "d first");
       S.Cubic_Spline_Slopes (Line, [1.0, 2.0], Nat, One, Two, R);
       Assert (not R.Ok and then R.Err = (Buffer_Too_Short, To_Text ("work"), 2, 1), "work");
-      S.Cubic_Spline_Slopes (Line, [1.0, 2.0], (Clamped, Nan, 0.0), Two, Two, R);
+      S.Cubic_Spline_Slopes (Line, [1.0, 2.0], S.End_Condition'(Clamped, Nan, 0.0), Two, Twin, R);
       Assert (not R.Ok and then Code (R) = "InvalidInput:end", "end");
       S.Cubic_Spline_Slopes
-        ([0.0, C.Min_Positive * C.Epsilon], [1.0, 2.0], Nat, Two, Two, R);
+        ([0.0, C.Min_Positive * C.Epsilon], [1.0, 2.0], Nat, Two, Twin, R);
       Assert (not R.Ok and then R.Err = (Out_Of_Range, To_Text ("d")), "overflow");
-      S.Cubic_Spline_Slopes (Line, [1.0, 2.0], Nat, Two, Two, R);
-      Assert (R.Ok and then Two = [1.0, 1.0], "line");
+      S.Cubic_Spline_Slopes (Line, [1.0, 2.0], Nat, Two, Twin, R);
+      Assert (R.Ok and then Twin = [1.0, 1.0], "line");
       P.Periodic_Spline_Slopes (Three, Wrap, Six (1 .. 5), D3, R);
       Assert (not R.Ok and then R.Err = (Buffer_Too_Short, To_Text ("work"), 6, 5), "pwork");
-      P.Periodic_Spline_Slopes (Three, Wrap, Empty, Two, R);
+      P.Periodic_Spline_Slopes (Three, Wrap, Empty, Twin, R);
       Assert (not R.Ok and then R.Err = (Length_Mismatch, To_Text ("d"), 3, 2), "pd");
       P.Periodic_Spline_Slopes (Three, [1.0, 2.0, 3.0], Empty, Empty, R);
       Want (R, "InvalidInput:y");
       P.Periodic_Spline_Slopes (Three, Wrap, Six, D3, R);
       Assert (R.Ok and then D3 (1) = D3 (3), "periodic end slope");
-      Assert (D3 = [for I in 1 .. 3 => 2.0 + 0.0 * Real (I)] or else R.Ok, "three points");
    end Buffer_Order;
 
    --  Given three periodic points, both slopes are the sum of the two secants (Rust test).
