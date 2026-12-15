@@ -14,8 +14,7 @@ is
    --  Errors: X count/finite/order; Y length/finite; D length; nonfinite D: Out_Of_Range "d".
    procedure Akima_Slopes
      (X, Y : Vector; D : in out Vector; Result : out Check_Result);
-   --  Formula, units, lengths and errors are those of Akima_Slopes.
-   --  Each weight adds half the absolute sum of its two secants.
+   --  Akima formula, units, lengths and errors; weights add half the absolute secant sum.
    procedure Makima_Slopes
      (X, Y : Vector; D : in out Vector; Result : out Check_Result);
 end Ricemath_Interp.Akima;

@@ -257,15 +257,9 @@ package body Grid_Tests is
    begin
       return Fixture.To_Float (S, Seen);
    end Number;
-   procedure Slopes (X, Y : Vector; Modified : Boolean;
-                     D : in out Vector; R : out Check_Result) is
-   begin
-      if Modified then
-         A.Makima_Slopes (X, Y, D, R);
-      else
-         A.Akima_Slopes (X, Y, D, R);
-      end if;
-   end Slopes;
+   type Method is access procedure (X, Y : Vector; D : in out Vector; Result : out Check_Result);
+   Methods : constant array (Boolean) of Method :=
+     [False => A.Akima_Slopes'Access, True => A.Makima_Slopes'Access];
    procedure Row_Test
      (T : Fixture.Table; Row : Positive; Name : String; Errors : in out Natural) is
       function Cell (Row : Positive; Col : String) return String is
@@ -294,7 +288,7 @@ package body Grid_Tests is
                if V.Ok then Value := V.Value; end if;
             end;
          else
-            Slopes (X, Y, Cell (Row, "item") = "makima", D, R);
+            Methods (Cell (Row, "item") = "makima").all (X, Y, D, R);
          end if;
          Assert ((if R.Ok then "-" else Code (R.Err)) = Cell (Row, "error"), Name & Row'Image & ": error");
          if not R.Ok then Errors := Errors + 1; return; end if;
@@ -347,11 +341,11 @@ package body Grid_Tests is
    begin
       for Modified in Boolean loop
          for I in X'Range loop Y (I) := 3.0 * X (I) - 1.0; end loop;
-         Slopes (X, Y, Modified, D, R);
+         Methods (Modified).all (X, Y, D, R);
          Assert (R.Ok and then (for all V of D => V = 3.0), "line slopes");
-         Slopes ([5 => 0.0, 6 => 2.0], [9 => -1.0, 10 => 5.0], Modified, Two, R);
+         Methods (Modified).all ([5 => 0.0, 6 => 2.0], [9 => -1.0, 10 => 5.0], Two, R);
          Assert (R.Ok and then Two = [3.0, 3.0], "two points and slice origins");
-         Slopes (X, Y, Modified, Bad, R);
+         Methods (Modified).all (X, Y, Bad, R);
          Assert (R = (False, (Length_Mismatch, To_Text ("d"), 8, 2)), "wrong output length");
          Assert (Bad = [99.0, 99.0], "output unchanged on length error");
       end loop;
@@ -426,7 +420,7 @@ package body Grid_Tests is
       V := B.Bilinear (Unit, Unit, [0.0, 0.0, 2.0, 2.0], [C.Max, 0.0], End_Piece);
       Assert (not V.Ok and then V.Err = (Out_Of_Range, To_Text ("value")), "value overflow");
       for Modified in Boolean loop
-         Slopes (Tiny, [-C.Max, C.Max], Modified, D, R);
+         Methods (Modified).all (Tiny, [-C.Max, C.Max], D, R);
          Assert (R = (False, (Out_Of_Range, To_Text ("d"))), "slope overflow");
       end loop;
    end Error_Properties;
