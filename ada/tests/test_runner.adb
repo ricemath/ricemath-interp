@@ -166,11 +166,11 @@ procedure Test_Runner is
       V : Long_Float;
    begin
       V := Fx.To_Float ("-", P);
-      Assert (not P, "dash");
+      Assert (not P and V = V, "dash");
       V := Fx.To_Float ("NaN", P);
       Assert (P and V /= V, "nan");
       V := Fx.To_Float ("-inf", P);
-      Assert (V < -Long_Float'Last, "-inf");
+      Assert (P and V < -Long_Float'Last, "-inf");
       V := Fx.To_Float ("1.5e3", P);
       Assert (P and V = 1500.0, "number");
    end Test_Floats;
