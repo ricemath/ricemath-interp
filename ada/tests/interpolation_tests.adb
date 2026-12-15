@@ -5,19 +5,19 @@ with Replay;
 with Grid_Tests;
 with Ricemath_Interp; use Ricemath_Interp;
 with Ricemath_Interp.Float_Ops;
-with Ricemath_Interp.Grid;
 with Ricemath_Interp.Akima;
 with Ricemath_Interp.Bilinear;
 
 package body Interpolation_Tests
   with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
 is
-   package G is new Ricemath_Interp.Grid (Real);
+   package Checks is new Grid_Tests (Real);
+   package Ref is new Grid_Tests (Long_Float);
+   package G renames Checks.G;
    package A is new Ricemath_Interp.Akima (Real, G);
    package B is new Ricemath_Interp.Bilinear (Real, G);
    package Ops is new Ricemath_Interp.Float_Ops (Real);
    package C is new Constants (Real);
-   package Checks is new Grid_Tests (Real);
    use G;
    Worst : Long_Float := 0.0;
    Dir : constant String := "../tests/fixtures/";
@@ -27,26 +27,6 @@ is
    begin
       return Fixture.To_Float (S, Seen);
    end Number;
-
-   type References is array (Natural range <>) of Long_Float;
-   function List (S : String) return References is
-      V : References (0 .. S'Length);
-      N : Natural := 0;
-      First : Positive := S'First;
-   begin
-      for I in S'Range loop
-         if S (I) = ',' then
-            V (N) := Number (S (First .. I - 1));
-            N := N + 1;
-            First := I + 1;
-         end if;
-      end loop;
-      V (N) := Number (S (First .. S'Last));
-      return V (0 .. N);
-   end List;
-   function Input (S : String) return Vector is
-     ([for V of List (S) => Ops.From_F64 (V)]);
-
 
    procedure Slopes (X, Y : Vector; Modified : Boolean;
                      D : in out Vector; R : out Check_Result) is
@@ -62,8 +42,8 @@ is
      (T : Fixture.Table; Row : Positive; Name : String; Errors : in out Natural) is
       function Cell (Row : Positive; Col : String) return String is
         (Fixture.Cell (T, Row, Fixture.Column (T, Col)));
-         X : constant Vector := Input (Cell (Row, "x"));
-         Y : constant Vector := Input (Cell (Row, "y"));
+         X : constant Vector := Checks.List (Cell (Row, "x"));
+         Y : constant Vector := Checks.List (Cell (Row, "y"));
          D : Vector (X'Range);
          R : Check_Result;
          Value : B.Triple := [others => 0.0];
@@ -79,7 +59,7 @@ is
          if Name (Name'First) = 'g' then
             declare
                V : constant B.Evaluation := B.Bilinear
-                 (X, Y, Input (Cell (Row, "z")), [Num ("px"), Num ("py")],
+                 (X, Y, Checks.List (Cell (Row, "z")), [Num ("px"), Num ("py")],
                   (if Cell (Row, "ext") = "error" then Error_Outside else End_Piece));
             begin
                R := (if V.Ok then (Ok => True) else (False, V.Err));
@@ -92,10 +72,10 @@ is
          if not R.Ok then Errors := Errors + 1; return; end if;
          if Name (Name'First) = 's' then
             declare
-               Want : constant References := List (Cell (Row, "slopes"));
+               Want : constant Ref.G.Vector := Ref.List (Cell (Row, "slopes"));
             begin
                for I in D'Range loop
-                  Assert (Replay.Near (Long_Float (D (I)), Long_Float (Want (I)),
+                  Assert (Replay.Near (Long_Float (D (I)), Want (I),
                           Number (Cell (Row, "k")), Long_Float (C.Epsilon),
                           Number (Cell (Row, "scale")), Worst), Name & Row'Image);
                end loop;

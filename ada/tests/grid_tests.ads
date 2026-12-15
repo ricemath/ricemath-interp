@@ -3,11 +3,15 @@
 --  method, which uses the grid checks and the point rule before it evaluates.
 
 with Ricemath_Interp;
+with Ricemath_Interp.Grid;
 
 generic
    type Real is digits <>;
 package Grid_Tests is
 
+   package G is new Ricemath_Interp.Grid (Real);
+   --  Parse fixture input lists without a second parser.
+   function List (Field : String) return G.Vector;
    --  Fixture spelling of an error, shared by module replays.
    function Code (E : Ricemath_Interp.Error) return String;
 

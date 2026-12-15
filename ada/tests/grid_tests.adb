@@ -2,11 +2,9 @@ with AUnit.Assertions; use AUnit.Assertions;
 with Fixture;
 with Ricemath_Interp;  use Ricemath_Interp;
 with Ricemath_Interp.Float_Ops;
-with Ricemath_Interp.Grid;
 
 package body Grid_Tests is
 
-   package G is new Ricemath_Interp.Grid (Real);
    package Ops is new Ricemath_Interp.Float_Ops (Real);
    use G;
 

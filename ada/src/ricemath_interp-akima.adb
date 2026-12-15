@@ -3,6 +3,7 @@ with Ricemath_Interp.Float_Ops;
 package body Ricemath_Interp.Akima
   with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
 is
+   use Grids;
    package Ops is new Ricemath_Interp.Float_Ops (Real);
    type Window is array (0 .. 3) of Real;
 
@@ -23,10 +24,10 @@ is
    end Weighted;
 
    procedure Slopes
-     (X, Y     : Grids.Vector;
-      D        : in out Grids.Vector;
+     (X, Y     : Vector;
+      D        : in out Vector;
       Modified : Boolean;
-      Result   : out Grids.Check_Result)
+      Result   : out Check_Result)
    is
       N                      : constant Natural := X'Length;
       W                      : Window;
@@ -35,11 +36,11 @@ is
       is ((Y (Y'First + J + 1) - Y (Y'First + J))
           / (X (X'First + J + 1) - X (X'First + J)));
    begin
-      Result := Grids.Check_Grid ("x", X, 2);
+      Result := Check_Grid ("x", X, 2);
       if not Result.Ok then
          return;
       end if;
-      Result := Grids.Check_Values ("y", Y, N);
+      Result := Check_Values ("y", Y, N);
       if not Result.Ok then
          return;
       end if;
@@ -77,17 +78,13 @@ is
    end Slopes;
 
    procedure Akima_Slopes
-     (X, Y   : Grids.Vector;
-      D      : in out Grids.Vector;
-      Result : out Grids.Check_Result) is
+     (X, Y : Vector; D : in out Vector; Result : out Check_Result) is
    begin
       Slopes (X, Y, D, False, Result);
    end Akima_Slopes;
 
    procedure Makima_Slopes
-     (X, Y   : Grids.Vector;
-      D      : in out Grids.Vector;
-      Result : out Grids.Check_Result) is
+     (X, Y : Vector; D : in out Vector; Result : out Check_Result) is
    begin
       Slopes (X, Y, D, True, Result);
    end Makima_Slopes;

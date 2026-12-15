@@ -7,6 +7,7 @@ generic
 package Ricemath_Interp.Bilinear with
     SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
 is
+   use Grids;
    type Point is array (0 .. 1) of Real;
    type Triple is array (0 .. 2) of Real;
    type Evaluation (Ok : Boolean := True) is record
@@ -30,6 +31,6 @@ is
    --  End_Piece extends the boundary cell. Nonfinite results give
    --  Out_Of_Range "value". Interior knots use the cell on their right.
    function Bilinear
-     (X, Y, Z : Grids.Vector; P : Point; Rule : Extrapolate := Error_Outside)
+     (X, Y, Z : Vector; P : Point; Rule : Extrapolate := Error_Outside)
       return Evaluation;
 end Ricemath_Interp.Bilinear;
