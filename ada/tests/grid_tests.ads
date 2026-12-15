@@ -10,6 +10,8 @@ package Grid_Tests is
    procedure Check_Interpolation;
    --  Replay every PCHIP fixture and port the Rust PCHIP properties.
    procedure Check_Pchip;
+   --  Replay every spline and periodic slope fixture and port the Rust buffer tests.
+   procedure Check_Spline;
    --  The checks of a grid, in order (Rust test grid_checks_in_order).
    procedure Check_Order;
 
