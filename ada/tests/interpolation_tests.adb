@@ -22,7 +22,6 @@ procedure Interpolation_Tests is
       package Ops is new Ricemath_Interp.Float_Ops (Real);
       package C is new Constants (Real);
       use G;
-      use type B.Triple;
       Worst : Long_Float := 0.0;
       Dir : constant String :=
         (if Ada.Directories.Exists ("../tests/fixtures/MANIFEST")
@@ -89,16 +88,16 @@ procedure Interpolation_Tests is
       function Local (X, Y, D : Vector; I : Natural; T : Real) return B.Triple is
          H : constant Real := X (I + 1) - X (I);
          U : constant Real := T - X (I);
-         Delta : Real := (Y (I + 1) - Y (I)) / H;
-         N2 : constant Real := 3.0 * Delta - 2.0 * D (I) - D (I + 1);
-         N3 : constant Real := D (I) + D (I + 1) - 2.0 * Delta;
+         Secant : Real := (Y (I + 1) - Y (I)) / H;
+         N2 : constant Real := 3.0 * Secant - 2.0 * D (I) - D (I + 1);
+         N3 : constant Real := D (I) + D (I + 1) - 2.0 * Secant;
          C2 : constant Real := N2 / H;
          C3 : constant Real := N3 / (H * H);
          Width, S, R, Factor, Base, Curvature, V2 : Real;
          Diff : constant Real := Y (I + 1) - Y (I);
       begin
          if Ops.Is_Finite (H * H) and then H * H >= C.Min_Positive
-           and then (Diff = 0.0 or else abs Delta >= C.Min_Positive)
+           and then (Diff = 0.0 or else abs Secant >= C.Min_Positive)
            and then Ops.Is_Finite (C2) and then Ops.Is_Finite (C3)
            and then (N2 = 0.0 or else abs C2 >= C.Min_Positive)
            and then (N3 = 0.0 or else abs C3 >= C.Min_Positive)
@@ -118,23 +117,23 @@ procedure Interpolation_Tests is
          R := 1.0 - S;
          if Ops.Is_Finite (Diff) then
             Base := Y (I) + S * S * (3.0 - 2.0 * S) * Diff;
-            Delta := Diff / Width / Factor;
+            Secant := Diff / Width / Factor;
          else
             Base := (1.0 + 2.0 * S) * R * R * Y (I)
               + S * S * (3.0 - 2.0 * S) * Y (I + 1);
-            Delta := Y (I + 1) / Width / Factor - Y (I) / Width / Factor;
+            Secant := Y (I + 1) / Width / Factor - Y (I) / Width / Factor;
          end if;
-         Curvature := 6.0 * (1.0 - 2.0 * S) * Delta
+         Curvature := 6.0 * (1.0 - 2.0 * S) * Secant
            + (6.0 * S - 4.0) * D (I) + (6.0 * S - 2.0) * D (I + 1);
          V2 := Curvature / Width / Factor;
          if not Ops.Is_Finite (Curvature) then
-            V2 := 6.0 * (1.0 - 2.0 * S) * (Delta / Width / Factor)
+            V2 := 6.0 * (1.0 - 2.0 * S) * (Secant / Width / Factor)
               + (6.0 * S - 4.0) * (D (I) / Width / Factor)
               + (6.0 * S - 2.0) * (D (I + 1) / Width / Factor);
          end if;
          return [Base + ((S * R * R * Width) * D (I)
                           - (S * S * R * Width) * D (I + 1)) * Factor,
-                 6.0 * S * R * Delta + R * (1.0 - 3.0 * S) * D (I)
+                 6.0 * S * R * Secant + R * (1.0 - 3.0 * S) * D (I)
                    + S * (3.0 * S - 2.0) * D (I + 1), V2];
       end Local;
 
@@ -146,9 +145,9 @@ procedure Interpolation_Tests is
          Total : Real;
          function Part (I : Natural; U : Real) return Real is
             H : constant Real := X (I + 1) - X (I);
-            Delta : constant Real := (Y (I + 1) - Y (I)) / H;
-            C2 : constant Real := (3.0 * Delta - 2.0 * D (I) - D (I + 1)) / H;
-            C3 : constant Real := (D (I) + D (I + 1) - 2.0 * Delta) / (H * H);
+            Secant : constant Real := (Y (I + 1) - Y (I)) / H;
+            C2 : constant Real := (3.0 * Secant - 2.0 * D (I) - D (I + 1)) / H;
+            C3 : constant Real := (D (I) + D (I + 1) - 2.0 * Secant) / (H * H);
          begin
             return U * (Y (I) + U * (D (I) / 2.0 + U * (C2 / 3.0 + U * C3 / 4.0)));
          end Part;
@@ -281,7 +280,7 @@ procedure Interpolation_Tests is
             Slopes ([5 => 0.0, 6 => 2.0], [9 => -1.0, 10 => 5.0], Modified, Two, R);
             Assert (R.Ok and then Two = [3.0, 3.0], "two points and slice origins");
             for T of Vector'[-1.0, 0.5, 2.0, 3.0] loop
-               Assert (Local ([0.0, 2.0], [-1.0, 5.0], Vector (Two), 0, T) (0)
+               Assert (Local ([0.0, 2.0], [-1.0, 5.0], [Two (5), Two (6)], 0, T) (0)
                        = -1.0 + 3.0 * T, "two point extrapolation");
             end loop;
             Slopes (X, Y, Modified, Bad, R);
