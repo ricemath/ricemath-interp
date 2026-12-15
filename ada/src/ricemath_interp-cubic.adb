@@ -162,7 +162,7 @@ is
          Result := (False, Loc.Err);
          return;
       end if;
-      Value := (if B < A then -Integral_Up (X, Y, D, B, A)
+      Value := (if B < A then -Integral_Up (X, Y, D, A => B, B => A)
                 else Integral_Up (X, Y, D, A, B));
       if not Ops.Is_Finite (Value) then
          Result := (False, (Out_Of_Range, To_Text ("value")));

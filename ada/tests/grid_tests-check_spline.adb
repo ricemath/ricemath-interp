@@ -8,7 +8,6 @@ procedure Check_Spline is
    package S is new Ricemath_Interp.Spline (Real, G);
    package P is new Ricemath_Interp.Periodic (Real, G);
    package Cub is new Ricemath_Interp.Cubic (Real, G);
-   procedure Properties is separate;
    Suffix : constant String :=
      (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv");
 
@@ -145,6 +144,8 @@ procedure Check_Spline is
       end loop;
       Assert (Rows = Expected and Errors = Expected_Errors, Item & " curve row counts");
    end Replay_Curves;
+
+   procedure Properties is separate;
 
    --  Given short buffers, the length of d is checked before work (Rust buffer tests).
    procedure Buffer_Order is
