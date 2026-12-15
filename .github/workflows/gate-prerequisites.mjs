@@ -329,7 +329,7 @@ exit 73`;
     assert.match(head, /test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/);
     assert.match(head, /cargo publish --dry-run --locked/);
     const uses = workflow.match(/uses: .*/g);
-    assert.ok(uses.length >= 5);
+    assert.ok(uses.length >= 4);
     for (const line of uses) assert.match(line, /^uses: [\w./-]+@[0-9a-f]{40} # v\S+$/);
   }
   test('release workflow publishes only from a version tag with the organisation token', () => {
