@@ -52,7 +52,7 @@ is
      (X, Y : Vector; Work, D : in out Vector; Result : out Check_Result)
    is
       N          : constant Natural := X'Length;
-      M          : constant Natural := N - 1;
+      M          : Natural;
       DF         : constant Natural := D'First;
       WF         : constant Natural := Work'First;
       R0, RL, RI : Row_Values;
@@ -67,6 +67,7 @@ is
       if not Result.Ok then
          return;
       end if;
+      M := N - 1;
       R0 := Row (X, Y, 0);
       RL := Row (X, Y, M - 1);
       if M = 2 then
