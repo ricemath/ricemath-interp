@@ -5,78 +5,8 @@ separate (Grid_Tests)
 package body Pchip_Checks is
    package P is new Ricemath_Interp.Pchip (Real, G);
    type Triple is array (0 .. 2) of Real;
-   Worst  : Long_Float := 0.0;
    Suffix : constant String :=
      (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv");
-
-   function Number (S : String) return Long_Float is
-      Seen : Boolean;
-   begin
-      return Fixture.To_Float (S, Seen);
-   end Number;
-
-   function List (S : String) return Vector is
-      Values : Vector (0 .. S'Length);
-      Count  : Natural := 0;
-      First  : Positive := S'First;
-   begin
-      for I in S'First .. S'Last + 1 loop
-         if I > S'Last or else S (I) = ',' then
-            Values (Count) := Ops.From_F64 (Number (S (First .. I - 1)));
-            Count := Count + 1;
-            First := I + 1;
-         end if;
-      end loop;
-      return Values (0 .. Count - 1);
-   end List;
-
-   function Code (R : Check_Result) return String is
-   begin
-      if R.Ok then
-         return "-";
-      end if;
-      declare
-         E     : Error renames R.Err;
-         Index : constant String :=
-           (if E.Kind in Not_Finite | Not_Increasing
-            then Natural'Image (E.NI_Index)
-            else "");
-      begin
-         case E.Kind is
-            when Too_Few_Points   =>
-               return "TooFewPoints:" & Image (E.TF_Name);
-
-            when Not_Finite       =>
-               return
-                 "NotFinite:"
-                 & Image (E.NI_Name)
-                 & ":"
-                 & Index (2 .. Index'Last);
-
-            when Not_Increasing   =>
-               return
-                 "NotIncreasing:"
-                 & Image (E.NI_Name)
-                 & ":"
-                 & Index (2 .. Index'Last);
-
-            when Length_Mismatch  =>
-               return "LengthMismatch:" & Image (E.LM_Name);
-
-            when Out_Of_Range     =>
-               return "OutOfRange:" & Image (E.OR_Name);
-
-            when Invalid_Input    =>
-               return "InvalidInput:" & Image (E.II_Name);
-
-            when Outside_Grid     =>
-               return "OutsideGrid";
-
-            when Buffer_Too_Short =>
-               return "BufferTooShort:" & Image (E.BS_Name);
-         end case;
-      end;
-   end Code;
 
    --  Test-local Hermite form from src/cubic.rs; no public cubic Ada API exists yet.
    function Eval (X, Y, D : Vector; T : Real) return Triple is
@@ -134,32 +64,24 @@ package body Pchip_Checks is
    is (Fixture.Cell (Table, Row, Fixture.Column (Table, Column)));
 
    procedure Compare_Row
-     (Table  : Fixture.Table;
-      Row    : Positive;
-      Name   : String;
-      D      : Vector;
-      Values : Triple)
+     (Table : Fixture.Table; Row : Positive; Name : String;
+      D : Vector; Values : Triple)
    is
       function Get (Column : String) return String
       is (Cell (Table, Row, Column));
       procedure Compare (Got : Real; Want : Long_Float; Scale : String) is
       begin
          Assert
-           (Near
-              (Long_Float (Got),
-               Want,
-               Number (Get ("k")),
-               Long_Float (C.Epsilon),
-               Number (Get (Scale)),
-               Worst),
+           (Near (Long_Float (Got), Want, Number (Get ("k")),
+                  Long_Float (C.Epsilon), Number (Get (Scale)), Worst),
             Name & Row'Image & " " & Get ("case") & " value");
       end Compare;
    begin
       if Name = "slopes" then
          declare
-            Want  : constant String := Get ("slopes");
+            Want : constant String := Get ("slopes");
             First : Positive := Want'First;
-            Last  : Natural;
+            Last : Natural;
          begin
             for I in D'Range loop
                Last := First;
@@ -180,9 +102,7 @@ package body Pchip_Checks is
    end Compare_Row;
 
    procedure Row_Test
-     (Table  : Fixture.Table;
-      Row    : Positive;
-      Name   : String;
+     (Table : Fixture.Table; Row : Positive; Name : String;
       Errors : in out Natural)
    is
       X      : constant Vector := List (Cell (Table, Row, "x"));
@@ -195,9 +115,7 @@ package body Pchip_Checks is
       procedure Locate_Point (Column : String) is
          Loc : constant Locate_Result :=
            Locate
-             (Column,
-              X,
-              Num (Column),
+             (Column, X, Num (Column),
               (if Cell (Table, Row, "ext") = "error"
                then Error_Outside
                else End_Piece));
@@ -230,12 +148,8 @@ package body Pchip_Checks is
       end if;
       Assert
         (Code (R) = Cell (Table, Row, "error"),
-         Name
-         & Row'Image
-         & " got "
-         & Code (R)
-         & " want "
-         & Cell (Table, Row, "error"));
+         Name & Row'Image & " got " & Code (R)
+         & " want " & Cell (Table, Row, "error"));
       if not R.Ok then
          Errors := Errors + 1;
       else
