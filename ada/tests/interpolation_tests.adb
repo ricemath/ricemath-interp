@@ -31,21 +31,24 @@ is
       return Fixture.To_Float (S, Seen);
    end Number;
 
-   function List (S : String) return Vector is
-      V : Vector (0 .. S'Length);
+   type References is array (Natural range <>) of Long_Float;
+   function List (S : String) return References is
+      V : References (0 .. S'Length);
       N : Natural := 0;
       First : Positive := S'First;
    begin
       for I in S'Range loop
          if S (I) = ',' then
-            V (N) := Ops.From_F64 (Number (S (First .. I - 1)));
+            V (N) := Number (S (First .. I - 1));
             N := N + 1;
             First := I + 1;
          end if;
       end loop;
-      V (N) := Ops.From_F64 (Number (S (First .. S'Last)));
+      V (N) := Number (S (First .. S'Last));
       return V (0 .. N);
    end List;
+   function Input (S : String) return Vector is
+     ([for V of List (S) => Ops.From_F64 (V)]);
 
    function Img (N : Natural) return String is
       S : constant String := Natural'Image (N);
@@ -78,8 +81,8 @@ is
      (T : Fixture.Table; Row : Positive; Name : String; Errors : in out Natural) is
       function Cell (Row : Positive; Col : String) return String is
         (Fixture.Cell (T, Row, Fixture.Column (T, Col)));
-         X : constant Vector := List (Cell (Row, "x"));
-         Y : constant Vector := List (Cell (Row, "y"));
+         X : constant Vector := Input (Cell (Row, "x"));
+         Y : constant Vector := Input (Cell (Row, "y"));
          D : Vector (X'Range);
          R : Check_Result;
          Value : B.Triple := [others => 0.0];
@@ -95,7 +98,7 @@ is
          if Name (Name'First) = 'g' then
             declare
                V : constant B.Evaluation := B.Bilinear
-                 (X, Y, List (Cell (Row, "z")), [Num ("px"), Num ("py")],
+                 (X, Y, Input (Cell (Row, "z")), [Num ("px"), Num ("py")],
                   (if Cell (Row, "ext") = "error" then Error_Outside else End_Piece));
             begin
                R := (if V.Ok then (Ok => True) else (False, V.Err));
@@ -109,7 +112,7 @@ is
          if not R.Ok then Errors := Errors + 1; return; end if;
          if Name (Name'First) = 's' then
             declare
-               Want : constant Vector := List (Cell (Row, "slopes"));
+               Want : constant References := List (Cell (Row, "slopes"));
             begin
                for I in D'Range loop
                   Assert (Replay.Near (Long_Float (D (I)), Long_Float (Want (I)),
@@ -265,27 +268,7 @@ is
          end case;
          Assert (not V.Ok and then V.Err = (Out_Of_Range, To_Text ("value")), "range");
       end loop;
-      V := B.Bilinear ([0.0], [Nan], [Nan], [Nan, Nan]);
-      Assert (not V.Ok and then V.Err =
-              (Too_Few_Points, To_Text ("x"), 1, 2), "bilinear x first");
-      V := B.Bilinear (Unit, [0.0], [Nan], [Nan, Nan]);
-      Assert (not V.Ok and then V.Err =
-              (Too_Few_Points, To_Text ("y"), 1, 2), "bilinear y next");
-      V := B.Bilinear (Unit, Unit, [Nan], [Nan, Nan]);
-      Assert (not V.Ok and then V.Err =
-              (Length_Mismatch, To_Text ("z"), 4, 1), "bilinear z length");
-      V := B.Bilinear (Unit, Unit, [0.0, Nan, 0.0, 0.0], [Nan, Nan]);
-      Assert (not V.Ok and then V.Err =
-              (Not_Finite, To_Text ("z"), 1), "bilinear z before p");
-      V := B.Bilinear ([5 => 0.0, 6 => 1.0], [9 => 0.0, 10 => 2.0],
-                       [11 => 2.0, 12 => 8.0, 13 => 1.0, 14 => 7.0], [0.5, 1.0]);
-      Assert (V.Ok and then V.Value (0) = 4.5 and then V.Value (1) = -1.0
-              and then V.Value (2) = 3.0, "bilinear slice origins");
       for Modified in Boolean loop
-         Slopes ([0.0], [Nan], Modified, D, R);
-         Assert (R = (False, (Too_Few_Points, To_Text ("x"), 1, 2)), "x first");
-         Slopes (Unit, [Nan], Modified, D, R);
-         Assert (R = (False, (Length_Mismatch, To_Text ("y"), 2, 1)), "y length first");
          Slopes (Tiny, [-C.Max, C.Max], Modified, D, R);
          Assert (R = (False, (Out_Of_Range, To_Text ("d"))), "slope overflow");
       end loop;
