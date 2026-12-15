@@ -1,7 +1,6 @@
 --  Given smooth spline data, derivatives are continuous and end conditions hold.
 separate (Grid_Tests.Check_Spline)
 procedure Properties is
-   --  Given a cubic, all three compatible end conditions reproduce its curve.
    procedure Polynomial is
       function Value (T : Real) return Real is
         (1.0 - T + T * T / 2.0 + T * T * T / 4.0);
@@ -36,7 +35,6 @@ procedure Properties is
          end loop;
       end loop;
    end Polynomial;
-   --  Given a fixture curve, C2 holds at each join and periodic ends agree.
    procedure Continuity (X, Y : Vector; Item, Extra : String) is
       D : Vector (X'Range) := [others => 0.0];
       Work : Vector (0 .. 2 * X'Length) := [others => 0.0];
