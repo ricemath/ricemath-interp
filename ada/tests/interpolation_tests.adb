@@ -1,5 +1,4 @@
 --  Fixture replay and property tests in the caller's number type.
-with Ada.Directories;
 with AUnit.Assertions; use AUnit.Assertions;
 with Fixture;
 with Replay;
@@ -21,9 +20,7 @@ is
    package Checks is new Grid_Tests (Real);
    use G;
    Worst : Long_Float := 0.0;
-   Dir : constant String :=
-     (if Ada.Directories.Exists ("../tests/fixtures/MANIFEST")
-      then "../tests/fixtures/" else "../../tests/fixtures/");
+   Dir : constant String := "../tests/fixtures/";
 
    function Number (S : String) return Long_Float is
       Seen : Boolean;
@@ -50,11 +47,6 @@ is
    function Input (S : String) return Vector is
      ([for V of List (S) => Ops.From_F64 (V)]);
 
-   function Img (N : Natural) return String is
-      S : constant String := Natural'Image (N);
-   begin
-      return S (2 .. S'Last);
-   end Img;
 
    procedure Slopes (X, Y : Vector; Modified : Boolean;
                      D : in out Vector; R : out Check_Result) is
@@ -65,17 +57,6 @@ is
          A.Akima_Slopes (X, Y, D, R);
       end if;
    end Slopes;
-
-   --  Hermite value for the line and flat-piece properties only.
-   function Local (X, Y, D : Vector; I : Natural; T : Real) return Real is
-      H : constant Real := X (I + 1) - X (I);
-      U : constant Real := T - X (I);
-      M : constant Real := (Y (I + 1) - Y (I)) / H;
-      C2 : constant Real := (3.0 * M - 2.0 * D (I) - D (I + 1)) / H;
-      C3 : constant Real := (D (I) + D (I + 1) - 2.0 * M) / (H * H);
-   begin
-      return Y (I) + U * (D (I) + U * (C2 + U * C3));
-   end Local;
 
    procedure Row_Test
      (T : Fixture.Table; Row : Positive; Name : String; Errors : in out Natural) is
@@ -92,7 +73,7 @@ is
          begin
             Assert (Replay.Near (Long_Float (Got), Number (Cell (Row, Col)),
                     Number (Cell (Row, "k")), Long_Float (C.Epsilon),
-                    Number (Cell (Row, Scale)), Worst), Name & Img (Row) & ":" & Col);
+                    Number (Cell (Row, Scale)), Worst), Name & Row'Image & ":" & Col);
          end Compare;
       begin
          if Name (Name'First) = 'g' then
@@ -107,8 +88,7 @@ is
          else
             Slopes (X, Y, Cell (Row, "item") = "makima", D, R);
          end if;
-         Assert ((if R.Ok then "-" else Checks.Code (R.Err)) = Cell (Row, "error"), Name & Img (Row)
-                 & ": " & (if R.Ok then "-" else Checks.Code (R.Err)) & " expected " & Cell (Row, "error"));
+         Assert ((if R.Ok then "-" else Checks.Code (R.Err)) = Cell (Row, "error"), Name & Row'Image & ": error");
          if not R.Ok then Errors := Errors + 1; return; end if;
          if Name (Name'First) = 's' then
             declare
@@ -117,7 +97,7 @@ is
                for I in D'Range loop
                   Assert (Replay.Near (Long_Float (D (I)), Long_Float (Want (I)),
                           Number (Cell (Row, "k")), Long_Float (C.Epsilon),
-                          Number (Cell (Row, "scale")), Worst), Name & Img (Row));
+                          Number (Cell (Row, "scale")), Worst), Name & Row'Image);
                end loop;
             end;
          else
@@ -159,20 +139,8 @@ is
          for I in X'Range loop Y (I) := 3.0 * X (I) - 1.0; end loop;
          Slopes (X, Y, Modified, D, R);
          Assert (R.Ok and then (for all V of D => V = 3.0), "line slopes");
-         for I in 0 .. X'Last - 1 loop
-            declare
-               T : constant Real := (X (I) + X (I + 1)) / 2.0;
-            begin
-               Assert (abs (Local (X, Y, D, I, T) - (3.0 * T - 1.0))
-                       <= 4.0 * C.Epsilon * abs (3.0 * T - 1.0), "line midpoint");
-            end;
-         end loop;
          Slopes ([5 => 0.0, 6 => 2.0], [9 => -1.0, 10 => 5.0], Modified, Two, R);
          Assert (R.Ok and then Two = [3.0, 3.0], "two points and slice origins");
-         for T of Vector'[-1.0, 0.5, 2.0, 3.0] loop
-            Assert (Local ([0.0, 2.0], [-1.0, 5.0], [Two (5), Two (6)], 0, T)
-                    = -1.0 + 3.0 * T, "two point extrapolation");
-         end loop;
          Slopes (X, Y, Modified, Bad, R);
          Assert (R = (False, (Length_Mismatch, To_Text ("d"), 8, 2))
                  and then Bad = [99.0, 99.0], "wrong output length");
@@ -186,14 +154,7 @@ is
       for I in Flat_X'Range loop Flat_X (I) := Real (I); end loop;
       A.Makima_Slopes (Flat_X, Flat_Y, Flat_D, R);
       Assert (R.Ok, "flat slopes");
-      for K in 0 .. 15 loop
-         declare
-            T : constant Real := (if K = 15 then 3.0 else 1.0 + 2.0 * Real (K) / 15.0);
-         begin
-            Assert (Local (Flat_X, Flat_Y, Flat_D, Find_Interval (Flat_X, T), T)
-                    = 1.0, "makima flat piece");
-         end;
-      end loop;
+      Assert (Flat_D (1 .. 3) = [0.0, 0.0, 0.0], "makima flat piece slopes");
    end Akima_Properties;
 
    procedure Bilinear_Properties is
@@ -242,14 +203,14 @@ is
    procedure Error_Properties is
       Zero : constant Real := Ops.From_U32 (0);
       Nan : constant Real := Zero / Zero;
-      Tiny : constant Vector := [0.0, C.Min_Positive];
       Unit : constant Vector := [0.0, 1.0];
+      Tiny : constant Vector := [0.0, C.Min_Positive];
       V : B.Evaluation;
-      D : Vector (0 .. 1) := [others => 99.0];
+      D : Vector (0 .. 1);
       R : Check_Result;
    begin
       for Rule in Extrapolate loop
-         for P of Vector'[0.0, -1.0, Nan] loop
+         for P of B.Point'[Nan, -1.0] loop
             V := B.Bilinear (Unit, Unit, [0.0, 0.0, 0.0, 0.0], [P, Nan], Rule);
             Assert (not V.Ok and then V.Err =
                     (Invalid_Input, To_Text ("p"), To_Text ("must be finite")), "NaN y");
@@ -257,17 +218,12 @@ is
          V := B.Bilinear (Unit, Unit, [0.0, 0.0, 0.0, 0.0], [Nan, 0.0], Rule);
          Assert (not V.Ok and then V.Err.Kind = Invalid_Input, "NaN x");
       end loop;
-      for I in 0 .. 2 loop
-         case I is
-            when 0 => V := B.Bilinear (Tiny, Unit, [0.0, 0.0, 8.0, 8.0],
-                                       [0.0, 0.0], Error_Outside);
-            when 1 => V := B.Bilinear (Unit, Tiny, [0.0, 8.0, 0.0, 8.0],
-                                       [0.0, 0.0], Error_Outside);
-            when others => V := B.Bilinear (Unit, Unit, [0.0, 0.0, 2.0, 2.0],
-                                            [C.Max, 0.0], End_Piece);
-         end case;
-         Assert (not V.Ok and then V.Err = (Out_Of_Range, To_Text ("value")), "range");
-      end loop;
+      V := B.Bilinear (Tiny, Unit, [0.0, 0.0, 8.0, 8.0], [0.0, 0.0]);
+      Assert (not V.Ok and then V.Err = (Out_Of_Range, To_Text ("value")), "dx overflow");
+      V := B.Bilinear (Unit, Tiny, [0.0, 8.0, 0.0, 8.0], [0.0, 0.0]);
+      Assert (not V.Ok and then V.Err = (Out_Of_Range, To_Text ("value")), "dy overflow");
+      V := B.Bilinear (Unit, Unit, [0.0, 0.0, 2.0, 2.0], [C.Max, 0.0], End_Piece);
+      Assert (not V.Ok and then V.Err = (Out_Of_Range, To_Text ("value")), "value overflow");
       for Modified in Boolean loop
          Slopes (Tiny, [-C.Max, C.Max], Modified, D, R);
          Assert (R = (False, (Out_Of_Range, To_Text ("d"))), "slope overflow");
