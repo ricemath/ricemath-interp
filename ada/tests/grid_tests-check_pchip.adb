@@ -2,7 +2,7 @@
 with Ricemath_Interp.Pchip;
 
 separate (Grid_Tests)
-package body Pchip_Checks is
+procedure Check_Pchip is
    package P is new Ricemath_Interp.Pchip (Real, G);
    type Triple is array (0 .. 2) of Real;
    Suffix : constant String :=
@@ -99,6 +99,38 @@ package body Pchip_Checks is
       end if;
    end Compare_Row;
 
+   procedure Property
+     (X, Y, D : Vector; Monotone : Boolean)
+   is
+      Previous              : Real := Y (0);
+      Value, T, Left, Right : Real;
+   begin
+      if Monotone then
+         for I in 0 .. X'Last - 1 loop
+            for J in 1 .. 64 loop
+               T := X (I) + (X (I + 1) - X (I)) * Real (J) / 64.0;
+               Value := Eval (X, Y, D, T) (0);
+               Assert (Value >= Previous, "monotone");
+               Previous := Value;
+            end loop;
+         end loop;
+      else
+         for J in 0 .. 15 loop
+            Assert
+              (Eval (X, Y, D, 1.0 + 2.0 * Real (J) / 15.0) (0) = 1.0,
+               "flat");
+         end loop;
+         for I in 1 .. X'Last - 1 loop
+            Left := (Y (I) - Y (I - 1)) / (X (I) - X (I - 1));
+            Right := (Y (I + 1) - Y (I)) / (X (I + 1) - X (I));
+            if Left = 0.0 or Right = 0.0 or (Left > 0.0) /= (Right > 0.0)
+            then
+               Assert (D (I) = 0.0, "sign change");
+            end if;
+         end loop;
+      end if;
+   end Property;
+
    procedure Row_Test
      (Table : Fixture.Table; Row : Positive; Name : String;
       Errors : in out Natural)
@@ -152,48 +184,13 @@ package body Pchip_Checks is
          Errors := Errors + 1;
       else
          Compare_Row (Table, Row, Name, D, Values);
+         if Name = "slopes" and then Cell (Table, Row, "case") in
+           "06-monotone-steep" | "05-flat-and-sign-changes"
+         then
+            Property (X, Y, D, Cell (Table, Row, "case") = "06-monotone-steep");
+         end if;
       end if;
    end Row_Test;
-
-   procedure Property
-     (Table : Fixture.Table; Row : Positive; Monotone : Boolean)
-   is
-      function Get (Column : String) return String
-      is (Cell (Table, Row, Column));
-      X                     : constant Vector := List (Get ("x"));
-      Y                     : constant Vector := List (Get ("y"));
-      D                     : Vector (X'Range);
-      R                     : Check_Result;
-      Previous              : Real := Y (0);
-      Value, T, Left, Right : Real;
-   begin
-      P.Pchip_Slopes (X, Y, D, R);
-      Assert (R.Ok, "property slopes");
-      if Monotone then
-         for I in 0 .. X'Last - 1 loop
-            for J in 1 .. 64 loop
-               T := X (I) + (X (I + 1) - X (I)) * Real (J) / 64.0;
-               Value := Eval (X, Y, D, T) (0);
-               Assert (Value >= Previous, "monotone");
-               Previous := Value;
-            end loop;
-         end loop;
-      else
-         for J in 0 .. 15 loop
-            Assert
-              (Eval (X, Y, D, 1.0 + 2.0 * Real (J) / 15.0) (0) = 1.0,
-               "flat");
-         end loop;
-         for I in 1 .. X'Last - 1 loop
-            Left := (Y (I) - Y (I - 1)) / (X (I) - X (I - 1));
-            Right := (Y (I + 1) - Y (I)) / (X (I + 1) - X (I));
-            if Left = 0.0 or Right = 0.0 or (Left > 0.0) /= (Right > 0.0)
-            then
-               Assert (D (I) = 0.0, "sign change");
-            end if;
-         end loop;
-      end if;
-   end Property;
 
    procedure Replay_File (Name : String; Expected, Expected_Errors : Natural)
    is
@@ -205,19 +202,11 @@ package body Pchip_Checks is
          if Cell (Table, Row, "item") = "pchip" then
             Rows := Rows + 1;
             Row_Test (Table, Row, Name, Errors);
-            if Name = "slopes" then
-               if Cell (Table, Row, "case") = "06-monotone-steep" then
-                  Property (Table, Row, True);
-               elsif Cell (Table, Row, "case") = "05-flat-and-sign-changes" then
-                  Property (Table, Row, False);
-               end if;
-            end if;
          end if;
       end loop;
       Assert
         (Rows = Expected and Errors = Expected_Errors, Name & " row counts");
    end Replay_File;
-
 
    --  Given two knots, the Hermite form is the line even outside the grid.
    procedure Two_Points_And_Length is
@@ -305,8 +294,7 @@ package body Pchip_Checks is
                    (if Reverse_End then -3.0 else 3.0), "end magnitude limit");
       end loop;
    end End_Limits;
-   procedure Run is
-   begin
+begin
       Two_Points_And_Length;
       Error_Order;
       End_Limits;
@@ -316,5 +304,4 @@ package body Pchip_Checks is
         ("points", 204, (if Real'Machine_Mantissa = 24 then 36 else 23));
       Replay_File
         ("integrals", (if Real'Machine_Mantissa = 24 then 56 else 66), 11);
-   end Run;
-end Pchip_Checks;
+end Check_Pchip;

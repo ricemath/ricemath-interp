@@ -255,12 +255,7 @@ package body Grid_Tests is
    begin
       return Fixture.To_Float (S, Seen);
    end Number;
-   package Pchip_Checks is
-      procedure Run;
-   end Pchip_Checks;
-   package body Pchip_Checks is separate;
-
-   procedure Check_Pchip renames Pchip_Checks.Run;
+   procedure Check_Pchip is separate;
 
    type Method is access procedure (X, Y : Vector; D : in out Vector; Result : out Check_Result);
    Methods : constant array (Boolean) of Method :=
