@@ -3,6 +3,8 @@ with Interfaces;
 
 package body Replay is
 
+   use type Interfaces.Unsigned_64;
+
    function Bits is new Ada.Unchecked_Conversion (Long_Float, Interfaces.Unsigned_64);
 
    function Same_Bits (A, B : Long_Float) return Boolean
