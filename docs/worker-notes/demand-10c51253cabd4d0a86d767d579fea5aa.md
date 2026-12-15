@@ -23,3 +23,4 @@ The gate reached Go lint, then staticcheck failed because its default cache dire
 The gate rerun with the writable cache has passed the Rust and C stages again and reached WebAssembly. All task code is finished; waiting for the full language-binding and Ada stages.
 The writable-cache gate passed WebAssembly, Python and pyo3 checks, then Go lint with zero issues and Go race tests. The cache and tool selection issues are resolved; continuing to the remaining stages.
 Go cross builds and the isolated Go module checks passed. The full gate has reached the Ada build; the standalone Ada build, formatting, proof command and AUnit suite already completed successfully earlier.
+The full gate passed the Ada build, formatting, proof command and AUnit stage; gnatcheck is unavailable and was skipped by the gate. Perl tests passed. The gate is now testing MATLAB/Octave.
