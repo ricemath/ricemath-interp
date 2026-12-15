@@ -96,6 +96,8 @@ procedure Check_Spline is
       Twin  : Vector (1 .. 2) := [others => 0.0];
       R     : Check_Result;
    begin
+      P.Periodic_Spline_Slopes (Empty, Empty, Empty, Empty, R);
+      Want (R, "TooFewPoints:x");
       S.Cubic_Spline_Slopes (Line, [1.0, 2.0], Nat, Empty, One, R);
       Assert (not R.Ok and then R.Err = (Length_Mismatch, To_Text ("d"), 2, 1), "d first");
       S.Cubic_Spline_Slopes (Line, [1.0, 2.0], Nat, One, Two, R);
