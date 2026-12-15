@@ -232,6 +232,7 @@ procedure Check_Pchip is
       Nan   : constant Real := Ops.From_F64 (Number ("NaN"));
       Tiny  : constant Real := C.Min_Positive * C.Epsilon;
       D     : Vector := [9.0, 9.0];
+      Short : Vector (1 .. 0);
       R     : Check_Result;
       procedure Want (X, Y : Vector; Expected : Error) is
       begin
@@ -245,14 +246,9 @@ procedure Check_Pchip is
       Want ([1.0, 1.0], Empty, (Not_Increasing, To_Text ("x"), 1));
       Want (Unit, Empty, (Length_Mismatch, To_Text ("y"), 2, 0));
       Want (Unit, [Nan, 0.0], (Not_Finite, To_Text ("y"), 0));
-      declare
-         Short : Vector (1 .. 0);
-      begin
-         P.Pchip_Slopes (Unit, [Nan, 0.0], Short, R);
-         Assert
-           (not R.Ok and then R.Err = (Not_Finite, To_Text ("y"), 0),
-            "finite values before output length");
-      end;
+      P.Pchip_Slopes (Unit, [Nan, 0.0], Short, R);
+      Assert (not R.Ok and then R.Err = (Not_Finite, To_Text ("y"), 0),
+              "finite values before output length");
       P.Pchip_Slopes ([0.0, Tiny], Unit, D, R);
       Assert (not R.Ok and then R.Err = (Out_Of_Range, To_Text ("d")), "slope overflow");
       D := [Nan, Nan];

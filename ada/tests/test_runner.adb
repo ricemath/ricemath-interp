@@ -217,6 +217,7 @@ procedure Test_Runner is
       Grid_F32.Outside_Rule;
       Grid_F32.Checked_Access;
       Grid_F32.Check_Interpolation;
+      Grid_F32.Check_Pchip;
    end Test_Grid_F32;
 
    procedure Test_Grid_F64 (F : in out Fixture) is
@@ -227,6 +228,7 @@ procedure Test_Runner is
       Grid_F64.Outside_Rule;
       Grid_F64.Checked_Access;
       Grid_F64.Check_Interpolation;
+      Grid_F64.Check_Pchip;
    end Test_Grid_F64;
 
    --  Replay of the linear rows: 195 rows, 27 of them error rows.
@@ -239,13 +241,6 @@ procedure Test_Runner is
       Grid_F32.Replay (Dir & "points_f32.tsv", Rows, Errors);
       Assert (Rows = 195 and Errors > 0, "f32 rows" & Natural'Image (Rows));
    end Test_Grid_Replay;
-
-   procedure Test_Pchip (F : in out Fixture) is
-      pragma Unreferenced (F);
-   begin
-      Grid_F32.Check_Pchip;
-      Grid_F64.Check_Pchip;
-   end Test_Pchip;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       S : constant AUnit.Test_Suites.Access_Test_Suite :=
@@ -273,8 +268,7 @@ procedure Test_Runner is
                                  Test_Grid_F64'Unrestricted_Access));
       S.Add_Test (Caller.Create ("Grid fixture replay in f64 and f32",
                                  Test_Grid_Replay'Unrestricted_Access));
-      S.Add_Test (Caller.Create ("PCHIP fixtures and Rust properties for f32 and f64",
-                                 Test_Pchip'Unrestricted_Access));
+
       return S;
    end Suite;
 
