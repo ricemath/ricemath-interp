@@ -1,8 +1,6 @@
 with AUnit.Assertions; use AUnit.Assertions;
 with Fixture;
-with Replay; use Replay;
-with Ricemath_Interp.Akima;
-with Ricemath_Interp.Bilinear;
+with Replay, Ricemath_Interp.Akima, Ricemath_Interp.Bilinear; use Replay;
 with Ricemath_Interp;  use Ricemath_Interp;
 with Ricemath_Interp.Float_Ops;
 with Ricemath_Interp.Grid;
