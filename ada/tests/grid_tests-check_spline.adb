@@ -111,7 +111,7 @@ procedure Check_Spline is
       Assert (not R.Ok and then R.Err = (Buffer_Too_Short, To_Text ("work"), 6, 5), "pwork");
       P.Periodic_Spline_Slopes (Three, Wrap, Empty, Twin, R);
       Assert (not R.Ok and then R.Err = (Length_Mismatch, To_Text ("d"), 3, 2), "pd");
-      P.Periodic_Spline_Slopes (Three, [1.0, 2.0, 3.0], Empty, Empty, R);
+      P.Periodic_Spline_Slopes (Three, [1.0, 2.0, 3.0], Empty, Twin (1 .. 0), R);
       Want (R, "InvalidInput:y");
       P.Periodic_Spline_Slopes (Three, Wrap, Six, D3, R);
       Assert (R.Ok and then D3 (1) = D3 (3), "periodic end slope");
