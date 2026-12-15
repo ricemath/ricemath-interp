@@ -1,4 +1,5 @@
 with Ricemath_Interp.Float_Ops;
+
 package body Ricemath_Interp.Spline
   with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
 is
@@ -9,12 +10,12 @@ is
    function Row
      (X, Y : Vector; E : End_Condition; I : Natural) return Row_Values
    is
-      F        : constant Natural := X'First;
-      G        : constant Natural := Y'First;
-      N        : constant Natural := X'Length;
-      Left_End : constant Boolean := I = 0;
-      J        : constant Natural := (if Left_End then 0 else N - 2);
-      H        : constant Real := X (F + J + 1) - X (F + J);
+      F                : constant Natural := X'First;
+      G                : constant Natural := Y'First;
+      N                : constant Natural := X'Length;
+      Left_End         : constant Boolean := I = 0;
+      J                : constant Natural := (if Left_End then 0 else N - 2);
+      H                : constant Real := X (F + J + 1) - X (F + J);
       function Secant (K : Natural) return Real
       is ((Y (G + K + 1) - Y (G + K)) / (X (F + K + 1) - X (F + K)));
       S                : Real;
@@ -27,38 +28,47 @@ is
             HR : constant Real := X (F + I + 1) - X (F + I);
          begin
             return
-              (HR, 2.0 * (HL + HR), HL,
+              (HR,
+               2.0 * (HL + HR),
+               HL,
                3.0 * (HR * Secant (I - 1) + HL * Secant (I)));
          end;
       end if;
       S := Secant (J);
       case E.Kind is
-         when Clamped =>
+         when Clamped                            =>
             return (0.0, 1.0, 0.0, (if Left_End then E.Left else E.Right));
+
          when Natural_Spline | Second_Derivative =>
             Rhs := 3.0 * S;
             if E.Kind = Second_Derivative then
                Rhs :=
-                 (if Left_End then 3.0 * S - E.Left * H / 2.0
+                 (if Left_End
+                  then 3.0 * S - E.Left * H / 2.0
                   else 3.0 * S + E.Right * H / 2.0);
             end if;
             return
-              (if Left_End then (0.0, 2.0, 1.0, Rhs)
+              (if Left_End
+               then (0.0, 2.0, 1.0, Rhs)
                else (1.0, 2.0, 0.0, Rhs));
-         when Not_A_Knot =>
+
+         when Not_A_Knot                         =>
             K := (if Left_End then 1 else N - 3);
             Other_H := X (F + K + 1) - X (F + K);
             Hs := H + Other_H;
             Rhs :=
               (H + 2.0 * Hs) * (Other_H / Hs) * S + H * (H / Hs) * Secant (K);
             return
-              (if Left_End then (0.0, Other_H, Hs, Rhs)
+              (if Left_End
+               then (0.0, Other_H, Hs, Rhs)
                else (Hs, Other_H, 0.0, Rhs));
       end case;
    end Row;
    procedure Check_Inputs
-     (X, Y : Vector; End_At : End_Condition; Work, D : Vector;
-      Result : out Check_Result)
+     (X, Y    : Vector;
+      End_At  : End_Condition;
+      Work, D : Vector;
+      Result  : out Check_Result)
    is
       N : constant Natural := X'Length;
    begin
@@ -71,8 +81,8 @@ is
          return;
       end if;
       if End_At.Kind in Clamped | Second_Derivative
-        and then not
-          (Ops.Is_Finite (End_At.Left) and Ops.Is_Finite (End_At.Right))
+        and then not (Ops.Is_Finite (End_At.Left)
+                      and Ops.Is_Finite (End_At.Right))
       then
          Result :=
            (False,
@@ -90,11 +100,11 @@ is
       Work, D : in out Vector;
       Result  : out Check_Result)
    is
-      N                     : constant Natural := X'Length;
-      DF                    : constant Natural := D'First;
-      WF                    : constant Natural := Work'First;
+      N                      : constant Natural := X'Length;
+      DF                     : constant Natural := D'First;
+      WF                     : constant Natural := Work'First;
       H0, H1, S0, S1, Q, Den : Real;
-      Cur                   : Row_Values;
+      Cur                    : Row_Values;
    begin
       Check_Inputs (X, Y, End_At, Work, D, Result);
       if not Result.Ok then

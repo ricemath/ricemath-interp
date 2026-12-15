@@ -1,5 +1,6 @@
 --  Periodic C2 cubic spline slopes from a cyclic tridiagonal system.
 with Ricemath_Interp.Grid;
+
 generic
    type Real is digits <>;
    with package Grids is new Ricemath_Interp.Grid (Real);

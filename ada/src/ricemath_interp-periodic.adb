@@ -1,4 +1,5 @@
 with Ricemath_Interp.Float_Ops;
+
 package body Ricemath_Interp.Periodic
   with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
 is
@@ -17,8 +18,7 @@ is
    begin
       return (H, 2.0 * (HL + H), HL, 3.0 * (H * SL + HL * S));
    end Row;
-   procedure Check_Inputs
-     (X, Y, Work, D : Vector; Result : out Check_Result)
+   procedure Check_Inputs (X, Y, Work, D : Vector; Result : out Check_Result)
    is
       N : constant Natural := X'Length;
    begin
@@ -33,7 +33,8 @@ is
       if Y (Y'First) /= Y (Y'Last) then
          Result :=
            (False,
-            (Invalid_Input, To_Text ("y"),
+            (Invalid_Input,
+             To_Text ("y"),
              To_Text ("endpoint values must be equal")));
       elsif D'Length /= N then
          Result := (False, (Length_Mismatch, To_Text ("d"), N, D'Length));
@@ -45,11 +46,12 @@ is
    procedure Periodic_Spline_Slopes
      (X, Y : Vector; Work, D : in out Vector; Result : out Check_Result)
    is
-      N          : constant Natural := X'Length;
-      M          : Natural;
-      DF         : constant Natural := D'First;
-      WF         : constant Natural := Work'First;
-      R0, RL, RI : Row_Values;
+      N                                        : constant Natural := X'Length;
+      M                                        : Natural;
+      DF                                       : constant Natural := D'First;
+      WF                                       : constant Natural :=
+        Work'First;
+      R0, RL, RI                               : Row_Values;
       Gamma, Den, B, Super, U, Fact, P, Q, Det : Real;
       function CP (I : Natural) return Real
       is (Work (WF + I));

@@ -1,5 +1,6 @@
 --  C2 cubic spline slopes with four end conditions.
 with Ricemath_Interp.Grid;
+
 generic
    type Real is digits <>;
    with package Grids is new Ricemath_Interp.Grid (Real);
