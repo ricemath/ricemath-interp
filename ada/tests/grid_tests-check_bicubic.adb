@@ -63,77 +63,70 @@ procedure Check_Bicubic is
       end loop;
       Assert (Rows = 140 and Errors = 17, "bicubic replay counts");
    end Replay_Rows;
-   procedure Tensor is
-      Row : constant Positive := Case_Row ("06-cubic-tensor");
+   procedure Properties (Name : String; Is_Tensor : Boolean) is
+      Row : constant Positive := Case_Row (Name);
       X : constant Vector := List (Cell (Row, "x"));
       Y : constant Vector := List (Cell (Row, "y"));
-      Z : Vector (0 .. X'Length * Y'Length - 1);
-      D : Vector (0 .. 3 * Z'Length - 1) := [others => 0.0];
-      Work : Vector (0 .. 3 * Natural'Max (X'Length, Y'Length) - 1) := [others => 0.0];
-      R : Check_Result;
-      function P (T : Real) return Real is (1.0 - T + T * T / 2.0 + T * T * T / 4.0);
-      function Q (T : Real) return Real is (1.0 - T + T * T * T);
-      function DP (T : Real) return Real is (-1.0 + T + 0.75 * T * T);
-      function DQ (T : Real) return Real is (-1.0 + 3.0 * T * T);
-   begin
-      for I in X'Range loop
-         for J in Y'Range loop
-            Z (I * Y'Length + J) := P (X (I)) * Q (Y (J));
-         end loop;
-      end loop;
-      BC.Bicubic_Slopes (X, Y, Z, Work, D, R);
-      Want (R, "-");
-      for I in 0 .. 4 loop
-         for J in 0 .. 3 loop
-            declare
-               PX : constant Real := X (X'First) + (X (X'Last) - X (X'First)) * (Real (I) + 0.5) / 5.0;
-               PY : constant Real := Y (Y'First) + (Y (Y'Last) - Y (Y'First)) * (Real (J) + 0.5) / 4.0;
-               Got : constant BC.Evaluation := BC.Bicubic (X, Y, Z, D, [PX, PY]);
-               Expected : constant BC.Triple := [P (PX) * Q (PY), DP (PX) * Q (PY), P (PX) * DQ (PY)];
-            begin
-               Assert (Got.Ok, "tensor evaluation");
-               for K in Expected'Range loop
-                  Assert (abs (Got.Value (K) - Expected (K)) <=
-                          256.0 * C.Epsilon * Real'Max (abs Expected (K), 1.0), "tensor component");
-               end loop;
-            end;
-         end loop;
-      end loop;
-   end Tensor;
-   procedure Nodes_And_Slopes is
-      Row : constant Positive := Case_Row ("03-uneven");
-      X : constant Vector := List (Cell (Row, "x"));
-      Y : constant Vector := List (Cell (Row, "y"));
-      Z : constant Vector := List (Cell (Row, "z"));
+      Z : Vector := List (Cell (Row, "z"));
       D : Vector (7 .. 6 + 3 * Z'Length) := [others => 0.0];
       Work : Vector (5 .. 4 + 3 * Natural'Max (X'Length, Y'Length)) := [others => 0.0];
       Line, Expected, Scratch : Vector (X'Range) := [others => 0.0];
       R : Check_Result;
       Scale : Real := 0.0;
+      function P (T : Real) return Real is (1.0 - T + T * T / 2.0 + T * T * T / 4.0);
+      function Q (T : Real) return Real is (1.0 - T + T * T * T);
+      function DP (T : Real) return Real is (-1.0 + T + 0.75 * T * T);
+      function DQ (T : Real) return Real is (-1.0 + 3.0 * T * T);
    begin
+      if Is_Tensor then
+         for I in X'Range loop
+            for J in Y'Range loop
+               Z (I * Y'Length + J) := P (X (I)) * Q (Y (J));
+            end loop;
+         end loop;
+      end if;
       BC.Bicubic_Slopes (X, Y, Z, Work, D, R);
       Want (R, "-");
-      for Value of Z loop
-         Scale := Real'Max (Scale, abs Value);
-      end loop;
-      for J in Y'Range loop
-         for I in X'Range loop
-            Line (I) := Z (I * Y'Length + J);
+      if Is_Tensor then
+         for I in 0 .. 4 loop
+            for J in 0 .. 3 loop
+               declare
+                  PX : constant Real := X (X'First) + (X (X'Last) - X (X'First)) * (Real (I) + 0.5) / 5.0;
+                  PY : constant Real := Y (Y'First) + (Y (Y'Last) - Y (Y'First)) * (Real (J) + 0.5) / 4.0;
+                  Got : constant BC.Evaluation := BC.Bicubic (X, Y, Z, D, [PX, PY]);
+                  Expected : constant BC.Triple := [P (PX) * Q (PY), DP (PX) * Q (PY), P (PX) * DQ (PY)];
+               begin
+                  Assert (Got.Ok, "tensor evaluation");
+                  for K in Expected'Range loop
+                     Assert (abs (Got.Value (K) - Expected (K)) <=
+                             256.0 * C.Epsilon * Real'Max (abs Expected (K), 1.0), "tensor component");
+                  end loop;
+               end;
+            end loop;
          end loop;
-         S.Cubic_Spline_Slopes (X, Line, S.End_Condition'(Not_A_Knot, 0.0, 0.0), Scratch, Expected, R);
-         Want (R, "-");
-         for I in X'Range loop
-            Assert (Same_Bits (Long_Float (D (D'First + I * Y'Length + J)),
-                               Long_Float (Expected (I))), "x slope bits");
-            declare
-               Got : constant BC.Evaluation := BC.Bicubic (X, Y, Z, D, [X (I), Y (J)]);
-            begin
-               Assert (Got.Ok and then abs (Got.Value (0) - Z (I * Y'Length + J)) <=
-                       64.0 * C.Epsilon * Scale, "node value");
-            end;
+      else
+         for Value of Z loop
+            Scale := Real'Max (Scale, abs Value);
          end loop;
-      end loop;
-   end Nodes_And_Slopes;
+         for J in Y'Range loop
+            for I in X'Range loop
+               Line (I) := Z (I * Y'Length + J);
+            end loop;
+            S.Cubic_Spline_Slopes (X, Line, S.End_Condition'(Not_A_Knot, 0.0, 0.0), Scratch, Expected, R);
+            Want (R, "-");
+            for I in X'Range loop
+               Assert (Same_Bits (Long_Float (D (D'First + I * Y'Length + J)),
+                                  Long_Float (Expected (I))), "x slope bits");
+               declare
+                  Got : constant BC.Evaluation := BC.Bicubic (X, Y, Z, D, [X (I), Y (J)]);
+               begin
+                  Assert (Got.Ok and then abs (Got.Value (0) - Z (I * Y'Length + J)) <=
+                          64.0 * C.Epsilon * Scale, "node value");
+               end;
+            end loop;
+         end loop;
+      end if;
+   end Properties;
    procedure Errors is
       Unit : constant Vector := [0.0, 1.0];
       Z : constant Vector := [0.0, 0.0, 0.0, 0.0];
@@ -182,7 +175,7 @@ procedure Check_Bicubic is
    end Errors;
 begin
    Replay_Rows;
-   Tensor;
-   Nodes_And_Slopes;
+   Properties ("06-cubic-tensor", True);
+   Properties ("03-uneven", False);
    Errors;
 end Check_Bicubic;
