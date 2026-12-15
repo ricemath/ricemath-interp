@@ -31,3 +31,4 @@ The gate passed XLL lint, then Wine could not create its test socket under the r
 The final rerun with writable cache and runtime directories passed the Rust and C stages again. The complete task implementation remains unchanged while the full gate repeats its integrations.
 The final gate run explicitly reports all 13 AUnit tests successful, including bicubic fixtures and Rust properties for Float and Long_Float. Continuing through Perl, MATLAB and Excel toward the Wine retry.
 Perl passed again and the final MATLAB run passed documentation, errors, function and package tests. Its replay is still running; Wine will use the writable runtime directory in this attempt.
+The final MATLAB replay again has zero differences across 14,063 lines. Excel type and lint checks passed and its Node tests are running before XLL/Wine.
