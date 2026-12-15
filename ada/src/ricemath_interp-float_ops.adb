@@ -19,11 +19,13 @@ is
    is (abs X);
 
    function Sqrt (X : Real) return Real
-   is (if Wide then Real (Libm.Sqrt (Long_Float (X)))
+   is (if Wide
+       then Real (Libm.Sqrt (Long_Float (X)))
        else Real (Libm.Sqrtf (Float (X))));
 
    function Mul_Add (X, A, B : Real) return Real
-   is (if Wide then Real (Libm.Fma (Long_Float (X), Long_Float (A), Long_Float (B)))
+   is (if Wide
+       then Real (Libm.Fma (Long_Float (X), Long_Float (A), Long_Float (B)))
        else Real (Libm.Fmaf (Float (X), Float (A), Float (B))));
 
    function Is_NaN (X : Real) return Boolean

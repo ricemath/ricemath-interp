@@ -21,15 +21,16 @@ is
    type U128 is mod 2**128;
 
    function To_Bits is new Ada.Unchecked_Conversion (Long_Float, Unsigned_64);
-   function From_Bits is new Ada.Unchecked_Conversion (Unsigned_64, Long_Float);
+   function From_Bits is new
+     Ada.Unchecked_Conversion (Unsigned_64, Long_Float);
 
-   Sig_Bits   : constant := 52;
-   Exp_Bias   : constant := 1023;
-   Exp_Sat    : constant := 2047;
-   Sig_Mask   : constant Unsigned_64 := 2**Sig_Bits - 1;
-   Quiet_NaN  : constant Unsigned_64 := 16#7FF8_0000_0000_0000#;
-   Unbias     : constant := Exp_Bias + Sig_Bits + 1;
-   Zero_Inf   : constant := Exp_Sat - Unbias;
+   Sig_Bits  : constant := 52;
+   Exp_Bias  : constant := 1023;
+   Exp_Sat   : constant := 2047;
+   Sig_Mask  : constant Unsigned_64 := 2**Sig_Bits - 1;
+   Quiet_NaN : constant Unsigned_64 := 16#7FF8_0000_0000_0000#;
+   Unbias    : constant := Exp_Bias + Sig_Bits + 1;
+   Zero_Inf  : constant := Exp_Sat - Unbias;
 
    function Bit_Length (V : U128) return Natural is
       T : U128 := V;
@@ -93,12 +94,14 @@ is
             Rest   : constant U128 := R mod 2**K;
             Half   : constant U128 := 2**(K - 1);
          begin
-            if Rest > Half or else (Rest = Half and then (Sticky or else Q mod 2 = 1))
+            if Rest > Half
+              or else (Rest = Half and then (Sticky or else Q mod 2 = 1))
             then
                Q := Q + 1;
             end if;
-            return Long_Float'Scaling
-              (Long_Float (Long_Long_Integer (Q)), E / 2 - 36 + K);
+            return
+              Long_Float'Scaling
+                (Long_Float (Long_Long_Integer (Q)), E / 2 - 36 + K);
          end;
       end;
    end Sqrt;
@@ -131,14 +134,17 @@ is
          E := Exp_Field (Bits);
          E := (if E = 0 then 2**11 else E - 63);
       end if;
-      return (M   => Shift_Left ((Bits and Sig_Mask) or 2**Sig_Bits, 1),
-              E   => E - Unbias,
-              Neg => Neg);
+      return
+        (M   => Shift_Left ((Bits and Sig_Mask) or 2**Sig_Bits, 1),
+         E   => E - Unbias,
+         Neg => Neg);
    end Normal;
 
    --  Shift Z into line with the product R (exponent E). Z gets the aligned
    --  value, R and E may change. The sticky bit goes in the lowest bit.
-   procedure Align (Nz : Norm; R : in out U128; E : in out Integer; Z : out U128) is
+   procedure Align
+     (Nz : Norm; R : in out U128; E : in out Integer; Z : out U128)
+   is
       D : Integer := Nz.E - E;
       M : constant U128 := U128 (Nz.M);
    begin
@@ -170,11 +176,11 @@ is
    end Align;
 
    function Finish (T : U128; E : Integer; Neg : Boolean) return Long_Float is
-      L    : constant Natural := Bit_Length (T);
-      Hi   : U128;
-      Ex   : Integer := E;
-      R, C : Long_Float;
-      Sign : constant Long_Float := (if Neg then -1.0 else 1.0);
+      L       : constant Natural := Bit_Length (T);
+      Hi      : U128;
+      Ex      : Integer := E;
+      R, C    : Long_Float;
+      Sign    : constant Long_Float := (if Neg then -1.0 else 1.0);
       Max_Pow : constant := 63 + Exp_Bias;
    begin
       if L > 63 then
@@ -196,20 +202,24 @@ is
                R := 2.0 * R - C;
             end if;
          else
-            R := Sign * To_Real
-              (Unsigned_64 ((Hi / 2**10 or (if Hi mod 2**10 /= 0 then 1 else 0)) * 2**10));
+            R :=
+              Sign
+              * To_Real
+                  (Unsigned_64
+                     ((Hi / 2**10 or (if Hi mod 2**10 /= 0 then 1 else 0))
+                      * 2**10));
          end if;
       end if;
       return Long_Float'Scaling (R, Ex);
    end Finish;
 
    function Fma (X, Y, Z : Long_Float) return Long_Float is
-      Nx : constant Norm := Normal (X);
-      Ny : constant Norm := Normal (Y);
-      Nz : constant Norm := Normal (Z);
-      R  : U128;
-      E  : Integer;
-      Zv : U128;
+      Nx  : constant Norm := Normal (X);
+      Ny  : constant Norm := Normal (Y);
+      Nz  : constant Norm := Normal (Z);
+      R   : U128;
+      E   : Integer;
+      Zv  : U128;
       Neg : Boolean;
    begin
       if Nx.E >= Zero_Inf or else Ny.E >= Zero_Inf then

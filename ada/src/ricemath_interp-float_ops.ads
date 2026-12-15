@@ -3,8 +3,8 @@
 
 generic
    type Real is digits <>;
-package Ricemath_Interp.Float_Ops
-  with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
+package Ricemath_Interp.Float_Ops with
+    SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
 is
 
    --  The value nearest to V (a Long_Float constant becomes Real (C64)).
