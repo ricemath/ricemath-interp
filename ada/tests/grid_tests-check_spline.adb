@@ -8,6 +8,7 @@ procedure Check_Spline is
    package S is new Ricemath_Interp.Spline (Real, G);
    package P is new Ricemath_Interp.Periodic (Real, G);
    package Cub is new Ricemath_Interp.Cubic (Real, G);
+   procedure Properties is separate;
    Suffix : constant String :=
      (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv");
 
@@ -201,6 +202,7 @@ procedure Check_Spline is
    end Three_Points;
 begin
    Buffer_Order;
+   Properties;
    Three_Points;
    for Kind in 0 .. 4 loop
       declare
