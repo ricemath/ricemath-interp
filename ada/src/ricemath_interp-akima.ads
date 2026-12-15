@@ -15,12 +15,14 @@ is
    --  Errors, in order: X count, finite, increasing; Y length, finite;
    --  D length; Out_Of_Range named "d" if a computed slope is not finite.
    procedure Akima_Slopes
-     (X, Y : Grids.Vector; D : in out Grids.Vector;
+     (X, Y   : Grids.Vector;
+      D      : in out Grids.Vector;
       Result : out Grids.Check_Result);
 
    --  Formula, units, lengths and errors are those of Akima_Slopes.
    --  Each weight adds half the absolute sum of its two secants.
    procedure Makima_Slopes
-     (X, Y : Grids.Vector; D : in out Grids.Vector;
+     (X, Y   : Grids.Vector;
+      D      : in out Grids.Vector;
       Result : out Grids.Check_Result);
 end Ricemath_Interp.Akima;

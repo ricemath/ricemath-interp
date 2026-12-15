@@ -9,11 +9,12 @@ is
      (X, Y, Z : Grids.Vector; P : Point; Rule : Extrapolate := Error_Outside)
       return Evaluation
    is
-      R : Grids.Check_Result;
-      NY : constant Natural := Y'Length;
-      I, J : Natural;
+      R                                                : Grids.Check_Result;
+      NY                                               : constant Natural :=
+        Y'Length;
+      I, J                                             : Natural;
       HX, HY, Z00, Z01, Z10, Z11, SX, SY, A, B, G0, G1 : Real;
-      Values : Triple;
+      Values                                           : Triple;
    begin
       R := Grids.Check_Grid ("x", X, 2);
       if not R.Ok then
@@ -35,8 +36,10 @@ is
          return (False, R.Err);
       end if;
       if Rule = Error_Outside
-        and then (P (0) < X (X'First) or else P (0) > X (X'Last)
-                  or else P (1) < Y (Y'First) or else P (1) > Y (Y'Last))
+        and then (P (0) < X (X'First)
+                  or else P (0) > X (X'Last)
+                  or else P (1) < Y (Y'First)
+                  or else P (1) > Y (Y'Last))
       then
          return (False, (Kind => Outside_Grid));
       end if;

@@ -7,8 +7,8 @@ is
    type Window is array (0 .. 3) of Real;
 
    function Weighted (W : Window; Modified : Boolean) return Real is
-      W1 : Real := abs (W (3) - W (2));
-      W2 : Real := abs (W (1) - W (0));
+      W1  : Real := abs (W (3) - W (2));
+      W2  : Real := abs (W (1) - W (0));
       Sum : Real;
    begin
       if Modified then
@@ -23,11 +23,13 @@ is
    end Weighted;
 
    procedure Slopes
-     (X, Y : Grids.Vector; D : in out Grids.Vector;
-      Modified : Boolean; Result : out Grids.Check_Result)
+     (X, Y     : Grids.Vector;
+      D        : in out Grids.Vector;
+      Modified : Boolean;
+      Result   : out Grids.Check_Result)
    is
-      N : constant Natural := X'Length;
-      W : Window;
+      N                      : constant Natural := X'Length;
+      W                      : Window;
       M0, M1, MM1, MM2, Next : Real;
       function Secant (J : Natural) return Real
       is ((Y (Y'First + J + 1) - Y (Y'First + J))
@@ -75,14 +77,16 @@ is
    end Slopes;
 
    procedure Akima_Slopes
-     (X, Y : Grids.Vector; D : in out Grids.Vector;
+     (X, Y   : Grids.Vector;
+      D      : in out Grids.Vector;
       Result : out Grids.Check_Result) is
    begin
       Slopes (X, Y, D, False, Result);
    end Akima_Slopes;
 
    procedure Makima_Slopes
-     (X, Y : Grids.Vector; D : in out Grids.Vector;
+     (X, Y   : Grids.Vector;
+      D      : in out Grids.Vector;
       Result : out Grids.Check_Result) is
    begin
       Slopes (X, Y, D, True, Result);

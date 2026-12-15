@@ -13,6 +13,7 @@ is
       case Ok is
          when True =>
             Value : Triple;
+
          when False =>
             Err : Error;
       end case;
