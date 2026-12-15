@@ -1,6 +1,0 @@
-INTERP-ADA-2: make the Ada test project build
-
-Build NaN and infinities in the fixture reader from bit patterns.
-Remove useless assignments in the test runner.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
