@@ -25,3 +25,4 @@ The writable-cache gate passed WebAssembly, Python and pyo3 checks, then Go lint
 Go cross builds and the isolated Go module checks passed. The full gate has reached the Ada build; the standalone Ada build, formatting, proof command and AUnit suite already completed successfully earlier.
 The full gate passed the Ada build, formatting, proof command and AUnit stage; gnatcheck is unavailable and was skipped by the gate. Perl tests passed. The gate is now testing MATLAB/Octave.
 MATLAB/Octave completed successfully, including 14,063 replay lines with zero differences. The gate has reached the Excel checks; no source changes remain.
+Excel metadata, type checks, lint, all 19 tests and the add-in build passed. XLL cross compilation passed and its lint checks are running. Waiting for the final gate result.
