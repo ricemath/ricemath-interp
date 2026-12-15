@@ -8,6 +8,8 @@ package Grid_Tests is
 
    --  Replay slope and bilinear rows and check the module properties.
    procedure Check_Interpolation;
+   --  Replay every PCHIP fixture and port the Rust PCHIP properties.
+   procedure Check_Pchip;
    --  The checks of a grid, in order (Rust test grid_checks_in_order).
    procedure Check_Order;
 

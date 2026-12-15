@@ -14,6 +14,16 @@ package body Grid_Tests is
    package B is new Ricemath_Interp.Bilinear (Real, G);
    package C is new Constants (Real);
 
+   package Pchip_Checks is
+      procedure Run;
+   end Pchip_Checks;
+   package body Pchip_Checks is separate;
+
+   procedure Check_Pchip is
+   begin
+      Pchip_Checks.Run;
+   end Check_Pchip;
+
    function Make_NaN return Real is
       Z : constant Real := Ops.From_U32 (0);
    begin

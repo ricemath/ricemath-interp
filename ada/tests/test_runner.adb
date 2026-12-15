@@ -10,7 +10,6 @@ with Ada.Exceptions;
 with Ada.Unchecked_Conversion;
 with Fixture;
 with Grid_Tests;
-with Pchip_Tests;
 with Interfaces;
 with Libm_Vectors;
 with Ricemath_Interp.Libm;
@@ -244,7 +243,8 @@ procedure Test_Runner is
    procedure Test_Pchip (F : in out Fixture) is
       pragma Unreferenced (F);
    begin
-      Pchip_Tests;
+      Grid_F32.Check_Pchip;
+      Grid_F64.Check_Pchip;
    end Test_Pchip;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
