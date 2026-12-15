@@ -4,3 +4,4 @@ I will run the focused Ada tests and the declared project gate.
 The existing Ada suite builds. I found repeated Hermite argument handling; I will simplify it and retain all bicubic tests.
 Both precision test groups pass in the existing AUnit suite. Formatting expands argument lists, so further savings must come from shared test setup and validation.
 All 13 AUnit tests pass after refactoring. Shared slope workspace and property setup retain the original checks; I am verifying the final line count and full gate.
+The final Ada change is 397 lines including the 27 registration lines, below 400. All 13 AUnit tests pass; the full gate is running.
