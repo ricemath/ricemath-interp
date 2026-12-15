@@ -18,3 +18,4 @@ The first PATH adjustment selected the older system Node, so the gate correctly 
 The corrected gate passed all 71 prerequisite checks and the early lint and aarch64 stages again. The source is complete and the AUnit run is below one second; remaining work is final gate verification.
 The corrected gate passed Rust workspace tests, no_std tests, documentation, embedded-target build and C integration. It is now building WebAssembly and checking the language bindings. No implementation changes were required.
 WebAssembly replay passed 30,412 calls with equal bits; Python wheel tests also passed. The gate is compiling the pyo3 checks. Direct Ada proof remains active without new diagnostics.
+The gate reached Go lint, then staticcheck failed because its default cache directory is read-only. Ada proof completed with exit 0 and existing proof-timeout diagnostics in the shared error-text unit. Re-running with a writable XDG cache under target/ and the corrected tool PATH.
