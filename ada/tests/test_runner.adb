@@ -268,7 +268,6 @@ procedure Test_Runner is
                                  Test_Grid_F64'Unrestricted_Access));
       S.Add_Test (Caller.Create ("Grid fixture replay in f64 and f32",
                                  Test_Grid_Replay'Unrestricted_Access));
-
       return S;
    end Suite;
 
