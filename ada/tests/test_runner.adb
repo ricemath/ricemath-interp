@@ -10,6 +10,7 @@ with Ada.Exceptions;
 with Ada.Unchecked_Conversion;
 with Fixture;
 with Grid_Tests;
+with Interpolation_Tests;
 with Interfaces;
 with Libm_Vectors;
 with Ricemath_Interp.Libm;
@@ -238,6 +239,12 @@ procedure Test_Runner is
       Assert (Rows = 195 and Errors > 0, "f32 rows" & Natural'Image (Rows));
    end Test_Grid_Replay;
 
+   procedure Test_Interpolation (F : in out Fixture) is
+      pragma Unreferenced (F);
+   begin
+      Interpolation_Tests;
+   end Test_Interpolation;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       S : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
@@ -264,6 +271,8 @@ procedure Test_Runner is
                                  Test_Grid_F64'Unrestricted_Access));
       S.Add_Test (Caller.Create ("Grid fixture replay in f64 and f32",
                                  Test_Grid_Replay'Unrestricted_Access));
+      S.Add_Test (Caller.Create ("Akima and bilinear: fixtures and properties",
+                                 Test_Interpolation'Unrestricted_Access));
       return S;
    end Suite;
 
