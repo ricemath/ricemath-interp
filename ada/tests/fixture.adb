@@ -1,6 +1,8 @@
 with Ada.Characters.Handling;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
+with Ada.Unchecked_Conversion;
+with Interfaces;
 
 package body Fixture is
 
@@ -81,20 +83,22 @@ package body Fixture is
       return Result;
    end Read;
 
+   function From_Bits is new Ada.Unchecked_Conversion
+     (Interfaces.Unsigned_64, Long_Float);
+
    function To_Float (Field : String; Present : out Boolean) return Long_Float
    is
       Lower : constant String := Ada.Characters.Handling.To_Lower (Field);
-      Zero  : constant Long_Float := 0.0;
    begin
       Present := Field /= "-";
       if not Present then
          return 0.0;
       elsif Lower = "nan" then
-         return Zero / Zero;
+         return From_Bits (16#7FF8_0000_0000_0000#);
       elsif Lower = "inf" or else Lower = "+inf" then
-         return Long_Float'Last * 2.0;
+         return From_Bits (16#7FF0_0000_0000_0000#);
       elsif Lower = "-inf" then
-         return -Long_Float'Last * 2.0;
+         return From_Bits (16#FFF0_0000_0000_0000#);
       elsif Field'Length = 0 then
          raise Bad_Fixture with "empty number field";
       end if;
