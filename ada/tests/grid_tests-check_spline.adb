@@ -2,7 +2,6 @@
 with Ricemath_Interp.Cubic;
 with Ricemath_Interp.Periodic;
 with Ricemath_Interp.Spline;
-
 separate (Grid_Tests)
 procedure Check_Spline is
    package S is new Ricemath_Interp.Spline (Real, G);
@@ -10,10 +9,8 @@ procedure Check_Spline is
    package Cub is new Ricemath_Interp.Cubic (Real, G);
    Suffix : constant String :=
      (if Real'Machine_Mantissa = 24 then "_f32.tsv" else ".tsv");
-
    function Cell (Table : Fixture.Table; Row : Positive; Column : String) return String
    is (Fixture.Cell (Table, Row, Fixture.Column (Table, Column)));
-
    function Condition (Item : String; Extra : String) return S.End_Condition is
       Ends : constant Vector := (if Extra = "-" then [0.0, 0.0] else List (Extra));
    begin
@@ -26,7 +23,6 @@ procedure Check_Spline is
          Left  => Ends (0),
          Right => Ends (1));
    end Condition;
-
    procedure Compare (D : Vector; Want : String; Table : Fixture.Table; Row : Positive) is
       First : Positive := Want'First;
       Last  : Natural;
@@ -44,7 +40,6 @@ procedure Check_Spline is
          First := Last + 1;
       end loop;
    end Compare;
-
    --  Given one fixture row, the error code or the slopes match the row.
    procedure Row_Test
      (Table : Fixture.Table; Row : Positive; Item : String; Errors : in out Natural)
@@ -68,21 +63,6 @@ procedure Check_Spline is
          Errors := Errors + 1;
       end if;
    end Row_Test;
-
-   procedure Replay_Item (Item : String; Expected, Expected_Errors : Natural) is
-      Table        : constant Fixture.Table :=
-        Fixture.Read ("../tests/fixtures/slopes" & Suffix);
-      Rows, Errors : Natural := 0;
-   begin
-      for Row in 1 .. Fixture.Row_Count (Table) loop
-         if Cell (Table, Row, "item") = Item then
-            Rows := Rows + 1;
-            Row_Test (Table, Row, Item, Errors);
-         end if;
-      end loop;
-      Assert (Rows = Expected and Errors = Expected_Errors, Item & " row counts");
-   end Replay_Item;
-
    --  Given point and integral fixtures, the curve and errors meet each row bound.
    procedure Curve_Row (Table : Fixture.Table; Row : Positive; Integral : Boolean;
                         Errors : in out Natural) is
@@ -129,24 +109,24 @@ procedure Check_Spline is
          Compare (Values (2), "d2", "s2");
       end if;
    end Curve_Row;
-
-   procedure Replay_Curves (Item : String; Integral : Boolean;
-                            Expected, Expected_Errors : Natural) is
-      Table : constant Fixture.Table := Fixture.Read
-        ("../tests/fixtures/" & (if Integral then "integrals" else "points") & Suffix);
+   procedure Replay_Item (Item : String; Expected, Expected_Errors : Natural;
+                          File : String := "slopes") is
+      Table : constant Fixture.Table := Fixture.Read ("../tests/fixtures/" & File & Suffix);
       Rows, Errors : Natural := 0;
    begin
       for Row in 1 .. Fixture.Row_Count (Table) loop
          if Cell (Table, Row, "item") = Item then
             Rows := Rows + 1;
-            Curve_Row (Table, Row, Integral, Errors);
+            if File = "slopes" then
+               Row_Test (Table, Row, Item, Errors);
+            else
+               Curve_Row (Table, Row, File = "integrals", Errors);
+            end if;
          end if;
       end loop;
-      Assert (Rows = Expected and Errors = Expected_Errors, Item & " curve row counts");
-   end Replay_Curves;
-
+      Assert (Rows = Expected and Errors = Expected_Errors, Item & " " & File & " counts");
+   end Replay_Item;
    procedure Properties is separate;
-
    --  Given short buffers, the length of d is checked before work (Rust buffer tests).
    procedure Buffer_Order is
       Line  : constant Vector := [0.0, 1.0];
@@ -186,7 +166,6 @@ procedure Check_Spline is
       P.Periodic_Spline_Slopes (Three, Wrap, Six, D3, R);
       Assert (R.Ok and then D3 (1) = D3 (3), "periodic end slope");
    end Buffer_Order;
-
    --  Given three periodic points, both slopes are the sum of the two secants (Rust test).
    procedure Three_Points is
       X : constant Vector := [0.0, 1.0, 3.0];
@@ -214,12 +193,12 @@ begin
               when others => "spline_periodic");
          F32 : constant Boolean := Real'Machine_Mantissa = 24;
       begin
-         Replay_Curves (Item, False, (if Kind = 4 then 120 else 204),
-                        (if Kind = 4 then 15 elsif F32 then 36 else 23));
-         Replay_Curves (Item, True,
+         Replay_Item (Item, (if Kind = 4 then 120 else 204),
+                        (if Kind = 4 then 15 elsif F32 then 36 else 23), "points");
+         Replay_Item (Item,
                         (if Kind = 4 then (if F32 then 37 else 42)
                          elsif not F32 then 66 elsif Kind = 0 then 57 else 56),
-                        (if Kind = 4 then 7 elsif F32 and Kind = 0 then 12 else 11));
+                        (if Kind = 4 then 7 elsif F32 and Kind = 0 then 12 else 11), "integrals");
       end;
    end loop;
    Replay_Item ("spline_not_a_knot", 17, (if Real'Machine_Mantissa = 24 then 7 else 6));

@@ -1,11 +1,9 @@
 with Ricemath_Interp.Float_Ops;
-
 package body Ricemath_Interp.Cubic
   with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
 is
    package Ops is new Ricemath_Interp.Float_Ops (Real);
    package C is new Constants (Real);
-
    function Check (X, Y, D : Vector) return Check_Result is
       R : Check_Result := Check_Grid ("x", X, 2);
    begin
@@ -17,7 +15,6 @@ is
       end if;
       return R;
    end Check;
-
    --  The normalized Hermite basis avoids a dimensional coefficient overflow.
    function Normalized (X0, X1, Y0, Y1, D0, D1, T : Real) return Triple is
       H : constant Real := X1 - X0;
@@ -58,7 +55,6 @@ is
            + S * (3.0 * S - 2.0) * D1,
          V2];
    end Normalized;
-
    function Local (X0, X1, Y0, Y1, D0, D1, T : Real) return Triple is
       H : constant Real := X1 - X0;
       U : constant Real := T - X0;
@@ -81,7 +77,6 @@ is
         [Y0 + U * (D0 + U * (C2 + U * C3)),
          D0 + U * (2.0 * C2 + 3.0 * C3 * U), 2.0 * C2 + 6.0 * C3 * U];
    end Local;
-
    procedure Eval
      (X, Y, D : Vector; T : Real; Rule : Extrapolate;
       Values : out Triple; Result : out Check_Result)
@@ -107,7 +102,6 @@ is
          Result := (False, (Out_Of_Range, To_Text ("value")));
       end if;
    end Eval;
-
    function Part (X, Y, D : Vector; I : Natural; U : Real) return Real is
       H : constant Real := X (X'First + I + 1) - X (X'First + I);
       Y0 : constant Real := Y (Y'First + I);
@@ -119,14 +113,12 @@ is
    begin
       return U * (Y0 + U * (D0 / 2.0 + U * (C2 / 3.0 + U * C3 / 4.0)));
    end Part;
-
    function Full (X, Y, D : Vector; I : Natural) return Real is
       H : constant Real := X (X'First + I + 1) - X (X'First + I);
    begin
       return H * (Y (Y'First + I) + Y (Y'First + I + 1)) / 2.0
         + H * H * (D (D'First + I) - D (D'First + I + 1)) / 12.0;
    end Full;
-
    function Integral_Up (X, Y, D : Vector; A, B : Real) return Real is
       IA : constant Natural := Find_Interval (X, A);
       IB : constant Natural := Find_Interval (X, B);
@@ -142,7 +134,6 @@ is
       end loop;
       return Total + Part (X, Y, D, IB, B - X (X'First + IB));
    end Integral_Up;
-
    procedure Integral
      (X, Y, D : Vector; A, B : Real; Rule : Extrapolate;
       Value : out Real; Result : out Check_Result)

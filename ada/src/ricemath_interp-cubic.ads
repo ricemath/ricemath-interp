@@ -1,6 +1,5 @@
 --  The Hermite evaluation and integration used by the spline routines.
 with Ricemath_Interp.Grid;
-
 generic
    type Real is digits <>;
    with package Grids is new Ricemath_Interp.Grid (Real);
@@ -9,7 +8,6 @@ package Ricemath_Interp.Cubic with
 is
    use Grids;
    type Triple is array (0 .. 2) of Real;
-
    --  Formula: y + u*(d + u*(c2 + u*c3)), and its two derivatives.
    --  Units: T and X share a unit; outputs are Y, Y/X and Y/X squared.
    --  X has n >= 2 points; Y and D have n elements. Checks: X, Y, D, T.
@@ -18,7 +16,6 @@ is
    procedure Eval
      (X, Y, D : Vector; T : Real; Rule : Extrapolate;
       Values : out Triple; Result : out Check_Result);
-
    --  Formula: sum full pieces h*(y0+y1)/2 + h*h*(d0-d1)/12 and
    --  partial pieces u*(y0 + u*(d0/2 + u*(c2/3 + u*c3/4))).
    --  Units: A, B and X share a unit; Value has units Y times X.

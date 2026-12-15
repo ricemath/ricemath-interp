@@ -36,7 +36,6 @@ procedure Properties is
          end loop;
       end loop;
    end Polynomial;
-
    --  Given a fixture curve, C2 holds at each join and periodic ends agree.
    procedure Continuity (X, Y : Vector; Item, Extra : String) is
       D : Vector (X'Range) := [others => 0.0];
@@ -84,7 +83,6 @@ procedure Properties is
                  "natural ends vanish");
       end if;
    end Continuity;
-
    procedure Fixture_Properties is
       Table : constant Fixture.Table := Fixture.Read ("../tests/fixtures/slopes" & Suffix);
       Count : Natural := 0;

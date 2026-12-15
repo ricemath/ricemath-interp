@@ -1,14 +1,11 @@
 with Ricemath_Interp.Float_Ops;
-
 package body Ricemath_Interp.Spline
   with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
 is
    package Ops is new Ricemath_Interp.Float_Ops (Real);
-
    type Row_Values is record
       A, B, C, R : Real;
    end record;
-
    --  The coefficients of row I of the tridiagonal system.
    function Row
      (X, Y : Vector; E : End_Condition; I : Natural) return Row_Values
@@ -39,7 +36,6 @@ is
       case E.Kind is
          when Clamped =>
             return (0.0, 1.0, 0.0, (if Left_End then E.Left else E.Right));
-
          when Natural_Spline | Second_Derivative =>
             Rhs := 3.0 * S;
             if E.Kind = Second_Derivative then
@@ -50,7 +46,6 @@ is
             return
               (if Left_End then (0.0, 2.0, 1.0, Rhs)
                else (1.0, 2.0, 0.0, Rhs));
-
          when Not_A_Knot =>
             K := (if Left_End then 1 else N - 3);
             Other_H := X (F + K + 1) - X (F + K);
@@ -62,7 +57,6 @@ is
                else (Hs, Other_H, 0.0, Rhs));
       end case;
    end Row;
-
    procedure Check_Inputs
      (X, Y : Vector; End_At : End_Condition; Work, D : Vector;
       Result : out Check_Result)
@@ -91,7 +85,6 @@ is
            (False, (Buffer_Too_Short, To_Text ("work"), N, Work'Length));
       end if;
    end Check_Inputs;
-
    procedure Cubic_Spline_Slopes
      (X, Y    : Vector;
       End_At  : End_Condition;

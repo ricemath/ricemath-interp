@@ -1,14 +1,11 @@
 with Ricemath_Interp.Float_Ops;
-
 package body Ricemath_Interp.Periodic
   with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
 is
    package Ops is new Ricemath_Interp.Float_Ops (Real);
-
    type Row_Values is record
       A, B, C, R : Real;
    end record;
-
    --  The four coefficients of row I; the left piece wraps at the first knot.
    function Row (X, Y : Vector; I : Natural) return Row_Values is
       F    : constant Natural := X'First;
@@ -21,7 +18,6 @@ is
    begin
       return (H, 2.0 * (HL + H), HL, 3.0 * (H * SL + HL * S));
    end Row;
-
    procedure Check_Inputs
      (X, Y, Work, D : Vector; Result : out Check_Result)
    is
@@ -47,7 +43,6 @@ is
            (False, (Buffer_Too_Short, To_Text ("work"), 2 * N, Work'Length));
       end if;
    end Check_Inputs;
-
    procedure Periodic_Spline_Slopes
      (X, Y : Vector; Work, D : in out Vector; Result : out Check_Result)
    is
