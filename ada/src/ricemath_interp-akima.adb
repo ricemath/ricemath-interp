@@ -26,9 +26,9 @@ is
       Modified : Boolean;
       Result   : out Check_Result)
    is
-      N                      : constant Natural := X'Length;
-      W                      : Window;
-      M0, M1, MM1, MM2, Next : Real;
+      N    : constant Natural := X'Length;
+      W    : Window;
+      Next : Real;
       function Secant (J : Natural) return Real
       is ((Y (Y'First + J + 1) - Y (Y'First + J))
           / (X (X'First + J + 1) - X (X'First + J)));
@@ -46,14 +46,12 @@ is
          return;
       end if;
       if N = 2 then
-         M0 := Secant (0);
-         D := [others => M0];
+         D := [others => Secant (0)];
       else
-         M0 := Secant (0);
-         M1 := Secant (1);
-         MM1 := 2.0 * M0 - M1;
-         MM2 := 2.0 * MM1 - M0;
-         W := [MM2, MM1, M0, M1];
+         W (2) := Secant (0);
+         W (3) := Secant (1);
+         W (1) := 2.0 * W (2) - W (3);
+         W (0) := 2.0 * W (1) - W (2);
          for I in 0 .. N - 2 loop
             D (D'First + I) := Weighted (W, Modified);
             Next :=

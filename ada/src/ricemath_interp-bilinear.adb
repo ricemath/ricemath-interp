@@ -8,12 +8,12 @@ is
      (X, Y, Z : Vector; P : Point; Rule : Extrapolate := Error_Outside)
       return Evaluation
    is
-      R                                                : Check_Result;
-      NY                                               : constant Natural :=
-        Y'Length;
-      I, J                                             : Natural;
-      HX, HY, Z00, Z01, Z10, Z11, SX, SY, A, B, G0, G1 : Real;
-      Values                                           : Triple;
+      R                            : Check_Result;
+      NY                           : constant Natural := Y'Length;
+      I, J                         : Natural;
+      HX, HY, SX, SY, A, B, G0, G1 : Real;
+      Z00, Z01, Z10, Z11           : Real;
+      Values                       : Triple;
    begin
       R := Check_Grid ("x", X, 2);
       if not R.Ok then
@@ -27,12 +27,9 @@ is
       if not R.Ok then
          return (False, R.Err);
       end if;
-      R := Check_Point ("p", P (0));
-      if R.Ok then
-         R := Check_Point ("p", P (1));
-      end if;
-      if not R.Ok then
-         return (False, R.Err);
+      if (for some Coordinate of P => not Ops.Is_Finite (Coordinate)) then
+         return
+           (False, (Invalid_Input, To_Text ("p"), To_Text ("must be finite")));
       end if;
       if Rule = Error_Outside
         and then (P (0) < X (X'First)

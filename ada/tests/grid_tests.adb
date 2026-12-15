@@ -404,8 +404,7 @@ package body Grid_Tests is
       end loop;
    end Bilinear_Properties;
    procedure Error_Properties is
-      Zero : constant Real := Ops.From_U32 (0);
-      Nan : constant Real := Zero / Zero;
+      Nan : constant Real := Make_NaN;
       Unit : constant Vector := [0.0, 1.0];
       Tiny : constant Vector := [0.0, C.Min_Positive];
       V : B.Evaluation;
@@ -413,7 +412,7 @@ package body Grid_Tests is
       R : Check_Result;
    begin
       for Rule in Extrapolate loop
-         for P of B.Point'[Nan, -1.0] loop
+         for P of Vector'[0.0, Nan, -1.0] loop
             V := B.Bilinear (Unit, Unit, [0.0, 0.0, 0.0, 0.0], [P, Nan], Rule);
             Assert (not V.Ok and then V.Err =
                     (Invalid_Input, To_Text ("p"), To_Text ("must be finite")), "NaN y");
