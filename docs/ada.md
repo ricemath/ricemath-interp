@@ -1,0 +1,570 @@
+# ricemath_interp (Ada)
+
+**Languages:** [Rust](https://github.com/ricemath/ricemath-interp/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-interp/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-interp/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-interp/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-interp/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-interp/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-interp/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-interp/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#vb)
+
+Sometimes you know a value at only a few places. For example, you measure the temperature at 8:00, 12:00 and 16:00. You want the temperature at 10:30. `ricemath_interp` works out that missing value. This is called interpolation.
+It is for engineers who write Ada 2022 and need results that are the same on every platform.
+It does cubic splines, monotone PCHIP, Akima, makima, bilinear and bicubic grids, and cubic evaluation with integrals.
+It works in `Float` (about 7 digits) and in `Long_Float` (about 16 digits).
+It checks your numbers and returns an error value, not a wrong answer, when they are bad.
+It uses no allocation and no exception. You give each buffer.
+
+## Install
+
+With Alire, add the crate to your project:
+
+```sh
+alr with ricemath_interp
+```
+
+From a clone of the repository, add the project file to your own project file:
+
+```ada
+with "path/to/ricemath-interp/ada/ricemath_interp.gpr";
+```
+
+You need an Ada 2022 compiler (GNAT 13 or newer) and `gprbuild`.
+
+## Use
+
+Each package with numbers is generic. You give it a float type. The type is `Float` or `Long_Float`.
+
+```ada
+with Ricemath_Interp.Grid;
+with Ricemath_Interp.Pchip;
+
+package G is new Ricemath_Interp.Grid (Long_Float);
+package Slopes is new Ricemath_Interp.Pchip (Long_Float, G);
+```
+
+- `G.Vector` is an array of numbers. Its first index is any `Natural`. An index in an error counts from 0.
+- A procedure gives its result in an `out` parameter. A function gives a record.
+- `G.Check_Result` has the field `Ok`. When `Ok` is false, the field `Err` holds the error.
+- `Message (Err)` gives the text of an error.
+- `Extrapolate` is `Error_Outside` (a point outside the knots is an error) or `End_Piece` (continue the end piece).
+- Slope procedures fill the buffer `D` that you give. Some need a buffer `Work`. The length is in each section.
+
+## Example
+
+The code and the output below come from `ada/examples/example_run.adb`. The AUnit tests keep this page equal to the program, line by line.
+Build it from `ada/examples/` with `gprbuild -P example.gpr`.
+
+<!-- code of ada/examples/example_run.adb -->
+
+```ada
+with Ada.Long_Float_Text_IO;
+with Ricemath_Interp;          use Ricemath_Interp;
+with Ricemath_Interp.Bilinear;
+with Ricemath_Interp.Grid;
+with Ricemath_Interp.Pchip;
+
+package body Example_Run is
+
+   package Grids is new Ricemath_Interp.Grid (Long_Float);
+   package Slopes is new Ricemath_Interp.Pchip (Long_Float, Grids);
+   package Plane is new Ricemath_Interp.Bilinear (Long_Float, Grids);
+
+   function Image (V : Long_Float) return String is
+      Text : String (1 .. 12);
+   begin
+      Ada.Long_Float_Text_IO.Put (Text, V, Aft => 3, Exp => 0);
+      for I in Text'Range loop
+         if Text (I) /= ' ' then
+            return Text (I .. Text'Last);
+         end if;
+      end loop;
+      return Text;
+   end Image;
+
+   procedure Run (Put_Line : not null access procedure (S : String)) is
+      X     : constant Grids.Vector := [0.0, 1.0, 3.0];
+      Y     : constant Grids.Vector := [0.0, 1.0, 5.0];
+      D     : Grids.Vector (0 .. 2) := [others => 0.0];
+      Check : Grids.Check_Result;
+      Axis  : constant Grids.Vector := [0.0, 1.0];
+      Z     : constant Grids.Vector := [0.0, 1.0, 2.0, 3.0];
+   begin
+      Check := Grids.Check_Grid ("x", X, 2);
+      Put_Line ("good grid: " & Boolean'Image (Check.Ok));
+      Slopes.Pchip_Slopes (X, Y, D, Check);
+      Put_Line ("slope at 1: " & Image (D (1)));
+
+      declare
+         Hit : constant Plane.Evaluation :=
+           Plane.Bilinear (Axis, Axis, Z, [0.5, 0.5]);
+      begin
+         Put_Line ("bilinear value: " & Image (Hit.Value (0)));
+         Put_Line ("bilinear d/dx: " & Image (Hit.Value (1)));
+      end;
+
+      Check := Grids.Check_Grid ("x", [0.0, 1.0, 1.0], 2);
+      Put_Line ("bad grid: " & Message (Check.Err));
+      declare
+         Miss : constant Plane.Evaluation :=
+           Plane.Bilinear (Axis, Axis, Z, [2.0, 0.5]);
+      begin
+         Put_Line ("outside: " & Message (Miss.Err));
+      end;
+   end Run;
+
+end Example_Run;
+```
+
+<!-- expected output of ada/examples/example_run.adb -->
+
+```text
+good grid: TRUE
+slope at 1: 1.286
+bilinear value: 1.500
+bilinear d/dx: 2.000
+bad grid: grid x is not strictly increasing at index 2
+outside: the point is outside the grid
+```
+
+The last two lines show the error case. `Check_Grid` finds a knot that is not larger than the knot before it. `Bilinear` finds a point outside the grid.
+
+## Functions
+
+Each function has its units, its result and its errors. A slope is in the unit of the values divided by the unit of the knots. All errors are values: no function raises an exception.
+
+
+### Check_Grid
+
+**In plain words:** Tells you if a list of knots is good to use. Use it when the list comes from a file or a user.
+
+**Ada call:** `Grid.Check_Grid (Name : String; X : Vector; Min_Points : Natural) return Check_Result`
+
+**Inputs:**
+- `Name`: the name that the error shows. At most 64 characters.
+- `X`: the knots; any one unit.
+- `Min_Points`: the least number of knots; a count.
+
+**Result:** A `Check_Result`. `Ok` is true when the list is good.
+
+**Errors:** `Too_Few_Points`, `Not_Finite`, `Not_Increasing`.
+
+**Example:**
+
+```ada
+R : constant G.Check_Result := G.Check_Grid ("x", [0.0, 1.0, 3.0], 2);
+-- R.Ok is True
+```
+
+### Check_Values
+
+**In plain words:** Tells you if a list of values is good to use with a list of knots. Use it before you give the values to a function.
+
+**Ada call:** `Grid.Check_Values (Name : String; V : Vector; Len : Natural) return Check_Result`
+
+**Inputs:**
+- `Name`: the name that the error shows. At most 64 characters.
+- `V`: the values; any one unit.
+- `Len`: the length that `V` must have; a count.
+
+**Result:** A `Check_Result`. `Ok` is true when the list is good.
+
+**Errors:** `Length_Mismatch` (checked first), `Not_Finite`.
+
+**Example:**
+
+```ada
+R : constant G.Check_Result := G.Check_Values ("y", [0.0, 1.0], 3);
+-- R.Ok is False: R.Err is Length_Mismatch
+```
+
+### Find_Interval
+
+**In plain words:** Tells you which piece of the knot list holds your point. Use it when you write your own code to pick a piece.
+
+**Ada call:** `Grid.Find_Interval (X : Vector; T : Real) return Natural`
+
+**Inputs:**
+- `X`: the knots, at least 2, increasing. The function does not check them.
+- `T`: the point; the unit of `X`.
+
+**Result:** The number of the piece, counted from 0. A point left of the first knot gives 0. A point at or right of the last knot gives the last piece.
+
+**Errors:** None. Use `Check_Grid` first.
+
+**Example:**
+
+```ada
+I : constant Natural := G.Find_Interval ([0.0, 1.0, 3.0], 2.0);
+-- I is 1
+```
+
+### Check_Point
+
+**In plain words:** Tells you if a point is a finite number.
+
+**Ada call:** `Grid.Check_Point (Name : String; T : Real) return Check_Result`
+
+**Inputs:**
+- `Name`: the name that the error shows. At most 64 characters.
+- `T`: the point; any unit.
+
+**Result:** A `Check_Result`.
+
+**Errors:** `Invalid_Input` when `T` is not finite.
+
+**Example:**
+
+```ada
+R : constant G.Check_Result := G.Check_Point ("t", 1.0);
+-- R.Ok is True
+```
+
+### Locate
+
+**In plain words:** Gives the piece that holds a point, and refuses a point outside the knots when the rule says so.
+
+**Ada call:** `Grid.Locate (Name : String; X : Vector; T : Real; Rule : Extrapolate) return Locate_Result`
+
+**Inputs:**
+- `Name`: the name that the error shows.
+- `X`: the knots.
+- `T`: the point; the unit of `X`.
+- `Rule`: `Error_Outside` or `End_Piece`.
+
+**Result:** A `Locate_Result`. When `Ok` is true, `Index` is the piece, counted from 0.
+
+**Errors:** `Invalid_Input`, `Outside_Grid`.
+
+**Example:**
+
+```ada
+L : constant G.Locate_Result := G.Locate ("t", [0.0, 1.0, 3.0], 2.0, Error_Outside);
+-- L.Index is 1
+```
+
+### Get
+
+**In plain words:** Reads one element of a vector and checks the place.
+
+**Ada call:** `Grid.Get (Values : Vector; Index : Natural; Value : out Real; Result : out Check_Result)`
+
+**Inputs:**
+- `Values`: the vector.
+- `Index`: the place, counted from 0.
+
+**Result:** `Value` is the element. `Result` tells if the place was valid.
+
+**Errors:** `Invalid_Input` when `Index` is not in the vector.
+
+**Example:**
+
+```ada
+G.Get ([5.0, 6.0], 1, V, R);
+-- V is 6.0
+```
+
+### Set
+
+**In plain words:** Writes one element of a vector and checks the place.
+
+**Ada call:** `Grid.Set (Values : in out Vector; Index : Natural; Value : Real; Result : out Check_Result)`
+
+**Inputs:**
+- `Values`: the vector.
+- `Index`: the place, counted from 0.
+- `Value`: the new element.
+
+**Result:** `Values` holds the new element. `Result` tells if the place was valid.
+
+**Errors:** `Invalid_Input` when `Index` is not in the vector.
+
+**Example:**
+
+```ada
+G.Set (Buf, 0, 9.0, R);
+-- Buf (0) is 9.0
+```
+
+### PiecewiseCubic::eval
+
+**In plain words:** Gives you the value, the slope and the bend of the curve at one point, in one call.
+
+**Ada call:** `Cubic.Eval (X, Y, D : Vector; T : Real; Rule : Extrapolate; Values : out Triple; Result : out Check_Result)`
+
+**Inputs:**
+- `X`: the knots, at least 2, increasing; any unit.
+- `Y`: the values, one for each knot.
+- `D`: the slope at each knot; the unit of `Y` per the unit of `X`.
+- `T`: the point; the unit of `X`.
+- `Rule`: `Error_Outside` or `End_Piece`.
+
+**Result:** The result `Values` has three numbers: the value, the slope, and the second derivative. The units are `Y`, `Y` per `X`, and `Y` per `X` squared.
+
+**Errors:** Grid and value errors, `Invalid_Input` for `T`, `Outside_Grid`, and `Out_Of_Range` for a result that is not finite.
+
+**Example:**
+
+```ada
+C.Eval (X, Y, D, 0.5, Error_Outside, V, R);
+-- V (0) is the value at 0.5
+```
+
+### PiecewiseCubic::integral
+
+**In plain words:** Tells you the area under the curve between two points.
+
+**Ada call:** `Cubic.Integral (X, Y, D : Vector; A, B : Real; Rule : Extrapolate; Value : out Real; Result : out Check_Result)`
+
+**Inputs:**
+- `X`, `Y`, `D`: as for `Eval`.
+- `A`: the start point; the unit of `X`.
+- `B`: the end point; the unit of `X`. It may be smaller than `A`.
+- `Rule`: `Error_Outside` or `End_Piece`.
+
+**Result:** `Value` is the area; the unit of `Y` times the unit of `X`.
+
+**Errors:** Grid and value errors, `Invalid_Input` for `A` and then `B`, `Outside_Grid`, `Out_Of_Range`.
+
+**Example:**
+
+```ada
+C.Integral (X, Y, D, 0.0, 3.0, Error_Outside, Area, R);
+-- Area is the area from 0 to 3
+```
+
+### Hermite_Local
+
+**In plain words:** Gives the value, slope and bend of one cubic piece. Bilinear and bicubic use it.
+
+**Ada call:** `Cubic.Hermite_Local (X0, X1, Y0, Y1, D0, D1, T : Real) return Triple`
+
+**Inputs:**
+- `X0`, `X1`: the two knots, finite.
+- `Y0`, `Y1`: the values at the knots.
+- `D0`, `D1`: the slopes at the knots.
+- `T`: the point; the unit of `X`.
+
+**Result:** Three numbers: the value, the slope, and the second derivative of the piece at `T`.
+
+**Errors:** None. The caller checks the input.
+
+**Example:**
+
+```ada
+V : constant C.Triple := C.Hermite_Local (0.0, 1.0, 0.0, 1.0, 1.0, 1.0, 0.5);
+-- V (0) is 0.5
+```
+
+### cubic_spline_slopes
+
+**In plain words:** Makes the slopes of the smoothest curve through your points (a cubic spline: the curve bends without a jump in its slope or its bend). Use it for smooth data without noise.
+
+**Ada call:** `Spline.Cubic_Spline_Slopes (X, Y : Vector; End_At : End_Condition; Work, D : in out Vector; Result : out Check_Result)`
+
+**Inputs:**
+- `X`: the knots, at least 2, finite, increasing; any unit.
+- `Y`: the values, one for each knot; any unit.
+- `End_At`: a record with `Kind` (`Not_A_Knot`, `Natural_Spline`, `Clamped` or `Second_Derivative`) and `Left` and `Right`. `Clamped` reads the slopes at the ends; `Second_Derivative` reads the second derivatives.
+- `Work`: a buffer with at least as many elements as `X`.
+- `D`: the slopes, filled by the call; the unit of `Y` per the unit of `X`.
+
+**Result:** `D` holds the slopes.
+
+**Errors:** Grid and value errors, `Invalid_Input` for an end value that is not finite, `Length_Mismatch` for `D`, `Buffer_Too_Short` for `Work`, `Out_Of_Range` for `D`.
+
+**Example:**
+
+```ada
+S.Cubic_Spline_Slopes (X, Y, (Kind => Not_A_Knot, others => 0.0), Work, D, R);
+```
+
+### periodic_spline_slopes
+
+**In plain words:** Makes the slopes for data that repeat, such as the hour of the day or an angle. The curve joins smoothly where the data wrap around.
+
+**Ada call:** `Periodic.Periodic_Spline_Slopes (X, Y : Vector; Work, D : in out Vector; Result : out Check_Result)`
+
+**Inputs:**
+- `X`: the knots, at least 3, finite, increasing; any unit.
+- `Y`: the values; the first and the last must be equal.
+- `Work`: a buffer with at least twice as many elements as `X`.
+- `D`: the slopes, filled by the call.
+
+**Result:** `D` holds the slopes. The last slope equals the first.
+
+**Errors:** Grid and value errors, `Invalid_Input` when the end values differ, `Length_Mismatch`, `Buffer_Too_Short`, `Out_Of_Range`.
+
+**Example:**
+
+```ada
+P.Periodic_Spline_Slopes (X, Y, Work, D, R);
+```
+
+### pchip_slopes
+
+**In plain words:** Makes slopes that never let the curve overshoot your data. Use it when the data only go up or only go down, such as a running total.
+
+**Ada call:** `Pchip.Pchip_Slopes (X, Y : Vector; D : in out Vector; Result : out Check_Result)`
+
+**Inputs:**
+- `X`: the knots, at least 2, finite, increasing; any unit.
+- `Y`: the values, one for each knot; any unit.
+- `D`: the slopes, filled by the call. It needs no work buffer.
+
+**Result:** `D` holds the slopes.
+
+**Errors:** Grid and value errors, `Length_Mismatch` for `D`, `Out_Of_Range`.
+
+**Example:**
+
+```ada
+Slopes.Pchip_Slopes (X, Y, D, R);
+```
+
+### akima_slopes
+
+**In plain words:** Makes slopes that follow local changes of the data and are not pulled by a far point. Use it for data with a bump.
+
+**Ada call:** `Akima.Akima_Slopes (X, Y : Vector; D : in out Vector; Result : out Check_Result)`
+
+**Inputs:**
+- `X`: the knots, at least 2, finite, increasing; any unit.
+- `Y`: the values, one for each knot; any unit.
+- `D`: the slopes, filled by the call. It needs no work buffer.
+
+**Result:** `D` holds the slopes.
+
+**Errors:** Grid and value errors, `Length_Mismatch` for `D`, `Out_Of_Range`.
+
+**Example:**
+
+```ada
+A.Akima_Slopes (X, Y, D, R);
+```
+
+### makima_slopes
+
+**In plain words:** Makes slopes like Akima, with less overshoot on flat parts. Use it for data with flat parts and bumps.
+
+**Ada call:** `Akima.Makima_Slopes (X, Y : Vector; D : in out Vector; Result : out Check_Result)`
+
+**Inputs:**
+- `X`: the knots, at least 2, finite, increasing; any unit.
+- `Y`: the values, one for each knot; any unit.
+- `D`: the slopes, filled by the call. It needs no work buffer.
+
+**Result:** `D` holds the slopes.
+
+**Errors:** Grid and value errors, `Length_Mismatch` for `D`, `Out_Of_Range`.
+
+**Example:**
+
+```ada
+A.Makima_Slopes (X, Y, D, R);
+```
+
+### bilinear
+
+**In plain words:** Tells you the height of a surface at one point when you know the heights on a grid. It is simple and fast, and the surface has creases.
+
+**Ada call:** `Bilinear.Bilinear (X, Y, Z : Vector; P : Point; Rule : Extrapolate := Error_Outside) return Evaluation`
+
+**Inputs:**
+- `X`, `Y`: the knots of the two axes, at least 2 each; any unit.
+- `Z`: the values, `nx * ny` of them. `Z (I * ny + J)` is the node `(I, J)`.
+- `P`: the point `[X, Y]`.
+- `Rule`: `Error_Outside` (the default) or `End_Piece`.
+
+**Result:** An `Evaluation`. When `Ok` is true, `Value` has the value, the slope along `X` and the slope along `Y`.
+
+**Errors:** Grid and value errors, `Invalid_Input` for `P`, `Outside_Grid`, `Out_Of_Range`.
+
+**Example:**
+
+```ada
+E : constant Plane.Evaluation := Plane.Bilinear (Axis, Axis, Z, [0.5, 0.5]);
+-- E.Value (0) is the value
+```
+
+### bicubic_slopes
+
+**In plain words:** Makes the slopes that `bicubic` needs. Call it once for each grid.
+
+**Ada call:** `Bicubic.Bicubic_Slopes (X, Y, Z : Vector; Work, Slopes : in out Vector; Result : out Check_Result)`
+
+**Inputs:**
+- `X`, `Y`: the knots of the two axes, at least 2 each; any unit.
+- `Z`: the values, `nx * ny` of them.
+- `Work`: a buffer with at least `3 * max (nx, ny)` elements.
+- `Slopes`: `3 * nx * ny` elements, filled by the call: the slopes along `X`, along `Y`, and the cross slopes.
+
+**Result:** `Slopes` holds the three groups of slopes.
+
+**Errors:** Grid and value errors, `Length_Mismatch`, `Buffer_Too_Short`, `Out_Of_Range` for a slope that is not finite.
+
+**Example:**
+
+```ada
+B.Bicubic_Slopes (X, Y, Z, Work, Slopes, R);
+```
+
+### bicubic
+
+**In plain words:** Tells you the height of a smooth surface at one point when you know the heights on a grid. Use it when a surface with creases is not good enough.
+
+**Ada call:** `Bicubic.Bicubic (X, Y, Z, Slopes : Vector; P : Point; Rule : Extrapolate := Error_Outside) return Evaluation`
+
+**Inputs:**
+- `X`, `Y`, `Z`: as for `Bicubic_Slopes`.
+- `Slopes`: the result of `Bicubic_Slopes`.
+- `P`: the point `[X, Y]`.
+- `Rule`: `Error_Outside` (the default) or `End_Piece`.
+
+**Result:** An `Evaluation`. When `Ok` is true, `Value` has the value, the slope along `X` and the slope along `Y`.
+
+**Errors:** Grid and value errors, `Invalid_Input` for `P`, `Outside_Grid`, `Out_Of_Range`.
+
+**Example:**
+
+```ada
+E : constant B.Evaluation := B.Bicubic (X, Y, Z, Slopes, [0.5, 0.5]);
+```
+
+Not in this language: Linear::new, Linear::eval, Linear::value, Linear::derivative, Linear::integral, PiecewiseCubic::new, PiecewiseCubic::value, PiecewiseCubic::derivative, PiecewiseCubic::second_derivative, linear_values_sorted, cubic_values_sorted
+
+The Ada library has no `Linear` type, no `PiecewiseCubic` type and no sorted batch functions. Use `Cubic.Eval` and `Cubic.Integral` with the slopes from the slope procedures. Loop over the scalar functions for many points.
+
+## Errors
+
+An error is a value of the type `Error`. The field `Kind` tells which one it is. `Message` gives the text.
+
+| Kind | Text |
+|---|---|
+| `Too_Few_Points` | `grid x has 1 points, needs at least 2` |
+| `Not_Increasing` | `grid x is not strictly increasing at index 2` |
+| `Not_Finite` | `y[1] is not finite` |
+| `Length_Mismatch` | `y has length 2, expected 3` |
+| `Buffer_Too_Short` | `work has length 3, needs at least 6` |
+| `Invalid_Input` | `invalid input y: endpoint values must be equal` |
+| `Outside_Grid` | `the point is outside the grid` |
+| `Out_Of_Range` | `d is out of the range of the float type` |
+
+## Results
+
+The Ada code takes the steps of the Rust code. A product that feeds a sum is not fused: the build uses `-ffp-contract=off`. The results are within the tolerances of the Rust tests.
+
+## Release notes
+
+Newest first. The [full CHANGELOG.md](https://github.com/ricemath/ricemath-interp/blob/main/CHANGELOG.md) has every release.
+
+- **Ada 0.1.1:** the first version of the Ada library. It has the grid checks, the slopes (not-a-knot, natural, clamped, second derivative given, periodic, PCHIP, Akima and makima), cubic evaluation with integrals, and bilinear and bicubic grids.
+
+## Licence
+
+MIT or Apache 2.0, at your option.
+
+## Help
+
+Report a problem or ask a question at [the issues page](https://github.com/ricemath/ricemath-interp/issues).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

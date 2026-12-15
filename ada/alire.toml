@@ -1,10 +1,20 @@
 name = "ricemath_interp"
-description = "Piecewise interpolation of 1D and 2D data: port of the ricemath-interp Rust crate"
+description = "Interpolation of 1D and 2D data: splines, PCHIP, Akima, bilinear, bicubic"
+long-description = """Find values between known points, in Ada 2022. Use it when you know a value at only a few places and need the value in between, or the slope there, or the area under the curve.
+
+The main functions: grid checks (Check_Grid, Check_Values, Find_Interval), slopes for smooth curves (Cubic_Spline_Slopes, Periodic_Spline_Slopes, Pchip_Slopes, Akima_Slopes, Makima_Slopes), cubic evaluation with integrals (Cubic.Eval, Cubic.Integral), and bilinear and bicubic interpolation on grids (Bilinear, Bicubic_Slopes, Bicubic).
+
+It works with Float and Long_Float. It uses no allocation and raises no exception: an error is a value. It is a port of the ricemath-interp Rust crate.
+
+More: https://ricemath.com/interp"""
 version = "0.1.1"
+website = "https://ricemath.com/interp"
+authors = ["Kevin J. Rice"]
+maintainers = ["Kevin J. Rice <info@ricemath.com>"]
+maintainers-logins = ["justanyone"]
 licenses = "MIT OR Apache-2.0"
+tags = ["interpolation", "spline", "numerical", "math", "spark"]
 project-files = ["ricemath_interp.gpr"]
-maintainers = ["Kevin J. Rice"]
-maintainers-logins = []
 
 [build-switches]
 "*".style_checks = []
