@@ -8,16 +8,12 @@ is
    package Cub is new Ricemath_Interp.Cubic (Real, Grids);
    package Ops is new Ricemath_Interp.Float_Ops (Real);
    package S is new Ricemath_Interp.Spline (Real, Grids);
+   Nak : constant S.End_Condition := (Not_A_Knot, 0.0, 0.0);
    function Check (X, Y, Z : Vector) return Check_Result is
       R : Check_Result := Check_Grid ("x", X, 2);
    begin
-      if R.Ok then
-         R := Check_Grid ("y", Y, 2);
-      end if;
-      if R.Ok then
-         R := Check_Values ("z", Z, X'Length * Y'Length);
-      end if;
-      return R;
+      R := (if R.Ok then Check_Grid ("y", Y, 2) else R);
+      return (if R.Ok then Check_Values ("z", Z, X'Length * Y'Length) else R);
    end Check;
    procedure Bicubic_Slopes
      (X, Y, Z      : Vector;
@@ -31,14 +27,9 @@ is
       F  : constant Natural := Slopes'First;
       W  : constant Natural := Work'First;
       procedure Solve (Axis, Line : Vector; D : in out Vector) is
+         Scratch : Vector renames Work (W + M .. W + 2 * M - 1);
       begin
-         S.Cubic_Spline_Slopes
-           (Axis,
-            Line,
-            S.End_Condition'(Not_A_Knot, 0.0, 0.0),
-            Work (W + M .. W + 2 * M - 1),
-            D,
-            Result);
+         S.Cubic_Spline_Slopes (Axis, Line, Nak, Scratch, D, Result);
          if not Result.Ok then
             Result := (False, (Out_Of_Range, To_Text ("slopes")));
          end if;

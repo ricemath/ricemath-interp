@@ -20,49 +20,39 @@ procedure Check_Bicubic is
       Assert (False, "missing bicubic case " & Name);
       return 1;
    end Case_Row;
-   procedure Replay_Rows is
-      Rows, Errors : Natural := 0;
-      procedure Row_Test (Row : Positive) is
-         X : constant Vector := List (Cell (Row, "x"));
-         Y : constant Vector := List (Cell (Row, "y"));
-         Z : constant Vector := List (Cell (Row, "z"));
-         D : Vector (0 .. 3 * X'Length * Y'Length - 1) := [others => 0.0];
-         Work : Vector (0 .. 3 * Natural'Max (X'Length, Y'Length) - 1) := [others => 0.0];
-         R : Check_Result;
-         Got : BC.Evaluation;
-         procedure Compare (I : Natural; Col, Scale : String) is
-         begin
-            Assert (Near (Long_Float (Got.Value (I)), Number (Cell (Row, Col)),
-                          Number (Cell (Row, "k")), Long_Float (C.Epsilon),
-                          Number (Cell (Row, Scale)), Worst),
-                    "bicubic row" & Row'Image & " " & Col);
-         end Compare;
+   Rows, Error_Rows : Natural := 0;
+   procedure Row_Test (Row : Positive) is
+      X : constant Vector := List (Cell (Row, "x"));
+      Y : constant Vector := List (Cell (Row, "y"));
+      Z : constant Vector := List (Cell (Row, "z"));
+      D : Vector (0 .. 3 * X'Length * Y'Length - 1) := [others => 0.0];
+      Work : Vector (0 .. 3 * Natural'Max (X'Length, Y'Length) - 1) := [others => 0.0];
+      R : Check_Result;
+      Got : BC.Evaluation;
+      procedure Compare (I : Natural; Col, Scale : String) is
       begin
-         BC.Bicubic_Slopes (X, Y, Z, Work, D, R);
-         if R.Ok then
-            Got := BC.Bicubic
-              (X, Y, Z, D, [V (Number (Cell (Row, "px"))), V (Number (Cell (Row, "py")))],
-               (if Cell (Row, "ext") = "error" then Error_Outside else End_Piece));
-            R := (if Got.Ok then (Ok => True) else (False, Got.Err));
-         end if;
-         Want (R, Cell (Row, "error"));
-         if R.Ok then
-            Compare (0, "value", "s0");
-            Compare (1, "dx", "sx");
-            Compare (2, "dy", "sy");
-         else
-            Errors := Errors + 1;
-         end if;
-      end Row_Test;
+         Assert (Near (Long_Float (Got.Value (I)), Number (Cell (Row, Col)),
+                       Number (Cell (Row, "k")), Long_Float (C.Epsilon),
+                       Number (Cell (Row, Scale)), Worst),
+                 "bicubic row" & Row'Image & " " & Col);
+      end Compare;
    begin
-      for Row in 1 .. Fixture.Row_Count (Table) loop
-         if Cell (Row, "item") = "bicubic" then
-            Rows := Rows + 1;
-            Row_Test (Row);
-         end if;
-      end loop;
-      Assert (Rows = 140 and Errors = 17, "bicubic replay counts");
-   end Replay_Rows;
+      BC.Bicubic_Slopes (X, Y, Z, Work, D, R);
+      if R.Ok then
+         Got := BC.Bicubic
+           (X, Y, Z, D, [V (Number (Cell (Row, "px"))), V (Number (Cell (Row, "py")))],
+            (if Cell (Row, "ext") = "error" then Error_Outside else End_Piece));
+         R := (if Got.Ok then (Ok => True) else (False, Got.Err));
+      end if;
+      Want (R, Cell (Row, "error"));
+      if R.Ok then
+         Compare (0, "value", "s0");
+         Compare (1, "dx", "sx");
+         Compare (2, "dy", "sy");
+      else
+         Error_Rows := Error_Rows + 1;
+      end if;
+   end Row_Test;
    procedure Properties (Name : String; Is_Tensor : Boolean) is
       Row : constant Positive := Case_Row (Name);
       X : constant Vector := List (Cell (Row, "x"));
@@ -174,7 +164,13 @@ procedure Check_Bicubic is
       Want (R, "OutOfRange:slopes");
    end Errors;
 begin
-   Replay_Rows;
+   for Row in 1 .. Fixture.Row_Count (Table) loop
+      if Cell (Row, "item") = "bicubic" then
+         Rows := Rows + 1;
+         Row_Test (Row);
+      end if;
+   end loop;
+   Assert (Rows = 140 and Error_Rows = 17, "bicubic replay counts");
    Properties ("06-cubic-tensor", True);
    Properties ("03-uneven", False);
    Errors;
