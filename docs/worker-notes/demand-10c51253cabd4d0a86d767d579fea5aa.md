@@ -15,3 +15,4 @@ The final named AUnit run passed all 13 tests in 0.33 seconds, including bicubic
 Found the audit cause: the launcher Git shim returns only eight paths for ls-files -z; system Git returns all 388. The failed audit passes with system Git. Re-running the unmodified gate with system Git selected in PATH; no repository workaround is needed.
 System Git fixes the repository audit without any source change. Ada builds, formatting and the explicit bicubic AUnit tests pass; the direct SPARK proof and the corrected full gate are still running.
 The first PATH adjustment selected the older system Node, so the gate correctly rejected its missing TypeScript support. Restarted with the existing Node and system Git; source files remain unchanged.
+The corrected gate passed all 71 prerequisite checks and the early lint and aarch64 stages again. The source is complete and the AUnit run is below one second; remaining work is final gate verification.
