@@ -219,6 +219,7 @@ procedure Test_Runner is
       Grid_F32.Check_Interpolation;
       Grid_F32.Check_Pchip;
       Grid_F32.Check_Spline;
+      Grid_F32.Check_Bicubic;
    end Test_Grid_F32;
 
    procedure Test_Grid_F64 (F : in out Fixture) is
@@ -231,6 +232,7 @@ procedure Test_Runner is
       Grid_F64.Check_Interpolation;
       Grid_F64.Check_Pchip;
       Grid_F64.Check_Spline;
+      Grid_F64.Check_Bicubic;
    end Test_Grid_F64;
 
    --  Replay of the linear rows: 195 rows, 27 of them error rows.
