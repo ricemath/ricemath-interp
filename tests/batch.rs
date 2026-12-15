@@ -238,6 +238,8 @@ fn kernel_bits<T: Float>(cubic: bool) -> (Vec<T>, Vec<T>) {
 // are evaluated, then every result has the same bits.
 #[test]
 fn kernels_have_equal_bits() {
+    #[cfg(all(feature = "simd", target_arch = "aarch64"))]
+    assert_eq!(ricemath_interp::simd::batch_kernel(), "neon");
     #[cfg(all(feature = "simd", feature = "std", target_arch = "x86_64"))]
     if std::is_x86_feature_detected!("avx2") {
         assert_eq!(ricemath_interp::simd::batch_kernel(), "avx2");
@@ -251,12 +253,4 @@ fn kernels_have_equal_bits() {
         let (a, b) = kernel_bits::<f32>(cubic);
         assert!(a.iter().zip(&b).all(|(p, q)| p.to_bits() == q.to_bits()));
     }
-}
-
-#[cfg(all(feature = "simd", target_arch = "aarch64"))]
-#[test]
-fn neon_kernel_is_chosen() {
-    // Given an ARM64 build with the feature, when no hook forces scalar, then NEON runs.
-    ricemath_interp::simd::force_scalar(false);
-    assert_eq!(ricemath_interp::simd::batch_kernel(), "neon");
 }
