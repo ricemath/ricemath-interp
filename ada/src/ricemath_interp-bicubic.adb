@@ -19,6 +19,22 @@ is
       end if;
       return R;
    end Check;
+   procedure Solve
+     (Axis, Line : Vector;
+      Scratch, D : in out Vector;
+      Result     : out Check_Result) is
+   begin
+      S.Cubic_Spline_Slopes
+        (Axis,
+         Line,
+         S.End_Condition'(Not_A_Knot, 0.0, 0.0),
+         Scratch,
+         D,
+         Result);
+      if not Result.Ok then
+         Result := (False, (Out_Of_Range, To_Text ("slopes")));
+      end if;
+   end Solve;
    procedure Bicubic_Slopes
      (X, Y, Z      : Vector;
       Work, Slopes : in out Vector;
@@ -30,19 +46,6 @@ is
       M  : constant Natural := Natural'Max (NX, NY);
       F  : constant Natural := Slopes'First;
       W  : constant Natural := Work'First;
-      procedure Solve (Axis, Line : Vector; D : in out Vector) is
-      begin
-         S.Cubic_Spline_Slopes
-           (Axis,
-            Line,
-            S.End_Condition'(Not_A_Knot, 0.0, 0.0),
-            Work (W + M .. W + 2 * M - 1),
-            D,
-            Result);
-         if not Result.Ok then
-            Result := (False, (Out_Of_Range, To_Text ("slopes")));
-         end if;
-      end Solve;
    begin
       Result := Check (X, Y, Z);
       if not Result.Ok then
@@ -64,7 +67,11 @@ is
             Work (W + I) := Z (Z'First + I * NY + J);
          end loop;
          Solve
-           (X, Work (W .. W + NX - 1), Work (W + 2 * M .. W + 2 * M + NX - 1));
+           (X,
+            Work (W .. W + NX - 1),
+            Work (W + M .. W + 2 * M - 1),
+            Work (W + 2 * M .. W + 2 * M + NX - 1),
+            Result);
          if not Result.Ok then
             return;
          end if;
@@ -76,14 +83,18 @@ is
          Solve
            (Y,
             Z (Z'First + I * NY .. Z'First + (I + 1) * NY - 1),
-            Slopes (F + N + I * NY .. F + N + (I + 1) * NY - 1));
+            Work (W + M .. W + 2 * M - 1),
+            Slopes (F + N + I * NY .. F + N + (I + 1) * NY - 1),
+            Result);
          if not Result.Ok then
             return;
          end if;
          Solve
            (Y,
             Slopes (F + I * NY .. F + (I + 1) * NY - 1),
-            Slopes (F + 2 * N + I * NY .. F + 2 * N + (I + 1) * NY - 1));
+            Work (W + M .. W + 2 * M - 1),
+            Slopes (F + 2 * N + I * NY .. F + 2 * N + (I + 1) * NY - 1),
+            Result);
          if not Result.Ok then
             return;
          end if;
@@ -92,28 +103,23 @@ is
          Result := (False, (Out_Of_Range, To_Text ("slopes")));
       end if;
    end Bicubic_Slopes;
-   function Bicubic
-     (X, Y, Z, Slopes : Vector; P : Point; Rule : Extrapolate := Error_Outside)
-      return Evaluation
+   function Check_Evaluation
+     (X, Y, Z, Slopes : Vector; P : Point; Rule : Extrapolate)
+      return Check_Result
    is
-      N          : constant Natural := X'Length * Y'Length;
-      F          : constant Natural := Slopes'First;
-      R          : Check_Result := Check (X, Y, Z);
-      I, J, A, B : Natural;
-      type Edge_Values is array (0 .. 1, 0 .. 3) of Real;
-      Edge       : Edge_Values;
-      V, VX, G   : Cub.Triple;
+      N : constant Natural := X'Length * Y'Length;
+      R : Check_Result := Check (X, Y, Z);
    begin
       if R.Ok then
          R := Check_Values ("slopes", Slopes, 3 * N);
       end if;
       if not R.Ok then
-         return (False, R.Err);
+         return R;
       end if;
       for Coordinate of P loop
          R := Check_Point ("p", Coordinate);
          if not R.Ok then
-            return (False, R.Err);
+            return R;
          end if;
       end loop;
       if Rule = Error_Outside
@@ -121,6 +127,24 @@ is
                   or else P (1) not in Y (Y'First) .. Y (Y'Last))
       then
          return (False, (Kind => Outside_Grid));
+      end if;
+      return (Ok => True);
+   end Check_Evaluation;
+   function Bicubic
+     (X, Y, Z, Slopes : Vector; P : Point; Rule : Extrapolate := Error_Outside)
+      return Evaluation
+   is
+      N          : constant Natural := X'Length * Y'Length;
+      F          : constant Natural := Slopes'First;
+      R          : constant Check_Result :=
+        Check_Evaluation (X, Y, Z, Slopes, P, Rule);
+      I, J, A, B : Natural;
+      type Edge_Values is array (0 .. 1, 0 .. 3) of Real;
+      Edge       : Edge_Values;
+      V, VX, G   : Cub.Triple;
+   begin
+      if not R.Ok then
+         return (False, R.Err);
       end if;
       I := X'First + Find_Interval (X, P (0));
       J := Y'First + Find_Interval (Y, P (1));
