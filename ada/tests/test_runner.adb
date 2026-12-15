@@ -9,6 +9,7 @@ with Ada.Text_IO;
 with Ada.Exceptions;
 with Ada.Unchecked_Conversion;
 with Fixture;
+with Grid_Tests;
 with Interfaces;
 with Libm_Vectors;
 with Ricemath_Interp.Libm;
@@ -205,6 +206,38 @@ procedure Test_Runner is
       end loop;
    end Test_Libm;
 
+   package Grid_F32 is new Grid_Tests (Float);
+   package Grid_F64 is new Grid_Tests (Long_Float);
+
+   procedure Test_Grid_F32 (F : in out Fixture) is
+      pragma Unreferenced (F);
+   begin
+      Grid_F32.Check_Order;
+      Grid_F32.Interval_Rule;
+      Grid_F32.Outside_Rule;
+      Grid_F32.Checked_Access;
+   end Test_Grid_F32;
+
+   procedure Test_Grid_F64 (F : in out Fixture) is
+      pragma Unreferenced (F);
+   begin
+      Grid_F64.Check_Order;
+      Grid_F64.Interval_Rule;
+      Grid_F64.Outside_Rule;
+      Grid_F64.Checked_Access;
+   end Test_Grid_F64;
+
+   --  Replay of the linear rows: 195 rows, 27 of them error rows.
+   procedure Test_Grid_Replay (F : in out Fixture) is
+      pragma Unreferenced (F);
+      Rows, Errors : Natural;
+   begin
+      Grid_F64.Replay (Dir & "points.tsv", Rows, Errors);
+      Assert (Rows = 195 and Errors > 0, "f64 rows" & Natural'Image (Rows));
+      Grid_F32.Replay (Dir & "points_f32.tsv", Rows, Errors);
+      Assert (Rows = 195 and Errors > 0, "f32 rows" & Natural'Image (Rows));
+   end Test_Grid_Replay;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       S : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
@@ -225,6 +258,12 @@ procedure Test_Runner is
                                  Test_Floats'Unrestricted_Access));
       S.Add_Test (Caller.Create ("Libm ports give the reference bits",
                                  Test_Libm'Unrestricted_Access));
+      S.Add_Test (Caller.Create ("Grid unit tests for Float",
+                                 Test_Grid_F32'Unrestricted_Access));
+      S.Add_Test (Caller.Create ("Grid unit tests for Long_Float",
+                                 Test_Grid_F64'Unrestricted_Access));
+      S.Add_Test (Caller.Create ("Grid fixture replay in f64 and f32",
+                                 Test_Grid_Replay'Unrestricted_Access));
       return S;
    end Suite;
 
