@@ -1,0 +1,10 @@
+name = "ricemath_interp"
+description = "Piecewise interpolation of 1D and 2D data: port of the ricemath-interp Rust crate"
+version = "0.1.1"
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_interp.gpr"]
+maintainers = ["Kevin J. Rice"]
+maintainers-logins = []
+
+[build-switches]
+"*".style_checks = []

@@ -1,0 +1,16 @@
+project Ricemath_Interp is
+
+   Obj_Dir := external ("RICEMATH_OBJ", "../target/ada");
+
+   for Source_Dirs use ("src");
+   for Object_Dir use Obj_Dir & "/lib";
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
+         "-gnaty3abcefhiklmnprtux", "-gnatyM100",
+         "-ffp-contract=off", "-O1");
+   end Compiler;
+
+end Ricemath_Interp;
