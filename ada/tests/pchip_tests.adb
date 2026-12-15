@@ -229,7 +229,86 @@ procedure Pchip_Tests is
             end if;
          end loop;
       end Fixture_Properties;
+      --  Given two knots, the Hermite form is the line even outside the grid.
+      procedure Two_Points_And_Length is
+         X : constant Vector (4 .. 5) := [0.0, 2.0];
+         Y : constant Vector (8 .. 9) := [1.0, 5.0];
+         D : Vector (2 .. 3);
+         R : Check_Result;
+         Z : Real;
+      begin
+         P.Pchip_Slopes (X, Y, D, R);
+         Assert (R.Ok and then D = [2.0, 2.0], "two-point slopes with distinct bounds");
+         for J in 0 .. 32 loop
+            Z := Real (J) / 8.0 - 1.0;
+            Assert (Eval ([0.0, 2.0], [1.0, 5.0], [D (2), D (3)], Z)
+                    = [1.0 + Z * 2.0, 2.0, 0.0], "two-point line");
+         end loop;
+         for Length in 0 .. 3 loop
+            if Length /= 2 then
+               declare
+                  Short : Vector (1 .. Length) := [others => 0.0];
+               begin
+                  P.Pchip_Slopes (X, Y, Short, R);
+                  Assert (not R.Ok and then R.Err =
+                          (Length_Mismatch, To_Text ("d"), 2, Length), "output length");
+               end;
+            end if;
+         end loop;
+      end Two_Points_And_Length;
+
+      --  Given multiple bad inputs, the first Rust check wins and leaves output alone.
+      procedure Error_Order is
+         Unit : constant Vector := [0.0, 1.0];
+         Empty : constant Vector (1 .. 0) := [others => 0.0];
+         Nan : constant Real := Ops.From_F64 (Number ("NaN"));
+         Tiny : constant Real := C.Min_Positive * C.Epsilon;
+         D : Vector := [9.0, 9.0];
+         R : Check_Result;
+         procedure Want (X, Y : Vector; Expected : Error) is
+         begin
+            P.Pchip_Slopes (X, Y, D, R);
+            Assert (not R.Ok and then R.Err = Expected, "error precedence: " & Code (R));
+            Assert (D = [9.0, 9.0], "output changed on invalid input");
+         end Want;
+      begin
+         Want (Empty, Empty, (Too_Few_Points, To_Text ("x"), 0, 2));
+         Want ([0.0, Nan], Empty, (Not_Finite, To_Text ("x"), 1));
+         Want ([1.0, 1.0], Empty, (Not_Increasing, To_Text ("x"), 1));
+         Want (Unit, Empty, (Length_Mismatch, To_Text ("y"), 2, 0));
+         Want (Unit, [Nan, 0.0], (Not_Finite, To_Text ("y"), 0));
+         declare
+            Short : Vector (1 .. 0);
+         begin
+            P.Pchip_Slopes (Unit, [Nan, 0.0], Short, R);
+            Assert (not R.Ok and then R.Err = (Not_Finite, To_Text ("y"), 0),
+                    "finite values before output length");
+         end;
+         P.Pchip_Slopes ([0.0, Tiny], Unit, D, R);
+         Assert (not R.Ok and then R.Err = (Out_Of_Range, To_Text ("d")), "slope overflow");
+         D := [Nan, Nan];
+         P.Pchip_Slopes (Unit, Unit, D, R);
+         Assert (R.Ok and then D = [1.0, 1.0], "overwrite nonfinite output");
+      end Error_Order;
+
+      --  Given reversed end secants, both limiter branches act at either end.
+      procedure End_Limits is
+         D : Vector (0 .. 2);
+         R : Check_Result;
+      begin
+         P.Pchip_Slopes ([0.0, 1.0, 2.0], [0.0, 1.0, 10.0], D, R);
+         Assert (R.Ok and then D (0) = 0.0, "left sign limit");
+         P.Pchip_Slopes ([0.0, 1.0, 2.0], [10.0, 1.0, 0.0], D, R);
+         Assert (R.Ok and then D (2) = 0.0, "right sign limit");
+         P.Pchip_Slopes ([0.0, 1.0, 2.0], [0.0, 1.0, -10.0], D, R);
+         Assert (R.Ok and then D (0) = 3.0 and D (1) = 0.0, "left magnitude limit");
+         P.Pchip_Slopes ([0.0, 1.0, 2.0], [-10.0, 1.0, 0.0], D, R);
+         Assert (R.Ok and then D (2) = -3.0 and D (1) = 0.0, "right magnitude limit");
+      end End_Limits;
    begin
+      Two_Points_And_Length;
+      Error_Order;
+      End_Limits;
       Replay_File ("slopes", 17, (if Real'Machine_Mantissa = 24 then 7 else 6));
       Replay_File ("points", 204, (if Real'Machine_Mantissa = 24 then 36 else 23));
       Replay_File ("integrals", (if Real'Machine_Mantissa = 24 then 56 else 66), 11);

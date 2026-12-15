@@ -23,9 +23,10 @@ is
    procedure Pchip_Slopes
      (X, Y : Vector; D : in out Vector; Result : out Check_Result)
    is
-      N : constant Natural := X'Length;
+      N                                                : constant Natural :=
+        X'Length;
       H_Left, M_Left, H_Next, M_Next, H_Right, M_Right : Real;
-      W1, W2 : Real;
+      W1, W2                                           : Real;
       function Width (I : Natural) return Real
       is (X (X'First + I + 1) - X (X'First + I));
       function Secant (I : Natural; H : Real) return Real
