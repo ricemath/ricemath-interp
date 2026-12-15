@@ -333,8 +333,7 @@ package body Grid_Tests is
       X : constant Vector := [0.0, 0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0];
       Y, D, Before : Vector (X'Range);
       R : Check_Result;
-      Bad : Vector (5 .. 6) := [others => 99.0];
-      Two : Vector (5 .. 6);
+      Bad, Two : Vector (5 .. 6) := [others => 99.0];
       Flat_X : constant Vector := [for I in 0 .. 8 => Real (I)];
       Flat_Y : constant Vector := [0.0, 1.0, 1.0, 1.0, 0.0, -1.0, -1.0, 2.0, 2.0];
       Flat_D : Vector (Flat_X'Range);
