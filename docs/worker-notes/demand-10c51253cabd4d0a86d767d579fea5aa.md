@@ -17,3 +17,4 @@ System Git fixes the repository audit without any source change. Ada builds, for
 The first PATH adjustment selected the older system Node, so the gate correctly rejected its missing TypeScript support. Restarted with the existing Node and system Git; source files remain unchanged.
 The corrected gate passed all 71 prerequisite checks and the early lint and aarch64 stages again. The source is complete and the AUnit run is below one second; remaining work is final gate verification.
 The corrected gate passed Rust workspace tests, no_std tests, documentation, embedded-target build and C integration. It is now building WebAssembly and checking the language bindings. No implementation changes were required.
+WebAssembly replay passed 30,412 calls with equal bits; Python wheel tests also passed. The gate is compiling the pyo3 checks. Direct Ada proof remains active without new diagnostics.
