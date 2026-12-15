@@ -328,9 +328,7 @@ package body Grid_Tests is
         (Fixture.Cell (T, Row, Fixture.Column (T, Col)));
    begin
       for Row in 1 .. Fixture.Row_Count (T) loop
-         if Cell (Row, "item") = "akima" or else Cell (Row, "item") = "makima"
-           or else Cell (Row, "item") = "bilinear"
-         then
+         if Cell (Row, "item") in "akima" | "makima" | "bilinear" then
             Row_Test (T, Row, Name, Errors);
             Rows := Rows + 1;
          end if;
@@ -354,8 +352,8 @@ package body Grid_Tests is
          Slopes ([5 => 0.0, 6 => 2.0], [9 => -1.0, 10 => 5.0], Modified, Two, R);
          Assert (R.Ok and then Two = [3.0, 3.0], "two points and slice origins");
          Slopes (X, Y, Modified, Bad, R);
-         Assert (R = (False, (Length_Mismatch, To_Text ("d"), 8, 2))
-                 and then Bad = [99.0, 99.0], "wrong output length");
+         Assert (R = (False, (Length_Mismatch, To_Text ("d"), 8, 2)), "wrong output length");
+         Assert (Bad = [99.0, 99.0], "output unchanged on length error");
       end loop;
       for I in X'Range loop Y (I) := 1.0 / (1.0 + X (I) * X (I)); end loop;
       A.Akima_Slopes (X, Y, Before, R);
@@ -365,8 +363,7 @@ package body Grid_Tests is
       Assert (R.Ok and then D (0 .. 3) = Before (0 .. 3) and then D /= Before, "locality");
       for I in Flat_X'Range loop Flat_X (I) := Real (I); end loop;
       A.Makima_Slopes (Flat_X, Flat_Y, Flat_D, R);
-      Assert (R.Ok, "flat slopes");
-      Assert (Flat_D (1 .. 3) = [0.0, 0.0, 0.0], "makima flat piece slopes");
+      Assert (R.Ok and then Flat_D (1 .. 3) = [0.0, 0.0, 0.0], "makima flat piece slopes");
    end Akima_Properties;
    procedure Bilinear_Properties is
       X : constant Vector := [0.0, Real (Long_Float'(0.1)), 0.35, 1.0, 1.5];
@@ -374,6 +371,7 @@ package body Grid_Tests is
       Z, Plane : Vector (0 .. 29);
       V : B.Evaluation;
       PX, PY, Want : Real;
+      I, L : Natural;
    begin
       for I in X'Range loop
          for J in Y'Range loop
@@ -398,16 +396,11 @@ package body Grid_Tests is
       end loop;
       for K in 0 .. 9 loop
          PX := X (4) * Real (K) / 9.0;
-         declare
-            I : constant Natural := Find_Interval (X, PX);
-            L : constant Natural := I * Y'Length + 2;
-         begin
-            Want := Z (L) + (PX - X (I)) * ((Z (L + Y'Length) - Z (L))
-                                           / (X (I + 1) - X (I)));
-            V := B.Bilinear (X, Y, Z, [PX, Y (2)], Error_Outside);
-            Assert (V.Ok and then abs (V.Value (0) - Want)
-                    <= 4.0 * C.Epsilon * abs Want, "grid line");
-         end;
+         I := Find_Interval (X, PX);
+         L := I * Y'Length + 2;
+         Want := Z (L) + (PX - X (I)) * ((Z (L + Y'Length) - Z (L)) / (X (I + 1) - X (I)));
+         V := B.Bilinear (X, Y, Z, [PX, Y (2)], Error_Outside);
+         Assert (V.Ok and then abs (V.Value (0) - Want) <= 4.0 * C.Epsilon * abs Want, "grid line");
       end loop;
    end Bilinear_Properties;
    procedure Error_Properties is

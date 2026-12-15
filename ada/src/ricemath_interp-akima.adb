@@ -15,10 +15,10 @@ is
          W2 := W2 + abs (W (1) + W (0)) / 2.0;
       end if;
       Sum := W1 + W2;
-      if Sum = 0.0 then
-         return (W (1) + W (2)) / 2.0;
-      end if;
-      return W (1) + (W2 / Sum) * (W (2) - W (1));
+      return
+        (if Sum = 0.0
+         then (W (1) + W (2)) / 2.0
+         else W (1) + (W2 / Sum) * (W (2) - W (1)));
    end Weighted;
    procedure Slopes
      (X, Y     : Vector;
