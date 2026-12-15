@@ -80,62 +80,40 @@ is
          end loop;
       end loop;
       for I in 0 .. NX - 1 loop
-         Solve
-           (Y,
-            Z (Z'First + I * NY .. Z'First + (I + 1) * NY - 1),
-            Work (W + M .. W + 2 * M - 1),
-            Slopes (F + N + I * NY .. F + N + (I + 1) * NY - 1),
-            Result);
-         if not Result.Ok then
-            return;
-         end if;
-         Solve
-           (Y,
-            Slopes (F + I * NY .. F + (I + 1) * NY - 1),
-            Work (W + M .. W + 2 * M - 1),
-            Slopes (F + 2 * N + I * NY .. F + 2 * N + (I + 1) * NY - 1),
-            Result);
-         if not Result.Ok then
-            return;
-         end if;
+         for K in 0 .. 1 loop
+            declare
+               Row : constant Vector :=
+                 (if K = 0
+                  then Z (Z'First + I * NY .. Z'First + (I + 1) * NY - 1)
+                  else Slopes (F + I * NY .. F + (I + 1) * NY - 1));
+            begin
+               Solve
+                 (Y,
+                  Row,
+                  Work (W + M .. W + 2 * M - 1),
+                  Slopes
+                    (F
+                     + (K + 1) * N
+                     + I * NY
+                     .. F + (K + 1) * N + (I + 1) * NY - 1),
+                  Result);
+               if not Result.Ok then
+                  return;
+               end if;
+            end;
+         end loop;
       end loop;
       if (for some Value of Slopes => not Ops.Is_Finite (Value)) then
          Result := (False, (Out_Of_Range, To_Text ("slopes")));
       end if;
    end Bicubic_Slopes;
-   function Check_Evaluation
-     (X, Y, Z, Slopes : Vector; P : Point; Rule : Extrapolate)
-      return Check_Result
-   is
-      N : constant Natural := X'Length * Y'Length;
-      R : Check_Result := Check (X, Y, Z);
-   begin
-      if R.Ok then
-         R := Check_Values ("slopes", Slopes, 3 * N);
-      end if;
-      if not R.Ok then
-         return R;
-      end if;
-      if (for some Coordinate of P => not Ops.Is_Finite (Coordinate)) then
-         return
-           (False, (Invalid_Input, To_Text ("p"), To_Text ("must be finite")));
-      end if;
-      if Rule = Error_Outside
-        and then (P (0) not in X (X'First) .. X (X'Last)
-                  or else P (1) not in Y (Y'First) .. Y (Y'Last))
-      then
-         return (False, (Kind => Outside_Grid));
-      end if;
-      return (Ok => True);
-   end Check_Evaluation;
    function Bicubic
      (X, Y, Z, Slopes : Vector; P : Point; Rule : Extrapolate := Error_Outside)
       return Evaluation
    is
       N          : constant Natural := X'Length * Y'Length;
       F          : constant Natural := Slopes'First;
-      R          : constant Check_Result :=
-        Check_Evaluation (X, Y, Z, Slopes, P, Rule);
+      R          : Check_Result := Check (X, Y, Z);
       I, J, A, B : Natural;
       type Edge_Values is array (0 .. 1, 0 .. 1) of Cub.Triple;
       Edge       : Edge_Values;
@@ -159,8 +137,21 @@ is
              Edge (1, 1) (K),
              P (1)));
    begin
+      if R.Ok then
+         R := Check_Values ("slopes", Slopes, 3 * N);
+      end if;
       if not R.Ok then
          return (False, R.Err);
+      end if;
+      if (for some Coordinate of P => not Ops.Is_Finite (Coordinate)) then
+         return
+           (False, (Invalid_Input, To_Text ("p"), To_Text ("must be finite")));
+      end if;
+      if Rule = Error_Outside
+        and then (P (0) not in X (X'First) .. X (X'Last)
+                  or else P (1) not in Y (Y'First) .. Y (Y'Last))
+      then
+         return (False, (Kind => Outside_Grid));
       end if;
       I := X'First + Find_Interval (X, P (0));
       J := Y'First + Find_Interval (Y, P (1));
