@@ -1,4 +1,4 @@
-//! Kernel choice for the batch functions: the scalar kernel, or AVX2 with the feature `simd`.
+//! Kernel choice for the batch functions: the scalar kernel, AVX2 or NEON with the feature `simd`.
 //!
 //! The scalar function is the definition. A vector kernel does the same operations in the
 //! same order on each lane, with no fused multiply-add, so every result has the scalar bits.
@@ -7,12 +7,14 @@ use crate::Error;
 use crate::grid::get_mut;
 use core::sync::atomic::{AtomicBool, Ordering};
 
-#[cfg(all(feature = "simd", target_arch = "x86_64"))]
+#[cfg(all(feature = "simd", any(target_arch = "x86_64", target_arch = "aarch64")))]
+#[cfg_attr(target_arch = "x86_64", path = "x86_64.rs")]
+#[cfg_attr(target_arch = "aarch64", path = "aarch64.rs")]
 #[expect(
     unsafe_code,
-    reason = "AVX2 kernels need a call to a target-feature function"
+    reason = "vector kernels need a call to a target-feature function"
 )]
-mod x86_64;
+mod native;
 
 static FORCE_SCALAR: AtomicBool = AtomicBool::new(false);
 
@@ -38,7 +40,7 @@ pub fn force_scalar(on: bool) {
     FORCE_SCALAR.store(on, Ordering::Relaxed);
 }
 
-/// The name of the kernel that the batch functions use now: `"avx2"` or `"scalar"`.
+/// The name of the kernel that the batch functions use now: `"avx2"`, `"neon"` or `"scalar"`.
 ///
 /// # Usage
 ///
@@ -49,7 +51,7 @@ pub fn force_scalar(on: bool) {
 ///
 /// ```
 /// let name = ricemath_interp::simd::batch_kernel();
-/// assert!(name == "avx2" || name == "scalar");
+/// assert!(name == "avx2" || name == "neon" || name == "scalar");
 /// ```
 ///
 /// # See also
@@ -57,7 +59,13 @@ pub fn force_scalar(on: bool) {
 /// - [`force_scalar`]: the test hook.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
-    if avx2() { "avx2" } else { "scalar" }
+    if avx2() {
+        "avx2"
+    } else if neon() {
+        "neon"
+    } else {
+        "scalar"
+    }
 }
 
 #[cfg(all(feature = "simd", feature = "std", target_arch = "x86_64"))]
@@ -67,6 +75,16 @@ fn avx2() -> bool {
 
 #[cfg(not(all(feature = "simd", feature = "std", target_arch = "x86_64")))]
 fn avx2() -> bool {
+    false
+}
+
+#[cfg(all(feature = "simd", target_arch = "aarch64"))]
+fn neon() -> bool {
+    !FORCE_SCALAR.load(Ordering::Relaxed)
+}
+
+#[cfg(not(all(feature = "simd", target_arch = "aarch64")))]
+fn neon() -> bool {
     false
 }
 
@@ -101,6 +119,9 @@ pub(crate) type Done = ([f64; 8], u8);
 
 /// Number of lanes of one vector for the number type (4 of `f64`, 8 of `f32`), 0 for scalar.
 pub(crate) fn width(single: bool) -> usize {
+    if neon() {
+        return if single { 4 } else { 2 };
+    }
     if !avx2() {
         0
     } else if single {
@@ -112,12 +133,16 @@ pub(crate) fn width(single: bool) -> usize {
 
 /// Runs the vector kernel on `width(single)` lanes; `None` when the scalar kernel is chosen.
 pub(crate) fn run(cubic: bool, single: bool, l: &Lanes) -> Option<Done> {
+    #[cfg(all(feature = "simd", target_arch = "aarch64"))]
+    if neon() {
+        return Some(native::run(cubic, single, l));
+    }
     if !avx2() {
         return None;
     }
     #[cfg(all(feature = "simd", target_arch = "x86_64"))]
     {
-        Some(x86_64::run(cubic, single, l))
+        Some(native::run(cubic, single, l))
     }
     #[cfg(not(all(feature = "simd", target_arch = "x86_64")))]
     {
