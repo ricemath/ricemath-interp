@@ -83,7 +83,8 @@ is
       if Ops.Is_Finite (T) then
          return (Ok => True);
       end if;
-      return Fail ((Invalid_Input, To_Text (Name), To_Text ("must be finite")));
+      return
+        Fail ((Invalid_Input, To_Text (Name), To_Text ("must be finite")));
    end Check_Point;
 
    function Locate
