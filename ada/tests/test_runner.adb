@@ -233,6 +233,19 @@ procedure Test_Runner is
       Grid_F64.Check_Spline;
    end Test_Grid_F64;
 
+   --  Given bicubic fixtures, replay all rows and Rust properties in each type.
+   procedure Test_Bicubic_F32 (F : in out Fixture) is
+      pragma Unreferenced (F);
+   begin
+      Grid_F32.Check_Bicubic;
+   end Test_Bicubic_F32;
+
+   procedure Test_Bicubic_F64 (F : in out Fixture) is
+      pragma Unreferenced (F);
+   begin
+      Grid_F64.Check_Bicubic;
+   end Test_Bicubic_F64;
+
    --  Replay of the linear rows: 195 rows, 27 of them error rows.
    procedure Test_Grid_Replay (F : in out Fixture) is
       pragma Unreferenced (F);
@@ -270,6 +283,10 @@ procedure Test_Runner is
                                  Test_Grid_F64'Unrestricted_Access));
       S.Add_Test (Caller.Create ("Grid fixture replay in f64 and f32",
                                  Test_Grid_Replay'Unrestricted_Access));
+      S.Add_Test (Caller.Create ("Bicubic fixtures and Rust properties for Float",
+                                 Test_Bicubic_F32'Unrestricted_Access));
+      S.Add_Test (Caller.Create ("Bicubic fixtures and Rust properties for Long_Float",
+                                 Test_Bicubic_F64'Unrestricted_Access));
       return S;
    end Suite;
 

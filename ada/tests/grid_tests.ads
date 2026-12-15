@@ -12,6 +12,8 @@ package Grid_Tests is
    procedure Check_Pchip;
    --  Replay every spline and periodic slope fixture and port the Rust buffer tests.
    procedure Check_Spline;
+   --  Replay bicubic fixtures and check tensor, node, slope and error properties.
+   procedure Check_Bicubic;
    --  The checks of a grid, in order (Rust test grid_checks_in_order).
    procedure Check_Order;
 

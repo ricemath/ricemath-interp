@@ -65,7 +65,7 @@ is
          + S * (3.0 * S - 2.0) * D1,
          V2];
    end Normalized;
-   function Local (X0, X1, Y0, Y1, D0, D1, T : Real) return Triple is
+   function Hermite_Local (X0, X1, Y0, Y1, D0, D1, T : Real) return Triple is
       H      : constant Real := X1 - X0;
       U      : constant Real := T - X0;
       Secant : constant Real := (Y1 - Y0) / H;
@@ -89,7 +89,7 @@ is
         [Y0 + U * (D0 + U * (C2 + U * C3)),
          D0 + U * (2.0 * C2 + 3.0 * C3 * U),
          2.0 * C2 + 6.0 * C3 * U];
-   end Local;
+   end Hermite_Local;
    procedure Eval
      (X, Y, D : Vector;
       T       : Real;
@@ -114,7 +114,8 @@ is
       J := Y'First + Loc.Index;
       K := D'First + Loc.Index;
       Values :=
-        Local (X (I), X (I + 1), Y (J), Y (J + 1), D (K), D (K + 1), T);
+        Hermite_Local
+          (X (I), X (I + 1), Y (J), Y (J + 1), D (K), D (K + 1), T);
       if (for some V of Values => not Ops.Is_Finite (V)) then
          Result := (False, (Out_Of_Range, To_Text ("value")));
       end if;

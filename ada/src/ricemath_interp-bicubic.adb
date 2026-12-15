@@ -1,0 +1,153 @@
+with Ricemath_Interp.Cubic;
+with Ricemath_Interp.Float_Ops;
+with Ricemath_Interp.Spline;
+
+package body Ricemath_Interp.Bicubic
+  with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
+is
+   package Cub is new Ricemath_Interp.Cubic (Real, Grids);
+   package Ops is new Ricemath_Interp.Float_Ops (Real);
+   package S is new Ricemath_Interp.Spline (Real, Grids);
+   Nak : constant S.End_Condition := (Not_A_Knot, 0.0, 0.0);
+   function Check (X, Y, Z : Vector) return Check_Result is
+      R : Check_Result := Check_Grid ("x", X, 2);
+   begin
+      R := (if R.Ok then Check_Grid ("y", Y, 2) else R);
+      return (if R.Ok then Check_Values ("z", Z, X'Length * Y'Length) else R);
+   end Check;
+   procedure Bicubic_Slopes
+     (X, Y, Z      : Vector;
+      Work, Slopes : in out Vector;
+      Result       : out Check_Result)
+   is
+      NX : constant Natural := X'Length;
+      NY : constant Natural := Y'Length;
+      N  : constant Natural := NX * NY;
+      M  : constant Natural := Natural'Max (NX, NY);
+      F  : constant Natural := Slopes'First;
+      W  : constant Natural := Work'First;
+      procedure Solve (Axis, Line : Vector; D : in out Vector) is
+         Scratch : Vector renames Work (W + M .. W + 2 * M - 1);
+      begin
+         S.Cubic_Spline_Slopes (Axis, Line, Nak, Scratch, D, Result);
+         if not Result.Ok then
+            Result := (False, (Out_Of_Range, To_Text ("slopes")));
+         end if;
+      end Solve;
+   begin
+      Result := Check (X, Y, Z);
+      if not Result.Ok then
+         return;
+      end if;
+      if Slopes'Length /= 3 * N then
+         Result :=
+           (False,
+            (Length_Mismatch, To_Text ("slopes"), 3 * N, Slopes'Length));
+         return;
+      end if;
+      if Work'Length < 3 * M then
+         Result :=
+           (False, (Buffer_Too_Short, To_Text ("work"), 3 * M, Work'Length));
+         return;
+      end if;
+      for J in 0 .. NY - 1 loop
+         for I in 0 .. NX - 1 loop
+            Work (W + I) := Z (Z'First + I * NY + J);
+         end loop;
+         Solve
+           (X, Work (W .. W + NX - 1), Work (W + 2 * M .. W + 2 * M + NX - 1));
+         if not Result.Ok then
+            return;
+         end if;
+         for I in 0 .. NX - 1 loop
+            Slopes (F + I * NY + J) := Work (W + 2 * M + I);
+         end loop;
+      end loop;
+      for I in 0 .. NX - 1 loop
+         Solve
+           (Y,
+            Z (Z'First + I * NY .. Z'First + (I + 1) * NY - 1),
+            Slopes (F + N + I * NY .. F + N + (I + 1) * NY - 1));
+         if not Result.Ok then
+            return;
+         end if;
+         Solve
+           (Y,
+            Slopes (F + I * NY .. F + (I + 1) * NY - 1),
+            Slopes (F + 2 * N + I * NY .. F + 2 * N + (I + 1) * NY - 1));
+         if not Result.Ok then
+            return;
+         end if;
+      end loop;
+      if (for some Value of Slopes => not Ops.Is_Finite (Value)) then
+         Result := (False, (Out_Of_Range, To_Text ("slopes")));
+      end if;
+   end Bicubic_Slopes;
+   function Bicubic
+     (X, Y, Z, Slopes : Vector; P : Point; Rule : Extrapolate := Error_Outside)
+      return Evaluation
+   is
+      N          : constant Natural := X'Length * Y'Length;
+      F          : constant Natural := Slopes'First;
+      R          : Check_Result := Check (X, Y, Z);
+      I, J, A, B : Natural;
+      type Edge_Values is array (0 .. 1, 0 .. 1) of Cub.Triple;
+      Edge       : Edge_Values;
+      V, VX      : Cub.Triple;
+      function Along_X (Values, Derivatives : Vector) return Cub.Triple
+      is (Cub.Hermite_Local
+            (X (I),
+             X (I + 1),
+             Values (Values'First + A),
+             Values (Values'First + B),
+             Derivatives (Derivatives'First + A),
+             Derivatives (Derivatives'First + B),
+             P (0)));
+      function Along_Y (K : Natural) return Cub.Triple
+      is (Cub.Hermite_Local
+            (Y (J),
+             Y (J + 1),
+             Edge (0, 0) (K),
+             Edge (1, 0) (K),
+             Edge (0, 1) (K),
+             Edge (1, 1) (K),
+             P (1)));
+   begin
+      if R.Ok then
+         R := Check_Values ("slopes", Slopes, 3 * N);
+      end if;
+      if not R.Ok then
+         return (False, R.Err);
+      end if;
+      if (for some Coordinate of P => not Ops.Is_Finite (Coordinate)) then
+         return
+           (False, (Invalid_Input, To_Text ("p"), To_Text ("must be finite")));
+      end if;
+      if Rule = Error_Outside
+        and then (P (0) not in X (X'First) .. X (X'Last)
+                  or else P (1) not in Y (Y'First) .. Y (Y'Last))
+      then
+         return (False, (Kind => Outside_Grid));
+      end if;
+      I := X'First + Find_Interval (X, P (0));
+      J := Y'First + Find_Interval (Y, P (1));
+      for K in 0 .. 1 loop
+         A := (I - X'First) * Y'Length + J - Y'First + K;
+         B := A + Y'Length;
+         Edge (K, 0) := Along_X (Z, Slopes (F .. F + N - 1));
+         Edge (K, 1) :=
+           Along_X
+             (Slopes (F + N .. F + 2 * N - 1),
+              Slopes (F + 2 * N .. Slopes'Last));
+      end loop;
+      V := Along_Y (0);
+      VX := Along_Y (1);
+      if not Ops.Is_Finite (V (0))
+        or else not Ops.Is_Finite (VX (0))
+        or else not Ops.Is_Finite (V (1))
+      then
+         return (False, (Out_Of_Range, To_Text ("value")));
+      end if;
+      return (True, [V (0), VX (0), V (1)]);
+   end Bicubic;
+end Ricemath_Interp.Bicubic;

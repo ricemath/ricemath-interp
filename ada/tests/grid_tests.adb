@@ -257,6 +257,7 @@ package body Grid_Tests is
    end Number;
    procedure Check_Pchip is separate;
    procedure Check_Spline is separate;
+   procedure Check_Bicubic is separate;
 
    type Method is access procedure (X, Y : Vector; D : in out Vector; Result : out Check_Result);
    Methods : constant array (Boolean) of Method :=
