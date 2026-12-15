@@ -19,22 +19,6 @@ is
       end if;
       return R;
    end Check;
-   procedure Solve
-     (Axis, Line : Vector;
-      Scratch, D : in out Vector;
-      Result     : out Check_Result) is
-   begin
-      S.Cubic_Spline_Slopes
-        (Axis,
-         Line,
-         S.End_Condition'(Not_A_Knot, 0.0, 0.0),
-         Scratch,
-         D,
-         Result);
-      if not Result.Ok then
-         Result := (False, (Out_Of_Range, To_Text ("slopes")));
-      end if;
-   end Solve;
    procedure Bicubic_Slopes
      (X, Y, Z      : Vector;
       Work, Slopes : in out Vector;
@@ -46,6 +30,19 @@ is
       M  : constant Natural := Natural'Max (NX, NY);
       F  : constant Natural := Slopes'First;
       W  : constant Natural := Work'First;
+      procedure Solve (Axis, Line : Vector; D : in out Vector) is
+      begin
+         S.Cubic_Spline_Slopes
+           (Axis,
+            Line,
+            S.End_Condition'(Not_A_Knot, 0.0, 0.0),
+            Work (W + M .. W + 2 * M - 1),
+            D,
+            Result);
+         if not Result.Ok then
+            Result := (False, (Out_Of_Range, To_Text ("slopes")));
+         end if;
+      end Solve;
    begin
       Result := Check (X, Y, Z);
       if not Result.Ok then
@@ -67,11 +64,7 @@ is
             Work (W + I) := Z (Z'First + I * NY + J);
          end loop;
          Solve
-           (X,
-            Work (W .. W + NX - 1),
-            Work (W + M .. W + 2 * M - 1),
-            Work (W + 2 * M .. W + 2 * M + NX - 1),
-            Result);
+           (X, Work (W .. W + NX - 1), Work (W + 2 * M .. W + 2 * M + NX - 1));
          if not Result.Ok then
             return;
          end if;
@@ -80,28 +73,20 @@ is
          end loop;
       end loop;
       for I in 0 .. NX - 1 loop
-         for K in 0 .. 1 loop
-            declare
-               Row : constant Vector :=
-                 (if K = 0
-                  then Z (Z'First + I * NY .. Z'First + (I + 1) * NY - 1)
-                  else Slopes (F + I * NY .. F + (I + 1) * NY - 1));
-            begin
-               Solve
-                 (Y,
-                  Row,
-                  Work (W + M .. W + 2 * M - 1),
-                  Slopes
-                    (F
-                     + (K + 1) * N
-                     + I * NY
-                     .. F + (K + 1) * N + (I + 1) * NY - 1),
-                  Result);
-               if not Result.Ok then
-                  return;
-               end if;
-            end;
-         end loop;
+         Solve
+           (Y,
+            Z (Z'First + I * NY .. Z'First + (I + 1) * NY - 1),
+            Slopes (F + N + I * NY .. F + N + (I + 1) * NY - 1));
+         if not Result.Ok then
+            return;
+         end if;
+         Solve
+           (Y,
+            Slopes (F + I * NY .. F + (I + 1) * NY - 1),
+            Slopes (F + 2 * N + I * NY .. F + 2 * N + (I + 1) * NY - 1));
+         if not Result.Ok then
+            return;
+         end if;
       end loop;
       if (for some Value of Slopes => not Ops.Is_Finite (Value)) then
          Result := (False, (Out_Of_Range, To_Text ("slopes")));
