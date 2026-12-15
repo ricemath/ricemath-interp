@@ -9,3 +9,4 @@ The initial tests failed because the bicubic package did not exist. Implemented 
 The implementation builds with warnings as errors. Split the solver and evaluation checks into short helpers, preserving Rust operation order; running the AUnit executable now before the full gate.
 AUnit passed all existing checks and the new 140-row bicubic replay in each precision, including all 17 error rows per type. The full gate is running; bicubic checks now have explicit AUnit test names for each precision.
 The full gate has passed prerequisite, provenance/spec/documentation checks, Rust clippy, and aarch64 SIMD batch tests so far. Bicubic implementation and tests are complete; waiting for the remaining integration checks.
+Formatting checks pass. The gate has also passed C, JavaScript, Python and shell lint and is building the Rust test suite. Rebuilding the Ada runner after giving bicubic its two explicit AUnit entries.
