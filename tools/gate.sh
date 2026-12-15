@@ -186,6 +186,20 @@ cargo fmt --all --check
 step "cargo clippy -D warnings"
 cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
 
+step "cargo clippy for aarch64 with the feature simd"
+A64=aarch64-unknown-linux-gnu
+if rustup target list --installed | grep -qx "$A64"; then
+  cargo clippy --offline --locked $J --target "$A64" --features simd --all-targets -- -D warnings
+else echo "SKIPPED: Rust target $A64 is not installed"; fi
+
+step "batch tests for aarch64 under qemu-aarch64 with the feature simd"
+if [ -n "$(type -P qemu-aarch64)" ] && [ -n "$(type -P aarch64-linux-gnu-gcc)" ] \
+  && rustup target list --installed | grep -qx "$A64" && [ -d /usr/aarch64-linux-gnu ]; then
+  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="qemu-aarch64 -L /usr/aarch64-linux-gnu" \
+    cargo test --offline --locked $J --target "$A64" --features simd,std --test batch
+else echo "SKIPPED: qemu-aarch64, aarch64-linux-gnu-gcc or the aarch64 target is not installed"; fi
+
 step "lint standard v1"
 python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
