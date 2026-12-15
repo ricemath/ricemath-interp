@@ -6,7 +6,6 @@ is
    type Row_Values is record
       A, B, C, R : Real;
    end record;
-   --  The coefficients of row I of the tridiagonal system.
    function Row
      (X, Y : Vector; E : End_Condition; I : Natural) return Row_Values
    is

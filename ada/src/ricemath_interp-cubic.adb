@@ -15,7 +15,6 @@ is
       end if;
       return R;
    end Check;
-   --  The normalized Hermite basis avoids a dimensional coefficient overflow.
    function Normalized (X0, X1, Y0, Y1, D0, D1, T : Real) return Triple is
       H : constant Real := X1 - X0;
       Width, S, Factor, Base, Secant, Curvature, V2 : Real;

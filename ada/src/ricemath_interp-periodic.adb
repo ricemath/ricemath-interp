@@ -6,7 +6,6 @@ is
    type Row_Values is record
       A, B, C, R : Real;
    end record;
-   --  The four coefficients of row I; the left piece wraps at the first knot.
    function Row (X, Y : Vector; I : Natural) return Row_Values is
       F    : constant Natural := X'First;
       G    : constant Natural := Y'First;
@@ -52,7 +51,6 @@ is
       WF         : constant Natural := Work'First;
       R0, RL, RI : Row_Values;
       Gamma, Den, B, Super, U, Fact, P, Q, Det : Real;
-      --  Work holds the super-diagonal CP in its first n elements, Z in the next n.
       function CP (I : Natural) return Real
       is (Work (WF + I));
       function Z (I : Natural) return Real

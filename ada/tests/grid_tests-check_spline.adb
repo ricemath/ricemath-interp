@@ -58,6 +58,14 @@ procedure Check_Spline is
       Want (R, Cell (Table, Row, "error"));
       if R.Ok then
          Compare (D, Cell (Table, Row, "slopes"), Table, Row);
+         Assert (Item /= "spline_periodic" or else D (D'First) = D (D'Last), "end slope");
+         if Item = "spline_periodic" and Cell (Table, Row, "case") = "01-three-points" then
+            Assert ((for all Slope of D => Slope =
+                     (Y (1) - Y (0)) / (X (1) - X (0)) + (Y (2) - Y (1)) / (X (2) - X (1))),
+                    "three points solve two unknowns");
+         elsif Item = "spline_periodic" and Cell (Table, Row, "case") = "07-constant" then
+            Assert ((for all Slope of D => Slope = 0.0), "constant slopes");
+         end if;
       else
          Errors := Errors + 1;
       end if;
@@ -161,27 +169,10 @@ procedure Check_Spline is
       Assert (not R.Ok and then R.Err = (Length_Mismatch, To_Text ("d"), 3, 2), "pd");
       P.Periodic_Spline_Slopes (Three, [1.0, 2.0, 3.0], Empty, Twin (1 .. 0), R);
       Want (R, "InvalidInput:y");
-      P.Periodic_Spline_Slopes (Three, Wrap, Six, D3, R);
-      Assert (R.Ok and then D3 (1) = D3 (3), "periodic end slope");
    end Buffer_Order;
-   procedure Three_Points is
-      X : constant Vector := [0.0, 1.0, 3.0];
-      Y : constant Vector := [1.0, 2.0, 1.0];
-      D : Vector (0 .. 2) := [others => 0.0];
-      Work : Vector (0 .. 5) := [others => 0.0];
-      R : Check_Result;
-   begin
-      P.Periodic_Spline_Slopes (X, Y, Work, D, R);
-      Assert (R.Ok and then (for all Slope of D => Slope =
-                (Y (1) - Y (0)) / (X (1) - X (0)) + (Y (2) - Y (1)) / (X (2) - X (1))),
-              "three points solve two unknowns");
-      P.Periodic_Spline_Slopes (X, [4.0, 4.0, 4.0], Work, D, R);
-      Assert (R.Ok and then (for all V of D => V = 0.0), "constant data");
-   end Three_Points;
 begin
    Buffer_Order;
    Properties;
-   Three_Points;
    for Kind in 0 .. 4 loop
       declare
          Item : constant String :=
