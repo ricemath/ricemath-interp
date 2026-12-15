@@ -344,9 +344,12 @@ const EXAMPLES: [fn() -> Result<(), ricemath_interp::Error>; 26] = [
 
 // END README EXAMPLES
 
-/// Removes all white space, so that the layout of a block does not matter.
+/// Removes all white space and trailing commas, so that the layout of a block does not matter.
 fn squash(text: &str) -> String {
-    text.split_whitespace().collect()
+    let text: String = text.split_whitespace().collect();
+    text.replace(",}", "}")
+        .replace(",)", ")")
+        .replace(",]", "]")
 }
 
 /// Returns each Rust block of the README with the text block that follows it.
@@ -395,6 +398,24 @@ fn readme_examples_run_and_print_the_shown_result() {
 }
 
 #[test]
+fn readme_tables_are_narrow_and_rust_lines_are_short() {
+    // Given the README, when its tables and Rust blocks are measured, then they fit the crates.io column.
+    let mut fence = None;
+    for line in include_str!("../README.md").lines() {
+        if let Some(language) = line.strip_prefix("```") {
+            fence = match fence {
+                Some(_) => None,
+                None => Some(language),
+            };
+        } else if fence == Some("rust") {
+            assert!(line.chars().count() <= 72, "long Rust line: {line}");
+        } else if fence.is_none() && line.starts_with('|') {
+            assert!(line.matches('|').count() <= 4, "wide table row: {line}");
+        }
+    }
+}
+
+#[test]
 fn readme_sections_and_root_function_index() {
     // Given root re-exports, when the README is read, then every free function has a linked index row.
     let readme = include_str!("../README.md");
@@ -422,7 +443,7 @@ fn readme_sections_and_root_function_index() {
             for name in items.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
                 if name.starts_with(|c: char| c.is_ascii_lowercase()) {
                     assert!(
-                        readme.contains(&format!("| [`{name}`](#{name}) |")),
+                        readme.contains(&format!("\n- [`{name}`](#{name}): returns ")),
                         "missing {name}"
                     );
                     assert!(
