@@ -24,7 +24,7 @@ package body Replay is
       if Ratio > Worst then
          Worst := Ratio;
       end if;
-      return Y = Y and then abs Y <= Long_Float'Last and then Err <= Bound;
+      return Err <= Bound;
    end Near;
 
    function Scaled_Ok

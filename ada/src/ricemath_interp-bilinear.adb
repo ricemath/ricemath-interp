@@ -4,7 +4,6 @@ package body Ricemath_Interp.Bilinear
   with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
 is
    package Ops is new Ricemath_Interp.Float_Ops (Real);
-
    function Bilinear
      (X, Y, Z : Vector; P : Point; Rule : Extrapolate := Error_Outside)
       return Evaluation
@@ -60,11 +59,9 @@ is
       G1 := (Z11 - Z01) / HX;
       Values (1) := G0 + SY * (G1 - G0);
       Values (2) := (B - A) / HY;
-      for Value of Values loop
-         if not Ops.Is_Finite (Value) then
-            return (False, (Out_Of_Range, To_Text ("value")));
-         end if;
-      end loop;
+      if (for some Value of Values => not Ops.Is_Finite (Value)) then
+         return (False, (Out_Of_Range, To_Text ("value")));
+      end if;
       return (True, Values);
    end Bilinear;
 end Ricemath_Interp.Bilinear;

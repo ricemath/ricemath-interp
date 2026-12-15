@@ -252,13 +252,11 @@ package body Grid_Tests is
    end Replay;
 
    Worst : Long_Float := 0.0;
-
    function Number (S : String) return Long_Float is
       Seen : Boolean;
    begin
       return Fixture.To_Float (S, Seen);
    end Number;
-
    procedure Slopes (X, Y : Vector; Modified : Boolean;
                      D : in out Vector; R : out Check_Result) is
    begin
@@ -268,7 +266,6 @@ package body Grid_Tests is
          A.Akima_Slopes (X, Y, D, R);
       end if;
    end Slopes;
-
    procedure Row_Test
      (T : Fixture.Table; Row : Positive; Name : String; Errors : in out Natural) is
       function Cell (Row : Positive; Col : String) return String is
@@ -324,13 +321,11 @@ package body Grid_Tests is
             Compare (Value (2), "dy", "sy");
          end if;
       end Row_Test;
-
    procedure Replay_File (Name : String; Expected, Error_Count : Natural) is
       T : constant Fixture.Table := Fx.Read ("../tests/fixtures/" & Name);
       Rows, Errors : Natural := 0;
       function Cell (Row : Positive; Col : String) return String is
         (Fixture.Cell (T, Row, Fixture.Column (T, Col)));
-
    begin
       for Row in 1 .. Fixture.Row_Count (T) loop
          if Cell (Row, "item") = "akima" or else Cell (Row, "item") = "makima"
@@ -342,7 +337,6 @@ package body Grid_Tests is
       end loop;
       Assert (Rows = Expected and Errors = Error_Count, Name & ": row counts");
    end Replay_File;
-
    procedure Akima_Properties is
       X : constant Vector := [0.0, 0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0];
       Y, D, Before : Vector (X'Range);
@@ -374,7 +368,6 @@ package body Grid_Tests is
       Assert (R.Ok, "flat slopes");
       Assert (Flat_D (1 .. 3) = [0.0, 0.0, 0.0], "makima flat piece slopes");
    end Akima_Properties;
-
    procedure Bilinear_Properties is
       X : constant Vector := [0.0, Real (Long_Float'(0.1)), 0.35, 1.0, 1.5];
       Y : constant Vector := [0.0, 0.25, 0.5, 2.0, 2.25, 4.0];
@@ -417,7 +410,6 @@ package body Grid_Tests is
          end;
       end loop;
    end Bilinear_Properties;
-
    procedure Error_Properties is
       Zero : constant Real := Ops.From_U32 (0);
       Nan : constant Real := Zero / Zero;
@@ -449,16 +441,11 @@ package body Grid_Tests is
    end Error_Properties;
    procedure Check_Interpolation is
 begin
-   if Real'Machine_Mantissa = 24 then
-      Replay_File ("slopes_f32.tsv", 34, 14);
-      Replay_File ("grid2d_f32.tsv", 140, 17);
-   else
-      Replay_File ("slopes.tsv", 34, 12);
-      Replay_File ("grid2d.tsv", 140, 17);
-   end if;
+   Replay_File ((if Real'Machine_Mantissa = 24 then "slopes_f32.tsv" else "slopes.tsv"),
+                34, (if Real'Machine_Mantissa = 24 then 14 else 12));
+   Replay_File ((if Real'Machine_Mantissa = 24 then "grid2d_f32.tsv" else "grid2d.tsv"), 140, 17);
    Akima_Properties;
    Bilinear_Properties;
    Error_Properties;
    end Check_Interpolation;
-
 end Grid_Tests;

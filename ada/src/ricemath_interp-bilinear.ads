@@ -19,17 +19,14 @@ is
             Err : Error;
       end case;
    end record;
-
-   --  Formula: sx=(px-xi)/hx, sy=(py-yj)/hy, a=z00+sx*(z10-z00),
-   --  b=z01+sx*(z11-z01); value=a+sy*(b-a), dy=(b-a)/hy.
-   --  dx=g0+sy*(g1-g0), g0=(z10-z00)/hx, g1=(z11-z01)/hx.
-   --  Units: P in axis units; result [value, dx, dy] in Z, Z/X, Z/Y units.
-   --  Each axis needs two knots; Z needs X'Length * Y'Length elements,
-   --  stored at offset i * Y'Length + j for node (i,j).
-   --  Errors, in order: X then Y count, finite, increasing; Z length, finite;
-   --  Invalid_Input "p" for either nonfinite coordinate, then Outside_Grid.
-   --  End_Piece extends the boundary cell. Nonfinite results give
-   --  Out_Of_Range "value". Interior knots use the cell on their right.
+   --  Formula: sx=(px-xi)/hx, sy=(py-yj)/hy; a=z00+sx*(z10-z00),
+   --  b=z01+sx*(z11-z01); result=[a+sy*(b-a), g0+sy*(g1-g0), (b-a)/hy],
+   --  where g0=(z10-z00)/hx, g1=(z11-z01)/hx. Units: Z, Z/X, Z/Y.
+   --  Each axis needs two knots; Z[i*ny+j] holds node (i,j).
+   --  Errors: X then Y count/finite/increasing; Z length/finite;
+   --  Invalid_Input "p" for nonfinite coordinates, then Outside_Grid.
+   --  End_Piece extends boundary cells; interior knots use the right cell.
+   --  Nonfinite results give Out_Of_Range "value".
    function Bilinear
      (X, Y, Z : Vector; P : Point; Rule : Extrapolate := Error_Outside)
       return Evaluation;

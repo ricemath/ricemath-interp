@@ -5,7 +5,6 @@ package body Ricemath_Interp.Akima
 is
    package Ops is new Ricemath_Interp.Float_Ops (Real);
    type Window is array (0 .. 3) of Real;
-
    function Weighted (W : Window; Modified : Boolean) return Real is
       W1  : Real := abs (W (3) - W (2));
       W2  : Real := abs (W (1) - W (0));
@@ -21,7 +20,6 @@ is
       end if;
       return W (1) + (W2 / Sum) * (W (2) - W (1));
    end Weighted;
-
    procedure Slopes
      (X, Y     : Vector;
       D        : in out Vector;
@@ -49,8 +47,7 @@ is
       end if;
       if N = 2 then
          M0 := Secant (0);
-         D (D'First) := M0;
-         D (D'First + 1) := M0;
+         D := [others => M0];
       else
          M0 := Secant (0);
          M1 := Secant (1);
@@ -59,29 +56,21 @@ is
          W := [MM2, MM1, M0, M1];
          for I in 0 .. N - 2 loop
             D (D'First + I) := Weighted (W, Modified);
-            if I + 3 < N then
-               Next := Secant (I + 2);
-            else
-               Next := 2.0 * W (3) - W (2);
-            end if;
+            Next :=
+              (if I + 3 < N then Secant (I + 2) else 2.0 * W (3) - W (2));
             W := [W (1), W (2), W (3), Next];
          end loop;
          D (D'Last) := Weighted (W, Modified);
       end if;
-      for Value of D loop
-         if not Ops.Is_Finite (Value) then
-            Result := (False, (Out_Of_Range, To_Text ("d")));
-            return;
-         end if;
-      end loop;
+      if (for some Value of D => not Ops.Is_Finite (Value)) then
+         Result := (False, (Out_Of_Range, To_Text ("d")));
+      end if;
    end Slopes;
-
    procedure Akima_Slopes
      (X, Y : Vector; D : in out Vector; Result : out Check_Result) is
    begin
       Slopes (X, Y, D, False, Result);
    end Akima_Slopes;
-
    procedure Makima_Slopes
      (X, Y : Vector; D : in out Vector; Result : out Check_Result) is
    begin
