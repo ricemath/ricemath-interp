@@ -255,6 +255,8 @@ package body Grid_Tests is
    begin
       return Fixture.To_Float (S, Seen);
    end Number;
+   procedure Check_Pchip is separate;
+
    type Method is access procedure (X, Y : Vector; D : in out Vector; Result : out Check_Result);
    Methods : constant array (Boolean) of Method :=
      [False => A.Akima_Slopes'Access, True => A.Makima_Slopes'Access];
