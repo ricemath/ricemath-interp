@@ -129,109 +129,130 @@ package body Pchip_Checks is
       return (if B < A then -Total else Total);
    end Area;
 
+   function Cell
+     (Table : Fixture.Table; Row : Positive; Column : String) return String
+   is (Fixture.Cell (Table, Row, Fixture.Column (Table, Column)));
+
+   procedure Compare_Row
+     (Table  : Fixture.Table;
+      Row    : Positive;
+      Name   : String;
+      D      : Vector;
+      Values : Triple)
+   is
+      function Get (Column : String) return String
+      is (Cell (Table, Row, Column));
+      procedure Compare (Got : Real; Want : Long_Float; Scale : String) is
+      begin
+         Assert
+           (Near
+              (Long_Float (Got),
+               Want,
+               Number (Get ("k")),
+               Long_Float (C.Epsilon),
+               Number (Get (Scale)),
+               Worst),
+            Name & Row'Image & " " & Get ("case") & " value");
+      end Compare;
+   begin
+      if Name = "slopes" then
+         declare
+            Want  : constant String := Get ("slopes");
+            First : Positive := Want'First;
+            Last  : Natural;
+         begin
+            for I in D'Range loop
+               Last := First;
+               while Last <= Want'Last and then Want (Last) /= ',' loop
+                  Last := Last + 1;
+               end loop;
+               Compare (D (I), Number (Want (First .. Last - 1)), "scale");
+               First := Last + 1;
+            end loop;
+         end;
+      elsif Name = "points" then
+         Compare (Values (0), Number (Get ("value")), "s0");
+         Compare (Values (1), Number (Get ("d1")), "s1");
+         Compare (Values (2), Number (Get ("d2")), "s2");
+      else
+         Compare (Values (0), Number (Get ("integral")), "scale");
+      end if;
+   end Compare_Row;
+
+   procedure Row_Test
+     (Table  : Fixture.Table;
+      Row    : Positive;
+      Name   : String;
+      Errors : in out Natural)
+   is
+      X      : constant Vector := List (Cell (Table, Row, "x"));
+      Y      : constant Vector := List (Cell (Table, Row, "y"));
+      D      : Vector (X'Range);
+      R      : Check_Result;
+      Values : Triple := [others => 0.0];
+      function Num (Column : String) return Real
+      is (Ops.From_F64 (Number (Cell (Table, Row, Column))));
+      procedure Locate_Point (Column : String) is
+         Loc : constant Locate_Result :=
+           Locate
+             (Column,
+              X,
+              Num (Column),
+              (if Cell (Table, Row, "ext") = "error"
+               then Error_Outside
+               else End_Piece));
+      begin
+         if not Loc.Ok then
+            R := (False, Loc.Err);
+         end if;
+      end Locate_Point;
+   begin
+      P.Pchip_Slopes (X, Y, D, R);
+      if R.Ok and Name = "points" then
+         Locate_Point ("t");
+         if R.Ok then
+            Values := Eval (X, Y, D, Num ("t"));
+         end if;
+      elsif R.Ok and Name = "integrals" then
+         Locate_Point ("a");
+         if R.Ok then
+            Locate_Point ("b");
+         end if;
+         if R.Ok then
+            Values (0) := Area (X, Y, D, Num ("a"), Num ("b"));
+         end if;
+      end if;
+      if R.Ok
+        and then Name /= "slopes"
+        and then (for some Value of Values => not Ops.Is_Finite (Value))
+      then
+         R := (False, (Out_Of_Range, To_Text ("value")));
+      end if;
+      Assert
+        (Code (R) = Cell (Table, Row, "error"),
+         Name
+         & Row'Image
+         & " got "
+         & Code (R)
+         & " want "
+         & Cell (Table, Row, "error"));
+      if not R.Ok then
+         Errors := Errors + 1;
+      else
+         Compare_Row (Table, Row, Name, D, Values);
+      end if;
+   end Row_Test;
+
    procedure Replay_File (Name : String; Expected, Expected_Errors : Natural)
    is
       Table        : constant Fixture.Table :=
         Fixture.Read ("../tests/fixtures/" & Name & Suffix);
       Rows, Errors : Natural := 0;
-      function Cell (Row : Positive; Column : String) return String
-      is (Fixture.Cell (Table, Row, Fixture.Column (Table, Column)));
-      procedure Row_Test (Row : Positive) is
-         X      : constant Vector := List (Cell (Row, "x"));
-         Y      : constant Vector := List (Cell (Row, "y"));
-         D      : Vector (X'Range);
-         R      : Check_Result;
-         Values : Triple := [others => 0.0];
-         function Num (Column : String) return Real
-         is (Ops.From_F64 (Number (Cell (Row, Column))));
-         procedure Compare (Got : Real; Want : Long_Float; Scale : String) is
-         begin
-            Assert
-              (Near
-                 (Long_Float (Got),
-                  Want,
-                  Number (Cell (Row, "k")),
-                  Long_Float (C.Epsilon),
-                  Number (Cell (Row, Scale)),
-                  Worst),
-               Name & Row'Image & " " & Cell (Row, "case") & " value");
-         end Compare;
-         procedure Locate_Point (Column : String) is
-            Loc : constant Locate_Result :=
-              Locate
-                (Column,
-                 X,
-                 Num (Column),
-                 (if Cell (Row, "ext") = "error"
-                  then Error_Outside
-                  else End_Piece));
-         begin
-            if not Loc.Ok then
-               R := (False, Loc.Err);
-            end if;
-         end Locate_Point;
-      begin
-         P.Pchip_Slopes (X, Y, D, R);
-         if R.Ok and Name = "points" then
-            Locate_Point ("t");
-            if R.Ok then
-               Values := Eval (X, Y, D, Num ("t"));
-            end if;
-         elsif R.Ok and Name = "integrals" then
-            Locate_Point ("a");
-            if R.Ok then
-               Locate_Point ("b");
-            end if;
-            if R.Ok then
-               Values (0) := Area (X, Y, D, Num ("a"), Num ("b"));
-            end if;
-         end if;
-         if R.Ok
-           and then Name /= "slopes"
-           and then (for some Value of Values => not Ops.Is_Finite (Value))
-         then
-            R := (False, (Out_Of_Range, To_Text ("value")));
-         end if;
-         Assert
-           (Code (R) = Cell (Row, "error"),
-            Name
-            & Row'Image
-            & " got "
-            & Code (R)
-            & " want "
-            & Cell (Row, "error"));
-         if not R.Ok then
-            Errors := Errors + 1;
-            return;
-         end if;
-         if Name = "slopes" then
-            declare
-               Want  : constant String := Cell (Row, "slopes");
-               First : Positive := Want'First;
-               Last  : Natural;
-            begin
-               for I in D'Range loop
-                  Last := First;
-                  while Last <= Want'Last and then Want (Last) /= ',' loop
-                     Last := Last + 1;
-                  end loop;
-                  Compare (D (I), Number (Want (First .. Last - 1)), "scale");
-                  First := Last + 1;
-               end loop;
-            end;
-         elsif Name = "points" then
-            Compare (Values (0), Number (Cell (Row, "value")), "s0");
-            Compare (Values (1), Number (Cell (Row, "d1")), "s1");
-            Compare (Values (2), Number (Cell (Row, "d2")), "s2");
-         else
-            Compare (Values (0), Number (Cell (Row, "integral")), "scale");
-         end if;
-      end Row_Test;
    begin
       for Row in 1 .. Fixture.Row_Count (Table) loop
-         if Cell (Row, "item") = "pchip" then
+         if Cell (Table, Row, "item") = "pchip" then
             Rows := Rows + 1;
-            Row_Test (Row);
+            Row_Test (Table, Row, Name, Errors);
          end if;
       end loop;
       Assert
