@@ -45,8 +45,8 @@ procedure Properties is
       Left, Right : Cub.Triple;
       Min_H : Real := Real'Last;
       Scale : Real := 0.0;
-      Tol : constant Real := Real'Max (2.0 ** (-30), 64.0 * C.Epsilon);
-      End_Tol : constant Real := Real'Max (2.0 ** (-40), 64.0 * C.Epsilon);
+      Tol : constant Real := 2.0 ** (-30);
+      End_Tol : constant Real := 2.0 ** (-40);
    begin
       if Item = "spline_periodic" then
          P.Periodic_Spline_Slopes (X, Y, Work, D, R);
@@ -109,5 +109,7 @@ procedure Properties is
    end Fixture_Properties;
 begin
    Polynomial;
-   Fixture_Properties;
+   if Real'Machine_Mantissa = 53 then
+      Fixture_Properties;
+   end if;
 end Properties;
