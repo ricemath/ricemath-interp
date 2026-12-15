@@ -35,14 +35,12 @@ procedure Check_Pchip is
          C2 : constant Real := (3.0 * Secant - 2.0 * D (I) - D (I + 1)) / H;
          C3 : constant Real := (D (I) + D (I + 1) - 2.0 * Secant) / (H * H);
       begin
-         return
-           U * (Y (I) + U * (D (I) / 2.0 + U * (C2 / 3.0 + U * C3 / 4.0)));
+         return U * (Y (I) + U * (D (I) / 2.0 + U * (C2 / 3.0 + U * C3 / 4.0)));
       end Part;
       function Full (I : Natural) return Real is
          H : constant Real := X (I + 1) - X (I);
       begin
-         return
-           H * (Y (I) + Y (I + 1)) / 2.0 + H * H * (D (I) - D (I + 1)) / 12.0;
+         return H * (Y (I) + Y (I + 1)) / 2.0 + H * H * (D (I) - D (I + 1)) / 12.0;
       end Full;
    begin
       if IA = IB then
@@ -57,8 +55,7 @@ procedure Check_Pchip is
       return (if B < A then -Total else Total);
    end Area;
 
-   function Cell
-     (Table : Fixture.Table; Row : Positive; Column : String) return String
+   function Cell (Table : Fixture.Table; Row : Positive; Column : String) return String
    is (Fixture.Cell (Table, Row, Fixture.Column (Table, Column)));
 
    procedure Compare_Row
@@ -99,9 +96,7 @@ procedure Check_Pchip is
       end if;
    end Compare_Row;
 
-   procedure Property
-     (X, Y, D : Vector; Monotone : Boolean)
-   is
+   procedure Property (X, Y, D : Vector; Monotone : Boolean) is
       Previous              : Real := Y (0);
       Value, T, Left, Right : Real;
    begin
@@ -116,15 +111,12 @@ procedure Check_Pchip is
          end loop;
       else
          for J in 0 .. 15 loop
-            Assert
-              (Eval (X, Y, D, 1.0 + 2.0 * Real (J) / 15.0) (0) = 1.0,
-               "flat");
+            Assert (Eval (X, Y, D, 1.0 + 2.0 * Real (J) / 15.0) (0) = 1.0, "flat");
          end loop;
          for I in 1 .. X'Last - 1 loop
             Left := (Y (I) - Y (I - 1)) / (X (I) - X (I - 1));
             Right := (Y (I + 1) - Y (I)) / (X (I + 1) - X (I));
-            if Left = 0.0 or Right = 0.0 or (Left > 0.0) /= (Right > 0.0)
-            then
+            if Left = 0.0 or Right = 0.0 or (Left > 0.0) /= (Right > 0.0) then
                Assert (D (I) = 0.0, "sign change");
             end if;
          end loop;
@@ -144,11 +136,9 @@ procedure Check_Pchip is
       is (Ops.From_F64 (Number (Cell (Table, Row, Column))));
       procedure Locate_Point (Column : String) is
          Loc : constant Locate_Result :=
-           Locate
-             (Column, X, Num (Column),
-              (if Cell (Table, Row, "ext") = "error"
-               then Error_Outside
-               else End_Piece));
+           Locate (Column, X, Num (Column),
+                   (if Cell (Table, Row, "ext") = "error"
+                    then Error_Outside else End_Piece));
       begin
          if not Loc.Ok then
             R := (False, Loc.Err);
@@ -176,10 +166,7 @@ procedure Check_Pchip is
       then
          R := (False, (Out_Of_Range, To_Text ("value")));
       end if;
-      Assert
-        (Code (R) = Cell (Table, Row, "error"),
-         Name & Row'Image & " got " & Code (R)
-         & " want " & Cell (Table, Row, "error"));
+      Want (R, Cell (Table, Row, "error"));
       if not R.Ok then
          Errors := Errors + 1;
       else
@@ -204,8 +191,7 @@ procedure Check_Pchip is
             Row_Test (Table, Row, Name, Errors);
          end if;
       end loop;
-      Assert
-        (Rows = Expected and Errors = Expected_Errors, Name & " row counts");
+      Assert (Rows = Expected and Errors = Expected_Errors, Name & " row counts");
    end Replay_File;
 
    --  Given two knots, the Hermite form is the line even outside the grid.
@@ -231,10 +217,9 @@ procedure Check_Pchip is
                Short : Vector (1 .. Length) := [others => 0.0];
             begin
                P.Pchip_Slopes (X, Y, Short, R);
-               Assert
-                 (not R.Ok
-                  and then R.Err = (Length_Mismatch, To_Text ("d"), 2, Length),
-                  "output length");
+               Assert (not R.Ok
+                       and then R.Err = (Length_Mismatch, To_Text ("d"), 2, Length),
+                       "output length");
             end;
          end if;
       end loop;
@@ -295,13 +280,10 @@ procedure Check_Pchip is
       end loop;
    end End_Limits;
 begin
-      Two_Points_And_Length;
-      Error_Order;
-      End_Limits;
-      Replay_File
-        ("slopes", 17, (if Real'Machine_Mantissa = 24 then 7 else 6));
-      Replay_File
-        ("points", 204, (if Real'Machine_Mantissa = 24 then 36 else 23));
-      Replay_File
-        ("integrals", (if Real'Machine_Mantissa = 24 then 56 else 66), 11);
+   Two_Points_And_Length;
+   Error_Order;
+   End_Limits;
+   Replay_File ("slopes", 17, (if Real'Machine_Mantissa = 24 then 7 else 6));
+   Replay_File ("points", 204, (if Real'Machine_Mantissa = 24 then 36 else 23));
+   Replay_File ("integrals", (if Real'Machine_Mantissa = 24 then 56 else 66), 11);
 end Check_Pchip;
