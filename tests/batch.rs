@@ -238,6 +238,8 @@ fn kernel_bits<T: Float>(cubic: bool) -> (Vec<T>, Vec<T>) {
 // are evaluated, then every result has the same bits.
 #[test]
 fn kernels_have_equal_bits() {
+    // Keep dispatch assertions together: the scalar hook is process-wide, so separate
+    // tests that change it can race with each other.
     #[cfg(all(feature = "simd", target_arch = "aarch64"))]
     assert_eq!(ricemath_interp::simd::batch_kernel(), "neon");
     #[cfg(all(feature = "simd", feature = "std", target_arch = "x86_64"))]
