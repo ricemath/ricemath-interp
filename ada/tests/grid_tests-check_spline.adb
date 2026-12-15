@@ -40,7 +40,6 @@ procedure Check_Spline is
          First := Last + 1;
       end loop;
    end Compare;
-   --  Given one fixture row, the error code or the slopes match the row.
    procedure Row_Test
      (Table : Fixture.Table; Row : Positive; Item : String; Errors : in out Natural)
    is
@@ -127,7 +126,6 @@ procedure Check_Spline is
       Assert (Rows = Expected and Errors = Expected_Errors, Item & " " & File & " counts");
    end Replay_Item;
    procedure Properties is separate;
-   --  Given short buffers, the length of d is checked before work (Rust buffer tests).
    procedure Buffer_Order is
       Line  : constant Vector := [0.0, 1.0];
       Three : constant Vector := [0.0, 1.0, 3.0];
@@ -166,17 +164,17 @@ procedure Check_Spline is
       P.Periodic_Spline_Slopes (Three, Wrap, Six, D3, R);
       Assert (R.Ok and then D3 (1) = D3 (3), "periodic end slope");
    end Buffer_Order;
-   --  Given three periodic points, both slopes are the sum of the two secants (Rust test).
    procedure Three_Points is
       X : constant Vector := [0.0, 1.0, 3.0];
       Y : constant Vector := [1.0, 2.0, 1.0];
-      D, W : Vector (0 .. 2) := [others => 0.0];
+      D : Vector (0 .. 2) := [others => 0.0];
       Work : Vector (0 .. 5) := [others => 0.0];
       R : Check_Result;
    begin
       P.Periodic_Spline_Slopes (X, Y, Work, D, R);
-      W := [others => (Y (1) - Y (0)) / (X (1) - X (0)) + (Y (2) - Y (1)) / (X (2) - X (1))];
-      Assert (R.Ok and then D = W, "three points solve two unknowns");
+      Assert (R.Ok and then (for all Slope of D => Slope =
+                (Y (1) - Y (0)) / (X (1) - X (0)) + (Y (2) - Y (1)) / (X (2) - X (1))),
+              "three points solve two unknowns");
       P.Periodic_Spline_Slopes (X, [4.0, 4.0, 4.0], Work, D, R);
       Assert (R.Ok and then (for all V of D => V = 0.0), "constant data");
    end Three_Points;
