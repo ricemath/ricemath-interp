@@ -394,6 +394,22 @@ is
          end case;
          Assert (not V.Ok and then V.Err = (Out_Of_Range, To_Text ("value")), "range");
       end loop;
+      V := B.Bilinear ([0.0], [Nan], [Nan], [Nan, Nan]);
+      Assert (not V.Ok and then V.Err =
+              (Too_Few_Points, To_Text ("x"), 1, 2), "bilinear x first");
+      V := B.Bilinear (Unit, [0.0], [Nan], [Nan, Nan]);
+      Assert (not V.Ok and then V.Err =
+              (Too_Few_Points, To_Text ("y"), 1, 2), "bilinear y next");
+      V := B.Bilinear (Unit, Unit, [Nan], [Nan, Nan]);
+      Assert (not V.Ok and then V.Err =
+              (Length_Mismatch, To_Text ("z"), 4, 1), "bilinear z length");
+      V := B.Bilinear (Unit, Unit, [0.0, Nan, 0.0, 0.0], [Nan, Nan]);
+      Assert (not V.Ok and then V.Err =
+              (Not_Finite, To_Text ("z"), 1), "bilinear z before p");
+      V := B.Bilinear ([5 => 0.0, 6 => 1.0], [9 => 0.0, 10 => 2.0],
+                       [11 => 2.0, 12 => 8.0, 13 => 1.0, 14 => 7.0], [0.5, 1.0]);
+      Assert (V.Ok and then V.Value (0) = 4.5 and then V.Value (1) = -1.0
+              and then V.Value (2) = 3.0, "bilinear slice origins");
       for Modified in Boolean loop
          Slopes ([0.0], [Nan], Modified, D, R);
          Assert (R = (False, (Too_Few_Points, To_Text ("x"), 1, 2)), "x first");
