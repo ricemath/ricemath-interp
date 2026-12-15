@@ -8,7 +8,20 @@ The Perl module is `Math::RiceMath::Interp`. It calls the C library of this repo
 
 ## Install
 
-The module is not on CPAN. Use it from a checkout of the repository:
+Install the Perl module from CPAN with `cpanm`:
+
+```text
+cpanm Math::RiceMath::Interp
+```
+
+The CPAN page is [https://metacpan.org/pod/Math::RiceMath::Interp](https://metacpan.org/pod/Math::RiceMath::Interp).
+
+The module needs the C library `ricemath-interp-capi`. Use one of these:
+
+- Download a prebuilt C library from the releases page: [https://github.com/ricemath/ricemath-interp/releases](https://github.com/ricemath/ricemath-interp/releases). Set `RICEMATH_INTERP_LIB` to its full path, or install it in a system library directory.
+- Or build the C library from source (see below).
+
+To build the module from a checkout of the repository, use these steps:
 
 ```text
 git clone https://github.com/ricemath/ricemath-interp
@@ -628,7 +641,7 @@ These numbers hold for the Rust code. The allowed error is set for each test row
 
 ## Release notes
 
-- The Perl module is not on CPAN. Use it from a checkout of the repository: see Install.
+- The Perl module is on CPAN: install it with `cpanm Math::RiceMath::Interp`. See Install.
 - Version 0.1.1 has all 11 functions, each in double and single precision, and the exception classes of the Errors section.
 The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-interp/blob/main/CHANGELOG.md).
 
