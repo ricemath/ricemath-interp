@@ -6,6 +6,8 @@ generic
    type Real is digits <>;
 package Grid_Tests is
 
+   --  Replay slope and bilinear rows and check the module properties.
+   procedure Check_Interpolation;
    --  The checks of a grid, in order (Rust test grid_checks_in_order).
    procedure Check_Order;
 

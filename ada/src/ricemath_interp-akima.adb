@@ -1,0 +1,77 @@
+with Ricemath_Interp.Float_Ops;
+
+package body Ricemath_Interp.Akima
+  with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
+is
+   package Ops is new Ricemath_Interp.Float_Ops (Real);
+   type Window is array (0 .. 3) of Real;
+   function Weighted (W : Window; Modified : Boolean) return Real is
+      W1  : Real := abs (W (3) - W (2));
+      W2  : Real := abs (W (1) - W (0));
+      Sum : Real;
+   begin
+      if Modified then
+         W1 := W1 + abs (W (3) + W (2)) / 2.0;
+         W2 := W2 + abs (W (1) + W (0)) / 2.0;
+      end if;
+      Sum := W1 + W2;
+      return
+        (if Sum = 0.0
+         then (W (1) + W (2)) / 2.0
+         else W (1) + (W2 / Sum) * (W (2) - W (1)));
+   end Weighted;
+   procedure Slopes
+     (X, Y     : Vector;
+      D        : in out Vector;
+      Modified : Boolean;
+      Result   : out Check_Result)
+   is
+      N    : constant Natural := X'Length;
+      W    : Window;
+      Next : Real;
+      function Secant (J : Natural) return Real
+      is ((Y (Y'First + J + 1) - Y (Y'First + J))
+          / (X (X'First + J + 1) - X (X'First + J)));
+   begin
+      Result := Check_Grid ("x", X, 2);
+      if not Result.Ok then
+         return;
+      end if;
+      Result := Check_Values ("y", Y, N);
+      if not Result.Ok then
+         return;
+      end if;
+      if D'Length /= N then
+         Result := (False, (Length_Mismatch, To_Text ("d"), N, D'Length));
+         return;
+      end if;
+      if N = 2 then
+         D := [others => Secant (0)];
+      else
+         W (2) := Secant (0);
+         W (3) := Secant (1);
+         W (1) := 2.0 * W (2) - W (3);
+         W (0) := 2.0 * W (1) - W (2);
+         for I in 0 .. N - 2 loop
+            D (D'First + I) := Weighted (W, Modified);
+            Next :=
+              (if I + 3 < N then Secant (I + 2) else 2.0 * W (3) - W (2));
+            W := [W (1), W (2), W (3), Next];
+         end loop;
+         D (D'Last) := Weighted (W, Modified);
+      end if;
+      if (for some Value of D => not Ops.Is_Finite (Value)) then
+         Result := (False, (Out_Of_Range, To_Text ("d")));
+      end if;
+   end Slopes;
+   procedure Akima_Slopes
+     (X, Y : Vector; D : in out Vector; Result : out Check_Result) is
+   begin
+      Slopes (X, Y, D, False, Result);
+   end Akima_Slopes;
+   procedure Makima_Slopes
+     (X, Y : Vector; D : in out Vector; Result : out Check_Result) is
+   begin
+      Slopes (X, Y, D, True, Result);
+   end Makima_Slopes;
+end Ricemath_Interp.Akima;

@@ -216,6 +216,7 @@ procedure Test_Runner is
       Grid_F32.Interval_Rule;
       Grid_F32.Outside_Rule;
       Grid_F32.Checked_Access;
+      Grid_F32.Check_Interpolation;
    end Test_Grid_F32;
 
    procedure Test_Grid_F64 (F : in out Fixture) is
@@ -225,6 +226,7 @@ procedure Test_Runner is
       Grid_F64.Interval_Rule;
       Grid_F64.Outside_Rule;
       Grid_F64.Checked_Access;
+      Grid_F64.Check_Interpolation;
    end Test_Grid_F64;
 
    --  Replay of the linear rows: 195 rows, 27 of them error rows.
