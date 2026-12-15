@@ -21,7 +21,7 @@ is
    --  The normalized Hermite basis avoids a dimensional coefficient overflow.
    function Normalized (X0, X1, Y0, Y1, D0, D1, T : Real) return Triple is
       H : constant Real := X1 - X0;
-      Width, S, Factor, Base, Delta, Curvature, V2 : Real;
+      Width, S, Factor, Base, Secant, Curvature, V2 : Real;
       Difference : constant Real := Y1 - Y0;
       R : Real;
    begin
@@ -37,24 +37,24 @@ is
       R := 1.0 - S;
       if Ops.Is_Finite (Difference) then
          Base := Y0 + S * S * (3.0 - 2.0 * S) * Difference;
-         Delta := Difference / Width / Factor;
+         Secant := Difference / Width / Factor;
       else
          Base := (1.0 + 2.0 * S) * R * R * Y0
            + S * S * (3.0 - 2.0 * S) * Y1;
-         Delta := Y1 / Width / Factor - Y0 / Width / Factor;
+         Secant := Y1 / Width / Factor - Y0 / Width / Factor;
       end if;
-      Curvature := 6.0 * (1.0 - 2.0 * S) * Delta
+      Curvature := 6.0 * (1.0 - 2.0 * S) * Secant
         + (6.0 * S - 4.0) * D0 + (6.0 * S - 2.0) * D1;
       if Ops.Is_Finite (Curvature) then
          V2 := Curvature / Width / Factor;
       else
-         V2 := 6.0 * (1.0 - 2.0 * S) * (Delta / Width / Factor)
+         V2 := 6.0 * (1.0 - 2.0 * S) * (Secant / Width / Factor)
            + (6.0 * S - 4.0) * (D0 / Width / Factor)
            + (6.0 * S - 2.0) * (D1 / Width / Factor);
       end if;
       return
         [Base + ((S * R * R * Width) * D0 - (S * S * R * Width) * D1) * Factor,
-         6.0 * S * R * Delta + R * (1.0 - 3.0 * S) * D0
+         6.0 * S * R * Secant + R * (1.0 - 3.0 * S) * D0
            + S * (3.0 * S - 2.0) * D1,
          V2];
    end Normalized;
@@ -62,15 +62,15 @@ is
    function Local (X0, X1, Y0, Y1, D0, D1, T : Real) return Triple is
       H : constant Real := X1 - X0;
       U : constant Real := T - X0;
-      Delta : constant Real := (Y1 - Y0) / H;
-      N2 : constant Real := 3.0 * Delta - 2.0 * D0 - D1;
-      N3 : constant Real := D0 + D1 - 2.0 * Delta;
+      Secant : constant Real := (Y1 - Y0) / H;
+      N2 : constant Real := 3.0 * Secant - 2.0 * D0 - D1;
+      N3 : constant Real := D0 + D1 - 2.0 * Secant;
       C2 : constant Real := N2 / H;
       C3 : constant Real := N3 / (H * H);
       Square : constant Real := H * H;
    begin
       if not Ops.Is_Finite (Square) or else Square < C.Min_Positive
-        or else (Y1 /= Y0 and then abs Delta < C.Min_Positive)
+        or else (Y1 /= Y0 and then abs Secant < C.Min_Positive)
         or else not Ops.Is_Finite (C2) or else not Ops.Is_Finite (C3)
         or else (N2 /= 0.0 and then abs C2 < C.Min_Positive)
         or else (N3 /= 0.0 and then abs C3 < C.Min_Positive)
@@ -113,9 +113,9 @@ is
       Y0 : constant Real := Y (Y'First + I);
       D0 : constant Real := D (D'First + I);
       D1 : constant Real := D (D'First + I + 1);
-      Delta : constant Real := (Y (Y'First + I + 1) - Y0) / H;
-      C2 : constant Real := (3.0 * Delta - 2.0 * D0 - D1) / H;
-      C3 : constant Real := (D0 + D1 - 2.0 * Delta) / (H * H);
+      Secant : constant Real := (Y (Y'First + I + 1) - Y0) / H;
+      C2 : constant Real := (3.0 * Secant - 2.0 * D0 - D1) / H;
+      C3 : constant Real := (D0 + D1 - 2.0 * Secant) / (H * H);
    begin
       return U * (Y0 + U * (D0 / 2.0 + U * (C2 / 3.0 + U * C3 / 4.0)));
    end Part;
