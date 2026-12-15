@@ -1341,10 +1341,6 @@ mod audit {
         }
     }
 
-    /// Known findings. README.md carries the factory-written development-cycle status block,
-    /// which names the cycle branch; it is a recorded follow-up, not code or a comment.
-    const KNOWN: &[(&str, &str)] = &[("README.md", "branch")];
-
     #[test]
     fn tracked_text_names_no_machine_branch_or_home_path() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -1361,9 +1357,7 @@ mod audit {
             };
             scanned += 1;
             for kind in forbidden(&text, host.as_deref()) {
-                if !KNOWN.contains(&(path.as_str(), kind)) {
-                    found.push(format!("{path}: {kind}"));
-                }
+                found.push(format!("{path}: {kind}"));
             }
         }
         assert!(scanned > 100, "only {scanned} tracked text files scanned");
