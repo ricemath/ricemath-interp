@@ -9,6 +9,12 @@ package Ricemath_Interp.Cubic with
 is
    use Grids;
    type Triple is array (0 .. 2) of Real;
+   --  Local Hermite kernel for tensor interpolation. No input or result checks.
+   --  Formula: y0+u*(d0+u*(c2+u*c3)), and its two derivatives.
+   --  Uses the normalized Hermite basis if dimensional coefficients lose range.
+   --  Units: Y, Y/X, Y/X squared. The caller checks the two finite knots.
+   --  Errors: none returned; the caller checks the requested results for range.
+   function Hermite_Local (X0, X1, Y0, Y1, D0, D1, T : Real) return Triple;
    --  Formula: y + u*(d + u*(c2 + u*c3)), with its first two derivatives.
    --  Units: outputs Y, Y/X, Y/X squared. X has n >= 2 knots; Y and D length n.
    --  Check X, Y, D, T: grid/value errors, Invalid_Input "t", Outside_Grid,

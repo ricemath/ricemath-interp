@@ -120,7 +120,7 @@ procedure Check_Bicubic is
          for I in X'Range loop
             Line (I) := Z (I * Y'Length + J);
          end loop;
-         S.Cubic_Spline_Slopes (X, Line, (Not_A_Knot, 0.0, 0.0), Scratch, Expected, R);
+         S.Cubic_Spline_Slopes (X, Line, S.End_Condition'(Not_A_Knot, 0.0, 0.0), Scratch, Expected, R);
          Want (R, "-");
          for I in X'Range loop
             Assert (Same_Bits (Long_Float (D (D'First + I * Y'Length + J)),
