@@ -116,12 +116,10 @@ is
       if not R.Ok then
          return R;
       end if;
-      for Coordinate of P loop
-         R := Check_Point ("p", Coordinate);
-         if not R.Ok then
-            return R;
-         end if;
-      end loop;
+      if (for some Coordinate of P => not Ops.Is_Finite (Coordinate)) then
+         return
+           (False, (Invalid_Input, To_Text ("p"), To_Text ("must be finite")));
+      end if;
       if Rule = Error_Outside
         and then (P (0) not in X (X'First) .. X (X'Last)
                   or else P (1) not in Y (Y'First) .. Y (Y'Last))
@@ -139,9 +137,27 @@ is
       R          : constant Check_Result :=
         Check_Evaluation (X, Y, Z, Slopes, P, Rule);
       I, J, A, B : Natural;
-      type Edge_Values is array (0 .. 1, 0 .. 3) of Real;
+      type Edge_Values is array (0 .. 1, 0 .. 1) of Cub.Triple;
       Edge       : Edge_Values;
-      V, VX, G   : Cub.Triple;
+      V, VX      : Cub.Triple;
+      function Along_X (Values, Derivatives : Vector) return Cub.Triple
+      is (Cub.Hermite_Local
+            (X (I),
+             X (I + 1),
+             Values (Values'First + A),
+             Values (Values'First + B),
+             Derivatives (Derivatives'First + A),
+             Derivatives (Derivatives'First + B),
+             P (0)));
+      function Along_Y (K : Natural) return Cub.Triple
+      is (Cub.Hermite_Local
+            (Y (J),
+             Y (J + 1),
+             Edge (0, 0) (K),
+             Edge (1, 0) (K),
+             Edge (0, 1) (K),
+             Edge (1, 1) (K),
+             P (1)));
    begin
       if not R.Ok then
          return (False, R.Err);
@@ -151,47 +167,14 @@ is
       for K in 0 .. 1 loop
          A := (I - X'First) * Y'Length + J - Y'First + K;
          B := A + Y'Length;
-         V :=
-           Cub.Hermite_Local
-             (X (I),
-              X (I + 1),
-              Z (Z'First + A),
-              Z (Z'First + B),
-              Slopes (F + A),
-              Slopes (F + B),
-              P (0));
-         G :=
-           Cub.Hermite_Local
-             (X (I),
-              X (I + 1),
-              Slopes (F + N + A),
-              Slopes (F + N + B),
-              Slopes (F + 2 * N + A),
-              Slopes (F + 2 * N + B),
-              P (0));
-         Edge (K, 0) := V (0);
-         Edge (K, 1) := V (1);
-         Edge (K, 2) := G (0);
-         Edge (K, 3) := G (1);
+         Edge (K, 0) := Along_X (Z, Slopes (F .. F + N - 1));
+         Edge (K, 1) :=
+           Along_X
+             (Slopes (F + N .. F + 2 * N - 1),
+              Slopes (F + 2 * N .. Slopes'Last));
       end loop;
-      V :=
-        Cub.Hermite_Local
-          (Y (J),
-           Y (J + 1),
-           Edge (0, 0),
-           Edge (1, 0),
-           Edge (0, 2),
-           Edge (1, 2),
-           P (1));
-      VX :=
-        Cub.Hermite_Local
-          (Y (J),
-           Y (J + 1),
-           Edge (0, 1),
-           Edge (1, 1),
-           Edge (0, 3),
-           Edge (1, 3),
-           P (1));
+      V := Along_Y (0);
+      VX := Along_Y (1);
       if not Ops.Is_Finite (V (0))
         or else not Ops.Is_Finite (VX (0))
         or else not Ops.Is_Finite (V (1))
