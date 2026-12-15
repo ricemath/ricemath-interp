@@ -32,6 +32,11 @@ simd = []
 [dependencies]
 libm = "0.2"
 
+# Timing program with no benchmark crate: it has its own `main`.
+[[bench]]
+name = "batch"
+harness = false
+
 [workspace]
 members = ["capi", "wasm"]
 exclude = ["python/pyo3"]
