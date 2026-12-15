@@ -36,6 +36,11 @@ For Perl, run `cpanm Math::RiceMath::Interp`. See [docs/perl.md](https://github.
 The crate has no operating-system code and no allocation. It works on every platform that Rust supports, and it gives the same bits on each one.
 It uses one dependency: `libm`.
 
+The feature `simd` is off by default. To turn it on, run `cargo add ricemath-interp --features simd`.
+It adds AVX2 (x86-64) and NEON (ARM64) kernels to `linear_values_sorted` and `cubic_values_sorted`.
+Results do not change: each batch result has the same bits as the scalar function. The gain is small, and it can be negative.
+See [docs/benchmarks.md](https://github.com/ricemath/ricemath-interp/blob/main/docs/benchmarks.md) for the measured table.
+
 Import what you need from the crate root. For example:
 
 ```rust
