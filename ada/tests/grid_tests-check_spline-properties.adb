@@ -38,7 +38,7 @@ procedure Properties is
    end Polynomial;
 
    --  Given a fixture curve, C2 holds at each join and periodic ends agree.
-   procedure Continuity (X, Y : Vector; Item : String) is
+   procedure Continuity (X, Y : Vector; Item, Extra : String) is
       D : Vector (X'Range) := [others => 0.0];
       Work : Vector (0 .. 2 * X'Length) := [others => 0.0];
       R : Check_Result;
@@ -52,7 +52,7 @@ procedure Properties is
          P.Periodic_Spline_Slopes (X, Y, Work, D, R);
       else
          S.Cubic_Spline_Slopes
-           (X, Y, Condition (Item, "-"), Work, D, R);
+           (X, Y, Condition (Item, Extra), Work, D, R);
       end if;
       Assert (R.Ok, "continuity slopes");
       for I in 1 .. X'Last - 1 loop
@@ -100,7 +100,8 @@ procedure Properties is
                                "spline_clamped" | "spline_second"
                        and then Name (Name'First .. Name'First + 2) = "04-")
             then
-               Continuity (List (Cell (Table, Row, "x")), List (Cell (Table, Row, "y")), Item);
+               Continuity (List (Cell (Table, Row, "x")), List (Cell (Table, Row, "y")),
+                           Item, Cell (Table, Row, "extra"));
                Count := Count + 1;
             end if;
          end;
