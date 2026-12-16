@@ -83,8 +83,16 @@ func Example_readmeQuickStart() {
 		fmt.Println("error:", err)
 		return
 	}
-	c, _ := interp.NewPiecewiseCubic(x, y, d, interp.ExtrapolateError)
-	v, _ := c.Value(1.5)
+	c, err := interp.NewPiecewiseCubic(x, y, d, interp.ExtrapolateError)
+	if err != nil {
+		fmt.Println("error:", err)
+		return
+	}
+	v, err := c.Value(1.5)
+	if err != nil {
+		fmt.Println("error:", err)
+		return
+	}
 	fmt.Printf("value at 1.5: %.4f\n", v)
 	// readme:end
 
