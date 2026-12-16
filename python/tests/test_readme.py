@@ -21,7 +21,8 @@ def readme_text() -> str:
 
 def example_pairs(text: str) -> list[tuple[str, str]]:
     """Return each python block of the README with the text block that follows it."""
-    pairs = re.findall(r"```python\n((?:(?!```).)*)```\n\nOutput:\n\n```text\n((?:(?!```).)*)```", text, re.DOTALL)
+    pattern = r"```python\n((?:(?!```).)*)```\n\nOutput:\n\n```text\n((?:(?!```).)*)```"
+    pairs = re.findall(pattern, text, re.DOTALL)
     assert pairs, "no python block with a text block after it in python/README.md"
     return pairs
 
