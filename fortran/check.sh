@@ -8,7 +8,7 @@ root="$(dirname "$here")"
 lib="$root/target/release"
 test -f "$lib/libricemath_interp_capi.a" || { echo "fortran: build capi first (cargo build --release -p ricemath-interp-capi)" >&2; exit 1; }
 cd "$here"
-flags="-L$lib -l:libricemath_interp_capi.a -ldl -lpthread -lm"
+flags="-L$lib -Wl,--whole-archive -l:libricemath_interp_capi.a -Wl,--no-whole-archive -ldl -lpthread -lm"
 fpm build --link-flag "$flags"
 fpm test --link-flag "$flags"
 fpm run --example example --link-flag "$flags"

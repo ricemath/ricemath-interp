@@ -10,7 +10,7 @@ auto-executables = false
 auto-examples = false
 auto-tests = false
 # The C library is linked by the caller:
-#   fpm build --link-flag "-L<dir> -l:libricemath_interp_capi.a -ldl -lpthread -lm"
+#   fpm build --link-flag "-L<dir> -Wl,--whole-archive -l:libricemath_interp_capi.a -Wl,--no-whole-archive -ldl -lpthread -lm"
 
 [[test]]
 name = "replay"

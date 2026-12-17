@@ -487,7 +487,7 @@ step "Fortran: module builds against the C library; tests of fortran/test replay
 require_tool gfortran
 require_tool fpm
 cargo build --offline --locked $J --release -p ricemath-interp-capi
-(cd fortran && F_FLAGS="-L$OLDPWD/target/release -l:libricemath_interp_capi.a -ldl -lpthread -lm" \
+(cd fortran && F_FLAGS="-L$OLDPWD/target/release -Wl,--whole-archive -l:libricemath_interp_capi.a -Wl,--no-whole-archive -ldl -lpthread -lm" \
   && fpm build --link-flag "$F_FLAGS" && fpm test --link-flag "$F_FLAGS" && fpm run --example example --link-flag "$F_FLAGS")
 step "Perl: standalone tarball smoke test outside the repository"
 perl_lib="$PWD/target/release/libricemath_interp_capi.so"

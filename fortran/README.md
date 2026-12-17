@@ -22,7 +22,7 @@ ricemath_interp = { git = "https://github.com/ricemath/ricemath-interp", rev = "
 Then link the C library when you build:
 
 ```sh
-fpm build --link-flag "-L<folder of the C library> -l:libricemath_interp_capi.a -ldl -lpthread -lm"
+fpm build --link-flag "-L<folder of the C library> -Wl,--whole-archive -l:libricemath_interp_capi.a -Wl,--no-whole-archive -ldl -lpthread -lm"
 ```
 
 Use the module in your code with `use ricemath_interp`.
