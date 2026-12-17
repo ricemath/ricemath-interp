@@ -1,11 +1,21 @@
 !> Small reader for the tab-separated test tables of the repository (tests/fixtures).
 module tsv
-  use, intrinsic :: iso_c_binding, only: c_double, c_float
+  use, intrinsic :: iso_c_binding, only: c_double, c_float, c_char, c_null_char, c_ptr
   implicit none
   private
   public :: split_tab, parse_list, parse_list32, parse_one, is_dash, fixture_path
 
   integer, parameter, public :: line_len = 200000
+
+  interface
+    !> The C library function strtod: the same reading of decimal, inf and nan as the table writer.
+    function c_strtod(str, endptr) bind(c, name="strtod") result(r)
+      import :: c_double, c_char, c_ptr
+      character(kind=c_char), intent(in) :: str(*)
+      type(c_ptr), value :: endptr
+      real(c_double) :: r
+    end function
+  end interface
 
 contains
 
@@ -51,14 +61,22 @@ contains
   function parse_one(s) result(v)
     character(len=*), intent(in) :: s
     real(c_double) :: v
-    read (s, *) v
+    character(kind=c_char, len=:), allocatable :: z
+    z = trim(adjustl(s))//c_null_char
+    v = c_strtod(z, c_null_ptr_value())
+  end function
+
+  function c_null_ptr_value() result(p)
+    use, intrinsic :: iso_c_binding, only: c_null_ptr
+    type(c_ptr) :: p
+    p = c_null_ptr
   end function
 
   !> Parse "1.0,2.0,3.0" (or "-": empty list).
   function parse_list(s) result(v)
     character(len=*), intent(in) :: s
     real(c_double), allocatable :: v(:)
-    integer :: i, n
+    integer :: i, n, j, k
     character(len=:), allocatable :: t
     t = trim(adjustl(s))
     if (t == '-' .or. len(t) == 0) then
@@ -73,7 +91,20 @@ contains
     do i = 1, len(t)
       if (t(i:i) == ',') t(i:i) = ' '
     end do
-    read (t, *) v
+    k = 1
+    do i = 1, size(v)
+      do while (k <= len(t))
+        if (t(k:k) /= ' ') exit
+        k = k + 1
+      end do
+      j = k
+      do while (j <= len(t))
+        if (t(j:j) == ' ') exit
+        j = j + 1
+      end do
+      v(i) = parse_one(t(k:j - 1))
+      k = j
+    end do
   end function
 
   function parse_list32(s) result(v)
