@@ -1,0 +1,7 @@
+useDynLib(ricemathinterp, .registration = TRUE)
+export(interp_version, check_grid, check_values, find_interval,
+       cubic_spline_slopes, periodic_spline_slopes, pchip_slopes,
+       akima_slopes, makima_slopes,
+       linear_eval, linear_integral, cubic_eval, cubic_integral,
+       linear_values_sorted, cubic_values_sorted,
+       bilinear, bicubic_slopes, bicubic)

@@ -1,0 +1,14 @@
+Package: ricemathinterp
+Type: Package
+Title: Interpolation of Tabulated Data Through the ricemath-interp C Library
+Version: 0.1.1
+Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre", "cph"))
+Description: Linear and cubic interpolation, cubic spline, pchip, Akima and
+    modified Akima slopes, integrals and two-dimensional grids. Each function
+    calls the C library of ricemath-interp and reports a rejected input as an R
+    error.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+SystemRequirements: the C library ricemath_interp_capi (static library)
