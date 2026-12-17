@@ -257,6 +257,7 @@ contains
     if (.not. is_dash(f(11))) call check(near(out3(3), parse_one(f(11)), k, parse_one(f(14)), eps), label//' d2')
     ! The batch routine gives the same value at the same point.
     t = [tpt]
+    if (allocated(d)) deallocate (d)
     allocate (d(1))
     if (linear) then
       call rm_linear_values(x, y, t, d, st2, extrapolate=ext)
