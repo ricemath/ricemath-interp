@@ -3,7 +3,7 @@
 # Offline on purpose: nothing here may reach the network. The last line of a green run is
 # "GATE GREEN".
 set -euo pipefail
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
@@ -474,6 +474,15 @@ cargo build --offline --locked $J --release -p ricemath-interp-capi
 mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_INTERP_LIB="$PWD/target/release/libricemath_interp_capi.so" RICEMATH_INTERP_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+step "R: package builds against the C library; tests of r/tests/testthat replay the fixture results"
+require_tool R
+require_tool Rscript
+Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
+cargo build --offline --locked $J --release -p ricemath-interp-capi
+mkdir -p target/r/lib
+RICEMATH_INTERP_LIBDIR="$PWD/target/release" R CMD INSTALL --no-docs --library="$PWD/target/r/lib" r
+R_LIBS="$PWD/target/r/lib" RICEMATH_INTERP_RESULTS="$PWD/target/perl/fixture_results.tsv" \
+  Rscript -e 'library(testthat); library(ricemathinterp); test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
 step "Perl: standalone tarball smoke test outside the repository"
 perl_lib="$PWD/target/release/libricemath_interp_capi.so"
 perl_tmp=$(mktemp -d)
