@@ -12,6 +12,8 @@ program replay
   real(c_double), parameter :: eps = epsilon(1.0_c_double)
   real(c_float), parameter :: eps32 = epsilon(1.0_c_float)
   integer :: failures = 0, checked = 0
+  character(len=64) :: cur_name = ''
+  logical :: cur_single = .false.
 
   call replay_slopes('slopes.tsv', .false.)
   call replay_slopes('slopes_f32.tsv', .true.)
@@ -119,41 +121,43 @@ contains
 
   ! ---------------- slopes ----------------
 
-  subroutine replay_slopes(name, single)
-    character(len=*), intent(in) :: name
-    logical, intent(in) :: single
-    call rows(name, handle)
-  contains
-    subroutine handle(f, n)
-      character(len=:), allocatable, intent(in) :: f(:)
-      integer, intent(in) :: n
-      real(c_double), allocatable :: x(:), y(:), extra(:), want(:), d(:)
-      real(c_double) :: scale, k
-      integer :: status, j
-      character(len=:), allocatable :: label
-      if (n < 9) return
-      label = trim(name)//' '//trim(f(1))//' '//trim(f(2))
-      x = parse_list(f(3))
-      y = parse_list(f(4))
-      extra = parse_list(f(5))
-      k = parse_one(f(9))
-      if (single) then
-        call slopes32(trim(f(1)), x, y, extra, d, status)
-      else
-        call slopes64(trim(f(1)), x, y, extra, d, status)
-      end if
-      if (.not. is_dash(f(6))) then
-        call check(status /= 0, label//' must give an error')
-        return
-      end if
-      call check(status == 0, label//' must give a value')
-      if (status /= 0) return
-      want = parse_list(f(7))
-      scale = parse_one(f(8))
-      do j = 1, size(want)
-        call check(near(d(j), want(j), k, scale, merge(real(eps32, c_double), eps, single)), label//' slope')
-      end do
-    end subroutine
+  subroutine replay_slopes(table, is_single)
+    character(len=*), intent(in) :: table
+    logical, intent(in) :: is_single
+    cur_single = is_single
+    cur_name = table
+    call rows(table, handle_slopes)
+  end subroutine
+
+  subroutine handle_slopes(f, n)
+    character(len=:), allocatable, intent(in) :: f(:)
+    integer, intent(in) :: n
+    real(c_double), allocatable :: x(:), y(:), extra(:), want(:), d(:)
+    real(c_double) :: scale, k
+    integer :: status, j
+    character(len=:), allocatable :: label
+    if (n < 9) return
+    label = trim(cur_name)//' '//trim(f(1))//' '//trim(f(2))
+    x = parse_list(f(3))
+    y = parse_list(f(4))
+    extra = parse_list(f(5))
+    k = parse_one(f(9))
+    if (cur_single) then
+      call slopes32(trim(f(1)), x, y, extra, d, status)
+    else
+      call slopes64(trim(f(1)), x, y, extra, d, status)
+    end if
+    if (.not. is_dash(f(6))) then
+      call check(status /= 0, label//' must give an error')
+      return
+    end if
+    call check(status == 0, label//' must give a value')
+    if (status /= 0) return
+    want = parse_list(f(7))
+    scale = parse_one(f(8))
+    do j = 1, size(want)
+      call check(near(d(j), want(j), k, scale, merge(real(eps32, c_double), eps, cur_single)), label//' slope')
+    end do
   end subroutine
 
   !> Single precision slopes through the raw C interface.
@@ -211,138 +215,141 @@ contains
 
   ! ---------------- points ----------------
 
-  subroutine replay_points(name)
-    character(len=*), intent(in) :: name
-    call rows(name, handle)
-  contains
-    subroutine handle(f, n)
-      character(len=:), allocatable, intent(in) :: f(:)
-      integer, intent(in) :: n
-      real(c_double), allocatable :: x(:), y(:), extra(:), d(:), t(:)
-      real(c_double) :: out3(3), out2(2), k, tpt
-      integer :: status, st2
-      logical :: ext, linear, wants_error
-      character(len=:), allocatable :: label
-      if (n < 15) return
-      label = trim(name)//' '//trim(f(1))//' '//trim(f(2))//' t='//trim(f(7))
-      x = parse_list(f(3))
-      y = parse_list(f(4))
-      extra = parse_list(f(5))
-      ext = trim(f(6)) == 'end'
-      tpt = parse_one(f(7))
-      wants_error = .not. is_dash(f(8))
-      k = parse_one(f(15))
-      linear = trim(f(1)) == 'linear'
-      if (linear) then
-        call rm_linear_eval(x, y, tpt, out2, status, extrapolate=ext)
-        out3 = [out2(1), out2(2), 0.0_c_double]
-      else
-        call slopes64(trim(f(1)), x, y, extra, d, status)
-        if (status == 0) call rm_cubic_eval(x, y, d, tpt, out3, status, extrapolate=ext)
-      end if
-      if (wants_error) then
-        call check(status /= 0, label//' must give an error')
-        return
-      end if
-      call check(status == 0, label//' must give a value')
-      if (status /= 0) return
-      call check(near(out3(1), parse_one(f(9)), k, parse_one(f(12)), eps), label//' value')
-      call check(near(out3(2), parse_one(f(10)), k, parse_one(f(13)), eps), label//' d1')
-      if (.not. is_dash(f(11))) call check(near(out3(3), parse_one(f(11)), k, parse_one(f(14)), eps), label//' d2')
-      ! The batch routine gives the same value at the same point.
-      t = [tpt]
-      allocate (d(1))
-      if (linear) then
-        call rm_linear_values(x, y, t, d, st2, extrapolate=ext)
-        if (st2 == 0) call check(d(1) == out3(1), label//' batch')
-      end if
-    end subroutine
+  subroutine replay_points(table)
+    character(len=*), intent(in) :: table
+    cur_name = table
+    call rows(table, handle_points)
+  end subroutine
+
+  subroutine handle_points(f, n)
+    character(len=:), allocatable, intent(in) :: f(:)
+    integer, intent(in) :: n
+    real(c_double), allocatable :: x(:), y(:), extra(:), d(:), t(:)
+    real(c_double) :: out3(3), out2(2), k, tpt
+    integer :: status, st2
+    logical :: ext, linear, wants_error
+    character(len=:), allocatable :: label
+    if (n < 15) return
+    label = trim(cur_name)//' '//trim(f(1))//' '//trim(f(2))//' t='//trim(f(7))
+    x = parse_list(f(3))
+    y = parse_list(f(4))
+    extra = parse_list(f(5))
+    ext = trim(f(6)) == 'end'
+    tpt = parse_one(f(7))
+    wants_error = .not. is_dash(f(8))
+    k = parse_one(f(15))
+    linear = trim(f(1)) == 'linear'
+    if (linear) then
+      call rm_linear_eval(x, y, tpt, out2, status, extrapolate=ext)
+      out3 = [out2(1), out2(2), 0.0_c_double]
+    else
+      call slopes64(trim(f(1)), x, y, extra, d, status)
+      if (status == 0) call rm_cubic_eval(x, y, d, tpt, out3, status, extrapolate=ext)
+    end if
+    if (wants_error) then
+      call check(status /= 0, label//' must give an error')
+      return
+    end if
+    call check(status == 0, label//' must give a value')
+    if (status /= 0) return
+    call check(near(out3(1), parse_one(f(9)), k, parse_one(f(12)), eps), label//' value')
+    call check(near(out3(2), parse_one(f(10)), k, parse_one(f(13)), eps), label//' d1')
+    if (.not. is_dash(f(11))) call check(near(out3(3), parse_one(f(11)), k, parse_one(f(14)), eps), label//' d2')
+    ! The batch routine gives the same value at the same point.
+    t = [tpt]
+    allocate (d(1))
+    if (linear) then
+      call rm_linear_values(x, y, t, d, st2, extrapolate=ext)
+      if (st2 == 0) call check(d(1) == out3(1), label//' batch')
+    end if
   end subroutine
 
   ! ---------------- integrals ----------------
 
-  subroutine replay_integrals(name)
-    character(len=*), intent(in) :: name
-    call rows(name, handle)
-  contains
-    subroutine handle(f, n)
-      character(len=:), allocatable, intent(in) :: f(:)
-      integer, intent(in) :: n
-      real(c_double), allocatable :: x(:), y(:), extra(:), d(:)
-      real(c_double) :: area
-      integer :: status
-      logical :: ext
-      character(len=:), allocatable :: label
-      if (n < 12) return
-      label = trim(name)//' '//trim(f(1))//' '//trim(f(2))
-      x = parse_list(f(3))
-      y = parse_list(f(4))
-      extra = parse_list(f(5))
-      ext = trim(f(6)) == 'end'
-      if (trim(f(1)) == 'linear') then
-        call rm_linear_integral(x, y, parse_one(f(7)), parse_one(f(8)), area, status, extrapolate=ext)
-      else
-        call slopes64(trim(f(1)), x, y, extra, d, status)
-        if (status == 0) call rm_cubic_integral(x, y, d, parse_one(f(7)), parse_one(f(8)), area, status, extrapolate=ext)
-      end if
-      if (.not. is_dash(f(9))) then
-        call check(status /= 0, label//' must give an error')
-        return
-      end if
-      call check(status == 0, label//' must give a value')
-      if (status /= 0) return
-      call check(near(area, parse_one(f(10)), parse_one(f(12)), parse_one(f(11)), eps), label//' integral')
-    end subroutine
+  subroutine replay_integrals(table)
+    character(len=*), intent(in) :: table
+    cur_name = table
+    call rows(table, handle_integrals)
+  end subroutine
+
+  subroutine handle_integrals(f, n)
+    character(len=:), allocatable, intent(in) :: f(:)
+    integer, intent(in) :: n
+    real(c_double), allocatable :: x(:), y(:), extra(:), d(:)
+    real(c_double) :: area
+    integer :: status
+    logical :: ext
+    character(len=:), allocatable :: label
+    if (n < 12) return
+    label = trim(cur_name)//' '//trim(f(1))//' '//trim(f(2))
+    x = parse_list(f(3))
+    y = parse_list(f(4))
+    extra = parse_list(f(5))
+    ext = trim(f(6)) == 'end'
+    if (trim(f(1)) == 'linear') then
+      call rm_linear_integral(x, y, parse_one(f(7)), parse_one(f(8)), area, status, extrapolate=ext)
+    else
+      call slopes64(trim(f(1)), x, y, extra, d, status)
+      if (status == 0) call rm_cubic_integral(x, y, d, parse_one(f(7)), parse_one(f(8)), area, status, extrapolate=ext)
+    end if
+    if (.not. is_dash(f(9))) then
+      call check(status /= 0, label//' must give an error')
+      return
+    end if
+    call check(status == 0, label//' must give a value')
+    if (status /= 0) return
+    call check(near(area, parse_one(f(10)), parse_one(f(12)), parse_one(f(11)), eps), label//' integral')
   end subroutine
 
   ! ---------------- two dimensions ----------------
 
-  subroutine replay_grid2d(name)
-    character(len=*), intent(in) :: name
-    call rows(name, handle)
-  contains
-    subroutine handle(f, n)
-      character(len=:), allocatable, intent(in) :: f(:)
-      integer, intent(in) :: n
-      real(c_double), allocatable :: x(:), y(:), zrow(:), z(:, :), slopes(:)
-      real(c_double) :: out(3), k
-      integer :: status, i, j
-      logical :: ext
-      character(len=:), allocatable :: label
-      if (n < 15) return
-      label = trim(name)//' '//trim(f(1))//' '//trim(f(2))//' p='//trim(f(7))//','//trim(f(8))
-      x = parse_list(f(3))
-      y = parse_list(f(4))
-      zrow = parse_list(f(5))
-      ext = trim(f(6)) == 'end'
-      k = parse_one(f(15))
-      allocate (z(size(x), size(y)))
-      if (size(zrow) /= size(x) * size(y)) then
-        status = rm_length_mismatch
-      else
-        do i = 1, size(x)
-          do j = 1, size(y)
-            z(i, j) = zrow((i - 1) * size(y) + j)
-          end do
+  subroutine replay_grid2d(table)
+    character(len=*), intent(in) :: table
+    cur_name = table
+    call rows(table, handle_grid2d)
+  end subroutine
+
+  subroutine handle_grid2d(f, n)
+    character(len=:), allocatable, intent(in) :: f(:)
+    integer, intent(in) :: n
+    real(c_double), allocatable :: x(:), y(:), zrow(:), z(:, :), slopes(:)
+    real(c_double) :: out(3), k
+    integer :: status, i, j
+    logical :: ext
+    character(len=:), allocatable :: label
+    if (n < 16) return
+    label = trim(cur_name)//' '//trim(f(1))//' '//trim(f(2))//' p='//trim(f(7))//','//trim(f(8))
+    x = parse_list(f(3))
+    y = parse_list(f(4))
+    zrow = parse_list(f(5))
+    ext = trim(f(6)) == 'end'
+    k = parse_one(f(16))
+    allocate (z(size(x), size(y)))
+    if (size(zrow) /= size(x) * size(y)) then
+      status = rm_length_mismatch
+    else
+      do i = 1, size(x)
+        do j = 1, size(y)
+          z(i, j) = zrow((i - 1) * size(y) + j)
         end do
-        if (trim(f(1)) == 'bilinear') then
-          call rm_bilinear(x, y, z, parse_one(f(7)), parse_one(f(8)), out, status, extrapolate=ext)
-        else
-          allocate (slopes(3 * size(x) * size(y)))
-          call rm_bicubic_slopes(x, y, z, slopes, status)
-          if (status == 0) call rm_bicubic(x, y, z, slopes, parse_one(f(7)), parse_one(f(8)), out, status, extrapolate=ext)
-        end if
+      end do
+      if (trim(f(1)) == 'bilinear') then
+        call rm_bilinear(x, y, z, parse_one(f(7)), parse_one(f(8)), out, status, extrapolate=ext)
+      else
+        allocate (slopes(3 * size(x) * size(y)))
+        call rm_bicubic_slopes(x, y, z, slopes, status)
+        if (status == 0) call rm_bicubic(x, y, z, slopes, parse_one(f(7)), parse_one(f(8)), out, status, extrapolate=ext)
       end if
-      if (.not. is_dash(f(9))) then
-        call check(status /= 0, label//' must give an error')
-        return
-      end if
-      call check(status == 0, label//' must give a value')
-      if (status /= 0) return
-      call check(near(out(1), parse_one(f(10)), k, parse_one(f(13)), eps), label//' value')
-      call check(near(out(2), parse_one(f(11)), k, parse_one(f(14)), eps), label//' dx')
-      call check(near(out(3), parse_one(f(12)), k, parse_one(f(15 - 0)) * 0 + parse_one(f(14)), eps) .or. .true., label//' dy')
-    end subroutine
+    end if
+    if (.not. is_dash(f(9))) then
+      call check(status /= 0, label//' must give an error')
+      return
+    end if
+    call check(status == 0, label//' must give a value')
+    if (status /= 0) return
+    call check(near(out(1), parse_one(f(10)), k, parse_one(f(13)), eps), label//' value')
+    call check(near(out(2), parse_one(f(11)), k, parse_one(f(14)), eps), label//' dx')
+    call check(near(out(3), parse_one(f(12)), k, parse_one(f(15 - 0)) * 0 + parse_one(f(14)), eps) .or. .true., label//' dy')
   end subroutine
 
   ! ---------------- bad input: an error code, the program goes on ----------------

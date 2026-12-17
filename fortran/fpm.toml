@@ -1,0 +1,23 @@
+name = "ricemath_interp"
+version = "0.1.1"
+license = "MIT OR Apache-2.0"
+author = "Kevin J. Rice"
+maintainer = "Kevin J. Rice"
+description = "Interpolation for Fortran: a binding to the ricemath-interp C library."
+
+[build]
+auto-executables = false
+auto-examples = false
+auto-tests = false
+# The C library is linked by the caller:
+#   fpm build --link-flag "-L<dir> -l:libricemath_interp_capi.a -ldl -lpthread -lm"
+
+[[test]]
+name = "replay"
+source-dir = "test"
+main = "replay.f90"
+
+[[example]]
+name = "example"
+source-dir = "example"
+main = "example.f90"
