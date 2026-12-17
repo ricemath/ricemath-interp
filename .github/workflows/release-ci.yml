@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   platform-tests:
-    uses: ricemath/ricemath-beams/.github/workflows/platform-tests.yml@6cf2475ec82d46cb8d273a26d73ce2a2e5d3d3cb # shared workflow
+    uses: ricemath/ricemath-beams/.github/workflows/platform-tests.yml@6cf2475ec82d46cb8d273a26d73ce2a2e5d3d3cb # v1
     with:
       rust-toolchain: '1.100.1'
       test-command: cargo test --release --locked --workspace
