@@ -2,7 +2,7 @@ Package: ricemathinterp
 Type: Package
 Title: Interpolation of Tabulated Data Through the ricemath-interp C Library
 Version: 0.1.1
-Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre", "cph"))
+Authors@R: person("Kevin J.", "Rice", role = c("aut", "cph"))
 Description: Linear and cubic interpolation, cubic spline, pchip, Akima and
     modified Akima slopes, integrals and two-dimensional grids. Each function
     calls the C library of ricemath-interp and reports a rejected input as an R
