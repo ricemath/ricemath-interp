@@ -23,7 +23,8 @@ run_row <- function(name, rule, a) {
     p <- if (name == "bicubic_slopes") numeric(0) else take(2)
     nxy <- take(2)
     x <- take(nxy[1]); y <- take(nxy[2])
-    z <- matrix(take(nxy[1] * nxy[2]), nrow = nxy[1], ncol = nxy[2], byrow = TRUE)
+    zv <- take(min(nxy[1] * nxy[2], length(a)))
+    z <- if (length(zv) == nxy[1] * nxy[2]) matrix(zv, nrow = nxy[1], ncol = nxy[2], byrow = TRUE) else zv
     if (name == "bicubic_slopes") return(bicubic_slopes(x, y, z))
     if (name == "bilinear") return(bilinear(x, y, z, p[1], p[2], ext))
     return(bicubic(x, y, z, a, p[1], p[2], ext))
