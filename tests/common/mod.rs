@@ -37,7 +37,7 @@
         clippy::expect_used,
         clippy::indexing_slicing,
         clippy::panic,
-        reason = "lint standard v1 baseline: refactory clears it"
+        reason = "test helper: a failed fixture row must panic with the full list of failed rows, and a malformed fixture file is a test-setup fault"
     )
 )]
 use std::collections::HashMap;
