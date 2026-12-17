@@ -22,7 +22,7 @@ require_target() {
   esac
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint node perl perlcritic perltidy podchecker prove ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint node perl perlcritic perltidy podchecker prove ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
@@ -489,6 +489,10 @@ require_tool fpm
 cargo build --offline --locked $J --release -p ricemath-interp-capi
 (cd fortran && F_FLAGS="-L$OLDPWD/target/release -Wl,--whole-archive -l:libricemath_interp_capi.a -Wl,--no-whole-archive -ldl -lpthread -lm" \
   && fpm build --link-flag "$F_FLAGS" && fpm test --link-flag "$F_FLAGS" && fpm run --example example --link-flag "$F_FLAGS")
+step "COBOL: copybooks and tests build against the C library; tests of cobol/test replay the fixture results"
+cobc --version | head -1 | grep -Eq '\) ([3-9]|[1-9][0-9])\.' || fail "required tool cobc must be GnuCOBOL 3 or later"
+cargo build --offline --locked $J --release -p ricemath-interp-capi
+bash cobol/check.sh
 step "Perl: standalone tarball smoke test outside the repository"
 perl_lib="$PWD/target/release/libricemath_interp_capi.so"
 perl_tmp=$(mktemp -d)
