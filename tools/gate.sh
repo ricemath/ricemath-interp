@@ -22,7 +22,7 @@ require_target() {
   esac
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint node perl perlcritic perltidy podchecker prove R Rscript ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint node perl perlcritic perltidy podchecker prove ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
@@ -475,6 +475,8 @@ mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_INTERP_LIB="$PWD/target/release/libricemath_interp_capi.so" RICEMATH_INTERP_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 step "R: package builds against the C library; tests of r/tests/testthat replay the fixture results"
+require_tool R
+require_tool Rscript
 Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
 cargo build --offline --locked $J --release -p ricemath-interp-capi
 mkdir -p target/r/lib
