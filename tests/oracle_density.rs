@@ -5,7 +5,7 @@ use std::process::Command;
 
 /// Tells whether a tool of the repository checks can run here.
 fn tool_available(tool: &str) -> bool {
-    std::process::Command::new(tool)
+    Command::new(tool)
         .arg("--version")
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())

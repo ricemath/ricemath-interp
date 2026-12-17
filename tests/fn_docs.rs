@@ -27,10 +27,10 @@ const DOCS: &str = "/// # Usage\n/// Call it.\n/// # Examples\n/// An example.\n
 
 /// Tells whether a tool of the repository checks can run here.
 fn tool_available(tool: &str) -> bool {
-    std::process::Command::new(tool)
+    Command::new(tool)
         .arg("--version")
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .status()
         .is_ok()
 }
