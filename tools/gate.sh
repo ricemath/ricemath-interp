@@ -483,6 +483,12 @@ mkdir -p target/r/lib
 RICEMATH_INTERP_LIBDIR="$PWD/target/release" R CMD INSTALL --no-docs --library="$PWD/target/r/lib" r
 R_LIBS="$PWD/target/r/lib" RICEMATH_INTERP_RESULTS="$PWD/target/perl/fixture_results.tsv" \
   Rscript -e 'library(testthat); library(ricemathinterp); test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
+step "Fortran: module builds against the C library; tests of fortran/test replay the fixture results"
+require_tool gfortran
+require_tool fpm
+cargo build --offline --locked $J --release -p ricemath-interp-capi
+(cd fortran && F_FLAGS="-L$OLDPWD/target/release -l:libricemath_interp_capi.a -ldl -lpthread -lm" \
+  && fpm build --link-flag "$F_FLAGS" && fpm test --link-flag "$F_FLAGS" && fpm run --example example --link-flag "$F_FLAGS")
 step "Perl: standalone tarball smoke test outside the repository"
 perl_lib="$PWD/target/release/libricemath_interp_capi.so"
 perl_tmp=$(mktemp -d)
