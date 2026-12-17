@@ -8,7 +8,7 @@ import test from 'node:test';
 
 const script = fileURLToPath(import.meta.url);
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
-const tools = 'c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint node perl perlcritic perltidy podchecker prove ruff rustup staticcheck tsc'.split(' ');
+const tools = 'c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint node perl perlcritic perltidy podchecker prove ruff rustup staticcheck tsc'.split(' ');
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
 const modules = ['FFI::Platypus', 'FFI::Platypus::Record', 'Test2::V0'];
 
