@@ -4,7 +4,6 @@
 hex_to_double <- function(h) {
   if (!nzchar(h) || h == "-") return(numeric(0))
   parts <- strsplit(h, ",", fixed = TRUE)[[1]]
-  bytes <- strtoi(substring(parts, seq(1, 15, 2), seq(2, 16, 2)), 16L)
   bytes <- unlist(lapply(parts, function(p) strtoi(substring(p, seq(1, 15, 2), seq(2, 16, 2)), 16L)))
   readBin(as.raw(bytes), "double", n = length(parts), endian = "big")
 }
