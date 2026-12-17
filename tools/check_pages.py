@@ -18,7 +18,7 @@ _LANGS = [
     ("R (under construction)", UC + "r"),
     ("Perl", "docs/perl.md"),
     ("Java (under construction)", UC + "java"),
-    ("Ada (under construction)", UC + "ada"),
+    ("Ada", "docs/ada.md"),
     ("Kotlin (under construction)", UC + "kotlin"),
     ("Fortran (under construction)", UC + "fortran"),
     ("MATLAB and Octave", "docs/matlab.md"),

@@ -1,0 +1,6 @@
+# The header and the static library of the C library of this repository.
+# Set RICEMATH_INTERP_INCLUDE and RICEMATH_INTERP_LIBDIR to use another place.
+RICEMATH_INTERP_INCLUDE ?= ../../capi/include
+RICEMATH_INTERP_LIBDIR ?= ../../target/release
+PKG_CPPFLAGS = -I$(RICEMATH_INTERP_INCLUDE)
+PKG_LIBS = $(RICEMATH_INTERP_LIBDIR)/libricemath_interp_capi.a -ldl -lpthread -lm

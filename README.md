@@ -1,6 +1,6 @@
 # ricemath-interp
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-interp/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-interp/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-interp/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-interp/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-interp/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-interp/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-interp/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-interp/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-interp/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-interp/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-interp/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-interp/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-interp/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-interp/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-interp/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#vb)
 
 Sometimes you know a value at only a few places. For example, you measure the temperature at 8:00, 12:00 and 16:00. You want to know the temperature at 10:30. This library works out that missing value. This is called interpolation. It also tells you how fast the value changes, and the total amount that builds up over a range. Engineers, scientists and programmers use it for sensor data, tables and curves. Example: you have the speed of a car at every 10 seconds. You ask the library for the speed at 25 seconds, and for the distance that the car drove in the first minute. The library checks your numbers and gives you an error, not a wrong answer, when they are bad.
 
@@ -14,6 +14,7 @@ In two dimensions, it gives bilinear and bicubic values on rectilinear grids.
 - No unsafe code.
 - `f32` and `f64`.
 - The same bits on every platform: all math that is not exact in IEEE 754 goes through `libm`.
+- An Ada 2022 port is in `ada/`. Install it with `alr with ricemath_interp`. See the [Ada page](https://github.com/ricemath/ricemath-interp/blob/main/docs/ada.md).
 
 ## Install
 
@@ -79,7 +80,8 @@ use ricemath_interp::{Extrapolate, Linear};
 fn main() {
     let time_s = [0.0_f64, 1.0, 2.0];
     let distance_m = [0.0, 2.0, 4.0];
-    let line = Linear::new(&time_s, &distance_m, Extrapolate::Error).expect("good data");
+    let line = Linear::new(&time_s, &distance_m, Extrapolate::Error)
+        .expect("good data");
     match line.value(3.0) {
         Ok(distance) => println!("distance: {distance} m"),
         Err(error) => println!("error: {error}"),
@@ -101,37 +103,33 @@ are the axis units and `Z` is the grid-value unit. Indices and lengths have no u
 `n` is the knot count, `m` is the query count, and `N = nx * ny`.
 All rows except `find_interval` return `Result<…, Error>`. The caller owns the output buffers.
 
-| Function | Returns or writes (units) | Main inputs (units) | Note |
-|---|---|---|---|
-| [`check_grid`](#check_grid) | `()` after validation | Grid (`U`), minimum count | Checks count, finiteness and strict increase, in that order. |
-| [`check_values`](#check_values) | `()` after validation | Values (`V`), expected count | Checks length, then finiteness. |
-| [`find_interval`](#find_interval) | Piece index (no unit) | Knots and query (`U`) | Needs a valid grid and a finite query; no validation. A point outside selects an end piece. Fewer than two knots give 0. |
-| [`cubic_spline_slopes`](#cubic_spline_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), `y` (`V`), end condition | `d`: n; work: at least n. Not-a-knot, natural, clamped (`V/U`) or given second derivatives (`V/U²`). |
-| [`periodic_spline_slopes`](#periodic_spline_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), periodic `y` (`V`) | At least three knots, equal end values; `d`: n, work: at least 2n. Queries do not wrap. |
-| [`pchip_slopes`](#pchip_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), `y` (`V`) | Monotone piecewise cubic Hermite interpolation; `d`: n, no work slice. |
-| [`akima_slopes`](#akima_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), `y` (`V`) | Akima (1970) local slopes; `d`: n, no work slice. |
-| [`makima_slopes`](#makima_slopes) | `()`; writes `d` (`V/U`) | `x` (`U`), `y` (`V`) | Modified Akima weights (Moler, 2019); `d`: n, no work slice. |
-| [`cubic_values_sorted`](#cubic_values_sorted) | `()`; writes values (`V`) | `PiecewiseCubic`, queries (`U`) | Queries do not decrease; `out`: m. Empty batches and repeated points are accepted. |
-| [`linear_values_sorted`](#linear_values_sorted) | `()`; writes values (`V`) | `Linear`, queries (`U`) | Queries do not decrease; `out`: m. Empty batches and repeated points are accepted. |
-| [`bilinear`](#bilinear) | `[value, ∂x, ∂y]` (`Z`, `Z/X`, `Z/Y`) | Axes (`X`, `Y`), `z` (`Z`), point (`X`, `Y`) | At least two knots on each axis; `z`: N, row-major `z[i * ny + j]`. |
-| [`bicubic_slopes`](#bicubic_slopes) | `()`; writes `zx`, `zy`, `zxy` (`Z/X`, `Z/Y`, `Z/(XY)`) | Axes (`X`, `Y`), `z` (`Z`) | Not-a-knot tensor spline; slopes: 3N in three blocks, one after the other; work: at least 3 max(nx, ny). |
-| [`bicubic`](#bicubic) | `[value, ∂x, ∂y]` (`Z`, `Z/X`, `Z/Y`) | Axes (`X`, `Y`), `z` (`Z`), slopes, point (`X`, `Y`) | Uses the output of `bicubic_slopes`; slopes: 3N. |
+- [`check_grid`](#check_grid): returns `()` after validation; inputs Grid (`U`), minimum count. Checks count, finiteness and strict increase, in that order.
+- [`check_values`](#check_values): returns `()` after validation; inputs Values (`V`), expected count. Checks length, then finiteness.
+- [`find_interval`](#find_interval): returns Piece index (no unit); inputs Knots and query (`U`). Needs a valid grid and a finite query; no validation. A point outside selects an end piece. Fewer than two knots give 0.
+- [`cubic_spline_slopes`](#cubic_spline_slopes): returns `()`; writes `d` (`V/U`); inputs `x` (`U`), `y` (`V`), end condition. `d`: n; work: at least n. Not-a-knot, natural, clamped (`V/U`) or given second derivatives (`V/U²`).
+- [`periodic_spline_slopes`](#periodic_spline_slopes): returns `()`; writes `d` (`V/U`); inputs `x` (`U`), periodic `y` (`V`). At least three knots, equal end values; `d`: n, work: at least 2n. Queries do not wrap.
+- [`pchip_slopes`](#pchip_slopes): returns `()`; writes `d` (`V/U`); inputs `x` (`U`), `y` (`V`). Monotone piecewise cubic Hermite interpolation; `d`: n, no work slice.
+- [`akima_slopes`](#akima_slopes): returns `()`; writes `d` (`V/U`); inputs `x` (`U`), `y` (`V`). Akima (1970) local slopes; `d`: n, no work slice.
+- [`makima_slopes`](#makima_slopes): returns `()`; writes `d` (`V/U`); inputs `x` (`U`), `y` (`V`). Modified Akima weights (Moler, 2019); `d`: n, no work slice.
+- [`cubic_values_sorted`](#cubic_values_sorted): returns `()`; writes values (`V`); inputs `PiecewiseCubic`, queries (`U`). Queries do not decrease; `out`: m. Empty batches and repeated points are accepted.
+- [`linear_values_sorted`](#linear_values_sorted): returns `()`; writes values (`V`); inputs `Linear`, queries (`U`). Queries do not decrease; `out`: m. Empty batches and repeated points are accepted.
+- [`bilinear`](#bilinear): returns `[value, ∂x, ∂y]` (`Z`, `Z/X`, `Z/Y`); inputs Axes (`X`, `Y`), `z` (`Z`), point (`X`, `Y`). At least two knots on each axis; `z`: N, row-major `z[i * ny + j]`.
+- [`bicubic_slopes`](#bicubic_slopes): returns `()`; writes `zx`, `zy`, `zxy` (`Z/X`, `Z/Y`, `Z/(XY)`); inputs Axes (`X`, `Y`), `z` (`Z`). Not-a-knot tensor spline; slopes: 3N in three blocks, one after the other; work: at least 3 max(nx, ny).
+- [`bicubic`](#bicubic): returns `[value, ∂x, ∂y]` (`Z`, `Z/X`, `Z/Y`); inputs Axes (`X`, `Y`), `z` (`Z`), slopes, point (`X`, `Y`). Uses the output of `bicubic_slopes`; slopes: 3N.
 
 The root also exports `Linear`, `PiecewiseCubic`, `EndCondition`, `Extrapolate`, `Float`, `Error` and the `VERSION` string. These are the curve methods:
 
-| Method | Returns (units) | Main inputs (units) | Note |
-| [`Linear::new`](#linearnew) | Checked line | `x` (`U`), `y` (`V`), extrapolation rule | Borrows the slices; n ≥ 2. |
-| [`PiecewiseCubic::new`](#piecewisecubicnew) | Checked Hermite curve | `x` (`U`), `y` (`V`), `d` (`V/U`), extrapolation rule | Borrows slices of equal length; n ≥ 2. |
-| [`Linear::eval`](#lineareval) | `[value, derivative]` (`V`, `V/U`) | Query (`U`) | Evaluates the piece that holds the query. |
-| [`PiecewiseCubic::eval`](#piecewisecubiceval) | `[value, first, second]` (`V`, `V/U`, `V/U²`) | Query (`U`) | At an interior knot, uses the piece on its right. |
-| [`Linear::value`](#linearvalue), [`PiecewiseCubic::value`](#piecewisecubicvalue) | Value (`V`) | Query (`U`) | Same errors as `eval`. |
-| [`Linear::derivative`](#linearderivative), [`PiecewiseCubic::derivative`](#piecewisecubicderivative) | First derivative (`V/U`) | Query (`U`) | Same errors as `eval`. |
-| [`PiecewiseCubic::second_derivative`](#piecewisecubicsecond_derivative) | Second derivative (`V/U²`) | Query (`U`) | Same errors as `eval`. |
-| [`Linear::integral`](#linearintegral), [`PiecewiseCubic::integral`](#piecewisecubicintegral) | Definite integral (`VU`) | Limits (`U`) | If you reverse the limits, the sign changes. |
-| `Linear::knots`, `PiecewiseCubic::knots` | Borrowed knots (`U`) | Curve | No calculation. |
-| `Linear::values`, `PiecewiseCubic::values` | Borrowed data (`V`) | Curve | No calculation. |
-| `PiecewiseCubic::slopes` | Borrowed knot slopes (`V/U`) | Curve | No calculation. |
-| `Linear::extrapolate`, `PiecewiseCubic::extrapolate` | Extrapolation rule (no unit) | Curve | No calculation. |
+- [`PiecewiseCubic::new`](#piecewisecubicnew): returns Checked Hermite curve; inputs `x` (`U`), `y` (`V`), `d` (`V/U`), extrapolation rule. Borrows slices of equal length; n ≥ 2.
+- [`Linear::eval`](#lineareval): returns `[value, derivative]` (`V`, `V/U`); inputs Query (`U`). Evaluates the piece that holds the query.
+- [`PiecewiseCubic::eval`](#piecewisecubiceval): returns `[value, first, second]` (`V`, `V/U`, `V/U²`); inputs Query (`U`). At an interior knot, uses the piece on its right.
+- [`Linear::value`](#linearvalue), [`PiecewiseCubic::value`](#piecewisecubicvalue): returns Value (`V`); inputs Query (`U`). Same errors as `eval`.
+- [`Linear::derivative`](#linearderivative), [`PiecewiseCubic::derivative`](#piecewisecubicderivative): returns First derivative (`V/U`); inputs Query (`U`). Same errors as `eval`.
+- [`PiecewiseCubic::second_derivative`](#piecewisecubicsecond_derivative): returns Second derivative (`V/U²`); inputs Query (`U`). Same errors as `eval`.
+- [`Linear::integral`](#linearintegral), [`PiecewiseCubic::integral`](#piecewisecubicintegral): returns Definite integral (`VU`); inputs Limits (`U`). If you reverse the limits, the sign changes.
+- `Linear::knots`, `PiecewiseCubic::knots`: returns Borrowed knots (`U`); inputs Curve. No calculation.
+- `Linear::values`, `PiecewiseCubic::values`: returns Borrowed data (`V`); inputs Curve. No calculation.
+- `PiecewiseCubic::slopes`: returns Borrowed knot slopes (`V/U`); inputs Curve. No calculation.
+- `Linear::extrapolate`, `PiecewiseCubic::extrapolate`: returns Extrapolation rule (no unit); inputs Curve. No calculation.
 
 Functions that can fail return the non-exhaustive `Error` enum.
 It implements `Display` and `core::error::Error`. Match it with a fallback arm.
@@ -172,16 +170,18 @@ Each example below is the body of a function that returns `Result<(), ricemath_i
 **Call:**
 
 ```rust
-pub fn check_grid<T: Float>(name: &'static str, x: &[T], min_points: usize) -> Result<(), Error>
+pub fn check_grid<T: Float>(
+    name: &'static str,
+    x: &[T],
+    min_points: usize,
+) -> Result<(), Error>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `name` | `&'static str` | none | The grid name that the error shows. | For example `"x"`. |
-| `x` | `&[T]` | U (any) | The knots to check. | Any length. |
-| `min_points` | `usize` | count | The least number of knots that you accept. | A whole number. |
+- `name`: type `&'static str`; unit none. The grid name that the error shows. Limits: For example `"x"`.
+- `x`: type `&[T]`; unit U (any). The knots to check. Limits: Any length.
+- `min_points`: type `usize`; unit count. The least number of knots that you accept. Limits: A whole number.
 
 **Result:** `()` when the grid is good. It changes nothing.
 
@@ -215,16 +215,18 @@ grid x is not strictly increasing at index 2
 **Call:**
 
 ```rust
-pub fn check_values<T: Float>(name: &'static str, v: &[T], len: usize) -> Result<(), Error>
+pub fn check_values<T: Float>(
+    name: &'static str,
+    v: &[T],
+    len: usize,
+) -> Result<(), Error>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `name` | `&'static str` | none | The slice name that the error shows. | For example `"y"`. |
-| `v` | `&[T]` | V (any) | The values to check. | Any length. |
-| `len` | `usize` | count | The length that `v` must have. | Normally the number of knots. |
+- `name`: type `&'static str`; unit none. The slice name that the error shows. Limits: For example `"y"`.
+- `v`: type `&[T]`; unit V (any). The values to check. Limits: Any length.
+- `len`: type `usize`; unit count. The length that `v` must have. Limits: Normally the number of knots.
 
 **Result:** `()` when the values are good. It changes nothing.
 
@@ -262,10 +264,8 @@ pub fn find_interval<T: Float>(x: &[T], t: T) -> usize
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `&[T]` | U (any) | The knots. | At least 2; strictly increasing. This function does not check them: call `check_grid` first. |
-| `t` | `T` | U | The query point. | Finite. A point outside the knots gives an end piece. |
+- `x`: type `&[T]`; unit U (any). The knots. Limits: At least 2; strictly increasing. This function does not check them: call `check_grid` first.
+- `t`: type `T`; unit U. The query point. Limits: Finite. A point outside the knots gives an end piece.
 
 **Result:** `usize`, no unit: the number of the piece, counted from 0. A point on an inner knot belongs to the piece on its right. A point left of the first knot gives 0. A point at or right of the last knot gives the last piece. Fewer than two knots give 0.
 
@@ -296,16 +296,18 @@ println!("{}", find_interval(&x, 1.0));
 **Call:**
 
 ```rust
-pub fn new(x: &'a [T], y: &'a [T], extrapolate: Extrapolate) -> Result<Linear<'a, T>, Error>
+pub fn new(
+    x: &'a [T],
+    y: &'a [T],
+    extrapolate: Extrapolate,
+) -> Result<Linear<'a, T>, Error>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `&[T]` | U (any) | The knots. | At least 2; finite; strictly increasing. |
-| `y` | `&[T]` | V (any) | The known values, one for each knot. | Same length as `x`; finite. |
-| `extrapolate` | `Extrapolate` | none | What to do for a point outside the knots. | `Extrapolate::Error` (default) or `Extrapolate::EndPiece`. |
+- `x`: type `&[T]`; unit U (any). The knots. Limits: At least 2; finite; strictly increasing.
+- `y`: type `&[T]`; unit V (any). The known values, one for each knot. Limits: Same length as `x`; finite.
+- `extrapolate`: type `Extrapolate`; unit none. What to do for a point outside the knots. Limits: `Extrapolate::Error` (default) or `Extrapolate::EndPiece`.
 
 **Result:** A `Linear<'a, T>`: a checked broken line. It borrows `x` and `y` (no copy) and keeps the rule. Read them back with `knots()` (`&[T]`, unit `U`), `values()` (`&[T]`, unit `V`) and `extrapolate()` (`Extrapolate`). These three calls do no calculation.
 
@@ -349,9 +351,7 @@ pub fn eval(&self, t: T) -> Result<[T; 2], Error>
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `t` | `T` | U | The query point. | Finite. Inside the knots, unless the rule is `Extrapolate::EndPiece`. |
+- `t`: type `T`; unit U. The query point. Limits: Finite. Inside the knots, unless the rule is `Extrapolate::EndPiece`.
 
 **Result:** `[value, slope]`: `[T; 2]`, units `V` and `V/U`. At an inner knot, the slope is the slope of the piece on the right.
 
@@ -390,9 +390,7 @@ pub fn value(&self, t: T) -> Result<T, Error>
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `t` | `T` | U | The query point. | Finite. Inside the knots, unless the rule is `Extrapolate::EndPiece`. |
+- `t`: type `T`; unit U. The query point. Limits: Finite. Inside the knots, unless the rule is `Extrapolate::EndPiece`.
 
 **Result:** The value, `T`, unit `V`.
 
@@ -431,9 +429,7 @@ pub fn derivative(&self, t: T) -> Result<T, Error>
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `t` | `T` | U | The query point. | Finite. Inside the knots, unless the rule is `Extrapolate::EndPiece`. |
+- `t`: type `T`; unit U. The query point. Limits: Finite. Inside the knots, unless the rule is `Extrapolate::EndPiece`.
 
 **Result:** The slope, `T`, unit `V/U`. At an inner knot, you get the slope of the piece on the right.
 
@@ -472,10 +468,8 @@ pub fn integral(&self, a: T, b: T) -> Result<T, Error>
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `T` | U | The start point. | Finite. |
-| `b` | `T` | U | The end point. | Finite. If `b` < `a`, the sign changes. |
+- `a`: type `T`; unit U. The start point. Limits: Finite.
+- `b`: type `T`; unit U. The end point. Limits: Finite. If `b` < `a`, the sign changes.
 
 **Result:** The area, `T`, unit `V·U`. If `b` < `a`, the sign changes.
 
@@ -509,17 +503,20 @@ Ok(())
 **Call:**
 
 ```rust
-pub fn new(x: &'a [T], y: &'a [T], d: &'a [T], extrapolate: Extrapolate) -> Result<PiecewiseCubic<'a, T>, Error>
+pub fn new(
+    x: &'a [T],
+    y: &'a [T],
+    d: &'a [T],
+    extrapolate: Extrapolate,
+) -> Result<PiecewiseCubic<'a, T>, Error>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `&[T]` | U (any) | The knots. | At least 2; finite; strictly increasing. |
-| `y` | `&[T]` | V (any) | The known values, one for each knot. | Same length as `x`; finite. |
-| `d` | `&[T]` | V/U | The slope at each knot. | Same length as `x`; finite. |
-| `extrapolate` | `Extrapolate` | none | What to do for a point outside the knots. | `Extrapolate::Error` (default) or `Extrapolate::EndPiece`. |
+- `x`: type `&[T]`; unit U (any). The knots. Limits: At least 2; finite; strictly increasing.
+- `y`: type `&[T]`; unit V (any). The known values, one for each knot. Limits: Same length as `x`; finite.
+- `d`: type `&[T]`; unit V/U. The slope at each knot. Limits: Same length as `x`; finite.
+- `extrapolate`: type `Extrapolate`; unit none. What to do for a point outside the knots. Limits: `Extrapolate::Error` (default) or `Extrapolate::EndPiece`.
 
 **Result:** A `PiecewiseCubic<'a, T>`: a checked cubic Hermite curve. It borrows `x`, `y` and `d` (no copy) and keeps the rule. Read them back with `knots()` (unit `U`), `values()` (unit `V`), `slopes()` (unit `V/U`) and `extrapolate()`. These calls do no calculation.
 
@@ -560,9 +557,7 @@ pub fn eval(&self, t: T) -> Result<[T; 3], Error>
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `t` | `T` | U | The query point. | Finite. Inside the knots, unless the rule is `Extrapolate::EndPiece`. |
+- `t`: type `T`; unit U. The query point. Limits: Finite. Inside the knots, unless the rule is `Extrapolate::EndPiece`.
 
 **Result:** `[value, first derivative, second derivative]`: `[T; 3]`, units `V`, `V/U` and `V/U²`. At an inner knot, the piece on the right is used.
 
@@ -602,9 +597,7 @@ pub fn value(&self, t: T) -> Result<T, Error>
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `t` | `T` | U | The query point. | Finite. Inside the knots, unless the rule is `Extrapolate::EndPiece`. |
+- `t`: type `T`; unit U. The query point. Limits: Finite. Inside the knots, unless the rule is `Extrapolate::EndPiece`.
 
 **Result:** The value, `T`, unit `V`.
 
@@ -644,9 +637,7 @@ pub fn derivative(&self, t: T) -> Result<T, Error>
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `t` | `T` | U | The query point. | Finite. Inside the knots, unless the rule is `Extrapolate::EndPiece`. |
+- `t`: type `T`; unit U. The query point. Limits: Finite. Inside the knots, unless the rule is `Extrapolate::EndPiece`.
 
 **Result:** The first derivative, `T`, unit `V/U`.
 
@@ -686,9 +677,7 @@ pub fn second_derivative(&self, t: T) -> Result<T, Error>
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `t` | `T` | U | The query point. | Finite. Inside the knots, unless the rule is `Extrapolate::EndPiece`. |
+- `t`: type `T`; unit U. The query point. Limits: Finite. Inside the knots, unless the rule is `Extrapolate::EndPiece`.
 
 **Result:** The second derivative, `T`, unit `V/U²`.
 
@@ -728,10 +717,8 @@ pub fn integral(&self, a: T, b: T) -> Result<T, Error>
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `T` | U | The start point. | Finite. |
-| `b` | `T` | U | The end point. | Finite. If `b` < `a`, the sign changes. |
+- `a`: type `T`; unit U. The start point. Limits: Finite.
+- `b`: type `T`; unit U. The end point. Limits: Finite. If `b` < `a`, the sign changes.
 
 **Result:** The area, `T`, unit `V·U`. If `b` < `a`, the sign changes.
 
@@ -766,18 +753,22 @@ Ok(())
 **Call:**
 
 ```rust
-pub fn cubic_spline_slopes<T: Float>(x: &[T], y: &[T], end: EndCondition<T>, work: &mut [T], d: &mut [T]) -> Result<(), Error>
+pub fn cubic_spline_slopes<T: Float>(
+    x: &[T],
+    y: &[T],
+    end: EndCondition<T>,
+    work: &mut [T],
+    d: &mut [T],
+) -> Result<(), Error>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `&[T]` | U (any) | The knots. | At least 2; finite; strictly increasing. |
-| `y` | `&[T]` | V (any) | The known values, one for each knot. | Same length as `x`; finite. |
-| `end` | `EndCondition<T>` | see below | How the spline ends. | See the variants below. |
-| `work` | `&mut [T]` | none | Buffer for temporary numbers. | At least `x` long. |
-| `d` | `&mut [T]` | V/U | Output buffer for the slope at each knot. | Length n, the length of `x`. |
+- `x`: type `&[T]`; unit U (any). The knots. Limits: At least 2; finite; strictly increasing.
+- `y`: type `&[T]`; unit V (any). The known values, one for each knot. Limits: Same length as `x`; finite.
+- `end`: type `EndCondition<T>`; unit see below. How the spline ends. Limits: See the variants below.
+- `work`: type `&mut [T]`; unit none. Buffer for temporary numbers. Limits: At least `x` long.
+- `d`: type `&mut [T]`; unit V/U. Output buffer for the slope at each knot. Limits: Length n, the length of `x`.
 
 **Result:** `()`. The slopes are in `d`, unit `V/U`. Give `x`, `y` and `d` to `PiecewiseCubic::new`.
 
@@ -819,17 +810,20 @@ Ok(())
 **Call:**
 
 ```rust
-pub fn periodic_spline_slopes<T: Float>(x: &[T], y: &[T], work: &mut [T], d: &mut [T]) -> Result<(), Error>
+pub fn periodic_spline_slopes<T: Float>(
+    x: &[T],
+    y: &[T],
+    work: &mut [T],
+    d: &mut [T],
+) -> Result<(), Error>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `&[T]` | U (any) | The knots. The period is the last knot minus the first. | At least 3; finite; strictly increasing. |
-| `y` | `&[T]` | V (any) | The known values, one for each knot. | Same length as `x`; finite; first value equals last value. |
-| `work` | `&mut [T]` | none | Buffer for temporary numbers. | At least twice the length of `x` long. |
-| `d` | `&mut [T]` | V/U | Output buffer for the slope at each knot. | Length n, the length of `x`. |
+- `x`: type `&[T]`; unit U (any). The knots. The period is the last knot minus the first. Limits: At least 3; finite; strictly increasing.
+- `y`: type `&[T]`; unit V (any). The known values, one for each knot. Limits: Same length as `x`; finite; first value equals last value.
+- `work`: type `&mut [T]`; unit none. Buffer for temporary numbers. Limits: At least twice the length of `x` long.
+- `d`: type `&mut [T]`; unit V/U. Output buffer for the slope at each knot. Limits: Length n, the length of `x`.
 
 **Result:** `()`. The slopes are in `d`, unit `V/U`. Queries do not wrap: a point outside the knots follows the `Extrapolate` rule.
 
@@ -869,16 +863,18 @@ Ok(())
 **Call:**
 
 ```rust
-pub fn pchip_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error>
+pub fn pchip_slopes<T: Float>(
+    x: &[T],
+    y: &[T],
+    d: &mut [T],
+) -> Result<(), Error>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `&[T]` | U (any) | The knots. | At least 2; finite; strictly increasing. |
-| `y` | `&[T]` | V (any) | The known values, one for each knot. | Same length as `x`; finite. |
-| `d` | `&mut [T]` | V/U | Output buffer for the slope at each knot. | Length n, the length of `x`. |
+- `x`: type `&[T]`; unit U (any). The knots. Limits: At least 2; finite; strictly increasing.
+- `y`: type `&[T]`; unit V (any). The known values, one for each knot. Limits: Same length as `x`; finite.
+- `d`: type `&mut [T]`; unit V/U. Output buffer for the slope at each knot. Limits: Length n, the length of `x`.
 
 **Result:** `()`. The slopes are in `d`, unit `V/U`. This function needs no `work` slice.
 
@@ -915,16 +911,18 @@ Ok(())
 **Call:**
 
 ```rust
-pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error>
+pub fn akima_slopes<T: Float>(
+    x: &[T],
+    y: &[T],
+    d: &mut [T],
+) -> Result<(), Error>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `&[T]` | U (any) | The knots. | At least 2; finite; strictly increasing. |
-| `y` | `&[T]` | V (any) | The known values, one for each knot. | Same length as `x`; finite. |
-| `d` | `&mut [T]` | V/U | Output buffer for the slope at each knot. | Length n, the length of `x`. |
+- `x`: type `&[T]`; unit U (any). The knots. Limits: At least 2; finite; strictly increasing.
+- `y`: type `&[T]`; unit V (any). The known values, one for each knot. Limits: Same length as `x`; finite.
+- `d`: type `&mut [T]`; unit V/U. Output buffer for the slope at each knot. Limits: Length n, the length of `x`.
 
 **Result:** `()`. The slopes are in `d`, unit `V/U`. This function needs no `work` slice.
 
@@ -961,16 +959,18 @@ Ok(())
 **Call:**
 
 ```rust
-pub fn makima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error>
+pub fn makima_slopes<T: Float>(
+    x: &[T],
+    y: &[T],
+    d: &mut [T],
+) -> Result<(), Error>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `&[T]` | U (any) | The knots. | At least 2; finite; strictly increasing. |
-| `y` | `&[T]` | V (any) | The known values, one for each knot. | Same length as `x`; finite. |
-| `d` | `&mut [T]` | V/U | Output buffer for the slope at each knot. | Length n, the length of `x`. |
+- `x`: type `&[T]`; unit U (any). The knots. Limits: At least 2; finite; strictly increasing.
+- `y`: type `&[T]`; unit V (any). The known values, one for each knot. Limits: Same length as `x`; finite.
+- `d`: type `&mut [T]`; unit V/U. Output buffer for the slope at each knot. Limits: Length n, the length of `x`.
 
 **Result:** `()`. The slopes are in `d`, unit `V/U`. This function needs no `work` slice.
 
@@ -1007,16 +1007,18 @@ Ok(())
 **Call:**
 
 ```rust
-pub fn linear_values_sorted<T: Float>(line: &Linear<'_, T>, t: &[T], out: &mut [T]) -> Result<(), Error>
+pub fn linear_values_sorted<T: Float>(
+    line: &Linear<'_, T>,
+    t: &[T],
+    out: &mut [T],
+) -> Result<(), Error>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `line` | `&Linear<'_, T>` | none | The checked line. | From `Linear::new`. |
-| `t` | `&[T]` | U | The query points. | Finite; not decreasing (repeats are fine); may be empty. |
-| `out` | `&mut [T]` | V | Output buffer for the values. | Same length as `t`. |
+- `line`: type `&Linear<'_, T>`; unit none. The checked line. Limits: From `Linear::new`.
+- `t`: type `&[T]`; unit U. The query points. Limits: Finite; not decreasing (repeats are fine); may be empty.
+- `out`: type `&mut [T]`; unit V. Output buffer for the values. Limits: Same length as `t`.
 
 **Result:** `()`. The values are in `out`, unit `V`. After an error, the entries before the bad point stay written.
 
@@ -1054,16 +1056,18 @@ Ok(())
 **Call:**
 
 ```rust
-pub fn cubic_values_sorted<T: Float>(c: &PiecewiseCubic<'_, T>, t: &[T], out: &mut [T]) -> Result<(), Error>
+pub fn cubic_values_sorted<T: Float>(
+    c: &PiecewiseCubic<'_, T>,
+    t: &[T],
+    out: &mut [T],
+) -> Result<(), Error>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `c` | `&PiecewiseCubic<'_, T>` | none | The checked cubic curve. | From `PiecewiseCubic::new`. |
-| `t` | `&[T]` | U | The query points. | Finite; not decreasing (repeats are fine); may be empty. |
-| `out` | `&mut [T]` | V | Output buffer for the values. | Same length as `t`. |
+- `c`: type `&PiecewiseCubic<'_, T>`; unit none. The checked cubic curve. Limits: From `PiecewiseCubic::new`.
+- `t`: type `&[T]`; unit U. The query points. Limits: Finite; not decreasing (repeats are fine); may be empty.
+- `out`: type `&mut [T]`; unit V. Output buffer for the values. Limits: Same length as `t`.
 
 **Result:** `()`. The values are in `out`, unit `V`. After an error, the entries before the bad point stay written.
 
@@ -1077,7 +1081,9 @@ pub fn cubic_values_sorted<T: Float>(c: &PiecewiseCubic<'_, T>, t: &[T], out: &m
 **Example:**
 
 ```rust
-use ricemath_interp::{Extrapolate, PiecewiseCubic, cubic_values_sorted, pchip_slopes};
+use ricemath_interp::{
+    Extrapolate, PiecewiseCubic, cubic_values_sorted, pchip_slopes,
+};
 let x = [0.0_f64, 1.0, 2.0, 3.0];
 let y = [0.0, 1.0, 1.5, 1.6];
 let mut d = [0.0; 4];
@@ -1103,18 +1109,22 @@ Ok(())
 **Call:**
 
 ```rust
-pub fn bilinear<T: Float>(x: &[T], y: &[T], z: &[T], p: [T; 2], extrapolate: Extrapolate) -> Result<[T; 3], Error>
+pub fn bilinear<T: Float>(
+    x: &[T],
+    y: &[T],
+    z: &[T],
+    p: [T; 2],
+    extrapolate: Extrapolate,
+) -> Result<[T; 3], Error>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `&[T]` | X (any) | The knots in the first direction. | At least 2; finite; strictly increasing. |
-| `y` | `&[T]` | Y (any) | The knots in the second direction. | At least 2; finite; strictly increasing. |
-| `z` | `&[T]` | Z (any) | The grid values, row-major: `z[i * ny + j]` is at `(x[i], y[j])`. | Length `nx * ny`; finite. |
-| `p` | `[T; 2]` | X, Y | The query point `[x, y]`. | Finite. |
-| `extrapolate` | `Extrapolate` | none | What to do for a point outside the knots. | `Extrapolate::Error` (default) or `Extrapolate::EndPiece`. |
+- `x`: type `&[T]`; unit X (any). The knots in the first direction. Limits: At least 2; finite; strictly increasing.
+- `y`: type `&[T]`; unit Y (any). The knots in the second direction. Limits: At least 2; finite; strictly increasing.
+- `z`: type `&[T]`; unit Z (any). The grid values, row-major: `z[i * ny + j]` is at `(x[i], y[j])`. Limits: Length `nx * ny`; finite.
+- `p`: type `[T; 2]`; unit X, Y. The query point `[x, y]`. Limits: Finite.
+- `extrapolate`: type `Extrapolate`; unit none. What to do for a point outside the knots. Limits: `Extrapolate::Error` (default) or `Extrapolate::EndPiece`.
 
 **Result:** `[value, ∂z/∂x, ∂z/∂y]`: `[T; 3]`, units `Z`, `Z/X` and `Z/Y`.
 
@@ -1153,18 +1163,22 @@ Ok(())
 **Call:**
 
 ```rust
-pub fn bicubic_slopes<T: Float>(x: &[T], y: &[T], z: &[T], work: &mut [T], slopes: &mut [T]) -> Result<(), Error>
+pub fn bicubic_slopes<T: Float>(
+    x: &[T],
+    y: &[T],
+    z: &[T],
+    work: &mut [T],
+    slopes: &mut [T],
+) -> Result<(), Error>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `&[T]` | X (any) | The knots in the first direction. | At least 2; finite; strictly increasing. |
-| `y` | `&[T]` | Y (any) | The knots in the second direction. | At least 2; finite; strictly increasing. |
-| `z` | `&[T]` | Z (any) | The grid values, row-major: `z[i * ny + j]` is at `(x[i], y[j])`. | Length `nx * ny`; finite. |
-| `work` | `&mut [T]` | none | Buffer for temporary numbers. | At least 3 times the larger of `nx` and `ny`. |
-| `slopes` | `&mut [T]` | Z/X, Z/Y, Z/(X·Y) | Output buffer: first the `nx * ny` slopes `∂z/∂x`, then `∂z/∂y`, then the cross slopes `∂²z/∂x∂y`. | Exactly `3 * nx * ny` long. |
+- `x`: type `&[T]`; unit X (any). The knots in the first direction. Limits: At least 2; finite; strictly increasing.
+- `y`: type `&[T]`; unit Y (any). The knots in the second direction. Limits: At least 2; finite; strictly increasing.
+- `z`: type `&[T]`; unit Z (any). The grid values, row-major: `z[i * ny + j]` is at `(x[i], y[j])`. Limits: Length `nx * ny`; finite.
+- `work`: type `&mut [T]`; unit none. Buffer for temporary numbers. Limits: At least 3 times the larger of `nx` and `ny`.
+- `slopes`: type `&mut [T]`; unit Z/X, Z/Y, Z/(X·Y). Output buffer: first the `nx * ny` slopes `∂z/∂x`, then `∂z/∂y`, then the cross slopes `∂²z/∂x∂y`. Limits: Exactly `3 * nx * ny` long.
 
 **Result:** `()`. The slopes are in `slopes`. Give them to `bicubic`.
 
@@ -1204,19 +1218,24 @@ Ok(())
 **Call:**
 
 ```rust
-pub fn bicubic<T: Float>(x: &[T], y: &[T], z: &[T], slopes: &[T], p: [T; 2], extrapolate: Extrapolate) -> Result<[T; 3], Error>
+pub fn bicubic<T: Float>(
+    x: &[T],
+    y: &[T],
+    z: &[T],
+    slopes: &[T],
+    p: [T; 2],
+    extrapolate: Extrapolate,
+) -> Result<[T; 3], Error>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `x` | `&[T]` | X (any) | The knots in the first direction. | At least 2; finite; strictly increasing. |
-| `y` | `&[T]` | Y (any) | The knots in the second direction. | At least 2; finite; strictly increasing. |
-| `z` | `&[T]` | Z (any) | The grid values, row-major: `z[i * ny + j]` is at `(x[i], y[j])`. | Length `nx * ny`; finite. |
-| `slopes` | `&[T]` | Z/X, Z/Y, Z/(X·Y) | The numbers that `bicubic_slopes` wrote for the same grid. | Exactly `3 * nx * ny` long; finite. |
-| `p` | `[T; 2]` | X, Y | The query point `[x, y]`. | Finite. |
-| `extrapolate` | `Extrapolate` | none | What to do for a point outside the knots. | `Extrapolate::Error` (default) or `Extrapolate::EndPiece`. |
+- `x`: type `&[T]`; unit X (any). The knots in the first direction. Limits: At least 2; finite; strictly increasing.
+- `y`: type `&[T]`; unit Y (any). The knots in the second direction. Limits: At least 2; finite; strictly increasing.
+- `z`: type `&[T]`; unit Z (any). The grid values, row-major: `z[i * ny + j]` is at `(x[i], y[j])`. Limits: Length `nx * ny`; finite.
+- `slopes`: type `&[T]`; unit Z/X, Z/Y, Z/(X·Y). The numbers that `bicubic_slopes` wrote for the same grid. Limits: Exactly `3 * nx * ny` long; finite.
+- `p`: type `[T; 2]`; unit X, Y. The query point `[x, y]`. Limits: Finite.
+- `extrapolate`: type `Extrapolate`; unit none. What to do for a point outside the knots. Limits: `Extrapolate::Error` (default) or `Extrapolate::EndPiece`.
 
 **Result:** `[value, ∂z/∂x, ∂z/∂y]`: `[T; 3]`, units `Z`, `Z/X` and `Z/Y`.
 
