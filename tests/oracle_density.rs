@@ -3,8 +3,22 @@ mod common;
 
 use std::process::Command;
 
+/// Tells whether a tool of the repository checks can run here.
+fn tool_available(tool: &str) -> bool {
+    std::process::Command::new(tool)
+        .arg("--version")
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok()
+}
+
 #[test]
 fn density_sampling_and_output_policy() {
+    if !tool_available("python3") {
+        eprintln!("skipped: python3 is not installed");
+        return;
+    }
     let output = Command::new("python3")
         .args(["-I", "-c", DENSITY_CHECKS])
         .current_dir(env!("CARGO_MANIFEST_DIR"))

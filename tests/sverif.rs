@@ -1297,6 +1297,14 @@ mod audit {
         (!name.is_empty()).then_some(name)
     }
 
+    /// Tells whether git can run here. The scan of tracked files needs it.
+    fn git_available() -> bool {
+        Command::new("git")
+            .arg("--version")
+            .output()
+            .is_ok_and(|out| out.status.success())
+    }
+
     fn tracked(root: &Path) -> Vec<String> {
         let out = Command::new("git")
             .args(["ls-files", "-z"])
@@ -1343,6 +1351,10 @@ mod audit {
 
     #[test]
     fn tracked_text_names_no_machine_branch_or_home_path() {
+        if !git_available() {
+            eprintln!("skipped: git is not installed");
+            return;
+        }
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         let host = machine();
         let mut found = Vec::new();

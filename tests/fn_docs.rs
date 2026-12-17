@@ -25,8 +25,22 @@ fn check(source: &str) -> Output {
 
 const DOCS: &str = "/// # Usage\n/// Call it.\n/// # Examples\n/// An example.\n/// # See also\n/// Related items.\n";
 
+/// Tells whether a tool of the repository checks can run here.
+fn tool_available(tool: &str) -> bool {
+    std::process::Command::new(tool)
+        .arg("--version")
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok()
+}
+
 #[test]
 fn given_missing_sections_when_checked_then_reports_each_function_and_line() {
+    if !tool_available("python3") {
+        eprintln!("skipped: python3 is not installed");
+        return;
+    }
     let output =
         check("pub fn first() {}\nimpl Thing {\n    pub fn second() -> Result<(), Error> {}\n}\n");
     assert_eq!(output.status.code(), Some(1));
@@ -41,6 +55,10 @@ fn given_missing_sections_when_checked_then_reports_each_function_and_line() {
 
 #[test]
 fn given_each_missing_heading_when_checked_then_fails() {
+    if !tool_available("python3") {
+        eprintln!("skipped: python3 is not installed");
+        return;
+    }
     for heading in ["Usage", "Examples", "See also"] {
         let source = format!(
             "{}pub fn value() {{}}",
@@ -58,6 +76,10 @@ fn given_each_missing_heading_when_checked_then_fails() {
 
 #[test]
 fn given_result_return_when_checked_then_requires_errors_only_for_return_type() {
+    if !tool_available("python3") {
+        eprintln!("skipped: python3 is not installed");
+        return;
+    }
     for result in ["Result<(), Error>", "core::result::Result<(), Error>"] {
         let source =
             format!("{DOCS}pub fn make<T>(\n input: T,\n) ->\n {result}\nwhere T: Copy {{}}\n");
@@ -79,6 +101,10 @@ fn given_result_return_when_checked_then_requires_errors_only_for_return_type() 
 
 #[test]
 fn given_methods_attributes_and_qualifiers_when_documented_then_passes() {
+    if !tool_available("python3") {
+        eprintln!("skipped: python3 is not installed");
+        return;
+    }
     let source = format!(
         "impl Thing {{\n{DOCS}#[inline]\n#[cfg(\n feature = \"std\"\n)]\npub const fn value(&self) -> usize {{ 0 }}\n}}\n{DOCS}pub async unsafe extern \"C\" fn other() {{}}\n"
     );
@@ -88,6 +114,10 @@ fn given_methods_attributes_and_qualifiers_when_documented_then_passes() {
 
 #[test]
 fn given_non_items_and_restricted_functions_when_checked_then_ignored() {
+    if !tool_available("python3") {
+        eprintln!("skipped: python3 is not installed");
+        return;
+    }
     let source = r####"
 // pub fn comment() {}
 /* outer /* nested */ pub fn block() {} */
@@ -103,6 +133,10 @@ pub(super) fn parent() {}
 
 #[test]
 fn given_headings_in_examples_or_previous_items_when_checked_then_fail() {
+    if !tool_available("python3") {
+        eprintln!("skipped: python3 is not installed");
+        return;
+    }
     let source = format!(
         "{DOCS}pub struct Thing;\n/// ```text\n/// # Usage\n/// # Examples\n/// # See also\n/// ```\npub fn missing() {{}}\n"
     );
@@ -117,6 +151,10 @@ fn given_headings_in_examples_or_previous_items_when_checked_then_fail() {
 
 #[test]
 fn given_crate_when_linted_then_all_public_functions_pass() {
+    if !tool_available("python3") {
+        eprintln!("skipped: python3 is not installed");
+        return;
+    }
     let output = Command::new("python3")
         .args(["-I", "tools/lint/check_fn_docs.py"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))

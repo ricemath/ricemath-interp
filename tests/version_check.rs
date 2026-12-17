@@ -22,6 +22,16 @@ fn in_repository() -> bool {
         .is_file()
 }
 
+/// Tells whether a tool of the repository checks can run here.
+fn tool_available(tool: &str) -> bool {
+    std::process::Command::new(tool)
+        .arg("--version")
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok()
+}
+
 #[test]
 fn manifests_and_citation_state_the_crate_version() {
     // Given the head, when the manifests and CITATION.cff are read, then each states the crate version.
@@ -95,6 +105,10 @@ fn gate_check_passes(dir: &Path) -> bool {
 
 #[test]
 fn gate_check_fails_when_the_python_version_differs() {
+    if !tool_available("python3") {
+        eprintln!("skipped: python3 is not installed");
+        return;
+    }
     // Given a python/pyproject.toml with another version, when the check of the gate runs, then it fails.
     if !in_repository() {
         return;
