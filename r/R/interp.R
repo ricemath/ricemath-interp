@@ -176,7 +176,7 @@ cubic_values_sorted <- function(x, y, d, t, extrapolate = "error") .sorted(1L, x
                         call = NULL, code = 4L, kind = 4L, name = "length_mismatch", field = "z",
                         reason = "z must be a matrix with length(x) rows and length(y) columns")))
   }
-  zz <- as.double(t(.num(z, "z")))
+  .num(z, "z"); zz <- as.double(t(z))
   sl <- if (is.null(slopes)) 0 else .num(slopes, "slopes")
   .unpack(.Call(rm_r_grid, op, x, y, zz, sl, as.double(px), as.double(py), as.integer(.ext(extrapolate))))
 }
