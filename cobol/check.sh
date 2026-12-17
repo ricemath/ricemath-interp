@@ -11,7 +11,7 @@ test -f "$lib/libricemath_interp_capi.a" || { echo "cobol: build capi first (car
 out="$root/target/cobol"
 mkdir -p "$out"
 python3 -I "$here/test/gen_cases.py" "$root/tests/fixtures" "$out/cases.bin"
-flags=(-x -free -static -I "$here/copybooks" -L "$lib" -Wl,--whole-archive -l:libricemath_interp_capi.a -Wl,--no-whole-archive -ldl -lpthread -lm)
+flags=(-x -free -static -I "$here/copybooks" -L "$lib" -Q -Wl,--whole-archive -l:libricemath_interp_capi.a -Q -Wl,--no-whole-archive -ldl -lpthread -lm)
 quiet() { grep -v -e FORTIFY -e 'previous definition' || true; }
 cobc "${flags[@]}" -o "$out/replay" "$here/test/replay.cob" 2>&1 | quiet
 cobc "${flags[@]}" -o "$out/example" "$here/example/example.cob" 2>&1 | quiet
