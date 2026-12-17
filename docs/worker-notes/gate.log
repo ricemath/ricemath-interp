@@ -2220,3 +2220,5 @@ warning: called from
     test_pkg at line 63 column 5
 
 test_pkg: 1 of 1 passed
+matlab replay: 14063 lines (f64 7212, f32 6851), 0 differences, 42.723 seconds
+test_replay: 2 of 2 passed
