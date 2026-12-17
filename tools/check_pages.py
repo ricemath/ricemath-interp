@@ -20,7 +20,7 @@ _LANGS = [
     ("Java (under construction)", UC + "java"),
     ("Ada", "docs/ada.md"),
     ("Kotlin (under construction)", UC + "kotlin"),
-    ("Fortran (under construction)", UC + "fortran"),
+    ("Fortran", "fortran/README.md"),
     ("MATLAB and Octave", "docs/matlab.md"),
     ("C# and .NET (under construction)", UC + "csharp"),
     ("Excel", "docs/excel.md"),
@@ -50,7 +50,7 @@ BANNED = [
     "not yet published",
     "names no overlap",
 ]
-PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md"]
+PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "fortran/README.md"]
 NO_NOTES = ("functions.md", "under-construction.md")
 
 
