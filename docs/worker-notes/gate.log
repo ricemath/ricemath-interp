@@ -2081,3 +2081,76 @@ Phase 3 of 3: flow analysis and proof ...
 Summary logged in /home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work/target/ada/lib/gnatprove/gnatprove.out
 
 == Ada: AUnit tests for Float and Long_Float
+
+OK Version equals Cargo.toml
+OK Error texts equal the Rust Display text
+OK Constants for Float
+OK Constants for Long_Float
+OK Fixture row counts equal the Go reader
+OK A bad row names the line
+OK Fixture numbers
+OK Libm ports give the reference bits
+OK Grid unit tests for Float
+OK Grid unit tests for Long_Float
+OK Grid fixture replay in f64 and f32
+OK Bicubic fixtures and Rust properties for Float
+OK Bicubic fixtures and Rust properties for Long_Float
+
+Total Tests Run:   13
+Successful Tests:  13
+Failed Assertions: 0
+Unexpected Errors: 0
+
+== Perl: perl -c and podchecker (perl/)
+perl/blib/lib/Math/RiceMath/Interp/Error.pm syntax OK
+perl/blib/lib/Math/RiceMath/Interp/FFI.pm syntax OK
+perl/blib/lib/Math/RiceMath/Interp.pm syntax OK
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/Interp/Error.pm syntax OK
+perl/lib/Math/RiceMath/Interp/FFI.pm syntax OK
+perl/lib/Math/RiceMath/Interp.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/01-smoke.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/22-pod.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/blib/lib/Math/RiceMath/Interp/Error.pm source OK
+perl/blib/lib/Math/RiceMath/Interp/FFI.pm source OK
+perl/blib/lib/Math/RiceMath/Interp.pm source OK
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/Interp/Error.pm source OK
+perl/lib/Math/RiceMath/Interp/FFI.pm source OK
+perl/lib/Math/RiceMath/Interp.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/01-smoke.t source OK
+perl/t/02-part2.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/22-pod.t source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.06s
+perl/t/00-dist.t .... ok
+perl/t/01-smoke.t ... ok
+perl/t/02-part2.t ... ok
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+perl/t/21-dist.t .... ok
+perl/t/22-pod.t ..... ok
+All tests successful.
+Files=7, Tests=262,  5 wallclock secs ( 0.09 usr  0.01 sys +  3.95 cusr  0.51 csys =  4.56 CPU)
+Result: PASS
+
+== R: package builds against the C library; tests of r/tests/testthat replay the fixture results
+    Finished `release` profile [optimized] target(s) in 0.02s
