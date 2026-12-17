@@ -1,0 +1,18 @@
+with "../ricemath_interp.gpr";
+
+project Example is
+
+   Obj_Dir := external ("RICEMATH_OBJ", "../../target/ada");
+
+   for Source_Dirs use (".");
+   for Object_Dir use Obj_Dir & "/example";
+   for Exec_Dir use Obj_Dir & "/example";
+   for Main use ("example.adb");
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-ffp-contract=off");
+   end Compiler;
+
+end Example;
