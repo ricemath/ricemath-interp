@@ -76,8 +76,6 @@ def main():
             for row in rows(fixtures / f"{name}{suffix}.tsv"):
                 method = METHODS.get(row["item"])
                 bad = method is None or "LengthMismatch" in row["error"]
-                if kind == 4 and row["error"] == "-" and False:
-                    bad = True
                 if bad:
                     left += 1
                     continue
