@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 # System packages use the ubuntu-24.04 repositories.
 sudo apt-get update
-sudo apt-get install -y --no-install-recommends build-essential clang-tidy cppcheck perl libffi-platypus-perl libperl-critic-perl libtest2-suite-perl perltidy gnat gprbuild libaunit-dev python3-pip python3-venv octave liboctave-dev gcc-mingw-w64-x86-64 wine64 wine
+sudo apt-get install -y --no-install-recommends build-essential clang-tidy cppcheck perl libffi-platypus-perl libperl-critic-perl libtest2-suite-perl perltidy gnat gprbuild libaunit-dev python3-pip python3-venv octave liboctave-dev gnucobol gcc-mingw-w64-x86-64 wine64 wine
 rustup component add rustfmt clippy
 rustup target add thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu
 sudo npm install --global typescript@5.9.3
