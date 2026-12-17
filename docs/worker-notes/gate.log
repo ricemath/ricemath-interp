@@ -506,3 +506,21 @@ lint standard v1: ok, 5 baseline exceptions
    Compiling libm v0.2.16
    Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work)
    Compiling ricemath-interp-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work/capi)
+    Finished `release` profile [optimized] target(s) in 7.07s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work/capi/examples/example.c.
+1452 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work/capi/tests/smoke.c.
+5573 warnings generated.
+
+== JavaScript lint v1
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+   Compiling libm v0.2.16
+   Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work)
+   Compiling ricemath-interp-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work/capi)
+   Compiling ricemath-interp-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work/wasm)
