@@ -13,7 +13,7 @@ bits <- function(v) writeBin(as.double(v), raw(), endian = "big")
 ENDS <- c("not_a_knot", "natural", "clamped", "second_derivative")
 
 run_row <- function(name, rule, a) {
-  take <- function(k) { out <- a[seq_len(k)]; a <<- a[-seq_len(k)]; out }
+  take <- function(k) { k <- min(k, length(a)); out <- a[seq_len(k)]; a <<- a[seq_len(length(a)) > k]; out }
   ext <- if (rule == 1) "end_piece" else "error"
   if (name == "find_interval") {
     t <- take(1)
@@ -44,7 +44,7 @@ test_that("every f64 slope, find_interval and grid case of the fixtures agrees",
   path <- Sys.getenv("RICEMATH_INTERP_RESULTS")
   if (!nzchar(path)) skip("RICEMATH_INTERP_RESULTS is not set (run through tools/gate.sh)")
   lines <- readLines(path)
-  expect_true(grepl("^END\t", lines[length(lines)]))
+  expect_true(grepl("^END [0-9]+$", lines[length(lines)]))
   rows <- strsplit(lines[-length(lines)], "\t", fixed = TRUE)
   known <- c("find_interval", "cubic_spline_slopes", "periodic_spline_slopes", "pchip_slopes",
              "akima_slopes", "makima_slopes", "bilinear", "bicubic_slopes", "bicubic")
