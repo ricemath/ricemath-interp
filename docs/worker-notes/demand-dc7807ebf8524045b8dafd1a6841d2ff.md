@@ -1,2 +1,3 @@
 Review finding: gate tool cobc had no setup provider. Added gnucobol to gate-setup.sh apt list and to the providers in gate-prerequisites.mjs. Next: rerun gate.
 - 2026-12-17T21:23:34Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, docs/worker-notes/demand-dc7807ebf8524045b8dafd1a6841d2ff.md, tools/check_pages.py.
+- 2026-12-17T21:24:35Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/gate-setup.sh, docs/worker-notes/demand-dc7807ebf8524045b8dafd1a6841d2ff.md, tools/check_pages.py.
