@@ -475,3 +475,34 @@ check_fn_docs: 33 public functions, all required sections present
 
 == cargo clippy for aarch64 with the feature simd
    Compiling libm v0.2.16
+    Checking ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.79s
+
+== batch tests for aarch64 under qemu-aarch64 with the feature simd
+   Compiling libm v0.2.16
+   Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.30s
+     Running tests/batch.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-interp/cf74cc52c1d67570/out/batch-cf74cc52c1d67570)
+
+running 9 tests
+test input_rules_and_partial_writes ... ok
+test kernels_have_equal_bits ... ok
+test nonfinite_results_leave_the_current_output_unwritten ... ok
+test complementary_fixture_routes ... ok
+test linear_f64 ... ok
+test cubic_f64 ... ok
+test linear_f32 ... ok
+test cubic_f32 ... ok
+test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.48s
+
+
+== lint standard v1
+lint standard v1: ok, 5 baseline exceptions
+lint standard v1: ok, 5 baseline exceptions
+
+== C lint v1
+   Compiling libm v0.2.16
+   Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work)
+   Compiling ricemath-interp-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work/capi)
