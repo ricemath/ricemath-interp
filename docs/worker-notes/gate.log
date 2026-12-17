@@ -1637,3 +1637,64 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
    Compiling libm v0.2.16
    Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work)
    Compiling ricemath-interp-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work/capi)
+   Compiling ricemath-interp-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work/wasm)
+    Finished `release` profile [optimized] target(s) in 9.05s
+types check: 3 exports, 9 declarations, 41 members match
+wasm replay: 30412 calls with equal bits (f64 15387, f32 15025), 15 wrapper checks
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+TAP version 13
+# Subtest: title, Languages line and sections are in order
+ok 1 - title, Languages line and sections are in order
+  ---
+  duration_ms: 7.64838
+  type: 'test'
+  ...
+# Subtest: links are https or \# links and none names the old repository
+ok 2 - links are https or \# links and none names the old repository
+  ---
+  duration_ms: 3.561278
+  type: 'test'
+  ...
+# Subtest: each function has its own section with every part, and the index links to it
+ok 3 - each function has its own section with every part, and the index links to it
+  ---
+  duration_ms: 4.781118
+  type: 'test'
+  ...
+# Subtest: the quick start programs print the output of their comments
+ok 4 - the quick start programs print the output of their comments
+  ---
+  duration_ms: 141.918446
+  type: 'test'
+  ...
+# Subtest: the examples of every function print the output of their comments
+ok 5 - the examples of every function print the output of their comments
+  ---
+  duration_ms: 108.792663
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 475.82649
+
+== workflow files name no retired macOS runner
+check_runners self-test: retired runners rejected, current runners accepted
+
+== PyPI: wheels.yml publishes only on a py-v tag, with trusted publishing and pinned actions
+wheels.yml: publish job checked
+
+== Python: package name prefix is pyrmath
+
+== Python: wheel (maturin, pyo3 abi3) build, install in a fresh venv, import check and replay
+    Blocking waiting for file lock on package cache
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
