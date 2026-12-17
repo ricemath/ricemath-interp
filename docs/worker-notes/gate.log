@@ -960,3 +960,210 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 3 tests
 test every_link_is_absolute_or_inside_the_page ... ok
 test the_page_has_its_sections_in_order_and_a_full_section_for_each_function ... ok
+test every_c_example_prints_the_output_on_the_page ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.12s
+
+     Running tests/replay.rs (target/debug/build/ricemath-interp-capi/62ebff772a6da9ea/out/replay-62ebff772a6da9ea)
+
+running 12 tests
+slopes.tsv akima: replayed=16 skipped=1 errors=5
+slopes.tsv makima: replayed=16 skipped=1 errors=5
+slopes.tsv pchip: replayed=16 skipped=1 errors=5
+slopes.tsv spline_clamped: replayed=17 skipped=1 errors=6
+slopes.tsv spline_natural: replayed=16 skipped=1 errors=5
+slopes.tsv spline_not_a_knot: replayed=16 skipped=1 errors=5
+slopes.tsv spline_periodic: replayed=13 skipped=1 errors=6
+slopes.tsv spline_second: replayed=17 skipped=1 errors=6
+slopes.tsv: replayed=127 skipped=8 errors=43 seconds=0.004912
+test double::slopes ... ok
+points.tsv batch groups={("hermite", "end"): 10, ("hermite", "error"): 10, ("linear", "end"): 10, ("linear", "error"): 10} errors=20 seconds=0.012848
+test double::sorted_batch ... ok
+integrals_f32.tsv akima: replayed=56 skipped=0 errors=11
+integrals_f32.tsv hermite: replayed=55 skipped=0 errors=10
+integrals_f32.tsv linear: replayed=55 skipped=0 errors=10
+integrals_f32.tsv makima: replayed=56 skipped=0 errors=11
+integrals_f32.tsv pchip: replayed=56 skipped=0 errors=11
+integrals_f32.tsv spline_clamped: replayed=56 skipped=0 errors=11
+integrals_f32.tsv spline_natural: replayed=56 skipped=0 errors=11
+integrals_f32.tsv spline_not_a_knot: replayed=57 skipped=0 errors=12
+integrals_f32.tsv spline_periodic: replayed=37 skipped=0 errors=7
+integrals_f32.tsv spline_second: replayed=56 skipped=0 errors=11
+integrals_f32.tsv: replayed=540 skipped=0 errors=105 seconds=0.023742
+integrals.tsv akima: replayed=66 skipped=0 errors=11
+integrals.tsv hermite: replayed=60 skipped=0 errors=10
+integrals.tsv linear: replayed=60 skipped=0 errors=10
+integrals.tsv makima: replayed=66 skipped=0 errors=11
+integrals.tsv pchip: replayed=66 skipped=0 errors=11
+integrals.tsv spline_clamped: replayed=66 skipped=0 errors=11
+integrals.tsv spline_natural: replayed=66 skipped=0 errors=11
+integrals.tsv spline_not_a_knot: replayed=66 skipped=0 errors=11
+integrals.tsv spline_periodic: replayed=42 skipped=0 errors=7
+integrals.tsv spline_second: replayed=66 skipped=0 errors=11
+integrals.tsv: replayed=624 skipped=0 errors=104 seconds=0.030766
+test single::integrals ... ok
+test double::integrals ... ok
+slopes_f32.tsv akima: replayed=16 skipped=1 errors=6
+slopes_f32.tsv makima: replayed=16 skipped=1 errors=6
+slopes_f32.tsv pchip: replayed=16 skipped=1 errors=6
+slopes_f32.tsv spline_clamped: replayed=17 skipped=1 errors=7
+slopes_f32.tsv spline_natural: replayed=16 skipped=1 errors=6
+slopes_f32.tsv spline_not_a_knot: replayed=16 skipped=1 errors=6
+slopes_f32.tsv spline_periodic: replayed=13 skipped=1 errors=6
+slopes_f32.tsv spline_second: replayed=17 skipped=1 errors=7
+slopes_f32.tsv: replayed=127 skipped=8 errors=50 seconds=0.003729
+test single::slopes ... ok
+grid2d.tsv bicubic: replayed=139 skipped=1 errors=16
+grid2d.tsv bilinear: replayed=139 skipped=1 errors=16
+grid2d.tsv: replayed=278 skipped=2 errors=32 seconds=0.042505
+test double::grid2d ... ok
+grid2d_f32.tsv bicubic: replayed=139 skipped=1 errors=16
+grid2d_f32.tsv bilinear: replayed=139 skipped=1 errors=16
+grid2d_f32.tsv: replayed=278 skipped=2 errors=32 seconds=0.044875
+test single::grid2d ... ok
+points_f32.tsv batch groups={("hermite", "end"): 10, ("hermite", "error"): 10, ("linear", "end"): 10, ("linear", "error"): 10} errors=20 seconds=0.021698
+test single::sorted_batch ... ok
+points.tsv akima: replayed=204 skipped=0 errors=23
+points.tsv hermite: replayed=195 skipped=1 errors=27
+points.tsv linear: replayed=194 skipped=1 errors=26
+points.tsv makima: replayed=204 skipped=0 errors=23
+points.tsv pchip: replayed=204 skipped=0 errors=23
+points.tsv spline_clamped: replayed=204 skipped=0 errors=23
+points.tsv spline_natural: replayed=204 skipped=0 errors=23
+points.tsv spline_not_a_knot: replayed=204 skipped=0 errors=23
+points.tsv spline_periodic: replayed=120 skipped=0 errors=15
+points.tsv spline_second: replayed=204 skipped=0 errors=23
+points.tsv: replayed=1937 skipped=2 errors=229 seconds=0.080952
+test double::points ... ok
+points_f32.tsv akima: replayed=204 skipped=0 errors=36
+points_f32.tsv hermite: replayed=195 skipped=1 errors=27
+points_f32.tsv linear: replayed=194 skipped=1 errors=26
+points_f32.tsv makima: replayed=204 skipped=0 errors=36
+points_f32.tsv pchip: replayed=204 skipped=0 errors=36
+points_f32.tsv spline_clamped: replayed=204 skipped=0 errors=36
+points_f32.tsv spline_natural: replayed=204 skipped=0 errors=36
+points_f32.tsv spline_not_a_knot: replayed=204 skipped=0 errors=36
+points_f32.tsv spline_periodic: replayed=120 skipped=0 errors=15
+points_f32.tsv spline_second: replayed=204 skipped=0 errors=36
+points_f32.tsv: replayed=1937 skipped=2 errors=320 seconds=0.089809
+test single::points ... ok
+fresh curves akima: replayed=282 skipped=0 errors=24
+fresh curves hermite: replayed=276 skipped=0 errors=24
+fresh curves linear: replayed=276 skipped=0 errors=24
+fresh curves makima: replayed=282 skipped=0 errors=24
+fresh curves pchip: replayed=282 skipped=0 errors=24
+fresh curves spline_clamped: replayed=282 skipped=0 errors=24
+fresh curves spline_natural: replayed=282 skipped=0 errors=24
+fresh curves spline_not_a_knot: replayed=282 skipped=0 errors=24
+fresh curves spline_periodic: replayed=282 skipped=0 errors=24
+fresh curves spline_second: replayed=282 skipped=0 errors=24
+fresh curves: replayed=2808 skipped=0 errors=240 seconds=0.132689
+fresh curves akima: replayed=282 skipped=0 errors=24
+fresh curves hermite: replayed=276 skipped=0 errors=24
+fresh curves linear: replayed=276 skipped=0 errors=24
+fresh curves makima: replayed=282 skipped=0 errors=24
+fresh curves pchip: replayed=282 skipped=0 errors=24
+fresh curves spline_clamped: replayed=282 skipped=0 errors=24
+fresh curves spline_natural: replayed=282 skipped=0 errors=24
+fresh curves spline_not_a_knot: replayed=282 skipped=0 errors=24
+fresh curves spline_periodic: replayed=282 skipped=0 errors=24
+fresh curves spline_second: replayed=282 skipped=0 errors=24
+fresh curves: replayed=2808 skipped=0 errors=240 seconds=0.142482
+fresh grids bicubic: replayed=282 skipped=0 errors=12
+fresh grids bilinear: replayed=282 skipped=0 errors=12
+fresh grids: replayed=564 skipped=0 errors=24 seconds=0.291290
+fresh grids bicubic: replayed=282 skipped=0 errors=12
+fresh grids bilinear: replayed=282 skipped=0 errors=12
+fresh grids: replayed=564 skipped=0 errors=24 seconds=0.276448
+test double::fresh_vectors ... ok
+test single::fresh_vectors ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/threads.rs (target/debug/build/ricemath-interp-capi/eec4bb0f15840786/out/threads-eec4bb0f15840786)
+
+running 2 tests
+test code_moves_between_threads ... ok
+test four_threads_match_one_thread ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-interp-wasm/189844f077d8c72b/out/ricemath_interp_wasm-189844f077d8c72b)
+
+running 10 tests
+test tests::count_boundaries ... ok
+test tests::errors_and_reset ... ok
+test tests::double_curves ... ok
+test tests::names_and_version ... ok
+test tests::record_layout ... ok
+test tests::double_slopes_batch_grid ... ok
+test tests::single_new_errors ... ok
+test tests::double_new_errors ... ok
+test tests::single_curves ... ok
+test tests::single_slopes_batch_grid ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ricemath_interp
+
+running 37 tests
+test src/cubic.rs - cubic::PiecewiseCubic (line 32) ... ok
+test src/bilinear.rs - bilinear::bilinear (line 48) ... ok
+test src/batch.rs - batch::cubic_values_sorted (line 45) ... ok
+test src/bicubic.rs - bicubic::bicubic_slopes (line 45) ... ok
+test src/akima.rs - akima::akima_slopes (line 56) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::extrapolate (line 238) ... ok
+test src/batch.rs - batch::linear_values_sorted (line 119) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::eval (line 283) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::integral (line 466) ... ok
+test src/akima.rs - akima::makima_slopes (line 112) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::derivative (line 375) ... ok
+test src/bicubic.rs - bicubic::bicubic (line 164) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::new (line 82) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::second_derivative (line 416) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::values (line 166) ... ok
+test src/grid.rs - grid::check_grid (line 59) ... ok
+test src/grid.rs - grid::find_interval (line 171) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::value (line 336) ... ok
+test src/grid.rs - grid::check_values (line 118) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::slopes (line 202) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::knots (line 130) ... ok
+test src/linear.rs - linear::Linear (line 18) ... ok
+test src/linear.rs - linear::Linear<'a,T>::derivative (line 325) ... ok
+test src/linear.rs - linear::Linear<'a,T>::eval (line 228) ... ok
+test src/lib.rs - (line 18) ... ok
+test src/linear.rs - linear::Linear<'a,T>::new (line 72) ... ok
+test src/linear.rs - linear::Linear<'a,T>::knots (line 111) ... ok
+test src/pchip.rs - pchip::pchip_slopes (line 51) ... ok
+test src/linear.rs - linear::Linear<'a,T>::integral (line 372) ... ok
+test src/linear.rs - linear::Linear<'a,T>::value (line 280) ... ok
+test src/lib.rs - (line 30) ... ok
+test src/simd/mod.rs - simd::force_scalar (line 30) ... ok
+test src/spline.rs - spline::cubic_spline_slopes (line 80) ... ok
+test src/simd/mod.rs - simd::batch_kernel (line 52) ... ok
+test src/linear.rs - linear::Linear<'a,T>::extrapolate (line 183) ... ok
+test src/linear.rs - linear::Linear<'a,T>::values (line 147) ... ok
+test src/periodic.rs - periodic::periodic_spline_slopes (line 56) ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+all doctests ran in 0.86s; merged doctests compilation took 0.82s
+   Doc-tests ricemath_interp_capi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Doc-tests ricemath_interp_wasm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+== validation report matches docs/validation-report.json
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running `target/debug/examples/validation_report target/validation-report.json`
+
+== cargo test --no-default-features (no_std mode on the host)
+   Compiling ricemath-interp v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work)
