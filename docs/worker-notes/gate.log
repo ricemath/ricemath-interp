@@ -2154,3 +2154,49 @@ Result: PASS
 
 == R: package builds against the C library; tests of r/tests/testthat replay the fixture results
     Finished `release` profile [optimized] target(s) in 0.02s
+* installing *source* package ‘ricemathinterp’ ...
+** this is package ‘ricemathinterp’ version ‘0.1.1’
+** using staged installation
+** libs
+using C compiler: ‘gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0’
+make: Nothing to be done for 'all'.
+installing to /home/kevin/.cache/skybuild-keeper-runs/run-138250-4c8a25d6be7d418b8a2cb801f59e91df/demand-cb80e73f0de1496e8789fddba294973d-20261217-100526/work/target/r/lib/00LOCK-r/00new/ricemathinterp/libs
+** R
+** byte-compile and prepare package for lazy loading
+** help
+*** installing help indices
+** building package indices
+** testing if installed package can be loaded from temporary location
+** checking absolute paths in shared objects and dynamic libraries
+** testing if installed package can be loaded from final location
+** testing if installed package keeps a record of temporary installation path
+* DONE (ricemathinterp)
+interp: ........................
+replay: ...
+
+══ DONE ════════════════════════════════════════════════════════════════════════
+
+== Perl: standalone tarball smoke test outside the repository
+cp lib/Math/RiceMath/Interp.pm blib/lib/Math/RiceMath/Interp.pm
+cp lib/Math/RiceMath/Interp/FFI.pm blib/lib/Math/RiceMath/Interp/FFI.pm
+cp lib/Math/RiceMath/Interp/Error.pm blib/lib/Math/RiceMath/Interp/Error.pm
+PERL_DL_NONLAZY=1 "/usr/bin/perl" "-MExtUtils::Command::MM" "-MTest::Harness" "-e" "undef *Test::Harness::Switches; test_harness(0, 'blib/lib', 'blib/arch')" t/*.t
+t/00-dist.t .... ok
+t/01-smoke.t ... ok
+t/02-part2.t ... skipped: fixture results required
+t/10-replay.t .. skipped: repository checkout or RICEMATH_INTERP_RESULTS required
+t/20-docs.t .... skipped: repository checkout required
+t/21-dist.t .... skipped: repository checkout required
+t/22-pod.t ..... ok
+All tests successful.
+Files=7, Tests=88,  2 wallclock secs ( 0.04 usr  0.02 sys +  1.46 cusr  0.24 csys =  1.76 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+MISS_HIT Lint Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+MISS_HIT Metric Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
