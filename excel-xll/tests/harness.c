@@ -178,7 +178,9 @@ static void replay(HMODULE module, const char *path) {
 /* Documentation contract for the console host. */
 static int docs_line(FILE *file, char *line, size_t capacity) {
     if (fgets(line, (int)capacity, file) == NULL) { return 0; }
-    line[strcspn(line, "\r\n")] = '\0'; return 1;
+    size_t len = strcspn(line, "\r\n");
+    if (len < capacity) { line[len] = '\0'; }
+    return 1;
 }
 static void docs_format(char *line, size_t capacity, const char *formula, const XLOPER12 *value) {
     int written = snprintf(line, capacity, "%s | ", formula);
