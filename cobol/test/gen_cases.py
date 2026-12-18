@@ -80,8 +80,7 @@ def main() -> None:
         for name, kind in (("slopes", 1), ("points", 2), ("integrals", 3), ("grid2d", 4)):
             for row in rows(fixtures / f"{name}{suffix}.tsv"):
                 method = METHODS.get(row["item"])
-                bad = method is None or "LengthMismatch" in row["error"]
-                if bad:
+                if method is None or "LengthMismatch" in row["error"]:
                     left += 1
                     continue
                 data.append(record(kind, method, row, prec))
