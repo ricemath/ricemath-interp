@@ -31,15 +31,6 @@
 //! A shared regression test exercises every replay route in each test crate, including
 //! crates whose other tests do not use fixtures.
 
-#![cfg_attr(
-    not(test),
-    expect(
-        clippy::expect_used,
-        clippy::indexing_slicing,
-        clippy::panic,
-        reason = "test helper: a failed fixture row must panic with the full list of failed rows, and a malformed fixture file is a test-setup fault"
-    )
-)]
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
@@ -92,13 +83,13 @@ impl Row {
     pub(crate) fn get(&self, col: &str) -> &str {
         self.cells
             .get(col)
-            .unwrap_or_else(|| panic!("no column {col}"))
+            .unwrap_or_else(|| fail(format!("no column {col}")))
     }
 
     pub(crate) fn num(&self, col: &str) -> f64 {
         let s = self.get(col);
         s.parse()
-            .unwrap_or_else(|e| panic!("bad number {s:?} in column {col}: {e}"))
+            .unwrap_or_else(|e| fail(format!("bad number {s:?} in column {col}: {e}")))
     }
 
     pub(crate) fn list(&self, col: &str) -> Vec<f64> {
@@ -109,7 +100,7 @@ impl Row {
         s.split(',')
             .map(|v| {
                 v.parse()
-                    .unwrap_or_else(|e| panic!("bad number {v:?} in column {col}: {e}"))
+                    .unwrap_or_else(|e| fail(format!("bad number {v:?} in column {col}: {e}")))
             })
             .collect()
     }
@@ -126,7 +117,7 @@ fn fixture_text(name: &str) -> String {
     let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
         .iter()
         .collect();
-    fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    fs::read_to_string(&path).unwrap_or_else(|e| fail(format!("{}: {e}", path.display())))
 }
 
 /// The fixture file `base` (`slopes`, `points`, `integrals`, `grid2d`) of the type `T`.
@@ -138,17 +129,27 @@ pub(crate) fn file_of<T: Float>(base: &str) -> String {
     }
 }
 
+/// Stops the test with `msg`: a failed fixture row or a malformed fixture file is a test fault.
+fn fail(msg: String) -> ! {
+    std::panic::panic_any(msg)
+}
+
+/// The element `i` of `v`, or NaN (which no check accepts) when `i` is out of range.
+fn at<T: Float>(v: &[T], i: usize) -> T {
+    v.get(i).copied().unwrap_or_else(|| T::from_f64(f64::NAN))
+}
+
 /// Every data row of a fixture file (lines starting with `#` are the header).
 pub(crate) fn read_rows(name: &str) -> Vec<Row> {
     let text = fixture_text(name);
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     let head: Vec<String> = lines
         .next()
-        .expect("column line")
+        .unwrap_or_else(|| fail(format!("{name}: no column line")))
         .split('\t')
         .map(str::to_string)
         .collect();
-    assert_eq!(head[..2], ["item", "case"], "{name}");
+    assert_eq!(head.get(..2), Some(&["item".to_string(), "case".to_string()][..]), "{name}");
     assert_eq!(head.last().map(String::as_str), Some("k"), "{name}");
     lines
         .map(|l| {
@@ -304,17 +305,18 @@ where
             }
             let o = row.num(col.value);
             let scale = row.num(col.scale);
-            if !near(got[c], o, k, scale, &mut report.max_ratio) {
+            let gc = at(&got, c);
+            if !near(gc, o, k, scale, &mut report.max_ratio) {
                 failed.push(format!(
                     "{case}: {} = {:?}, fixture {o:?} (k {k}, scale {scale:e}) {row:?}",
-                    col.value, got[c]
+                    col.value, gc
                 ));
             }
             let px = 2.0_f64.powi(col.power);
             match (&by_y, &by_x) {
                 (Ok(gy), Ok(gx))
-                    if scaled_ok(gy[c], got[c], 2.0, scale)
-                        && scaled_ok(gx[c], got[c], px, scale) => {}
+                    if scaled_ok(at(gy, c), gc, 2.0, scale)
+                        && scaled_ok(at(gx, c), gc, px, scale) => {}
                 _ => failed.push(format!(
                     "{case}: route P scale rule of {}: {by_y:?} {by_x:?}",
                     col.value
@@ -364,7 +366,8 @@ where
                 let by_x = f(&input::<T>(&row, 1.0, 2.0));
                 let ok = match (&by_y, &by_x) {
                     (Ok(a), Ok(b)) => (0..d.len()).all(|j| {
-                        scaled_ok(a[j], d[j], 2.0, scale) && scaled_ok(b[j], d[j], 0.5, scale)
+                        scaled_ok(at(a, j), at(&d, j), 2.0, scale)
+                            && scaled_ok(at(b, j), at(&d, j), 0.5, scale)
                     }),
                     _ => false,
                 };
