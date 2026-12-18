@@ -83,13 +83,13 @@ impl Row {
     pub(crate) fn get(&self, col: &str) -> &str {
         self.cells
             .get(col)
-            .unwrap_or_else(|| fail(format!("no column {col}")))
+            .unwrap_or_else(|| fail(&format!("no column {col}")))
     }
 
     pub(crate) fn num(&self, col: &str) -> f64 {
         let s = self.get(col);
         s.parse()
-            .unwrap_or_else(|e| fail(format!("bad number {s:?} in column {col}: {e}")))
+            .unwrap_or_else(|e| fail(&format!("bad number {s:?} in column {col}: {e}")))
     }
 
     pub(crate) fn list(&self, col: &str) -> Vec<f64> {
@@ -100,7 +100,7 @@ impl Row {
         s.split(',')
             .map(|v| {
                 v.parse()
-                    .unwrap_or_else(|e| fail(format!("bad number {v:?} in column {col}: {e}")))
+                    .unwrap_or_else(|e| fail(&format!("bad number {v:?} in column {col}: {e}")))
             })
             .collect()
     }
@@ -117,7 +117,7 @@ fn fixture_text(name: &str) -> String {
     let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
         .iter()
         .collect();
-    fs::read_to_string(&path).unwrap_or_else(|e| fail(format!("{}: {e}", path.display())))
+    fs::read_to_string(&path).unwrap_or_else(|e| fail(&format!("{}: {e}", path.display())))
 }
 
 /// The fixture file `base` (`slopes`, `points`, `integrals`, `grid2d`) of the type `T`.
@@ -130,8 +130,15 @@ pub(crate) fn file_of<T: Float>(base: &str) -> String {
 }
 
 /// Stops the test with `msg`: a failed fixture row or a malformed fixture file is a test fault.
-fn fail(msg: String) -> ! {
-    std::panic::panic_any(msg)
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::panic,
+        reason = "stays: the helper must stop the test with the message of the failed fixture row or malformed file, and a panic is how a Rust test fails"
+    )
+)]
+fn fail(msg: &str) -> ! {
+    panic!("{msg}")
 }
 
 /// The element `i` of `v`, or NaN (which no check accepts) when `i` is out of range.
@@ -145,11 +152,15 @@ pub(crate) fn read_rows(name: &str) -> Vec<Row> {
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     let head: Vec<String> = lines
         .next()
-        .unwrap_or_else(|| fail(format!("{name}: no column line")))
+        .unwrap_or_else(|| fail(&format!("{name}: no column line")))
         .split('\t')
         .map(str::to_string)
         .collect();
-    assert_eq!(head.get(..2), Some(&["item".to_string(), "case".to_string()][..]), "{name}");
+    assert_eq!(
+        head.get(..2),
+        Some(&["item".to_string(), "case".to_string()][..]),
+        "{name}"
+    );
     assert_eq!(head.last().map(String::as_str), Some("k"), "{name}");
     lines
         .map(|l| {
