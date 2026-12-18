@@ -20,30 +20,34 @@ HEAD = struct.Struct("<8i")
 BODY = struct.Struct("<" + "d" * (1 + NX + NY + 9 + NZ + 2 + 3 + 9 + 3))
 
 
-def num(text):
+def num(text: str) -> float:
+    """Parse a table cell; a dash is zero."""
     return 0.0 if text == "-" else float(text)
 
 
-def arr(text, size):
+def arr(text: str, size: int) -> tuple[list[float], list[float]]:
+    """Parse a comma list; return it and a copy padded with zeros to size."""
     values = [] if text == "-" else [float(v) for v in text.split(",")]
     return values, values + [0.0] * (size - len(values))
 
 
-def rows(path):
+def rows(path: Path | str) -> list[dict[str, str]]:
+    """Read a tab-separated table into one dict per row."""
     lines = [ln.rstrip("\n").split("\t") for ln in Path(path).read_text().splitlines()
              if ln and not ln.startswith("#")]
     head = lines[0]
-    return [dict(zip(head, ln)) for ln in lines[1:]]
+    return [dict(zip(head, ln, strict=False)) for ln in lines[1:]]
 
 
-def record(kind, method, row, prec):
+def record(kind: int, method: int, row: dict[str, str], prec: int) -> bytes:
+    """Pack one table row into a fixed-size record."""
     err = row["error"]
     ek = 0 if err == "-" else KINDS[err.split(":")[0]]
     ext = 1 if row.get("ext", "end") == "end" else 0
     x, xp = arr(row["x"], NX)
     y, yp = arr(row["y"], NY)
     z, zp = arr(row.get("z", "-"), NZ)
-    d, dp = arr(row.get("extra", "-"), 9)
+    _d, dp = arr(row.get("extra", "-"), 9)
     exps = [0.0] * 9
     expv = [0.0] * 3
     sc = [0.0] * 3
@@ -68,7 +72,8 @@ def record(kind, method, row, prec):
     return head + BODY.pack(k, *xp, *yp, *dp, *zp, *p, *expv, *exps, *sc)
 
 
-def main():
+def main() -> None:
+    """Read the tables and write the binary file."""
     fixtures, out = Path(sys.argv[1]), Path(sys.argv[2])
     data, kept, left = [], 0, 0
     for suffix, prec in (("", 64), ("_f32", 32)):
