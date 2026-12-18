@@ -81,15 +81,18 @@ pub(crate) struct Row {
 
 impl Row {
     pub(crate) fn get(&self, col: &str) -> &str {
-        self.cells
-            .get(col)
-            .unwrap_or_else(|| fail(&format!("no column {col}")))
+        let value = self.cells.get(col).map(String::as_str);
+        assert!(value.is_some(), "no column {col}");
+        value.unwrap_or("")
     }
 
     pub(crate) fn num(&self, col: &str) -> f64 {
         let s = self.get(col);
-        s.parse()
-            .unwrap_or_else(|e| fail(&format!("bad number {s:?} in column {col}: {e}")))
+        let parsed = s.parse();
+        if let Err(ref e) = parsed {
+            assert!(parsed.is_ok(), "bad number {s:?} in column {col}: {e}");
+        }
+        parsed.unwrap_or(f64::NAN)
     }
 
     pub(crate) fn list(&self, col: &str) -> Vec<f64> {
@@ -99,8 +102,11 @@ impl Row {
         }
         s.split(',')
             .map(|v| {
-                v.parse()
-                    .unwrap_or_else(|e| fail(&format!("bad number {v:?} in column {col}: {e}")))
+                let parsed = v.parse();
+                if let Err(ref e) = parsed {
+                    assert!(parsed.is_ok(), "bad number {v:?} in column {col}: {e}");
+                }
+                parsed.unwrap_or(f64::NAN)
             })
             .collect()
     }
@@ -117,7 +123,11 @@ fn fixture_text(name: &str) -> String {
     let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", name]
         .iter()
         .collect();
-    fs::read_to_string(&path).unwrap_or_else(|e| fail(&format!("{}: {e}", path.display())))
+    let text = fs::read_to_string(&path);
+    if let Err(ref e) = text {
+        assert!(text.is_ok(), "{}: {e}", path.display());
+    }
+    text.unwrap_or_default()
 }
 
 /// The fixture file `base` (`slopes`, `points`, `integrals`, `grid2d`) of the type `T`.
@@ -129,18 +139,6 @@ pub(crate) fn file_of<T: Float>(base: &str) -> String {
     }
 }
 
-/// Stops the test with `msg`: a failed fixture row or a malformed fixture file is a test fault.
-#[cfg_attr(
-    not(test),
-    expect(
-        clippy::panic,
-        reason = "stays: the helper must stop the test with the message of the failed fixture row or malformed file, and a panic is how a Rust test fails"
-    )
-)]
-fn fail(msg: &str) -> ! {
-    panic!("{msg}")
-}
-
 /// The element `i` of `v`, or NaN (which no check accepts) when `i` is out of range.
 fn at<T: Float>(v: &[T], i: usize) -> T {
     v.get(i).copied().unwrap_or_else(|| T::from_f64(f64::NAN))
@@ -150,9 +148,10 @@ fn at<T: Float>(v: &[T], i: usize) -> T {
 pub(crate) fn read_rows(name: &str) -> Vec<Row> {
     let text = fixture_text(name);
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
-    let head: Vec<String> = lines
-        .next()
-        .unwrap_or_else(|| fail(&format!("{name}: no column line")))
+    let first = lines.next();
+    assert!(first.is_some(), "{name}: no column line");
+    let head: Vec<String> = first
+        .unwrap_or("")
         .split('\t')
         .map(str::to_string)
         .collect();
