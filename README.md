@@ -18,7 +18,7 @@ In two dimensions, it gives bilinear and bicubic values on rectilinear grids.
 
 ## Install
 
-Release 0.1.1 is on [crates.io](https://crates.io/crates/ricemath-interp). Run this command in your project:
+Release 0.1.2 is on [crates.io](https://crates.io/crates/ricemath-interp). Run this command in your project:
 
 ```sh
 cargo add ricemath-interp
@@ -1305,6 +1305,12 @@ The methods are:
 The authors did not read these sources for the first release. [PROVENANCE.md](https://github.com/ricemath/ricemath-interp/blob/main/PROVENANCE.md) has the table with the Read column, the tools used to check the results, and the licences.
 
 ## Release notes
+
+**0.1.2 (2026-12-14)**
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- New feature `simd`, off by default. With it, `linear_values_sorted` and `cubic_values_sorted` use AVX2 (x86-64) or NEON (ARM64) kernels. Each result has the same bits as before. The new module `simd` has `batch_kernel`, which names the kernel in use, and `force_scalar`, a test hook.
+- No change to the other functions or their results.
 
 **0.1.1 (2026-12-08)**
 

@@ -830,7 +830,7 @@ fprintf('%s\n', ricemath.interp.version());
 ```
 
 ```text
-0.1.1
+0.1.2
 ```
 
 **Method:** It reads the core version string.
@@ -874,7 +874,7 @@ See the [measured report](https://github.com/ricemath/ricemath-interp/blob/main/
 
 ## Release notes
 
-- **Unreleased:** Plain-language descriptions for the library and every function.
+- **Repository version 0.1.2 (2026-12-14):** Plain-language descriptions for the library and every function.
 - **Repository version 0.1.1:** Build MATLAB and Octave from this checkout; no package registry release.
 
 See the [full release notes](https://github.com/ricemath/ricemath-interp/blob/main/CHANGELOG.md).
@@ -891,7 +891,7 @@ The builder and %!test runner use Octave.
 
 `build_pkg(out_dir, mex_file)` stages the sources, generated wrappers, MEX file,
 DESCRIPTION, generated INDEX and both licences under `out_dir`, then removes the
-staging folder and returns the absolute `ricemath-interp-0.1.1.tar.gz` path.
+staging folder and returns the absolute `ricemath-interp-0.1.2.tar.gz` path.
 It rejects checkout output paths, including symlinks. Building uses Python 3 for
 `--list`; installation and use need neither Python nor Rust. Installation uses
 Octave's local prefix and list unless set with `pkg prefix` and `pkg local_list`.

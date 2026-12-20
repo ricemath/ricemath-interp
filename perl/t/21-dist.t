@@ -60,7 +60,7 @@ sub in_copy {
 is( in_copy( $^X,   'Makefile.PL' ), 0, 'perl Makefile.PL works' );
 is( in_copy( $make, 'distcheck' ),   0, 'make distcheck works' );
 is( in_copy( $make, 'dist' ),        0, 'make dist works' );
-ok( ( glob File::Spec->catfile( $copy, 'Math-RiceMath-Interp-v0.1.1.tar.gz' ) ),
+ok( ( glob File::Spec->catfile( $copy, 'Math-RiceMath-Interp-v0.1.2.tar.gz' ) ),
     'make dist made a tarball' );
 
 done_testing;
