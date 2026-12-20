@@ -360,7 +360,7 @@ if command -v maturin >/dev/null 2>&1; then
   wheels=$(find target/wheels -name '*.whl' | sort)
   [ "$(printf '%s\n' "$wheels" | grep -c .)" -eq 1 ] || { printf 'wheel: want exactly one wheel, got:\n%s\n' "$wheels"; exit 1; }
   case "$(basename "$wheels")" in
-    pyrmathinterp-0.1.1-cp311-abi3-*.whl) ;;
+    pyrmathinterp-0.1.2-cp311-abi3-*.whl) ;;
     *) echo "wheel: $wheels is not a pyrmathinterp cp311-abi3 wheel"; exit 1 ;;
   esac
   python3 -m venv --system-site-packages target/wheel-venv
@@ -499,8 +499,8 @@ perl_tmp=$(mktemp -d)
 cp -R perl "$perl_tmp/src"
 (cd "$perl_tmp/src" && perl Makefile.PL >/dev/null && make distcheck >/dev/null && make dist >/dev/null)
 mkdir "$perl_tmp/unpacked"
-tar -xzf "$perl_tmp/src/Math-RiceMath-Interp-v0.1.1.tar.gz" -C "$perl_tmp/unpacked"
-(cd "$perl_tmp/unpacked/Math-RiceMath-Interp-v0.1.1" && perl Makefile.PL >/dev/null && RICEMATH_INTERP_LIB="$perl_lib" make test)
+tar -xzf "$perl_tmp/src/Math-RiceMath-Interp-v0.1.2.tar.gz" -C "$perl_tmp/unpacked"
+(cd "$perl_tmp/unpacked/Math-RiceMath-Interp-v0.1.2" && perl Makefile.PL >/dev/null && RICEMATH_INTERP_LIB="$perl_lib" make test)
 M_T0=$SECONDS
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

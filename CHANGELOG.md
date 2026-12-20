@@ -2,7 +2,7 @@
 
 This file lists what is new in each release for a user of `ricemath-interp`.
 
-## Unreleased
+## Python 0.1.2 (2026-12-14)
 
 - Plain-language pages for the library and for every function: `docs/pages/functions.md`.
 - Short pages for the languages that do not have a package yet: `docs/pages/under-construction.md`.

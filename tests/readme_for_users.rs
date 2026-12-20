@@ -77,6 +77,7 @@ fn readme_has_no_text_about_the_work_on_the_repository() {
 #[test]
 fn readme_has_footer_release_dates_and_no_progress_text() {
     // Given the README, when it is searched, then it has release notes with dates, the footer and no status text.
+    assert!(README.contains("**0.1.2 (2026-12-14)**"));
     assert!(README.contains("**0.1.1 (2026-12-08)**"));
     assert!(README.contains("**0.1.0 (2026-12-08)**"));
     assert!(README.contains("https://justanyone.com"));

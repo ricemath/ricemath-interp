@@ -954,6 +954,7 @@ See [the validation report](https://github.com/ricemath/ricemath-interp/blob/mai
 
 Newest first. The [full CHANGELOG.md](https://github.com/ricemath/ricemath-interp/blob/main/CHANGELOG.md) has every release.
 
+- **Python 0.1.2 (2026-12-14):** New pages. Each function has a section in plain words with its inputs, its result, its errors and an example. No change to the functions or their results.
 - **Python 0.1.1 (2026-12-13):** the first release of `pyrmathinterp` on PyPI. A checked example is in the [Python documentation](https://github.com/ricemath/ricemath-interp/blob/main/docs/python.md).
 - **Core library 0.1.1 (2026-12-08):** a fix release of 0.1.0. The functions are the same.
 - **Core library 0.1.0 (2026-12-08):** the first release of the Rust core on crates.io. It has interpolation for `f32` and `f64`, grid checks, linear and cubic evaluation with integrals, spline slopes (not-a-knot, natural, clamped, second derivative given, periodic), PCHIP, Akima and makima slopes, sorted batch evaluation, and bilinear and bicubic grids.

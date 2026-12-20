@@ -1012,7 +1012,7 @@ A Go result can differ from the Rust result in the last bits. The tests hold eve
 ## Release notes
 
 - Go is not released yet. `go get` does not work yet. Build from a checkout of the repository: see Install.
-- Release 0.1.1 of the Rust crate is the version of the Go code: the library has the same functions.
+- Release 0.1.2 of the Rust crate is the version of the Go code: the library has the same functions.
 The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-interp/blob/main/CHANGELOG.md).
 
 ## Help

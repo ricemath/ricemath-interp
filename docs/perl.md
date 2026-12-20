@@ -642,6 +642,7 @@ These numbers hold for the Rust code. The allowed error is set for each test row
 ## Release notes
 
 - The Perl module is on CPAN: install it with `cpanm Math::RiceMath::Interp`. See Install.
+- Version 0.1.2 has new pages: each function has a section in plain words with its inputs, its result, its errors and an example. No change to the functions or their results.
 - Version 0.1.1 has all 11 functions, each in double and single precision, and the exception classes of the Errors section.
 The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-interp/blob/main/CHANGELOG.md).
 

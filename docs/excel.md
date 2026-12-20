@@ -761,7 +761,7 @@ See the [measured report](https://github.com/ricemath/ricemath-interp/blob/main/
 
 ## Release notes
 
-- **Unreleased:** Plain-language descriptions for the library and every function.
+- **Repository version 0.1.2 (2026-12-14):** Plain-language descriptions for the library and every function.
 - **Repository version 0.1.1:** Build Excel from this checkout; no package registry release.
 
 See the [full release notes](https://github.com/ricemath/ricemath-interp/blob/main/CHANGELOG.md).

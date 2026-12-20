@@ -3,7 +3,7 @@ use strict;
 use warnings;
 use Exporter 'import';
 use Math::RiceMath::Interp::FFI;
-our $VERSION = 'v0.1.1';
+our $VERSION = 'v0.1.2';
 our @EXPORT_OK;
 my @table = map { [ $_->[0], "rm_interp_$_->[0]", join q{ }, @{$_}[ 1 .. $#{$_} ] ] }
     map { [ split /:/msx, $_ ] }
@@ -29,7 +29,7 @@ Math::RiceMath::Interp - Interpolation slopes and surface values from tabulated 
 
 =head1 VERSION
 
-Version v0.1.1.
+Version v0.1.2.
 
 =head1 SYNOPSIS
 

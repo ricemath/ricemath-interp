@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathinterp"
-version = "0.1.1"
+version = "0.1.2"
 description = "Find values between known points, with slopes and integrals. Same results on every platform."
 keywords = ["interpolation", "spline", "cubic-spline", "pchip", "akima", "makima", "bilinear", "bicubic", "numerical", "mathematics"]
 readme = "README.md"
