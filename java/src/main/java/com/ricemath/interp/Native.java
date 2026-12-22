@@ -12,7 +12,7 @@ import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -60,24 +60,68 @@ final class Native {
                 }
             }
         }
-        try (InputStream in = Native.class.getResourceAsStream("/native/" + fileName())) {
+        String platform = platform();
+        try (InputStream in = Native.class.getResourceAsStream("/native/" + platform + "/" + fileName())) {
             if (in != null) {
-                Path tmp = Files.createTempFile("ricemath-interp-", "-" + fileName());
-                tmp.toFile().deleteOnExit();
-                Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
-                return SymbolLookup.libraryLookup(tmp, Arena.global());
+                Path dir = Files.createTempDirectory("ricemath-interp-");
+                Path file = dir.resolve(fileName());
+                Arena arena = Arena.ofShared();
+                try {
+                    Files.copy(in, file);
+                    SymbolLookup loaded = SymbolLookup.libraryLookup(file, arena);
+                    Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                        arena.close();
+                        removeExtracted(file, dir);
+                    }, "ricemath-interp-cleanup"));
+                    return loaded;
+                } catch (IOException | RuntimeException | Error e) {
+                    arena.close();
+                    removeExtracted(file, dir);
+                    throw e;
+                }
             }
-        } catch (IOException | RuntimeException e) {
-            tried.append(" cannot load the library packed in the jar;");
+        } catch (IOException | RuntimeException | UnsatisfiedLinkError e) {
+            tried.append(" cannot load the library packed in the jar: ").append(e.getMessage()).append(';');
         }
         try {
             return SymbolLookup.libraryLookup(fileName(), Arena.global());
         } catch (RuntimeException e) {
             tried.append(" not found on the system library path;");
         }
-        throw new UnsatisfiedLinkError("cannot load the C library " + fileName() + ". Set the system property "
+        throw new UnsatisfiedLinkError("cannot load the C library for platform " + platform + " (" + fileName()
+                + "). Set the system property "
                 + PROPERTY + " or the environment variable " + ENVIRONMENT + " to the file " + fileName() + "."
                 + tried);
+    }
+
+    private static String platform() {
+        String os = System.getProperty("os.name", "unknown").toLowerCase(Locale.ROOT);
+        if (os.startsWith("linux")) {
+            os = "linux";
+        } else if (os.startsWith("mac") || os.startsWith("darwin")) {
+            os = "macos";
+        } else if (os.startsWith("windows")) {
+            os = "windows";
+        }
+        String arch = System.getProperty("os.arch", "unknown").toLowerCase(Locale.ROOT);
+        arch = switch (arch) {
+            case "amd64", "x86_64" -> "x86_64";
+            case "arm64", "aarch64" -> "aarch64";
+            default -> arch;
+        };
+        // Only the fixed platform names may become resource path components.
+        return os.replaceAll("[^a-z0-9_]", "_") + "-" + arch.replaceAll("[^a-z0-9_]", "_");
+    }
+
+    private static void removeExtracted(Path file, Path dir) {
+        try {
+            Files.deleteIfExists(file);
+            Files.deleteIfExists(dir);
+        } catch (IOException e) {
+            // Retry at VM exit if a platform still holds the library open.
+            dir.toFile().deleteOnExit();
+            file.toFile().deleteOnExit();
+        }
     }
 
     private static MemoryLayout layoutOf(Object arg) {
@@ -104,8 +148,9 @@ final class Native {
             for (int i = 0; i < args.length; i++) {
                 layouts[i] = layoutOf(args[i]);
             }
-            return Linker.nativeLinker().downcallHandle(lookup().find(n).orElseThrow(
-                    () -> new UnsatisfiedLinkError("symbol " + n + " is missing in " + fileName())),
+            MemorySegment symbol = lookup().find(n).orElseThrow(
+                    () -> new UnsatisfiedLinkError("symbol " + n + " is missing in " + fileName()));
+            return Linker.nativeLinker().downcallHandle(symbol,
                     FunctionDescriptor.of(ValueLayout.JAVA_INT, layouts));
         });
         Object[] real = args.clone();
@@ -130,8 +175,9 @@ final class Native {
             for (int i = 0; i < args.length; i++) {
                 layouts[i] = layoutOf(args[i]);
             }
-            return Linker.nativeLinker().downcallHandle(lookup().find(n).orElseThrow(
-                    () -> new UnsatisfiedLinkError("symbol " + n + " is missing in " + fileName())),
+            MemorySegment symbol = lookup().find(n).orElseThrow(
+                    () -> new UnsatisfiedLinkError("symbol " + n + " is missing in " + fileName()));
+            return Linker.nativeLinker().downcallHandle(symbol,
                     FunctionDescriptor.of(ValueLayout.ADDRESS, layouts));
         });
         try {
