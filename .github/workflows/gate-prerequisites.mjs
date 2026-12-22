@@ -59,7 +59,9 @@ if (process.argv[2] === '--check-workflows') {
     assert.match(publish, /error.code != 404/);
     assert.match(publish, /Version already on Maven Central; no publication/);
     assert.match(publish, /name: Sign and publish to Maven Central\n\s+if: steps.central.outputs.exists == 'false'/);
-    assert.match(publish, /-Pcentral deploy/);
+    assert.match(publish, /name: java-jars/);
+    assert.match(publish, /publishingType': 'AUTOMATIC'/);
+    assert.match(publish, /state == 'PUBLISHED'/);
   }
   test('Given maven.yml, when checked, then tags, pins, native matrix and jar replay guard publication', () => {
     checkMaven(readFileSync(join(root, '.github/workflows/maven.yml'), 'utf8'));

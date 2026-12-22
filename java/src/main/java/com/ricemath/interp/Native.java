@@ -55,7 +55,7 @@ final class Native {
             if (path != null && !path.isBlank()) {
                 try {
                     return SymbolLookup.libraryLookup(Path.of(path), Arena.global());
-                } catch (RuntimeException e) {
+                } catch (RuntimeException | UnsatisfiedLinkError e) {
                     tried.append(" cannot load ").append(path).append(';');
                 }
             }

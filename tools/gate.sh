@@ -345,6 +345,9 @@ jar --create --file target/java/ricemath-interp.jar -C target/java/classes . -C 
 env -u RICEMATH_INTERP_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS \
   java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Djava.io.tmpdir="$PWD/target/java/tmp" \
   -cp target/java/ricemath-interp.jar:target/java/test JarTest tests/fixtures
+env -u RICEMATH_INTERP_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH \
+  java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Dos.name=Unavailable -Dos.arch=unknown \
+  -cp target/java/ricemath-interp.jar:target/java/test LoaderTest platform
 test -z "$(find target/java/tmp -mindepth 1 -print -quit)" || fail "Java native extraction was not removed"
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build (f64 and f32)"
