@@ -82,6 +82,55 @@ if (process.argv[2] === '--check-workflows') {
     });
   }
 
+  for (const state of ['PUBLISHED', 'FAILED', 'TIMEOUT']) {
+    test(`Given Central returns ${state}, when the bundle is uploaded, then publication handles the outcome`, () => {
+      const workflow = readFileSync(join(root, '.github/workflows/maven.yml'), 'utf8');
+      const block = workflow.split('      - name: Sign and publish to Maven Central\n')[1];
+      const code = block.split("          python3 - <<'PY'\n")[1].split('\n          PY')[0]
+        .split('\n').map((line) => line.slice(10)).join('\n');
+      // Exercise the actual workflow script with in-memory artifacts and HTTP responses.
+      const harness = `
+import io, json, os, time, urllib.request, zipfile
+from pathlib import Path
+os.environ['CENTRAL_USERNAME'] = 'test-user'
+os.environ['CENTRAL_PASSWORD'] = 'test-password'
+Path.read_bytes = lambda self: b'test artifact'
+entries = {}
+class Archive:
+    def __init__(self, *args): pass
+    def __enter__(self): return self
+    def __exit__(self, *args): pass
+    def writestr(self, name, content): entries[name] = content
+zipfile.ZipFile = Archive
+requests = []
+state = ${JSON.stringify(state)}
+def response(request, timeout):
+    requests.append(request)
+    assert request.get_method() == 'POST'
+    assert request.get_header('Authorization').startswith('Bearer ')
+    if '/upload?' in request.full_url:
+        assert 'publishingType=AUTOMATIC' in request.full_url
+        assert b'name="bundle"' in request.data
+        return io.BytesIO(b'test-deployment')
+    assert 'id=test-deployment' in request.full_url
+    return io.BytesIO(json.dumps({'deploymentState': 'PUBLISHING' if state == 'TIMEOUT' else state}).encode())
+urllib.request.urlopen = response
+time.sleep = lambda seconds: None
+try:
+    exec(${JSON.stringify(code)})
+    assert state == 'PUBLISHED'
+except SystemExit as error:
+    assert state != 'PUBLISHED'
+    assert ('validation failed' if state == 'FAILED' else 'did not complete') in str(error)
+assert len(entries) == 24, entries.keys()
+assert len(requests) == (121 if state == 'TIMEOUT' else 2)
+print('Central bundle and ' + state + ' handling: ok')
+`;
+      const result = spawnSync('python3', ['-I', '-c', harness], { cwd: root, encoding: 'utf8', timeout: 5000 });
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+    });
+  }
+
   test('Given Excel TypeScript tests, when Node runs, then native type stripping is available', () => {
     assert.ok(process.features.typescript, 'node must support --experimental-strip-types for Excel tests');
   });
