@@ -8,7 +8,7 @@ import test from 'node:test';
 
 const script = fileURLToPath(import.meta.url);
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
-const tools = 'c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint java javac javadoc node perl perlcritic perltidy podchecker prove ruff rustup staticcheck tsc'.split(' ');
+const tools = 'c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint jar java javac javadoc node perl perlcritic perltidy podchecker prove ruff rustup staticcheck tsc'.split(' ');
 const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
 const modules = ['FFI::Platypus', 'FFI::Platypus::Record', 'Test2::V0'];
 
@@ -81,7 +81,7 @@ if (process.argv[2] === '--check-workflows') {
     gnat: ['gnatmake'], gprbuild: ['gprbuild'], 'libaunit-dev': ['aunit'],
     perltidy: ['perltidy'], perl: ['perl', 'podchecker', 'prove'],
     'python3-venv': ['venv'], 'python3-pip': ['pip'],
-    gnucobol: ['cobc'], 'openjdk-25-jdk-headless': ['java', 'javac', 'javadoc'], octave: ['octave'], 'liboctave-dev': ['mkoctfile'],
+    gnucobol: ['cobc'], 'openjdk-25-jdk-headless': ['jar', 'java', 'javac', 'javadoc'], octave: ['octave'], 'liboctave-dev': ['mkoctfile'],
     'gcc-mingw-w64-x86-64': ['x86_64-w64-mingw32-gcc'], wine64: ['wine'],
     'ruff==0.17.6': ['ruff'], 'maturin==1.16.0': ['maturin'],
     'pytest==9.0.2': ['pytest'], 'miss_hit==0.9.44': ['mh_style', 'mh_lint', 'mh_metric'],
