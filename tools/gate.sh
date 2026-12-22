@@ -22,7 +22,7 @@ require_target() {
   esac
 }
 
-for tool in c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint node perl perlcritic perltidy podchecker prove ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint java javac javadoc node perl perlcritic perltidy podchecker prove ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
@@ -269,6 +269,28 @@ target/capi/example > target/capi/example.actual
 diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
+
+step "Java: javac -Xlint:all -Werror, tests (replay, coverage, errors, loader, 4 threads), example of java/README.md, javadoc -Xdoclint:all"
+rm -rf target/java
+mkdir -p target/java/classes target/java/test target/java/doc
+javac --release 22 -Xlint:all -Werror -d target/java/classes $(find java/src/main -name '*.java')
+javac --release 22 -Xlint:all -Werror -cp target/java/classes -d target/java/test $(find java/src/test java/examples -name '*.java')
+JAVA_RUN="java --enable-native-access=ALL-UNNAMED -cp target/java/classes:target/java/test"
+JAVA_LIB="-Dricemath.interp.lib=$PWD/target/release/libricemath_interp_capi.so"
+$JAVA_RUN "$JAVA_LIB" ReplayTest tests/fixtures
+$JAVA_RUN "$JAVA_LIB" CoverageTest capi/include/ricemath_interp.h java/README.md
+$JAVA_RUN "$JAVA_LIB" ErrorTest
+$JAVA_RUN "$JAVA_LIB" ThreadTest
+$JAVA_RUN -Dricemath.interp.lib=/nonexistent/libricemath_interp_capi.so LoaderTest
+awk '/^<!-- expected output of java\/examples\/Example.java -->$/ { marked = 1; next }
+     marked && /^```text$/ { block = 1; next }
+     block && /^```$/ { exit }
+     block { print }' java/README.md > target/java/example.expected
+test -s target/java/example.expected
+$JAVA_RUN "$JAVA_LIB" Example > target/java/example.actual
+diff -u target/java/example.expected target/java/example.actual
+javadoc -quiet -Xdoclint:all -Werror --release 22 -d target/java/doc -sourcepath java/src/main/java -subpackages com.ricemath.interp 2>&1 | tee target/java/javadoc.log
+if grep -q -i "warning" target/java/javadoc.log; then fail "javadoc printed a warning"; fi
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build (f64 and f32)"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-interp-wasm

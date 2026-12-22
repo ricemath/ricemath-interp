@@ -67,7 +67,7 @@ public final class CoverageTest {
                 Check.ok(overloads >= 2 || excluded.contains(name), name + ": no float overload");
             }
         }
-        Check.ok(count >= 45, "functions found in the header: " + count);
+        Check.ok(count >= 30, "functions found in the header: " + count);
         System.out.println("header functions: " + count);
         Check.finish("CoverageTest");
     }

@@ -17,7 +17,7 @@ _LANGS = [
     ("C", "docs/c-api.md"),
     ("R (under construction)", UC + "r"),
     ("Perl", "docs/perl.md"),
-    ("Java (under construction)", UC + "java"),
+    ("Java", "java/README.md"),
     ("Ada", "docs/ada.md"),
     ("Kotlin (under construction)", UC + "kotlin"),
     ("Fortran", "fortran/README.md"),
@@ -56,6 +56,7 @@ PAGES = [
     "python/README.md",
     "wasm/js/README.md",
     "go/README.md",
+    "java/README.md",
     "fortran/README.md",
     "cobol/README.md",
 ]
