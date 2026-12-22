@@ -16,7 +16,9 @@ final class Call implements AutoCloseable {
     private static final MemoryLayout END32 = MemoryLayout.structLayout(ValueLayout.JAVA_INT,
             ValueLayout.JAVA_FLOAT, ValueLayout.JAVA_FLOAT);
 
+    /** Part of the error detail. */
     private final Arena arena = Arena.ofConfined();
+    /** Part of the error detail. */
     private final MemorySegment detail = arena.allocate(DETAIL_SIZE, 8);
     final boolean f32;
 

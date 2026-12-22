@@ -10,17 +10,27 @@ package com.ricemath.interp;
  * @param right the value at the right end
  */
 public record End(EndKind kind, double left, double right) {
-    /** @return the not-a-knot rule */
+    /**
+     * Gives a value.
+     *
+     * @return the not-a-knot rule
+     */
     public static End notAKnot() {
         return new End(EndKind.NOT_A_KNOT, 0, 0);
     }
 
-    /** @return the natural rule */
+    /**
+     * Gives a value.
+     *
+     * @return the natural rule
+     */
     public static End natural() {
         return new End(EndKind.NATURAL, 0, 0);
     }
 
     /**
+     * Makes the clamped rule.
+     *
      * @param left the slope at the left end
      * @param right the slope at the right end
      * @return the clamped rule
@@ -30,6 +40,8 @@ public record End(EndKind kind, double left, double right) {
     }
 
     /**
+     * Makes the second-derivative rule.
+     *
      * @param left the second derivative at the left end
      * @param right the second derivative at the right end
      * @return the second-derivative rule

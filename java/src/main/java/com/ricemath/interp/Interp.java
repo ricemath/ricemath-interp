@@ -18,7 +18,11 @@ public final class Interp {
 
     // ---- version and error names ----
 
-    /** @return the version text of the C library */
+    /**
+     * Gives a value.
+     *
+     * @return the version text of the C library
+     */
     public static String version() {
         return Native.callString("rm_interp_version");
     }

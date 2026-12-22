@@ -13,12 +13,19 @@ public final class InterpException extends RuntimeException {
     private static final int EXPECTED_VALUE = 8;
     private static final int FOUND_VALUE = 16;
 
+    /** Part of the error detail. */
     private final ErrorKind kind;
+    /** Part of the error detail. */
     private final int position;
+    /** Part of the error detail. */
     private final String field;
+    /** Part of the error detail. */
     private final String reason;
+    /** Part of the error detail. */
     private final long[] counts;
+    /** Part of the error detail. */
     private final double[] values;
+    /** Part of the error detail. */
     private final int set;
 
     InterpException(ErrorKind kind, int position, int set, long[] counts, double[] values, String field, String reason) {
@@ -36,47 +43,83 @@ public final class InterpException extends RuntimeException {
         this(kind, -1, 0, new long[3], new double[2], field, reason);
     }
 
-    /** @return the kind of the error */
+    /**
+     * Gives a value.
+     *
+     * @return the kind of the error
+     */
     public ErrorKind kind() {
         return kind;
     }
 
-    /** @return the zero-based argument position in the C call, or -1 when there is none */
+    /**
+     * Gives a value.
+     *
+     * @return the zero-based argument position in the C call, or -1 when there is none
+     */
     public int position() {
         return position;
     }
 
-    /** @return the name of the input at fault, or an empty text */
+    /**
+     * Gives a value.
+     *
+     * @return the name of the input at fault, or an empty text
+     */
     public String field() {
         return field;
     }
 
-    /** @return the reason in words, or an empty text */
+    /**
+     * Gives a value.
+     *
+     * @return the reason in words, or an empty text
+     */
     public String reason() {
         return reason;
     }
 
-    /** @return the number that the call expected, when it is set */
+    /**
+     * Gives a value.
+     *
+     * @return the number that the call expected, when it is set
+     */
     public OptionalLong expected() {
         return (set & EXPECTED) != 0 ? OptionalLong.of(counts[0]) : OptionalLong.empty();
     }
 
-    /** @return the number that the call found, when it is set */
+    /**
+     * Gives a value.
+     *
+     * @return the number that the call found, when it is set
+     */
     public OptionalLong found() {
         return (set & FOUND) != 0 ? OptionalLong.of(counts[1]) : OptionalLong.empty();
     }
 
-    /** @return the index of the bad item, when it is set */
+    /**
+     * Gives a value.
+     *
+     * @return the index of the bad item, when it is set
+     */
     public OptionalLong index() {
         return (set & INDEX) != 0 ? OptionalLong.of(counts[2]) : OptionalLong.empty();
     }
 
-    /** @return the value that the call expected, when it is set */
+    /**
+     * Gives a value.
+     *
+     * @return the value that the call expected, when it is set
+     */
     public OptionalDouble expectedValue() {
         return (set & EXPECTED_VALUE) != 0 ? OptionalDouble.of(values[0]) : OptionalDouble.empty();
     }
 
-    /** @return the value that the call found, when it is set */
+    /**
+     * Gives a value.
+     *
+     * @return the value that the call found, when it is set
+     */
     public OptionalDouble foundValue() {
         return (set & FOUND_VALUE) != 0 ? OptionalDouble.of(values[1]) : OptionalDouble.empty();
     }

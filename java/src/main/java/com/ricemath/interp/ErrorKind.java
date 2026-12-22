@@ -25,6 +25,7 @@ public enum ErrorKind {
     /** The library gave a reason that this version does not know. */
     UNKNOWN_ERROR(11);
 
+    /** Part of the error detail. */
     private final int value;
 
     ErrorKind(int value) {
