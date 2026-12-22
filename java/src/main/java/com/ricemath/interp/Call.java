@@ -78,6 +78,10 @@ final class Call implements AutoCloseable {
         return d;
     }
 
+    MemorySegment arenaLong() {
+        return arena.allocate(8, 8);
+    }
+
     Object scalar(double v) {
         return f32 ? (Object) Float.valueOf((float) v) : (Object) Double.valueOf(v);
     }
