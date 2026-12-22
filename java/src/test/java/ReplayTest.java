@@ -147,6 +147,9 @@ public final class ReplayTest {
         String err = r.get("error");
         try {
             body.run();
+        } catch (NumberFormatException e) {
+            Check.fail(what + ": unreadable row (" + err + "): " + e.getMessage());
+            return false;
         } catch (InterpException e) {
             return matches(what, err, e.kind(), e.field());
         } catch (InterpException0 e) {
@@ -209,7 +212,6 @@ public final class ReplayTest {
                 double[] x = r.list("x");
                 double[] y = r.list("y");
                 double t = r.num("t");
-                double k = r.num("k");
                 double value;
                 double d1;
                 double d2 = Double.NaN;
@@ -225,6 +227,7 @@ public final class ReplayTest {
                     d1 = e.derivative();
                     d2 = e.secondDerivative();
                 }
+                double k = r.num("k");
                 near(what + " value", value, r.num("value"), k, eps, r.num("s0"));
                 near(what + " d1", d1, r.num("d1"), k, eps, r.num("s1"));
                 if (r.has("d2")) {
