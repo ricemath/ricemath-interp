@@ -7,15 +7,15 @@ The files in `.github/workflows/` are the template for the other libraries.
 
 Each file has one `env` block at the top. Change only these values for another library.
 
-| Name | Meaning | Files |
-| --- | --- | --- |
-| `LIB_CRATE` | Name of the main crate | `release-ci.yml` |
-| `LIB_CAPI_PACKAGE` | Cargo package of the C library | all three |
-| `LIB_CAPI_FILE` | File stem of the C library | `release-ci.yml`, `c-release.yml` |
-| `LIB_HEADER` | Name of the C header | `c-release.yml` |
-| `LIB_WASM_PACKAGE` | Cargo package of the wasm crate | `release-ci.yml`, `wheels.yml` |
-| `LIB_PYTHON_PACKAGE` | Name of the Python package | `release-ci.yml`, `wheels.yml` |
-| `LIB_REPLAY_EXAMPLE` | Example that writes the fixture replay | `release-ci.yml`, `wheels.yml` |
+| Name | Meaning | Files | Value in this repository |
+| --- | --- | --- | --- |
+| `LIB_CRATE` | Name of the main crate | `release-ci.yml` | `ricemath-interp` |
+| `LIB_CAPI_PACKAGE` | Cargo package of the C library | all three | `ricemath-interp-capi` |
+| `LIB_CAPI_FILE` | File stem of the C library | `release-ci.yml`, `c-release.yml` | `ricemath_interp_capi` |
+| `LIB_HEADER` | Name of the C header | `c-release.yml` | `ricemath_interp.h` |
+| `LIB_WASM_PACKAGE` | Cargo package of the wasm crate | `release-ci.yml`, `wheels.yml` | `ricemath-interp-wasm` |
+| `LIB_PYTHON_PACKAGE` | Name of the Python package | `release-ci.yml`, `wheels.yml` | `pyrmathinterp` |
+| `LIB_REPLAY_EXAMPLE` | Example that writes the fixture replay | `release-ci.yml`, `wheels.yml` | `fixture_results` |
 
 The `publish` job of `wheels.yml` has fixed text, because PyPI and `tools/gate.sh` check it.
 Change its package name and URL by hand.
@@ -38,10 +38,7 @@ Change its package name and URL by hand.
 `release.yml` publishes the crate by trusted publishing. It uses no stored token.
 The job `check` runs the tests and a package check. The job `publish-crate` runs only for a pushed `v*` tag.
 
-Values to change in the `env` block of `release.yml`:
-
-- `LIB_CRATE_INDEX_PATH`: the crates.io index path of the crate, for example `ri/ce/ricemath-interp`.
-- `LIB_TOOLCHAIN`: the pinned Rust toolchain.
+The Rust toolchain of `release.yml` is pinned in its steps (1.100.1).
 
 Steps the owner does by hand:
 
