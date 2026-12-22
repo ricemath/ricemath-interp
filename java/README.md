@@ -8,7 +8,30 @@ The Java package is `com.ricemath.interp`. It calls the C library `ricemath_inte
 
 ## Install
 
-No jar is released yet. Build it from a checkout of the repository. You need Java 22 or newer and a Rust toolchain.
+Use Java 22 or newer. After the owner publishes the release to Maven Central, add this dependency:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-interp</artifactId>
+  <version>0.1.2</version>
+</dependency>
+```
+
+For Gradle (Kotlin DSL):
+
+```kotlin
+repositories { mavenCentral() }
+dependencies { implementation("com.ricemath:ricemath-interp:0.1.2") }
+```
+
+The jar bundles Linux (glibc) x86_64 and aarch64, macOS x86_64 and aarch64,
+and Windows x86_64. Windows aarch64 is not included. No C library installation is needed
+on these platforms. Start Java with `--enable-native-access=ALL-UNNAMED`.
+The loader extracts the platform library into a private temporary directory for the
+process, then unloads it and removes the files at JVM shutdown.
+
+To build from a checkout instead, you need a Rust toolchain:
 
 ```text
 git clone https://github.com/ricemath/ricemath-interp
@@ -29,10 +52,10 @@ The package looks for the library in this order:
 
 1. the file named by the system property `ricemath.interp.lib`;
 2. the file named by the environment variable `RICEMATH_INTERP_LIB`;
-3. a library packed in the jar, under `native/`;
+3. a library packed in the jar, under `native/<os>-<arch>/<file>` (for example `native/linux-x86_64/libricemath_interp_capi.so`);
 4. the system library path (the file `libricemath_interp_capi.so` on Linux, `libricemath_interp_capi.dylib` on macOS, `ricemath_interp_capi.dll` on Windows).
 
-When none works, the error message names the property and the file name that it expects.
+When none works, the error message names the platform, the property and the file name that it expects.
 
 ## Quick start
 
