@@ -32,6 +32,54 @@ if (process.argv[2] === '--check-workflows') {
     process.exitCode = 1;
   }
 } else {
+  function checkMaven(workflow) {
+    assert.match(workflow, /tags: \['v\*'\]/);
+    assert.match(workflow, /workflow_dispatch:/);
+    assert.doesNotMatch(workflow, /uses:\s+ricemath\//);
+    assert.doesNotMatch(workflow, /uses:.*\.github\/workflows\//);
+    for (const line of workflow.split('\n').filter((line) => /^\s*(?:-\s*)?uses:/.test(line))) {
+      assert.match(line, /@[0-9a-f]{40} # /);
+    }
+    const c = readFileSync(join(root, '.github/workflows/c-release.yml'), 'utf8');
+    const rows = (text) => [...text.matchAll(/- target: ([\w-]+)\n\s+os: ([\w.-]+)/g)]
+      .map((match) => `${match[1]}:${match[2]}`).sort();
+    assert.deepEqual(rows(workflow), rows(c), 'same native targets and real runners as C release');
+    const replay = workflow.split('\n  replay:\n')[1]?.split('\n  publish:\n')[0];
+    assert.ok(replay, 'replay job is required');
+    for (const row of rows(c)) assert.ok(replay.includes(row.split(':')[1]), `replay missing ${row}`);
+    assert.match(replay, /needs: package/);
+    assert.match(replay, /JarTest tests\/fixtures/);
+    assert.match(replay, /-Djava.library.path=/);
+    const publish = workflow.split('\n  publish:\n')[1];
+    assert.ok(publish, 'publish job is required');
+    assert.match(publish, /needs: \[package, replay\]/);
+    assert.match(publish, /if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith\(github.ref_name, 'v'\)/);
+    assert.match(publish, /environment: maven-central/);
+    assert.match(publish, /ERROR: maven-central secret/);
+    assert.match(publish, /error.code != 404/);
+    assert.match(publish, /Version already on Maven Central; no publication/);
+    assert.match(publish, /name: Sign and publish to Maven Central\n\s+if: steps.central.outputs.exists == 'false'/);
+    assert.match(publish, /-Pcentral deploy/);
+  }
+  test('Given maven.yml, when checked, then tags, pins, native matrix and jar replay guard publication', () => {
+    checkMaven(readFileSync(join(root, '.github/workflows/maven.yml'), 'utf8'));
+  });
+  for (const [label, before, after] of [
+    ['manual publication', "github.event_name == 'push' &&", "github.event_name == 'workflow_dispatch' ||"],
+    ['missing pin', 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1', 'actions/checkout@main'],
+    ['foreign workflow', 'actions/checkout@', 'ricemath/other/.github/workflows/build.yml@'],
+    ['missing platform replay', 'macos-15, windows-2025]', 'macos-15]'],
+    ['publication before replay', 'needs: [package, replay]', 'needs: package'],
+    ['republish existing version', "if: steps.central.outputs.exists == 'false'", 'if: always()'],
+  ]) {
+    test(`Given ${label}, when Maven workflow is checked, then it fails`, () => {
+      const workflow = readFileSync(join(root, '.github/workflows/maven.yml'), 'utf8');
+      const changed = workflow.replaceAll(before, after);
+      assert.notEqual(changed, workflow);
+      assert.throws(() => checkMaven(changed));
+    });
+  }
+
   test('Given Excel TypeScript tests, when Node runs, then native type stripping is available', () => {
     assert.ok(process.features.typescript, 'node must support --experimental-strip-types for Excel tests');
   });

@@ -218,16 +218,15 @@ jobs:
           GNUPGHOME=$(mktemp -d)
           chmod 700 "$GNUPGHOME"
           printf '%s' "$MAVEN_GPG_KEY" | gpg --batch --import
-          python3 - <<'PY'
+          # A pipe supplies Maven settings without storing credentials in a file.
+          mvn --batch-mode --no-transfer-progress --settings <(python3 - <<'PY'
           import os
+          import sys
           import xml.etree.ElementTree as ET
           root = ET.Element('settings')
           server = ET.SubElement(ET.SubElement(root, 'servers'), 'server')
           for name, value in [('id', 'central'), ('username', os.environ['CENTRAL_USERNAME']), ('password', os.environ['CENTRAL_PASSWORD'])]:
               ET.SubElement(server, name).text = value
-          path = os.path.join(os.environ['RUNNER_TEMP'], 'maven-settings.xml')
-          fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-          with os.fdopen(fd, 'wb') as output:
-              ET.ElementTree(root).write(output, encoding='utf-8', xml_declaration=True)
+          ET.ElementTree(root).write(sys.stdout.buffer, encoding='utf-8', xml_declaration=True)
           PY
-          mvn --batch-mode --no-transfer-progress --settings "$RUNNER_TEMP/maven-settings.xml" -f java/pom.xml -Pcentral deploy
+          ) -f java/pom.xml -Pcentral deploy
