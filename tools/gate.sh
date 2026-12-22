@@ -22,7 +22,7 @@ require_target() {
   esac
 }
 
-for tool in c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint jar java javac javadoc node perl perlcritic perltidy podchecker prove ruff rustup staticcheck tsc; do
+for tool in c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint java javac javadoc node perl perlcritic perltidy podchecker prove ruff rustup staticcheck tsc; do
   require_tool "$tool"
 done
 require_target thumbv7em-none-eabihf
@@ -269,6 +269,10 @@ target/capi/example > target/capi/example.actual
 diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
+
+step "Java: Maven workflow regression tests"
+require_tool jar
+node --test java/tests/maven-workflow.mjs
 
 step "Java: Maven metadata and version (offline XML parser)"
 python3 -I - <<'PY_POM'
