@@ -103,7 +103,7 @@ class Archive:
     def writestr(self, name, content): entries[name] = content
 zipfile.ZipFile = Archive
 requests = []
-state = ${JSON.stringify(state)}
+expected_state = ${JSON.stringify(state)}
 def response(request, timeout):
     requests.append(request)
     assert request.get_method() == 'POST'
@@ -113,18 +113,18 @@ def response(request, timeout):
         assert b'name="bundle"' in request.data
         return io.BytesIO(b'test-deployment')
     assert 'id=test-deployment' in request.full_url
-    return io.BytesIO(json.dumps({'deploymentState': 'PUBLISHING' if state == 'TIMEOUT' else state}).encode())
+    return io.BytesIO(json.dumps({'deploymentState': 'PUBLISHING' if expected_state == 'TIMEOUT' else expected_state}).encode())
 urllib.request.urlopen = response
 time.sleep = lambda seconds: None
 try:
     exec(${JSON.stringify(code)})
-    assert state == 'PUBLISHED'
+    assert expected_state == 'PUBLISHED'
 except SystemExit as error:
-    assert state != 'PUBLISHED'
-    assert ('validation failed' if state == 'FAILED' else 'did not complete') in str(error)
+    assert expected_state != 'PUBLISHED'
+    assert ('validation failed' if expected_state == 'FAILED' else 'did not complete') in str(error)
 assert len(entries) == 24, entries.keys()
-assert len(requests) == (121 if state == 'TIMEOUT' else 2)
-print('Central bundle and ' + state + ' handling: ok')
+assert len(requests) == (121 if expected_state == 'TIMEOUT' else 2)
+print('Central bundle and ' + expected_state + ' handling: ok')
 `;
       const result = spawnSync('python3', ['-I', '-c', harness], { cwd: root, encoding: 'utf8', timeout: 5000 });
       assert.equal(result.status, 0, result.stdout + result.stderr);
