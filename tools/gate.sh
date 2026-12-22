@@ -270,6 +270,42 @@ diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
 
+step "Java: Maven workflow regression tests"
+require_tool jar
+node --test java/tests/maven-workflow.mjs
+
+step "Java: Maven metadata and version (offline XML parser)"
+python3 -I - <<'PY_POM'
+import tomllib
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+root = ET.parse("java/pom.xml").getroot()
+ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+def value(path):
+    node = root.find("/".join("m:" + part for part in path.split("/")), ns)
+    if node is None or not (node.text or "").strip():
+        raise ValueError("pom.xml missing " + path)
+    return node.text.strip()
+
+assert value("modelVersion") == "4.0.0"
+assert value("groupId") == "com.ricemath"
+assert value("artifactId") == "ricemath-interp"
+assert value("version") == tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
+for field in ("name", "description", "url", "developers/developer/name",
+              "scm/connection", "scm/developerConnection", "scm/url"):
+    value(field)
+assert value("url") == "https://ricemath.com"
+assert {n.text for n in root.findall("m:licenses/m:license/m:name", ns)} == {"MIT", "Apache-2.0"}
+assert all(n.find("m:url", ns) is not None for n in root.findall("m:licenses/m:license", ns))
+assert not root.findall(".//m:dependencies/m:dependency", ns)
+plugins = root.findall("m:build/m:plugins/m:plugin", ns)
+for artifact, goal in (("maven-source-plugin", "jar-no-fork"), ("maven-javadoc-plugin", "jar")):
+    assert any(p.findtext("m:artifactId", namespaces=ns) == artifact
+               and goal in [g.text for g in p.findall(".//m:goal", ns)] for p in plugins)
+print("Java POM: metadata, both licenses, source/javadoc jars and Cargo version agree")
+PY_POM
+
 step "Java: javac -Xlint:all -Werror, tests (replay, coverage, errors, loader, 4 threads), example of java/README.md, javadoc -Xdoclint:all"
 rm -rf target/java
 mkdir -p target/java/classes target/java/test target/java/doc
@@ -281,7 +317,9 @@ $JAVA_RUN "$JAVA_LIB" ReplayTest tests/fixtures
 $JAVA_RUN "$JAVA_LIB" CoverageTest capi/include/ricemath_interp.h java/README.md
 $JAVA_RUN "$JAVA_LIB" ErrorTest
 $JAVA_RUN "$JAVA_LIB" ThreadTest
-$JAVA_RUN -Dricemath.interp.lib=/nonexistent/libricemath_interp_capi.so LoaderTest
+env -u RICEMATH_INTERP_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH $JAVA_RUN -Djava.library.path= -Dricemath.interp.lib=/nonexistent/libricemath_interp_capi.so LoaderTest
+# The unsupported platform must be diagnosed before the JDK initializes its native linker.
+env -u RICEMATH_INTERP_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH $JAVA_RUN -Djava.library.path= -Dos.name=Unavailable -Dos.arch=unknown LoaderTest platform
 awk '/^<!-- expected output of java\/examples\/Example.java -->$/ { marked = 1; next }
      marked && /^```text$/ { block = 1; next }
      block && /^```$/ { exit }
@@ -291,6 +329,30 @@ $JAVA_RUN "$JAVA_LIB" Example > target/java/example.actual
 diff -u target/java/example.expected target/java/example.actual
 javadoc -quiet -Xdoclint:all -Werror --release 22 -d target/java/doc -sourcepath java/src/main/java -subpackages com.ricemath.interp 2>&1 | tee target/java/javadoc.log
 if grep -q -i "warning" target/java/javadoc.log; then fail "javadoc printed a warning"; fi
+
+step "Java: replay from the platform jar without a library override; shutdown removes extraction"
+mkdir -p target/java/resources/META-INF target/java/tmp
+cp LICENSE-MIT LICENSE-APACHE NOTICE target/java/resources/META-INF/
+python3 -I - <<'PY_JAR'
+import platform
+import shutil
+from pathlib import Path
+
+os_name = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}[platform.system()]
+arch = {"amd64": "x86_64", "x86_64": "x86_64", "arm64": "aarch64", "aarch64": "aarch64"}[platform.machine().lower()]
+name = {"linux": "libricemath_interp_capi.so", "macos": "libricemath_interp_capi.dylib", "windows": "ricemath_interp_capi.dll"}[os_name]
+dest = Path("target/java/resources/native") / f"{os_name}-{arch}"
+dest.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(Path("target/release") / name, dest / name)
+PY_JAR
+jar --create --file target/java/ricemath-interp.jar -C target/java/classes . -C target/java/resources .
+env -u RICEMATH_INTERP_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS \
+  java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Djava.io.tmpdir="$PWD/target/java/tmp" \
+  -cp target/java/ricemath-interp.jar:target/java/test JarTest tests/fixtures
+env -u RICEMATH_INTERP_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH \
+  java --enable-native-access=ALL-UNNAMED -Djava.library.path= -Dos.name=Unavailable -Dos.arch=unknown \
+  -cp target/java/ricemath-interp.jar:target/java/test LoaderTest platform
+test -z "$(find target/java/tmp -mindepth 1 -print -quit)" || fail "Java native extraction was not removed"
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build (f64 and f32)"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-interp-wasm
