@@ -16,7 +16,11 @@ import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Loads the C library and makes the call handles. */
+/**
+ * Loads the C library and makes the call handles. This is the only class that uses restricted methods:
+ * each handle has the exact layout of one function of the header.
+ */
+@SuppressWarnings("restricted")
 final class Native {
     static final String PROPERTY = "ricemath.interp.lib";
     static final String ENVIRONMENT = "RICEMATH_INTERP_LIB";
