@@ -1,66 +1,118 @@
-# It builds the platform wheels and publishes them on a `py-v*` tag.
-# Builds the platform wheels of the Python package pyrmathinterp (python/) with maturin: each wheel
-# holds the compiled pyo3 module pyrmathinterp._native_pyo3 (abi3, CPython 3.11 or later) and the
-# Python files of the package. The fixture replay test runs against each installed wheel that the
-# runner can execute. The publish job uploads to PyPI by trusted publishing: no token, no secret.
+# Builds the pyrmathinterp wheels and publishes them on a py-v* tag (PyPI trusted publishing).
+# The publish job needs no token and no secret: PyPI trusts this workflow, environment pypi.
+# Library-specific names: only the env block below (the publish job keeps its fixed text).
 name: wheels
+
 on:
   push:
     tags: ["py-v*"]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 env:
-  RUST_TOOLCHAIN: "1.100.1"
+  LIB_CAPI_PACKAGE: ricemath-interp-capi
+  LIB_WASM_PACKAGE: ricemath-interp-wasm
+  LIB_PYTHON_PACKAGE: pyrmathinterp
+  LIB_REPLAY_EXAMPLE: fixture_results
+  # LF line ends on every runner: git reads these before the checkout step.
+  GIT_CONFIG_COUNT: "2"
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: "false"
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+
 jobs:
   wheels:
-    name: wheels ${{ matrix.name }}
+    name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: linux-x86_64, os: ubuntu-24.04, target: x86_64, manylinux: auto, test: true }
-          - { name: linux-x86_64-musl, os: ubuntu-24.04, target: x86_64, manylinux: musllinux_1_2, test: false }
-          - { name: linux-aarch64, os: ubuntu-24.04-arm, target: aarch64, manylinux: auto, test: true }
-          - { name: linux-aarch64-musl, os: ubuntu-24.04-arm, target: aarch64, manylinux: musllinux_1_2, test: false }
-          - { name: macos-x86_64, os: macos-15-intel, target: x86_64, manylinux: "", test: true }
-          - { name: macos-arm64, os: macos-15, target: aarch64, manylinux: "", test: true }
-          - { name: windows-amd64, os: windows-2022, target: x64, manylinux: "", test: true }
+          - { name: linux-x86_64, os: ubuntu-24.04, image: "quay.io/pypa/manylinux2014_x86_64", pre: "" }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm, image: "quay.io/pypa/manylinux2014_aarch64", pre: "" }
+          - { name: linux-i686, os: ubuntu-24.04, image: "quay.io/pypa/manylinux2014_i686", pre: "linux32" }
+          - { name: musllinux-x86_64, os: ubuntu-24.04, image: "quay.io/pypa/musllinux_1_2_x86_64", pre: "", rustflags: "-C target-feature=-crt-static" }
+          - { name: musllinux-aarch64, os: ubuntu-24.04-arm, image: "quay.io/pypa/musllinux_1_2_aarch64", pre: "", rustflags: "-C target-feature=-crt-static" }
+          - { name: macos-x86_64, os: macos-15-intel, arch: x64, deployment: "10.12" }
+          - { name: macos-arm64, os: macos-15, arch: arm64, deployment: "11.0" }
+          - { name: windows-x64, os: windows-2025, arch: x64 }
+          - { name: windows-arm64, os: windows-11-arm, arch: arm64 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-      - name: Build the wheel with maturin
-        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
-        with:
-          working-directory: python
-          target: ${{ matrix.target }}
-          manylinux: ${{ matrix.manylinux }}
-          rust-toolchain: ${{ env.RUST_TOOLCHAIN }}
-          args: --release --locked --out ../wheelhouse
-      - name: Install the wheel and run the fixture replay through pyo3
-        if: ${{ matrix.test }}
+      # Linux: build and test inside the manylinux or musllinux image, so the wheel tag is true.
+      - name: Build and test the wheel in the image
+        if: matrix.image != ''
         shell: bash
+        env:
+          IMAGE: ${{ matrix.image }}
+          PRE: ${{ matrix.pre }}
+          IMAGE_RUSTFLAGS: ${{ matrix.rustflags }}
         run: |
-          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
-          cargo +"$RUST_TOOLCHAIN" run --locked --quiet -p ricemath-interp-wasm --example fixture_results > fixture_results.tsv
-          python -m venv wheel-venv
-          if [ -d wheel-venv/Scripts ]; then py=wheel-venv/Scripts/python; else py=wheel-venv/bin/python; fi
-          "$py" -m pip install pytest
-          "$py" -m pip install --no-deps --no-index wheelhouse/*.whl
-          mkdir -p wheel-run
-          cd wheel-run
+          script="$RUNNER_TEMP/wheel-in-image.sh"
+          cat > "$script" <<'SH'
+          set -euxo pipefail
+          py=/opt/python/cp312-cp312/bin
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          . "$HOME/.cargo/env"
+          export RUSTUP_TOOLCHAIN=stable
+          export RUSTFLAGS="$IMAGE_RUSTFLAGS"
+          "$py/python" -m pip install "maturin>=1.7,<2" pytest
+          cd python
+          "$py/python" -m maturin build --release --locked --out ../wheelhouse
+          cd ..
+          "$py/python" -m pip install --no-deps --no-index --find-links wheelhouse "$LIB_PYTHON_PACKAGE"
+          cargo run --locked --quiet -p "$LIB_WASM_PACKAGE" --example "$LIB_REPLAY_EXAMPLE" > fixture_results.tsv
+          mkdir -p wheel-run && cd wheel-run
           PYRMATHINTERP_WHEEL="$(ls ../wheelhouse/*.whl)" PYRMATHINTERP_EXPECT_BACKEND=pyo3 \
           RICEMATH_INTERP_RESULTS="$PWD/../fixture_results.tsv" \
-            "../$py" -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. \
+            "$py/python" -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. \
+            ../python/tests/test_pyo3_wheel.py ../python/tests/test_replay.py
+          SH
+          docker run --rm -v "$PWD:/w" -v "$script:/wheel-in-image.sh:ro" -w /w \
+            -e IMAGE_RUSTFLAGS -e LIB_CAPI_PACKAGE -e LIB_WASM_PACKAGE -e LIB_PYTHON_PACKAGE -e LIB_REPLAY_EXAMPLE \
+            "$IMAGE" $PRE bash /wheel-in-image.sh
+      # macOS and Windows: build on the runner with the maturin module, no maturin-action.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.image == ''
+        with:
+          python-version: "3.12"
+          architecture: ${{ matrix.arch }}
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        if: matrix.image == ''
+        with:
+          toolchain: stable
+      - name: Build the wheel
+        if: matrix.image == ''
+        shell: bash
+        env:
+          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment }}
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          python -m pip install "maturin>=1.7,<2" pytest
+          cd python
+          python -m maturin build --release --locked --out ../wheelhouse
+      - name: Test the wheel with the fixture replay
+        if: matrix.image == ''
+        shell: bash
+        env:
+          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment }}
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          python -m pip install --no-deps --no-index --find-links wheelhouse "$LIB_PYTHON_PACKAGE"
+          cargo run --locked --quiet -p "$LIB_WASM_PACKAGE" --example "$LIB_REPLAY_EXAMPLE" > fixture_results.tsv
+          mkdir -p wheel-run && cd wheel-run
+          PYRMATHINTERP_WHEEL="$(ls ../wheelhouse/*.whl)" PYRMATHINTERP_EXPECT_BACKEND=pyo3 \
+          RICEMATH_INTERP_RESULTS="$PWD/../fixture_results.tsv" \
+            python -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. \
             ../python/tests/test_pyo3_wheel.py ../python/tests/test_replay.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-${{ matrix.name }}
           path: wheelhouse/*.whl
-          if-no-files-found: error
+
   publish:
     name: publish to PyPI
     needs: wheels
