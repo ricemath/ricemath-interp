@@ -1563,3 +1563,194 @@ test wide_cubic_interval ... ok
 test slope_props::route_s_central_gradients_and_transpose ... ok
 test slope_props::tensor_node_slopes_and_reflection ... ok
 test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+test more_than_100000_knots_all_slope_families ... ok
+test audit::tracked_text_names_no_machine_branch_or_home_path ... ok
+test fresh_search_and_chunked_batch_both_precisions ... ok
+test fresh_points_f64_and_f32 ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
+
+     Running tests/version_check.rs (target/debug/build/ricemath-interp/63ba8efad5b99224/out/version_check-63ba8efad5b99224)
+
+running 3 tests
+test manifests_and_citation_state_the_crate_version ... ok
+test lock_files_state_the_crate_version_for_own_packages ... ok
+test gate_check_fails_when_the_python_version_differs ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+   Doc-tests ricemath_interp
+
+running 37 tests
+test src/akima.rs - akima::akima_slopes (line 56) ... ok
+test src/akima.rs - akima::makima_slopes (line 120) ... ok
+test src/bicubic.rs - bicubic::bicubic (line 171) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic (line 32) ... ok
+test src/batch.rs - batch::linear_values_sorted (line 126) ... ok
+test src/batch.rs - batch::cubic_values_sorted (line 46) ... ok
+test src/bilinear.rs - bilinear::bilinear (line 48) ... ok
+test src/bicubic.rs - bicubic::bicubic_slopes (line 46) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::derivative (line 418) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::integral (line 522) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::slopes (line 220) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::eval (line 311) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::new (line 82) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::knots (line 138) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::second_derivative (line 465) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::extrapolate (line 261) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::value (line 371) ... ok
+test src/grid.rs - grid::check_grid (line 59) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::values (line 179) ... ok
+test src/lib.rs - (line 18) ... ok
+test src/grid.rs - grid::check_values (line 125) ... ok
+test src/grid.rs - grid::find_interval (line 184) ... ok
+test src/lib.rs - (line 30) ... ok
+test src/linear.rs - linear::Linear (line 18) ... ok
+test src/linear.rs - linear::Linear<'a,T>::eval (line 251) ... ok
+test src/linear.rs - linear::Linear<'a,T>::derivative (line 361) ... ok
+test src/linear.rs - linear::Linear<'a,T>::extrapolate (line 201) ... ok
+test src/linear.rs - linear::Linear<'a,T>::integral (line 414) ... ok
+test src/linear.rs - linear::Linear<'a,T>::knots (line 119) ... ok
+test src/linear.rs - linear::Linear<'a,T>::value (line 309) ... ok
+test src/linear.rs - linear::Linear<'a,T>::new (line 72) ... ok
+test src/linear.rs - linear::Linear<'a,T>::values (line 160) ... ok
+test src/pchip.rs - pchip::pchip_slopes (line 52) ... ok
+test src/simd/mod.rs - simd::batch_kernel (line 58) ... ok
+test src/simd/mod.rs - simd::force_scalar (line 30) ... ok
+test src/spline.rs - spline::cubic_spline_slopes (line 81) ... ok
+test src/periodic.rs - periodic::periodic_spline_slopes (line 57) ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+all doctests ran in 0.86s; merged doctests compilation took 0.85s
+
+== cargo doc, warnings are errors
+    Checking ricemath-interp v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work)
+ Documenting ricemath-interp v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work)
+    Checking ricemath-interp-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work/capi)
+ Documenting ricemath-interp-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work/capi)
+ Documenting ricemath-interp-wasm v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.25s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work/target/doc/ricemath_interp/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+   Compiling libm v0.2.16
+   Compiling ricemath-interp v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.61s
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.03s
+
+== C library: release workflow check
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running tests/c_release_workflow.rs (target/debug/build/ricemath-interp-capi/a1f3277bb2a990c7/out/c_release_workflow-a1f3277bb2a990c7)
+
+running 5 tests
+test docs_have_prebuilt_section ... ok
+test check_fails_when_pin_removed ... ok
+test nuget_workflow_publishes_only_on_a_version_tag_with_pinned_actions ... ok
+test workflow_is_good ... ok
+test check_fails_when_release_can_run_on_dispatch ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+== C library: C99 smoke test
+399 checks
+
+== C library: header is valid C++11
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== Java: Maven workflow regression tests
+TAP version 13
+# Subtest: Given maven.yml, when checked, then tags, pins, native matrix and jar replay guard publication
+ok 1 - Given maven.yml, when checked, then tags, pins, native matrix and jar replay guard publication
+  ---
+  duration_ms: 9.000632
+  type: 'test'
+  ...
+# Subtest: Given manual publication, when Maven workflow is checked, then it fails
+ok 2 - Given manual publication, when Maven workflow is checked, then it fails
+  ---
+  duration_ms: 3.461606
+  type: 'test'
+  ...
+# Subtest: Given missing pin, when Maven workflow is checked, then it fails
+ok 3 - Given missing pin, when Maven workflow is checked, then it fails
+  ---
+  duration_ms: 1.06149
+  type: 'test'
+  ...
+# Subtest: Given foreign workflow, when Maven workflow is checked, then it fails
+ok 4 - Given foreign workflow, when Maven workflow is checked, then it fails
+  ---
+  duration_ms: 7.644071
+  type: 'test'
+  ...
+# Subtest: Given missing platform replay, when Maven workflow is checked, then it fails
+ok 5 - Given missing platform replay, when Maven workflow is checked, then it fails
+  ---
+  duration_ms: 1.879587
+  type: 'test'
+  ...
+# Subtest: Given publication before replay, when Maven workflow is checked, then it fails
+ok 6 - Given publication before replay, when Maven workflow is checked, then it fails
+  ---
+  duration_ms: 2.359147
+  type: 'test'
+  ...
+# Subtest: Given republish existing version, when Maven workflow is checked, then it fails
+ok 7 - Given republish existing version, when Maven workflow is checked, then it fails
+  ---
+  duration_ms: 2.215178
+  type: 'test'
+  ...
+# Subtest: Given Central returns PUBLISHED, when the bundle is uploaded, then publication handles the outcome
+ok 8 - Given Central returns PUBLISHED, when the bundle is uploaded, then publication handles the outcome
+  ---
+  duration_ms: 155.959091
+  type: 'test'
+  ...
+# Subtest: Given Central returns FAILED, when the bundle is uploaded, then publication handles the outcome
+ok 9 - Given Central returns FAILED, when the bundle is uploaded, then publication handles the outcome
+  ---
+  duration_ms: 171.657646
+  type: 'test'
+  ...
+# Subtest: Given Central returns TIMEOUT, when the bundle is uploaded, then publication handles the outcome
+ok 10 - Given Central returns TIMEOUT, when the bundle is uploaded, then publication handles the outcome
+  ---
+  duration_ms: 114.222445
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 649.092371
+
+== Java: Maven metadata and version (offline XML parser)
+Java POM: metadata, both licenses, source/javadoc jars and Cargo version agree
+
+== Java: javac -Xlint:all -Werror, tests (replay, coverage, errors, loader, 4 threads), example of java/README.md, javadoc -Xdoclint:all
+replayed 5872 rows
+ReplayTest: ok
+header functions: 35
+CoverageTest: ok
+ErrorTest: ok
+ThreadTest: ok
+LoaderTest: ok
+LoaderTest: ok
+
+== C#: dotnet build (no package source), dotnet format, tests, example of csharp/README.md
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:09.33
