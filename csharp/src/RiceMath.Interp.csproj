@@ -23,6 +23,6 @@
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
     <!-- The gate and nuget.yml stage the C library as runtimes/RID/native/FILE in this folder before dotnet pack. -->
-    <None Include="runtimes/*/native/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" />
+    <None Include="runtimes/*/native/*" Pack="true" PackagePath="runtimes" />
   </ItemGroup>
 </Project>

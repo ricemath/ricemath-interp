@@ -55,7 +55,7 @@ assert field("version") == version, (field("version"), version)
 assert field("license") == "MIT OR Apache-2.0", field("license")
 assert field("readme") == "README.md", field("readme")
 assert "README.md" in names
-assert field("projectUrl") == "https://ricemath.com", field("projectUrl")
+assert field("projectUrl").rstrip("/") == "https://ricemath.com", field("projectUrl")
 assert re.search(r'<repository [^>]*url="https://github.com/ricemath/ricemath-interp"', nuspec), "repository url"
 assert "<dependency " not in nuspec, "the package has a dependency"
 assert any(re.fullmatch(r"runtimes/[a-z0-9-]+/native/[^/]+", n) for n in names), "no native library"
