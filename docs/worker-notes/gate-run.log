@@ -468,3 +468,69 @@ action pins: self-test ok
 action pins: 9 workflow file(s) pinned by full commit hash
 
 == npm workflow: publish only from an npm-v tag in environment npm, a manual run is a dry run
+check_npm_workflow: self-test passed
+check_npm_workflow: .github/workflows/npm.yml passed
+
+== release files: CITATION.cff and .zenodo.json
+
+== Python package version equals the crate version
+
+== crates.io package: file list and size
+crates.io package: 59 files, archive 494414 bytes
+
+== fixtures match tests/fixtures/MANIFEST (standard-library check)
+check_fixtures: 10 files match tests/fixtures/MANIFEST
+
+== each public item has a spec, each spec names an item of a module (standard-library check)
+check_specs: 17 specs, 17 public items implemented, all consistent
+
+== user pages: plain words, Languages line, footer, no banned text (standard-library check)
+self-test ok
+pages ok
+
+== public functions have Usage, Examples, See also and Result Errors sections
+check_fn_docs: 33 public functions, all required sections present
+
+== cargo fmt --check
+
+== cargo clippy -D warnings
+   Compiling libm v0.2.16
+    Checking ricemath-interp v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work)
+    Checking ricemath-interp-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work/capi)
+    Checking ricemath-interp-wasm v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.64s
+
+== cargo clippy for aarch64 with the feature simd
+   Compiling libm v0.2.16
+    Checking ricemath-interp v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.91s
+
+== batch tests for aarch64 under qemu-aarch64 with the feature simd
+   Compiling libm v0.2.16
+   Compiling ricemath-interp v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.86s
+     Running tests/batch.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-interp/86a626f403624bab/out/batch-86a626f403624bab)
+
+running 9 tests
+test input_rules_and_partial_writes ... ok
+test kernels_have_equal_bits ... ok
+test nonfinite_results_leave_the_current_output_unwritten ... ok
+test complementary_fixture_routes ... ok
+test linear_f64 ... ok
+test cubic_f32 ... ok
+test linear_f32 ... ok
+test cubic_f64 ... ok
+test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.76s
+
+
+== lint standard v1
+lint standard v1: ok, 1 baseline exceptions
+lint standard v1: ok, 1 baseline exceptions
+
+== C lint v1
+   Compiling libm v0.2.16
+   Compiling ricemath-interp v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work)
+   Compiling ricemath-interp-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work/capi)
+    Finished `release` profile [optimized] target(s) in 4.95s
