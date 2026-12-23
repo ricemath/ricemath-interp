@@ -93,7 +93,7 @@ internal static class Tests
         e = Assert(() => Interp.PchipSlopes([0.0, 1.0], [1.0]));
         Ok(e.Kind == ErrorKind.LengthMismatch && e.Field == "y", "length " + e.Kind);
         e = Assert(() => Interp.LinearEval([0.0, 1.0], [0.0, 1.0], Extrapolate.Error, 2.0));
-        Ok(e.Kind == ErrorKind.OutsideGrid,"outside " + e.Kind);
+        Ok(e.Kind == ErrorKind.OutsideGrid, "outside " + e.Kind);
         e = Assert(() => Interp.CheckGrid(ReadOnlySpan<float>.Empty, 2));
         Ok(e.Kind == ErrorKind.TooFewPoints, "empty " + e.Kind);
         Ok(Interp.PchipSlopes([0.0, 1.0, 2.0], [0.0, 1.0, 4.0]).Length == 3, "process goes on");
