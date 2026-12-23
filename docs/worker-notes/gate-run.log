@@ -1881,3 +1881,21 @@ wheels.yml: publish job checked
    Compiling once_cell v1.21.4
    Compiling ricemath-interp v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work)
    Compiling pyo3-macros v0.30.1
+   Compiling pyrmathinterp-pyo3 v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work/python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.86s
+    Checking libc v0.2.191
+    Checking libm v0.2.16
+    Checking once_cell v1.21.4
+    Checking ricemath-interp v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work)
+    Checking pyo3-ffi v0.30.1
+    Checking pyo3 v0.30.1
+    Checking pyrmathinterp-pyo3 v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work/python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.81s
+....                                                                     [100%]
+4 passed in 0.06s
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
