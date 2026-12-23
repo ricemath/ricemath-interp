@@ -514,10 +514,24 @@ git archive --format=tar HEAD go | tar -xf - -C "$go_tmp"
 rm -rf "$go_tmp"
 ADA_OBJ="$PWD/target/ada"
 export RICEMATH_OBJ="$ADA_OBJ"
+# AUnit is found through GPR_PROJECT_PATH. The default folders are added only when
+# the present value does not already name AUnit, and the present value is kept.
+ada_has_aunit() {
+  local dir
+  local IFS=:
+  for dir in ${GPR_PROJECT_PATH:-}; do
+    if [ -n "$dir" ] && [ -f "$dir/aunit.gpr" ]; then return 0; fi
+  done
+  return 1
+}
+if ! ada_has_aunit; then
+  GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}/usr/share/gpr:/usr/local/share/gpr:$HOME/.local/share/gpr"
+  export GPR_PROJECT_PATH
+fi
 step "Ada: build with warnings as errors (ada/)"
-if command -v gprbuild >/dev/null 2>&1 && command -v gnatmake >/dev/null 2>&1; then
-  (cd ada && gprbuild -q -p -P ricemath_interp.gpr -j2)
-else echo "SKIPPED: gprbuild is not installed"; fi
+require_tool gprbuild
+require_tool gnatmake
+(cd ada && gprbuild -q -p -P ricemath_interp.gpr -j2)
 step "Ada: gnatformat --check"
 if command -v gnatformat >/dev/null 2>&1; then
   (cd ada && gnatformat --check -P ricemath_interp.gpr)
@@ -531,11 +545,10 @@ if command -v gnatprove >/dev/null 2>&1; then
   (cd ada && gnatprove -P ricemath_interp.gpr --level=2 --mode=silver -j2 --warnings=error)
 else echo "SKIPPED: gnatprove is not installed"; fi
 step "Ada: AUnit tests for Float and Long_Float"
-if command -v gprbuild >/dev/null 2>&1 && command -v gnatmake >/dev/null 2>&1; then
-  if (cd ada/tests && gprbuild -q -p -P ricemath_interp_tests.gpr -j2 2>/dev/null); then
-    (cd ada && "$ADA_OBJ/tests/test_runner")
-  else echo "SKIPPED: AUnit is not installed"; fi
-else echo "SKIPPED: gprbuild is not installed"; fi
+ada_has_aunit || fail "required Ada library AUnit is not installed (aunit.gpr not found in GPR_PROJECT_PATH)"
+rm -rf "$ADA_OBJ/tests"
+(cd ada/tests && gprbuild -q -p -P ricemath_interp_tests.gpr -j2)
+(cd ada && "$ADA_OBJ/tests/test_runner")
 unset RICEMATH_OBJ
 perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name 'Makefile.PL' \) | sort; }
 step "Perl: perl -c and podchecker (perl/)"

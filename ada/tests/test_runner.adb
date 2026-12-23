@@ -1,5 +1,6 @@
 with AUnit.Reporter.Text;
 with AUnit.Run;
+with Ada.Command_Line;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
@@ -290,8 +291,13 @@ procedure Test_Runner is
       return S;
    end Suite;
 
-   procedure Runner is new AUnit.Run.Test_Runner (Suite);
+   function Runner is new AUnit.Run.Test_Runner_With_Status (Suite);
    Reporter : AUnit.Reporter.Text.Text_Reporter;
 begin
-   Runner (Reporter);
+   --  A failed or crashed test sets a non-zero exit status, so the gate fails.
+   if Runner (Reporter) = AUnit.Success then
+      Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Success);
+   else
+      Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+   end if;
 end Test_Runner;
