@@ -2256,3 +2256,99 @@ perl/t/lib/Replay.pm source OK
 perl/t/00-dist.t .... ok
 perl/t/01-smoke.t ... ok
 perl/t/02-part2.t ... ok
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+perl/t/21-dist.t .... ok
+perl/t/22-pod.t ..... ok
+All tests successful.
+Files=7, Tests=262,  4 wallclock secs ( 0.07 usr  0.02 sys +  3.30 cusr  0.44 csys =  3.83 CPU)
+Result: PASS
+
+== R: package builds against the C library; tests of r/tests/testthat replay the fixture results
+    Finished `release` profile [optimized] target(s) in 0.02s
+* installing *source* package ‘ricemathinterp’ ...
+** this is package ‘ricemathinterp’ version ‘0.1.1’
+** using staged installation
+** libs
+using C compiler: ‘gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0’
+make: Nothing to be done for 'all'.
+installing to /home/kevin/.cache/skybuild-keeper-runs/run-154440-4ff7ad7e93c349f289b4d12b4f8f41b2/demand-ac2a30ca668f4032aff12d4d973f59b7-20261223-164302/work/target/r/lib/00LOCK-r/00new/ricemathinterp/libs
+** R
+** byte-compile and prepare package for lazy loading
+** help
+*** installing help indices
+** building package indices
+** testing if installed package can be loaded from temporary location
+** checking absolute paths in shared objects and dynamic libraries
+** testing if installed package can be loaded from final location
+** testing if installed package keeps a record of temporary installation path
+* DONE (ricemathinterp)
+interp: ........................
+replay: ...
+
+══ DONE ════════════════════════════════════════════════════════════════════════
+
+== Fortran: module builds against the C library; tests of fortran/test replay the fixture results
+    Finished `release` profile [optimized] target(s) in 0.01s
+ + mkdir -p build/dependencies
+[  0%]          ricemath_interp_c.f90
+[ 20%]          ricemath_interp_c.f90  done.
+[ 20%]            ricemath_interp.f90
+[ 40%]            ricemath_interp.f90  done.
+[ 40%]           libricemath_interp.a
+[ 60%]           libricemath_interp.a  done.
+[ 60%]                    example.f90
+[ 80%]                    example.f90  done.
+[ 80%]                        example
+[100%]                        example  done.
+[100%] Project compiled successfully.
+[  0%]                        tsv.f90
+[ 33%]                        tsv.f90  done.
+[ 33%]                     replay.f90
+[ 66%]                     replay.f90  done.
+[ 66%]                         replay
+[100%]                         replay  done.
+[100%] Project compiled successfully.
+replay: 10434 checks, 0 failures
+Project is up to date
+slopes: 4.666667 -.083333 -1.333333 6.666667
+value, d1, d2 at 3: 1.500000 .916667 4.000000
+integral 0 to 4: 9.333333
+outside: status 7 = outside_grid
+
+== COBOL: copybooks and tests build against the C library; tests of cobol/test replay the fixture results
+    Finished `release` profile [optimized] target(s) in 0.01s
+gen_cases: 3595 records, 2277 rows left out, 632 bytes each
+status 7 is outside_grid
+errors: ok
+batch: ok
+replay: +0000003595 cases, +0000011513 checks, +0000000000 failures
+status +0000000000
+value  5.0000
+slope  4.0000
+status +0000000007 kind 000000007
+
+== Perl: standalone tarball smoke test outside the repository
+cp lib/Math/RiceMath/Interp.pm blib/lib/Math/RiceMath/Interp.pm
+cp lib/Math/RiceMath/Interp/FFI.pm blib/lib/Math/RiceMath/Interp/FFI.pm
+cp lib/Math/RiceMath/Interp/Error.pm blib/lib/Math/RiceMath/Interp/Error.pm
+PERL_DL_NONLAZY=1 "/usr/bin/perl" "-MExtUtils::Command::MM" "-MTest::Harness" "-e" "undef *Test::Harness::Switches; test_harness(0, 'blib/lib', 'blib/arch')" t/*.t
+t/00-dist.t .... ok
+t/01-smoke.t ... ok
+t/02-part2.t ... skipped: fixture results required
+t/10-replay.t .. skipped: repository checkout or RICEMATH_INTERP_RESULTS required
+t/20-docs.t .... skipped: repository checkout required
+t/21-dist.t .... skipped: repository checkout required
+t/22-pod.t ..... ok
+All tests successful.
+Files=7, Tests=88,  2 wallclock secs ( 0.04 usr  0.02 sys +  1.21 cusr  0.19 csys =  1.46 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+MISS_HIT Lint Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+MISS_HIT Metric Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
