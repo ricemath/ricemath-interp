@@ -7,7 +7,7 @@ The main functions: grid checks (Check_Grid, Check_Values, Find_Interval), slope
 It works with Float and Long_Float. It uses no allocation and raises no exception: an error is a value. It is a port of the ricemath-interp Rust crate.
 
 More: https://ricemath.com/interp"""
-version = "0.1.1"
+version = "0.1.2"
 website = "https://ricemath.com/interp"
 authors = ["Kevin J. Rice"]
 maintainers = ["Kevin J. Rice <info@ricemath.com>"]
