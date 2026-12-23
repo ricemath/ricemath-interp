@@ -8,7 +8,15 @@ The assembly is `RiceMath.Interp`. It targets `net10.0`. It calls the C library 
 
 ## Install
 
-Add a reference to `RiceMath.Interp.dll` (or to its project), and put the C library `ricemath_interp_capi` where the program finds it. The file is `libricemath_interp_capi.so` on Linux, `libricemath_interp_capi.dylib` on macOS and `ricemath_interp_capi.dll` on Windows.
+```text
+dotnet add package RiceMath.Interp
+```
+
+The NuGet package `RiceMath.Interp` holds the C library, so you install no C library. It has no package dependency. The package has the C library in `runtimes/<platform>/native` for these platforms: `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64` and `win-x64`.
+
+`win-arm64` is not built (the release workflows do not build it), so the package has no library for Windows on Arm. On that platform, build the C library yourself and set `RICEMATH_INTERP_LIB`.
+
+You can also add a reference to `RiceMath.Interp.dll` (or to its project) and put the C library `ricemath_interp_capi` where the program finds it. The file is `libricemath_interp_capi.so` on Linux, `libricemath_interp_capi.dylib` on macOS and `ricemath_interp_capi.dll` on Windows.
 
 The assembly looks for the library in this order:
 
