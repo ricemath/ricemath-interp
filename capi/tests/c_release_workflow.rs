@@ -110,3 +110,47 @@ fn docs_have_prebuilt_section() -> Result<(), String> {
     }
     Ok(())
 }
+
+#[test]
+fn nuget_workflow_publishes_only_on_a_version_tag_with_pinned_actions() -> Result<(), String> {
+    let w = root_file(".github/workflows/nuget.yml")?;
+    for needle in [
+        "tags: ['v*']",
+        "workflow_dispatch:",
+        "environment: nuget",
+        "startsWith(github.ref_name, 'v')",
+        "NUGET_API_KEY is not set",
+        "--skip-duplicate",
+    ] {
+        assert!(w.contains(needle), "nuget.yml lacks {needle}");
+    }
+    for rid in [
+        "linux-x64",
+        "linux-arm64",
+        "osx-x64",
+        "osx-arm64",
+        "win-x64",
+    ] {
+        assert!(w.contains(rid), "nuget.yml lacks the platform {rid}");
+    }
+    for line in w.lines().filter(|l| l.contains("uses:")) {
+        let spec = line.split("uses:").nth(1).unwrap_or("").trim();
+        let (_, id) = spec
+            .split_once('@')
+            .ok_or_else(|| format!("no pin in {line}"))?;
+        let id = id.split_whitespace().next().unwrap_or("");
+        assert!(
+            id.len() == 40 && id.bytes().all(|b| b.is_ascii_hexdigit()),
+            "action not pinned to a commit id: {line}"
+        );
+        assert!(
+            !spec.starts_with("ricemath/"),
+            "uses names ricemath: {line}"
+        );
+        assert!(
+            !spec.contains(".github/workflows/"),
+            "uses names a workflow: {line}"
+        );
+    }
+    Ok(())
+}
