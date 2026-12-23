@@ -1,0 +1,207 @@
+# interp, for C# and .NET
+
+**Languages:** [Rust](https://github.com/ricemath/ricemath-interp/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-interp/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-interp/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-interp/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-interp/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-interp/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-interp/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-interp/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-interp/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-interp/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-interp/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-interp/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#vb)
+
+Sometimes you know a value at only a few places. For example, you measure the temperature at 8:00, 12:00 and 16:00. You want to know the temperature at 10:30. This library works out that missing value. This is called interpolation. It also tells you how fast the value changes (the slope), and the total amount under the curve (the area).
+
+The assembly is `RiceMath.Interp`. It targets `net10.0`. It calls the C library `ricemath_interp_capi` with `LibraryImport` and needs no other package. Use it from C#, F# or Visual Basic.
+
+## Install
+
+Add a reference to `RiceMath.Interp.dll` (or to its project), and put the C library `ricemath_interp_capi` where the program finds it. The file is `libricemath_interp_capi.so` on Linux, `libricemath_interp_capi.dylib` on macOS and `ricemath_interp_capi.dll` on Windows.
+
+The assembly looks for the library in this order:
+
+1. The file named by the environment variable `RICEMATH_INTERP_LIB`.
+2. The library of the package: the folder `runtimes/<platform>/native` or the folder of the program.
+3. The system search (for example `LD_LIBRARY_PATH` or the `PATH`).
+
+When none works, the call throws a `DllNotFoundException`. Its message names `RICEMATH_INTERP_LIB` and the file name that it expects.
+
+## Example
+
+This program builds a smooth curve through five points of `y = x * x * x`, reads it at 2.5, and finds the area from 1 to 3. Then it shows an error.
+
+```csharp
+using RiceMath.Interp;
+
+double[] x = [0.0, 1.0, 2.0, 3.0, 4.0];
+double[] y = [0.0, 1.0, 8.0, 27.0, 64.0];
+
+// Slopes of a not-a-knot cubic spline, then the value, slope and curvature at 2.5.
+double[] d = Interp.CubicSplineSlopes(x, y, End.NotAKnot());
+Eval3 e = Interp.CubicEval(x, y, d, Extrapolate.Error, 2.5);
+Console.WriteLine($"value {e.Value}, slope {e.Derivative}, curvature {e.SecondDerivative}");
+
+// The area under the curve from 1 to 3.
+Console.WriteLine($"area {Interp.CubicIntegral(x, y, d, Extrapolate.Error, 1.0, 3.0)}");
+
+// Points that do not increase: the call throws, and the program goes on.
+try
+{
+    Interp.PchipSlopes([0.0, 1.0, 1.0], [1.0, 2.0, 3.0]);
+}
+catch (InterpException ex)
+{
+    Console.WriteLine($"error {ex.Kind} in {ex.Field} at index {ex.Index}");
+}
+```
+
+<!-- expected output of csharp/examples/Example/Program.cs -->
+```text
+EXPECTED_OUTPUT
+```
+
+### F# example
+
+```fsharp
+open RiceMath.Interp
+
+let x = [| 0.0; 1.0; 2.0; 3.0; 4.0 |]
+let y = [| 0.0; 1.0; 8.0; 27.0; 64.0 |]
+let d = Interp.CubicSplineSlopes(x, y, End.NotAKnot())
+let e = Interp.CubicEval(x, y, d, Extrapolate.Error, 2.5)
+printfn "value %g, slope %g" e.Value e.Derivative
+```
+
+### Visual Basic example
+
+```vb
+Imports RiceMath.Interp
+
+Module Example
+    Sub Main()
+        Dim x As Double() = {0.0, 1.0, 2.0, 3.0, 4.0}
+        Dim y As Double() = {0.0, 1.0, 8.0, 27.0, 64.0}
+        Dim d As Double() = Interp.CubicSplineSlopes(x, y, [End].NotAKnot())
+        Dim e As Eval3 = Interp.CubicEval(x, y, d, Extrapolate.Error, 2.5)
+        Console.WriteLine("value " & e.Value & ", slope " & e.Derivative)
+    End Sub
+End Module
+```
+
+## How to read an error
+
+A call that the C library rejects throws one `InterpException`. The process does not stop. A status number of the C library never reaches you. The exception has these members:
+
+- `Kind`: the kind of error, as the enum `ErrorKind`: `TooFewPoints`, `NotIncreasing`, `NotFinite`, `LengthMismatch`, `BufferTooShort`, `InvalidInput`, `OutsideGrid`, `OutOfRange`, `NullPointer`, `Panic` or `UnknownError`.
+- `Field`: the name of the bad input (for example `x`). It is empty when there is none.
+- `Index`: the place of the bad value in the list, or `null`.
+- `Expected` and `Found`: counts, or `null`. `ExpectedValue` and `FoundValue`: numbers, or `null`.
+- `Reason`: a short text from the library.
+- `ArgumentPosition`: the position of the argument in the C call, or -1.
+
+A list with a wrong length throws `LengthMismatch` before the C call, with `Field` set to the name of the short list.
+
+## The functions
+
+Every method is a static method of the class `Interp`. Each method that has two forms takes `double` for the 64-bit form, and an overload takes `float` for the 32-bit form. A list is a `ReadOnlySpan<double>` or a `ReadOnlySpan<float>`: pass an array, a `Span` or a collection expression. The result is a new array, or a `readonly record struct`: `Eval2` (value, derivative), `Eval3` (value, derivative, second derivative) or `Surface` (value, dx, dy). The knots `x` must be finite and must increase. Units are yours: the slope has the unit of `y` divided by the unit of `x`, and the area has the unit of `y` times the unit of `x`. `Extrapolate.Error` gives an error outside the knots. `Extrapolate.EndPiece` continues the end piece. No function of the library takes a callback.
+
+### Check your data
+
+#### `CheckGrid`
+
+`CheckGrid(x, minPoints)`. Tells you if a list of knots is good to use: enough points, every point finite, every point larger than the one before. Use it for data from a file or a user. Result: nothing. It throws `TooFewPoints`, `NotFinite` or `NotIncreasing`.
+
+#### `CheckValues`
+
+`CheckValues(v)`. Tells you if every value in a list is a finite number. Result: nothing. It throws `NotFinite` with the index of the first bad value.
+
+#### `FindInterval`
+
+`FindInterval(x, t)`. Finds the piece of the grid that holds the point `t`. Inputs: the knots `x` and the point `t`. Result: the index of the piece, an `int`. It throws when `t` is not a number or is outside the knots.
+
+### Straight lines between points
+
+#### `LinearEval`
+
+`LinearEval(x, y, extrapolate, t)`. The value of the broken line through the points, and its slope, at `t`. Result: an `Eval2`.
+
+#### `LinearIntegral`
+
+`LinearIntegral(x, y, extrapolate, a, b)`. The area under the broken line from `a` to `b`. A `b` smaller than `a` gives a negative number. Result: a `double` (or `float`).
+
+#### `LinearValuesSorted`
+
+`LinearValuesSorted(x, y, extrapolate, t)`. The values of the broken line at a sorted list of points `t`, in one pass. Result: an array with one value for each point in `t`.
+
+### Smooth curves from points and slopes
+
+#### `CubicEval`
+
+`CubicEval(x, y, d, extrapolate, t)`. The value, the slope and the second derivative at `t` of the smooth curve made from the points `x`, `y` and the slopes `d`. Result: an `Eval3`.
+
+#### `CubicIntegral`
+
+`CubicIntegral(x, y, d, extrapolate, a, b)`. The area under the smooth curve from `a` to `b`. Result: a number.
+
+#### `CubicValuesSorted`
+
+`CubicValuesSorted(x, y, d, extrapolate, t)`. The values of the smooth curve at a sorted list of points `t`, in one pass. Result: an array with one value for each point in `t`.
+
+### Slopes for smooth curves
+
+Each of these takes the knots `x` and the values `y` (at least 2 points, one value for each knot) and gives an array of slopes, one for each knot. Pass the slopes to `CubicEval`, `CubicIntegral` or `CubicValuesSorted`.
+
+#### `CubicSplineSlopes`
+
+`CubicSplineSlopes(x, y, end)`. The slopes of the smoothest curve through your points (a cubic spline). The `End` says how the curve ends: `End.NotAKnot()`, `End.Natural()`, `End.Clamped(left, right)` (you give the end slopes) or `End.SecondDerivative(left, right)` (you give the end bends).
+
+#### `PeriodicSplineSlopes`
+
+`PeriodicSplineSlopes(x, y)`. The slopes of a spline for data that repeats, such as a wave or the hour of the day. The first and last value must agree; the curve joins smoothly at the wrap-around. It needs at least 3 points.
+
+#### `PchipSlopes`
+
+`PchipSlopes(x, y)`. The slopes of a curve that does not overshoot data that only rises or only falls (PCHIP).
+
+#### `AkimaSlopes`
+
+`AkimaSlopes(x, y)`. The slopes of an Akima spline: slopes that follow the local data, so a bump does not shake the whole curve.
+
+#### `MakimaSlopes`
+
+`MakimaSlopes(x, y)`. The slopes of the modified Akima spline (makima): like Akima, with less swing at flat parts.
+
+### Surfaces on a grid
+
+The values `z` are a list of `x.Length * y.Length` numbers; `z[i * y.Length + j]` is the value at `(x[i], y[j])`.
+
+#### `Bilinear`
+
+`Bilinear(x, y, z, px, py, extrapolate)`. Reads a value from a table on a rectangular grid at the point `(px, py)`, with flat patches joined by straight lines. Result: a `Surface`: the value, the slope in x and the slope in y.
+
+#### `BicubicSlopes`
+
+`BicubicSlopes(x, y, z)`. Makes the slopes that the smooth surface needs. Result: an array of `3 * x.Length * y.Length` numbers. Pass it to `Bicubic`.
+
+#### `Bicubic`
+
+`Bicubic(x, y, z, slopes, px, py, extrapolate)`. Reads a smooth value from the table at `(px, py)`. Result: a `Surface`.
+
+### The version
+
+#### `Version`
+
+`Version()`. The version text of the C library, as a `string`.
+
+## Functions without a method
+
+These functions of the C library have no method. Each has a reason.
+
+- `rm_interp_error_kind`: it turns a status number into an error kind; the library does it for you and throws `InterpException`, so no number reaches you.
+- `rm_interp_error_kind_name`: it names an error kind from a status number; `ErrorKind` and `InterpException.Kind` give the name.
+- `rm_interp_status_name`: it names a status number; no status number reaches you, because every failure is an `InterpException`.
+
+## Release notes
+
+- 0.1.0: first C# package. It has every function of the C library that does not give a status number, in the `double` form and the `float` form, and tests that replay the test files of the repository.
+
+The page of the C# files is at https://github.com/ricemath/ricemath-interp/tree/main/csharp .
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
