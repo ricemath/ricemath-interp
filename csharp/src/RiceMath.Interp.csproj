@@ -7,6 +7,21 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>RiceMath.Interp</RootNamespace>
     <AssemblyName>RiceMath.Interp</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.1.2</Version>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>RiceMath.Interp</PackageId>
+    <Description>Interpolation for .NET: linear and cubic splines, monotone PCHIP, Akima, makima, bilinear and bicubic grids, derivatives and integrals, in f32 and f64. The package holds the C library for each platform.</Description>
+    <Authors>RiceMath</Authors>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-interp</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>interpolation;spline;pchip;akima;numerics</PackageTags>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+    <!-- The gate and nuget.yml stage the C library as runtimes/RID/native/FILE in this folder before dotnet pack. -->
+    <None Include="runtimes/*/native/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" />
+  </ItemGroup>
 </Project>
