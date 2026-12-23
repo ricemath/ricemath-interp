@@ -33,6 +33,12 @@ static FORCE_SCALAR: AtomicBool = AtomicBool::new(false);
 /// ricemath_interp::simd::force_scalar(false);
 /// ```
 ///
+/// # How it fits
+///
+/// It changes the kernel that [`cubic_values_sorted`](crate::cubic_values_sorted) and
+/// [`linear_values_sorted`](crate::linear_values_sorted) use. Read the kernel in use with
+/// [`batch_kernel`].
+///
 /// # See also
 ///
 /// - [`batch_kernel`]: the name of the kernel in use.
@@ -53,6 +59,12 @@ pub fn force_scalar(on: bool) {
 /// let name = ricemath_interp::simd::batch_kernel();
 /// assert!(name == "avx2" || name == "neon" || name == "scalar");
 /// ```
+///
+/// # How it fits
+///
+/// It names the kernel that [`cubic_values_sorted`](crate::cubic_values_sorted) and
+/// [`linear_values_sorted`](crate::linear_values_sorted) use. Force the scalar kernel with
+/// [`force_scalar`].
 ///
 /// # See also
 ///

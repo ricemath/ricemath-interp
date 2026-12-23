@@ -6,25 +6,93 @@ Interpolation in Rust: find a value between the points that you know, with check
 
 ## In plain words
 
-Sometimes you know a value at only a few places. For example, you measure the temperature at 8:00, 12:00 and 16:00. You want to know the temperature at 10:30. This library works out that missing value. This is called interpolation. It also tells you how fast the value changes, and the total amount that builds up over a range. Engineers, scientists and programmers use it for sensor data, tables and curves. Example: you have the speed of a car at every 10 seconds. You ask the library for the speed at 25 seconds, and for the distance that the car drove in the first minute. The library checks your numbers and gives you an error, not a wrong answer, when they are bad.
+This library finds values *between* the points that you know. It checks your numbers first and uses no <abbr title="Asking the computer for new memory while the program runs. This library never does it: you give it every list that it needs.">memory allocation</abbr>.
+
+**What you can do with it:**
+- Find the value on a straight line between known points: [Linear::new](#linearnew), then [Linear::value](#linearvalue).
+- Build a smooth curve through your points: pick a slope function such as [cubic_spline_slopes](#cubic_spline_slopes), then call [PiecewiseCubic::new](#piecewisecubicnew) and [PiecewiseCubic::value](#piecewisecubicvalue).
+- Keep a curve from <abbr title="Going above the highest data value or below the lowest one, between two points, only because the curve is smooth.">overshooting</abbr> data that only rises or only falls: [pchip_slopes](#pchip_slopes).
+- Fit data that repeats, such as a wave or the hour of the day: [periodic_spline_slopes](#periodic_spline_slopes).
+- Get the [slope](https://en.wikipedia.org/wiki/Derivative) and the total area (the [integral](https://en.wikipedia.org/wiki/Integral)) of the curve: [PiecewiseCubic::derivative](#piecewisecubicderivative) and [PiecewiseCubic::integral](#piecewisecubicintegral).
+- Fill a long sorted list of points in one pass: [linear_values_sorted](#linear_values_sorted) and [cubic_values_sorted](#cubic_values_sorted).
+- Read a value from a table on a rectangular grid: [bilinear](#bilinear), or the smooth [bicubic_slopes](#bicubic_slopes) with [bicubic](#bicubic).
+- Check your data before you use it: [check_grid](#check_grid) and [check_values](#check_values).
+
+**Who uses it:**
+- Sensor and instrument engineers, who turn a few calibration readings into a reading at any point.
+- Scientists, who fill the gaps in measured data and need the slope or the total amount (the area) of the result.
+- Embedded programmers, who need code with no memory allocation (the crate is `no_std` when you turn off the feature `std`).
+- Programmers who read a value from a table of heights or other values on a grid.
+
+**Main topics:**
+- [Interpolation](https://en.wikipedia.org/wiki/Interpolation): finding a value between known values.
+- [Linear interpolation](https://en.wikipedia.org/wiki/Linear_interpolation): joining the points with straight lines.
+- [Spline](https://en.wikipedia.org/wiki/Spline_(mathematics)): a smooth curve made of [cubic](https://en.wikipedia.org/wiki/Cubic_function) pieces that join with no jump.
+- [Monotone cubic interpolation](https://en.wikipedia.org/wiki/Monotone_cubic_interpolation) (PCHIP): a smooth curve that does not overshoot data that only rise or only fall.
+- [Akima spline](https://en.wikipedia.org/wiki/Akima_spline) (and its modified form, makima): a smooth curve with slopes that follow the local data.
+- [Periodic function](https://en.wikipedia.org/wiki/Periodic_function): data that repeat, with a spline that joins smoothly at the wrap-around.
+- [Bilinear interpolation](https://en.wikipedia.org/wiki/Bilinear_interpolation) and [bicubic interpolation](https://en.wikipedia.org/wiki/Bicubic_interpolation): interpolation on a rectangular grid.
+- [Extrapolation](https://en.wikipedia.org/wiki/Extrapolation): finding a value outside your points. The library gives an error unless you ask for it.
+- [Derivative](https://en.wikipedia.org/wiki/Derivative) and [integral](https://en.wikipedia.org/wiki/Integral): the slope and the area under the curve.
+
+**A small example.** You measure a temperature in degrees C at 0 s, 10 s and 30 s: 20, 30 and 20. A straight line through these points gives 25 at 5 s, and its slope at 20 s is -0.5 degrees per second.
+
+```rust
+use ricemath_interp::{Extrapolate, Linear};
+let line = Linear::new(&[0.0_f64, 10.0, 30.0], &[20.0, 30.0, 20.0], Extrapolate::Error)?;
+assert_eq!(line.value(5.0)?, 25.0);
+assert_eq!(line.eval(20.0)?, [25.0, -0.5]); // the value and the slope together
+```
+
+![A broken line through the points (0, 1), (1, 3) and (3, 2), with the value at 0.5, the area from 0 to 1, the slope at 2, and the dashed end piece that reaches 1.5 at 4](../images/linear-pieces.svg)
+
+The drawing shows another small set of points: a broken line through `(0, 1)`, `(1, 3)` and `(3, 2)`. The value at 0.5 is 2. The area under the first piece is 2. The slope at 2 is -0.5. With `Extrapolate::EndPiece` the last piece continues to 4, where the value is 1.5.
 
 ## Words to know
 
-- **Knot**: a place where you know the value (for example 8:00, 12:00 and 16:00).
+Move the mouse over a dotted word to see its short meaning.
+
+- **<abbr title="A place on the x axis where you know the value, for example 8:00, 12:00 and 16:00.">Knot</abbr>**: a place where you know the value (for example 8:00, 12:00 and 16:00).
 - **Grid**: the list of all knots. A grid must increase: each knot is larger than the one before.
-- **Interpolation**: finding the value between knots.
-- **Extrapolation**: finding a value outside the knots. `Extrapolate::Error` gives an error. `Extrapolate::EndPiece` continues the last piece of the curve. Use the second with care.
-- **Piece**: the part of the curve between two knots.
-- **Slope** (derivative): how fast the value changes. It is the steepness of the curve.
-- **Second derivative**: how fast the slope changes. It tells you how sharp a bend is.
-- **Integral**: the area under the curve. It is the total amount that builds up over a range.
-- **Cubic**: a curve that uses the third power of the distance. It bends smoothly.
-- **Spline**: a smooth curve made of cubic pieces that join with no jump.
+- **[Interpolation](https://en.wikipedia.org/wiki/Interpolation)**: finding the value between knots.
+- **[Extrapolation](https://en.wikipedia.org/wiki/Extrapolation)**: finding a value outside the knots. `Extrapolate::Error` gives an error. `Extrapolate::EndPiece` continues the last piece of the curve. Use the second with care.
+- **[Piece](https://en.wikipedia.org/wiki/Piecewise)**: the part of the curve between two knots.
+- **[Slope](https://en.wikipedia.org/wiki/Derivative) (derivative)**: how fast the value changes. It is the steepness of the curve.
+- **[Secant](https://en.wikipedia.org/wiki/Secant_line)**: the straight line through two neighbouring points. Its slope is the change in `y` divided by the change in `x`.
+- **[Second derivative](https://en.wikipedia.org/wiki/Second_derivative)**: how fast the slope changes. It tells you how sharp a bend is.
+- **[Integral](https://en.wikipedia.org/wiki/Integral)**: the area under the curve. It is the total amount that builds up over a range.
+- **[Cubic](https://en.wikipedia.org/wiki/Cubic_function)**: a curve that uses the third power of the distance. It bends smoothly.
+- **[Spline](https://en.wikipedia.org/wiki/Spline_(mathematics))**: a smooth curve made of cubic pieces that join with no jump.
+- **<abbr title="C2 means that the value, the slope and the second derivative of the curve have no jump, even at a knot.">C2</abbr>**: the name of the smoothness of a cubic spline. The other cubic methods of this library are only C1: the value and the slope have no jump.
 - **End condition** (`EndCondition`): the rule for how a spline ends: `NotAKnot`, `Natural` (no bend at the ends), `Clamped` (you give the slopes at the ends) or `SecondDerivative` (you give the bends at the ends).
-- **Monotone**: only up or only down. PCHIP keeps data of this kind monotone.
-- **Buffer**: a list of numbers that you give to a function so that it can write its result there. The library does not allocate memory.
-- **`f32` and `f64`**: two kinds of number, with about 7 and 16 digits. Use `f64` unless your data are `f32`.
+- **[Monotone](https://en.wikipedia.org/wiki/Monotonic_function)**: only up or only down. [PCHIP](https://en.wikipedia.org/wiki/Monotone_cubic_interpolation) keeps data of this kind monotone.
+- **<abbr title="Going above the highest data value or below the lowest one, between two points, only because the curve is smooth.">Overshoot</abbr>**: a curve that goes above or below the data between two points. A spline can do this. PCHIP does not.
+- **[Periodic](https://en.wikipedia.org/wiki/Periodic_function)**: repeating after a fixed distance (the period).
+- **<abbr title="A grid whose lines are straight and cross at right angles, but whose spacing may differ from line to line.">Rectilinear grid</abbr>**: the grid of a surface. The spacing in `x` and in `y` may be uneven.
+- **[Buffer](https://en.wikipedia.org/wiki/Data_buffer)**: a list of numbers that you give to a function so that it can write its result there. The library does not allocate memory.
+- **[Finite](https://en.wikipedia.org/wiki/NaN)**: a real number. NaN ("not a number") and infinity are not finite.
+- **[Binary search](https://en.wikipedia.org/wiki/Binary_search_algorithm)**: finding a place in a sorted list by halving the range again and again.
+- **[`f32`](https://en.wikipedia.org/wiki/Single-precision_floating-point_format) and [`f64`](https://en.wikipedia.org/wiki/Double-precision_floating-point_format)**: two kinds of number, with about 7 and 16 digits. Use `f64` unless your data are `f32`.
 - **Error** (`Error`): the reason that a function gave no value. Examples are too few points, a number that is not finite, and a point outside the grid.
+
+## How the parts fit together
+
+![A flow chart. Knots and values go through optional checks, then take one of three roads: a broken line (Linear), a smooth curve (a slope function, then PiecewiseCubic::new), or a surface on a grid (bilinear, or bicubic_slopes then bicubic). Sorted-point functions follow.](../images/call-map.svg)
+
+- **Check:** [check_grid](#check_grid) and [check_values](#check_values) test your data. [find_interval](#find_interval) tells you the piece of a point. The builders below call the checks for you, so use these three when you write your own code.
+- **Straight lines:** build once with [Linear::new](#linearnew). Then ask with [Linear::eval](#lineareval) (value and slope), [Linear::value](#linearvalue), [Linear::derivative](#linearderivative) or [Linear::integral](#linearintegral).
+- **Smooth curves, two steps:** first fill a slope buffer `d` with one slope function. Then give the knots, the values and `d` to [PiecewiseCubic::new](#piecewisecubicnew). Then ask with [PiecewiseCubic::eval](#piecewisecubiceval), [value](#piecewisecubicvalue), [derivative](#piecewisecubicderivative), [second_derivative](#piecewisecubicsecond_derivative) or [integral](#piecewisecubicintegral).
+- **Which slope function:**
+  - [cubic_spline_slopes](#cubic_spline_slopes): smooth data, no noise (the smoothest curve, but it can overshoot).
+  - [periodic_spline_slopes](#periodic_spline_slopes): data that repeat.
+  - [pchip_slopes](#pchip_slopes): data that only rise or only fall; no overshoot.
+  - [akima_slopes](#akima_slopes) and [makima_slopes](#makima_slopes): data with bumps or kinks; use makima when the data have flat parts.
+- **Many points:** [linear_values_sorted](#linear_values_sorted) and [cubic_values_sorted](#cubic_values_sorted) take a `Linear` or a `PiecewiseCubic` that you built and a sorted list of points.
+- **Surfaces:** [bilinear](#bilinear) works in one call. For a smooth surface call [bicubic_slopes](#bicubic_slopes) once for the grid, then [bicubic](#bicubic) for each point.
+
+Here is why you must choose the slope function with care. The data below are a step from 0 to 1. The spline curve dips to about -0.13 and rises to about 1.13. The PCHIP curve stays between 0 and 1. Both curves were computed with this library.
+
+![Six data points that step from 0 to 1. The not-a-knot spline wiggles below 0 and above 1. The PCHIP curve stays between 0 and 1.](../images/spline-vs-pchip.svg)
 
 ## Check your data
 
@@ -33,6 +101,10 @@ These functions look at your numbers before you use them. They change nothing.
 ### check_grid
 
 **In plain words:** Tells you if a list of knots is good to use. Use it when the list comes from a file or a user.
+
+**More detail:** A good list of knots has enough points, every point is a [finite](https://en.wikipedia.org/wiki/NaN) number, and every point is larger than the point before it ([strictly increasing](https://en.wikipedia.org/wiki/Monotonic_function)). The function looks at the count first. Then it looks at each knot from the first one, and the first bad knot gives the error with its index and with the `name` that you pass. `min_points` is 2 for the one-dimensional methods and 3 for the periodic spline. A common trap: two knots that differ in `f64` can become equal when you round them to `f32`.
+
+**How it fits:** Call it on data from a file or a user before your own piecewise code. Pair it with [check_values](#check_values) for the values and with [find_interval](#find_interval) once the knots are good. The builders such as [Linear::new](#linearnew) call it for you.
 
 **Inputs:**
 - `name`: the name that the error shows (for example `"x"`).
@@ -49,6 +121,10 @@ These functions look at your numbers before you use them. They change nothing.
 
 **In plain words:** Tells you if a list of values is good to use with a list of knots. Use it before you give the values to a function.
 
+**More detail:** The list must have exactly the length `len`; a longer list is an error too. The function checks the length first. Then it checks each value from the first and reports the first value that is not a finite number. The values do not need to be in order.
+
+**How it fits:** Use it for the values or the slopes at the knots. For the knots themselves use [check_grid](#check_grid), which also needs increasing order. [Linear::new](#linearnew) and [PiecewiseCubic::new](#piecewisecubicnew) call it for you.
+
 **Inputs:**
 - `name`: the name that the error shows (for example `"y"`).
 - `v`: the values to check; any unit.
@@ -63,6 +139,10 @@ These functions look at your numbers before you use them. They change nothing.
 ### find_interval
 
 **In plain words:** Tells you which piece of the knot list holds your point. Use it when you write your own code to pick a piece.
+
+**More detail:** A piece is the part between two knots, and the pieces are counted from 0. The rule: `x_i <= t < x_(i+1)` gives `i`, so an inner knot belongs to the piece on its right. For the knots `[0, 1, 2, 4]`, the point 1 gives 1, the point 0.5 gives 0, and the point 4 gives 2. The function uses a [binary search](https://en.wikipedia.org/wiki/Binary_search_algorithm), so it needs far fewer steps than a look at every knot. It does not check the grid and it cannot fail. A point outside the grid, or a NaN, gives an end piece (the points 9 and -9 give 2 and 0), so never read the answer as proof that the point is inside.
+
+**How it fits:** Call [check_grid](#check_grid) first. [Linear](#linearnew) and [PiecewiseCubic](#piecewisecubicnew) call this function inside their evaluators, so use it directly only for your own code. The rule for outside points is `Extrapolate`.
 
 **Inputs:**
 - `x`: the knots, at least 2, increasing; any unit. The function does not check them: use `check_grid` first.
@@ -82,6 +162,10 @@ These functions look at your numbers before you use them. They change nothing.
 
 **In plain words:** Builds a broken line through your points. Do this once, then ask the line for values as often as you like.
 
+**More detail:** This builds a [piecewise linear](https://en.wikipedia.org/wiki/Linear_interpolation) curve: a broken line through the points `(x_i, y_i)`. The function checks `x` first (at least 2 knots, finite, increasing), then `y` (the same length, finite). It keeps references to your two lists and copies nothing. The `extrapolate` rule stays with the object. `f64` is the safer choice: in `f32`, close knots can round to equal ones.
+
+**How it fits:** Build once, then call [Linear::value](#linearvalue), [Linear::eval](#lineareval), [Linear::derivative](#linearderivative) or [Linear::integral](#linearintegral). For a smooth curve use a slope function and [PiecewiseCubic::new](#piecewisecubicnew) instead. For a surface use [bilinear](#bilinear).
+
 **Inputs:**
 - `x`: the knots, at least 2, finite, increasing; any unit.
 - `y`: the known values, one for each knot, all finite; any unit.
@@ -97,6 +181,10 @@ These functions look at your numbers before you use them. They change nothing.
 
 **In plain words:** Gives you the value and the steepness of the line at one point, in one call.
 
+**More detail:** On the piece `[x_i, x_(i+1)]` the width is `h = x_(i+1) - x_i` and the fraction along the piece is `s = (t - x_i)/h`. The value is `y_i + s (y_(i+1) - y_i)`. The slope is `(y_(i+1) - y_i)/h`, and at an inner knot it is the slope of the piece on the right. For the points `(0, 20)`, `(10, 30)` and `(30, 20)`, the call at 20 gives `[25.0, -0.5]`. This is [linear interpolation](https://en.wikipedia.org/wiki/Linear_interpolation).
+
+**How it fits:** Use it when you need both numbers at one point; use [Linear::value](#linearvalue) or [Linear::derivative](#linearderivative) for one. For many sorted points use [linear_values_sorted](#linear_values_sorted).
+
 **Inputs:**
 - `t`: the point; same unit as `x`. It must be a finite number.
 
@@ -109,6 +197,10 @@ These functions look at your numbers before you use them. They change nothing.
 ### Linear::value
 
 **In plain words:** Tells you the height of the line at one point.
+
+**More detail:** The value at `t` is `y_i + s (y_(i+1) - y_i)` on the piece that holds `t`, where `s` is the fraction of the way from `x_i` to `x_(i+1)`. At a knot the value is the known `y`. For the points `(0, 20)` and `(10, 30)`, the value at 5 is 25. Outside the knots it continues the end piece when the rule is `Extrapolate::EndPiece`. That continues the slope, not the end value. This is [linear interpolation](https://en.wikipedia.org/wiki/Linear_interpolation).
+
+**How it fits:** It is one half of [Linear::eval](#lineareval). For many sorted points use [linear_values_sorted](#linear_values_sorted). For a smooth curve use [PiecewiseCubic::value](#piecewisecubicvalue).
 
 **Inputs:**
 - `t`: the point; same unit as `x`. It must be a finite number.
@@ -123,6 +215,10 @@ These functions look at your numbers before you use them. They change nothing.
 
 **In plain words:** Tells you how steep the line is at one point (the slope).
 
+**More detail:** The slope of a straight piece is the rise divided by the run: `(y_(i+1) - y_i)/h`. It is the same everywhere on the piece. At an inner knot the answer is the slope of the piece on the right, not a mean of the two sides. For the points `(0, 20)`, `(10, 30)` and `(30, 20)`, the slope at 10 is -0.5. The unit is the unit of `y` per unit of `x`. The line has a corner at each knot, so the slope jumps there.
+
+**How it fits:** It is the second number of [Linear::eval](#lineareval). A smooth curve with a continuous slope is [PiecewiseCubic::derivative](#piecewisecubicderivative).
+
 **Inputs:**
 - `t`: the point; same unit as `x`. It must be a finite number.
 
@@ -135,6 +231,10 @@ These functions look at your numbers before you use them. They change nothing.
 ### Linear::integral
 
 **In plain words:** Tells you the area under the line between two points. Use it for a total, such as the distance when you know the speed.
+
+**More detail:** The integral is the area between the broken line and the `x` axis, from `a` to `b`. Each whole piece adds `h (y_i + y_(i+1))/2`, which is the area of a trapezoid (the [trapezoidal rule](https://en.wikipedia.org/wiki/Trapezoidal_rule)). The rule is exact here, because the curve is made of straight lines. A part of a piece from `x_i` to `x_i + u` adds `u (y_i + (u/h) (y_(i+1) - y_i)/2)`. For the points `(0, 20)` and `(10, 30)`, the area from 0 to 10 is 250, and from 10 to 0 it is -250.
+
+**How it fits:** Use it for a total, for example distance from speed. The same call on a smooth curve is [PiecewiseCubic::integral](#piecewisecubicintegral). The area under the line is the inverse of [Linear::derivative](#linearderivative), up to a constant.
 
 **Inputs:**
 - `a`: the start point; same unit as `x`.
@@ -154,6 +254,10 @@ These functions look at your numbers before you use them. They change nothing.
 
 **In plain words:** Builds a smooth curve through your points with the slopes that you give. Do this once, then ask the curve for values.
 
+**More detail:** On each piece, a [cubic](https://en.wikipedia.org/wiki/Cubic_function) polynomial has the two values and the two slopes at the ends of the piece. This is the [cubic Hermite](https://en.wikipedia.org/wiki/Cubic_Hermite_spline) form. The slopes `d` are in the unit of `y` per unit of `x`. The function checks `x`, then `y`, then `d`, in this order, and it keeps references to your three lists. Every cubic method of the library only makes the slopes; this object turns them into a curve. A common mistake is to pass slopes in other units than the data.
+
+**How it fits:** Call one slope function first: [cubic_spline_slopes](#cubic_spline_slopes), [periodic_spline_slopes](#periodic_spline_slopes), [pchip_slopes](#pchip_slopes), [akima_slopes](#akima_slopes) or [makima_slopes](#makima_slopes). Then ask for values with [PiecewiseCubic::value](#piecewisecubicvalue) and the other methods. For a broken line use [Linear::new](#linearnew).
+
 **Inputs:**
 - `x`: the knots, at least 2, finite, increasing; any unit.
 - `y`: the known values, one for each knot, all finite; any unit.
@@ -170,6 +274,10 @@ These functions look at your numbers before you use them. They change nothing.
 
 **In plain words:** Gives you the value, the slope and the bend of the curve at one point, in one call.
 
+**More detail:** On the piece of `t`, with `h = x_(i+1) - x_i`, `u = t - x_i` and `delta = (y_(i+1) - y_i)/h`, the cubic is `y_i + u (d_i + u (c2 + u c3))`. Here `c2 = (3 delta - 2 d_i - d_(i+1))/h` and `c3 = (d_i + d_(i+1) - 2 delta)/(h h)`. The function gives the value and the first and second [derivatives](https://en.wikipedia.org/wiki/Derivative) of this cubic. The second derivative jumps at a knot, and at a knot the piece on the right gives it. For the points `(0, 0)`, `(1, 1)`, `(2, 0)` with slopes 1, 0 and -1, the call at 1 gives `[1.0, 0.0, -4.0]`.
+
+**How it fits:** Use it when you need all three numbers; use [PiecewiseCubic::value](#piecewisecubicvalue), [PiecewiseCubic::derivative](#piecewisecubicderivative) or [PiecewiseCubic::second_derivative](#piecewisecubicsecond_derivative) for one. For many sorted points use [cubic_values_sorted](#cubic_values_sorted).
+
 **Inputs:**
 - `t`: the point; same unit as `x`. It must be a finite number.
 
@@ -182,6 +290,10 @@ These functions look at your numbers before you use them. They change nothing.
 ### PiecewiseCubic::value
 
 **In plain words:** Tells you the height of the curve at one point.
+
+**More detail:** The curve is the cubic [Hermite](https://en.wikipedia.org/wiki/Cubic_Hermite_spline) polynomial of the piece that holds `t`: `y_i + u (d_i + u (c2 + u c3))` with `u = t - x_i`. The curve passes through every known point and has the given slope there. For the points `(0, 0)` and `(1, 1)` with the slopes 1 and 1, the value at 0.5 is 0.5. The calculation uses the local distance `u` from the left knot, so it stays accurate far from the origin.
+
+**How it fits:** Build the object with [PiecewiseCubic::new](#piecewisecubicnew) from slopes of a slope function such as [pchip_slopes](#pchip_slopes). Use [PiecewiseCubic::eval](#piecewisecubiceval) for the value and the derivatives together. For a broken line see [Linear::value](#linearvalue).
 
 **Inputs:**
 - `t`: the point; same unit as `x`. It must be a finite number.
@@ -196,6 +308,10 @@ These functions look at your numbers before you use them. They change nothing.
 
 **In plain words:** Tells you how steep the curve is at one point.
 
+**More detail:** The slope is the first [derivative](https://en.wikipedia.org/wiki/Derivative) of the cubic of the piece that holds `t`. At a knot it equals the slope `d_i` that you gave, so the slope has no jump there. For the points `(0, 0)`, `(1, 1)` and `(2, 0)` with the slopes 1, 0 and -1, the slope at 0 is 1. The unit is the unit of `y` per unit of `x`.
+
+**How it fits:** It is one of the three numbers of [PiecewiseCubic::eval](#piecewisecubiceval). For the bend of the curve use [PiecewiseCubic::second_derivative](#piecewisecubicsecond_derivative). For a broken line see [Linear::derivative](#linearderivative).
+
 **Inputs:**
 - `t`: the point; same unit as `x`. It must be a finite number.
 
@@ -209,6 +325,10 @@ These functions look at your numbers before you use them. They change nothing.
 
 **In plain words:** Tells you how fast the steepness changes at one point. A large number means a sharp bend.
 
+**More detail:** The [second derivative](https://en.wikipedia.org/wiki/Second_derivative) tells you how fast the slope changes, so a large size means a sharp bend. The unit is the unit of `y` per unit of `x`, twice. The slopes are continuous across knots, but the second derivative jumps there, and at a knot you get the value of the piece on the right. For the points `(0, 0)`, `(1, 1)` and `(2, 0)` with the slopes 1, 0 and -1, the second derivative at 1 is -4.
+
+**How it fits:** It is the third number of [PiecewiseCubic::eval](#piecewisecubiceval). Only the curve of [cubic_spline_slopes](#cubic_spline_slopes) or [periodic_spline_slopes](#periodic_spline_slopes) also has a continuous second derivative.
+
 **Inputs:**
 - `t`: the point; same unit as `x`. It must be a finite number.
 
@@ -221,6 +341,10 @@ These functions look at your numbers before you use them. They change nothing.
 ### PiecewiseCubic::integral
 
 **In plain words:** Tells you the area under the curve between two points.
+
+**More detail:** The integral is the area between the curve and the `x` axis, from `a` to `b`. The function adds the exact [integral](https://en.wikipedia.org/wiki/Integral) of the cubic over each whole piece, `h (y_i + y_(i+1))/2 + h h (d_i - d_(i+1))/12`, plus the parts of the two end pieces. A swap of `a` and `b` changes the sign; it is not an error. For the points `(0, 0)`, `(1, 1)` and `(2, 0)` with the slopes 1, 0 and -1, the area from 0 to 2 is 7/6. The unit is the unit of `y` times the unit of `x`.
+
+**How it fits:** It is the inverse of [PiecewiseCubic::derivative](#piecewisecubicderivative), up to a constant. For the area under a broken line use [Linear::integral](#linearintegral).
 
 **Inputs:**
 - `a`: the start point; same unit as `x`.
@@ -240,6 +364,10 @@ These functions work out the slope at each knot, so that you can build a `Piecew
 
 **In plain words:** Makes the slopes of the smoothest curve through your points (a cubic spline: the curve bends without a jump in its slope or its bend). Use it for smooth data without noise.
 
+**More detail:** A [cubic spline](https://en.wikipedia.org/wiki/Spline_(mathematics)) is smooth: the value, the slope and the second derivative have no jump at a knot (the property called C2). The inner equations say that the second derivative is the same on both sides of the knot. The two end equations come from `end`: `NotAKnot` (the third derivative is also continuous at the second and the second-last knot), `Natural` (second derivative 0 at both ends), `Clamped` (you give the end slopes, in `y` per `x`) or `SecondDerivative` (you give the end bends, in `y` per `x` squared). With 2 knots `NotAKnot` gives the line, and with 3 knots it gives the parabola. The equations form a [tridiagonal system](https://en.wikipedia.org/wiki/Tridiagonal_matrix_algorithm). In `f32`, steep data can overflow (values near `1e36` on steps of `1e-5`), so use `f64`.
+
+**How it fits:** Pass the slopes `d` to [PiecewiseCubic::new](#piecewisecubicnew). If the data repeat, use [periodic_spline_slopes](#periodic_spline_slopes). If the curve must not overshoot, use [pchip_slopes](#pchip_slopes); for local bumps use [akima_slopes](#akima_slopes). [bicubic_slopes](#bicubic_slopes) uses this function for a surface.
+
 **Inputs:**
 - `x`: the knots, at least 2, finite, increasing; any unit.
 - `y`: the known values, one for each knot, all finite; any unit.
@@ -257,6 +385,10 @@ These functions work out the slope at each knot, so that you can build a `Piecew
 
 **In plain words:** Makes the slopes for data that repeat, such as the hour of the day or an angle. The curve joins smoothly where the data wrap around.
 
+**More detail:** The data cover one cycle, so the curve must join smoothly where the end meets the start. The first value and the last value must be equal exactly (the period is the last knot minus the first), and the last slope equals the first slope. The equations form a cyclic [tridiagonal system](https://en.wikipedia.org/wiki/Tridiagonal_matrix_algorithm). The function solves it with the [Sherman-Morrison formula](https://en.wikipedia.org/wiki/Sherman%E2%80%93Morrison_formula), or with Cramer's rule when there are two unknowns. For one cycle of a wave at the knots 0 to 4 with the values 0, 1, 0, -1, 0, the slopes are 1.5, 0, -1.5, 0, 1.5. A point outside the knots does not repeat the period; reduce the point into one period first.
+
+**How it fits:** Pass the slopes `d` to [PiecewiseCubic::new](#piecewisecubicnew). For data that do not repeat use [cubic_spline_slopes](#cubic_spline_slopes). If the last value differs only by rounding, copy the first value into it.
+
 **Inputs:**
 - `x`: the knots, at least 3, finite, increasing; any unit. The period is the last knot minus the first.
 - `y`: the known values, one for each knot; the first and the last value must be equal.
@@ -273,6 +405,10 @@ These functions work out the slope at each knot, so that you can build a `Piecew
 
 **In plain words:** Makes slopes that never let the curve overshoot your data. Use it when the data only go up or only go down, such as a running total.
 
+**More detail:** PCHIP means piecewise cubic Hermite interpolating polynomial, the [monotone cubic](https://en.wikipedia.org/wiki/Monotone_cubic_interpolation) method of Fritsch and Carlson. An inner slope is 0 where the neighbour [secants](https://en.wikipedia.org/wiki/Secant_line) have opposite signs or one is 0. Otherwise it is a weighted [harmonic mean](https://en.wikipedia.org/wiki/Harmonic_mean) of the two secants: `(w1 + w2)/(w1/m_left + w2/m_right)`. The end slopes use a three-point formula with two limits: one against a wrong sign and one against a slope that is too large. For the knots 0 to 3 with the values 0, 1, 1, 2, the flat step keeps the slope 0 at both of its ends. The result is only C1: the value and slope have no jump, but the bend does.
+
+**How it fits:** Pass the slopes `d` to [PiecewiseCubic::new](#piecewisecubicnew). If a smoother curve is more important than no overshoot, use [cubic_spline_slopes](#cubic_spline_slopes). For data with local bumps see [akima_slopes](#akima_slopes) and [makima_slopes](#makima_slopes).
+
 **Inputs:**
 - `x`: the knots, at least 2, finite, increasing; any unit.
 - `y`: the known values, one for each knot, all finite; any unit.
@@ -288,6 +424,10 @@ These functions work out the slope at each knot, so that you can build a `Piecew
 
 **In plain words:** Makes slopes that follow local changes of the data and are not pulled by a far point. Use it for data with a bump.
 
+**More detail:** The [Akima spline](https://en.wikipedia.org/wiki/Akima_spline) takes the [secants](https://en.wikipedia.org/wiki/Secant_line) `m` (the slopes of the straight lines between neighbour points) and extends them by two at each end. The slope at a knot is a weighted mean of the two secants next to it. The weight of each secant is the size of the change of the secants on the opposite side of the knot. Only the four nearest secants count, so a far point does not pull on the slope. Where all weights are 0, the slope is the plain mean of the two secants. For the line `y = 3x - 1` every slope is 3.
+
+**How it fits:** Pass the slopes `d` to [PiecewiseCubic::new](#piecewisecubicnew). For flat parts of the data use [makima_slopes](#makima_slopes) instead. For data that only rise or only fall use [pchip_slopes](#pchip_slopes); for a C2 curve use [cubic_spline_slopes](#cubic_spline_slopes).
+
 **Inputs:**
 - `x`: the knots, at least 2, finite, increasing; any unit.
 - `y`: the known values, one for each knot, all finite; any unit.
@@ -302,6 +442,10 @@ These functions work out the slope at each knot, so that you can build a `Piecew
 ### makima_slopes
 
 **In plain words:** Makes slopes like Akima, with less overshoot on flat parts. Use it for data with flat parts and bumps.
+
+**More detail:** The secants, the end extension and the rule for a zero weight are those of [akima_slopes](#akima_slopes). The weights get one more term: `|m_(i+1) - m_i| + |m_(i+1) + m_i|/2`. The extra term keeps a flat run flat. The method is the modified Akima method (makima), after a 2019 blog post of Cleve Moler. For the line `y = 3x - 1` every slope is 3.
+
+**How it fits:** Use it in place of [akima_slopes](#akima_slopes) when the data have flat parts or repeated values. Then pass the slopes `d` to [PiecewiseCubic::new](#piecewisecubicnew).
 
 **Inputs:**
 - `x`: the knots, at least 2, finite, increasing; any unit.
@@ -322,6 +466,10 @@ Use these when you have a long sorted list of points. One pass is faster than a 
 
 **In plain words:** Gives you the values of a `Linear` curve at many points that are already in order.
 
+**More detail:** A search for each point costs time. Here the function walks along the pieces once and moves to the next piece at each inner knot. The time is in proportion to the number of knots plus the number of points. Each value is the same value that [Linear::value](#linearvalue) gives, with the same bits. With the feature `simd` a vector kernel may do the work, with the same results. If a point is bad, the values before it are already in `out`.
+
+**How it fits:** Build the line with [Linear::new](#linearnew) first. For a smooth curve use [cubic_values_sorted](#cubic_values_sorted). For one point call [Linear::value](#linearvalue).
+
 **Inputs:**
 - `line`: the `Linear` object.
 - `t`: the points, finite and in order from small to large; same unit as the knots.
@@ -336,6 +484,10 @@ Use these when you have a long sorted list of points. One pass is faster than a 
 ### cubic_values_sorted
 
 **In plain words:** Gives you the values of a `PiecewiseCubic` curve at many points that are already in order.
+
+**More detail:** The function walks along the pieces once and moves to the next piece at each inner knot, so you do not pay for a search at each point. The time is in proportion to the number of knots plus the number of points. Each value is the value that [PiecewiseCubic::value](#piecewisecubicvalue) gives, with the same bits. The points may repeat and the list may be empty. If a point is bad, the values before it are already in `out`.
+
+**How it fits:** Build the curve with [PiecewiseCubic::new](#piecewisecubicnew) first. For a broken line use [linear_values_sorted](#linear_values_sorted). For one point call [PiecewiseCubic::value](#piecewisecubicvalue).
 
 **Inputs:**
 - `c`: the `PiecewiseCubic` object.
@@ -356,6 +508,12 @@ These functions work with values on a rectangular grid, such as a table of heigh
 
 **In plain words:** Tells you the height of a surface at one point when you know the heights on a grid. It is simple and fast, and the surface has creases.
 
+**More detail:** The grid is [rectilinear](https://en.wikipedia.org/wiki/Regular_grid): the spacing in `x` and in `y` may be uneven. The point lies in one cell with the four corner values. The function does [linear interpolation](https://en.wikipedia.org/wiki/Linear_interpolation) along `x` on the two edges of the cell, then along `y` between the two results. This is [bilinear interpolation](https://en.wikipedia.org/wiki/Bilinear_interpolation). The surface has no jump, but its slopes jump at the edges of the cells. For the grid `x = [0, 1]`, `y = [0, 2]` and `z = [2, 8, 1, 7]` (the surface `z = 2 - x + 3y`), the point `[0.5, 1]` gives `[4.5, -1.0, 3.0]`.
+
+**How it fits:** For a smooth surface on the same grid call [bicubic_slopes](#bicubic_slopes) and [bicubic](#bicubic). The one-dimensional form is [Linear](#linearnew). Remember that `z` is stored with `y` varying fastest.
+
+![One grid cell. The corner values are 2, 8, 1 and 7. The point [0.5, 1] in the middle gives the value 4.5, the slope -1 in x and the slope 3 in y.](../images/bilinear-cell.svg)
+
 **Inputs:**
 - `x`: the knots in the first direction, at least 2, finite, increasing.
 - `y`: the knots in the second direction, at least 2, finite, increasing.
@@ -373,6 +531,10 @@ These functions work with values on a rectangular grid, such as a table of heigh
 
 **In plain words:** Makes the slopes that `bicubic` needs. Call it once for each grid.
 
+**More detail:** A smooth surface needs three numbers at each grid point: the slope along `x` (`zx`), the slope along `y` (`zy`) and the cross slope (`zxy`). Each is found with a not-a-knot [cubic spline](https://en.wikipedia.org/wiki/Spline_(mathematics)) along a row or a column, so this is a tensor-product method (see [bicubic interpolation](https://en.wikipedia.org/wiki/Bicubic_interpolation)). The output `slopes` holds the three blocks in this order, each with `x.len() * y.len()` numbers. Two knots on an axis give a line and three give a parabola. For the grid `[0, 1]` by `[0, 1]` with `z = [0, 2, 1, 3]`, the first four slopes (`zx`) are all 1.
+
+**How it fits:** Call it once for each grid, then call [bicubic](#bicubic) for each point with the same `slopes`. It calls [cubic_spline_slopes](#cubic_spline_slopes) for each line. Slopes that you made for another `z` give a wrong surface.
+
 **Inputs:**
 - `x`: the knots in the first direction, at least 2, finite, increasing.
 - `y`: the knots in the second direction, at least 2, finite, increasing.
@@ -389,6 +551,10 @@ These functions work with values on a rectangular grid, such as a table of heigh
 ### bicubic
 
 **In plain words:** Tells you the height of a smooth surface at one point when you know the heights on a grid. Use it when a surface with creases is not good enough.
+
+**More detail:** In the cell of the point, the function does cubic [Hermite](https://en.wikipedia.org/wiki/Cubic_Hermite_spline) interpolation along `x` on both `y` edges of the cell. It then does Hermite interpolation along `y` between the two results. The slopes of the result come from the derivatives of the same steps. The surface and its slopes have no jump across the cells. For the grid `[0, 1]` by `[0, 1]` with `z = [0, 2, 1, 3]`, the point `[0.5, 0.5]` gives `[1.5, 1.0, 2.0]`. This is [bicubic interpolation](https://en.wikipedia.org/wiki/Bicubic_interpolation).
+
+**How it fits:** Call [bicubic_slopes](#bicubic_slopes) first and pass its `slopes` here. If a surface with creases is good enough, [bilinear](#bilinear) is cheaper and never overshoots.
 
 **Inputs:**
 - `x`: the knots in the first direction, at least 2, finite, increasing.

@@ -54,6 +54,12 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 ///            Ok([4.5, -1.0, 3.0]));
 /// ```
 ///
+/// # How it fits
+///
+/// Use [`bicubic_slopes`](crate::bicubic_slopes) and [`bicubic`](crate::bicubic()) for a smooth
+/// surface on the same grid. The one-dimensional form is [`Linear`](crate::Linear). The method is
+/// [bilinear interpolation](https://en.wikipedia.org/wiki/Bilinear_interpolation).
+///
 /// # See also
 ///
 /// - [`bicubic`](crate::bicubic()): smooth surface on the same grid.

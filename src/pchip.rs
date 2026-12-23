@@ -3,7 +3,8 @@
 use crate::grid::{get, get_mut};
 use crate::{Error, Float, check_grid, check_values};
 
-/// Computes PCHIP slopes into the caller's slice `d`.
+/// Computes slopes for a curve that does not overshoot data that only rise or only fall
+/// (PCHIP), and writes them into the caller's slice `d`.
 ///
 /// All three slices must have the same length, at least two. With interval widths `h`
 /// and secants `m`, an interior slope is zero when adjacent secants have opposite signs
@@ -56,6 +57,13 @@ use crate::{Error, Float, check_grid, check_values};
 /// assert_eq!([d[1], d[2]], [0.0, 0.0]);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Pass the slopes `d` to [`PiecewiseCubic::new`](crate::PiecewiseCubic::new). For a smoother curve
+/// that may overshoot use [`cubic_spline_slopes`](crate::cubic_spline_slopes); for local bumps use
+/// [`akima_slopes`](crate::akima_slopes). The method is [monotone cubic
+/// interpolation](https://en.wikipedia.org/wiki/Monotone_cubic_interpolation) (PCHIP).
 ///
 /// # See also
 ///

@@ -5,7 +5,8 @@ use crate::grid::{check_grid, check_values};
 use crate::grid::{get, get_mut};
 use crate::{Error, Float};
 
-/// Computes the slopes of the periodic C2 cubic spline without allocation.
+/// Computes the slopes of a smooth cubic spline for data that repeat (one full cycle), without
+/// allocation.
 ///
 /// With `h_i = x[i+1] - x[i]` and secants `s_i`, each cyclic row is
 /// `h_i d_(i-1) + 2 (h_left + h_i) d_i + h_left d_(i+1)`
@@ -65,6 +66,13 @@ use crate::{Error, Float};
 /// }
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Pass the slopes `d` to [`PiecewiseCubic::new`](crate::PiecewiseCubic::new). Use
+/// [`cubic_spline_slopes`](crate::cubic_spline_slopes) for data that do not repeat. The method is a
+/// [spline](https://en.wikipedia.org/wiki/Spline_(mathematics)) on a [periodic
+/// function](https://en.wikipedia.org/wiki/Periodic_function).
 ///
 /// # See also
 ///

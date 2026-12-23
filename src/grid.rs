@@ -65,6 +65,13 @@ pub enum Extrapolate {
 /// );
 /// ```
 ///
+/// # How it fits
+///
+/// Call it on data from a file or a user before your own piecewise code. Pair it with
+/// [`check_values`] for the values and with [`find_interval`] when the knots are good.
+/// [`Linear::new`](crate::Linear::new) and [`PiecewiseCubic::new`](crate::PiecewiseCubic::new) call
+/// it for you.
+///
 /// # See also
 ///
 /// - [`check_values`]: length and finiteness of the values on a grid.
@@ -124,6 +131,12 @@ pub fn check_grid<T: Float>(name: &'static str, x: &[T], min_points: usize) -> R
 /// );
 /// ```
 ///
+/// # How it fits
+///
+/// Use it for the values or the slopes at the knots. Use [`check_grid`] for the knots.
+/// [`Linear::new`](crate::Linear::new) and [`PiecewiseCubic::new`](crate::PiecewiseCubic::new) call
+/// it for you.
+///
 /// # See also
 ///
 /// - [`check_grid`]: the checks of the knots.
@@ -177,6 +190,12 @@ pub fn check_values<T: Float>(name: &'static str, v: &[T], len: usize) -> Result
 /// assert_eq!(find_interval(&x, 9.0), 2);
 /// assert_eq!(find_interval(&x, -9.0), 0);
 /// ```
+///
+/// # How it fits
+///
+/// Call [`check_grid`] first. [`Linear`](crate::Linear) and
+/// [`PiecewiseCubic`](crate::PiecewiseCubic) call this function inside their evaluators. The method
+/// is a [binary search](https://en.wikipedia.org/wiki/Binary_search_algorithm).
 ///
 /// # See also
 ///
