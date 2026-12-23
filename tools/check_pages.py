@@ -23,7 +23,7 @@ _LANGS = [
     ("Fortran", "fortran/README.md"),
     ("COBOL", "cobol/README.md"),
     ("MATLAB and Octave", "docs/matlab.md"),
-    ("C# and .NET (under construction)", UC + "csharp"),
+    ("C# and .NET", "csharp/README.md"),
     ("Excel", "docs/excel.md"),
     ("PHP (under construction)", UC + "php"),
     ("Swift (under construction)", UC + "swift"),
@@ -57,6 +57,7 @@ PAGES = [
     "wasm/js/README.md",
     "go/README.md",
     "java/README.md",
+    "csharp/README.md",
     "fortran/README.md",
     "cobol/README.md",
 ]
