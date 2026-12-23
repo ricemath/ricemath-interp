@@ -1744,3 +1744,13 @@ Build succeeded.
     0 Error(s)
 
 Time Elapsed 00:00:08.12
+replayed 5872 rows
+replay: 19316 checks, 0 failures
+coverage: 77 checks, 0 failures
+errors: 12 checks, 0 failures
+threads: 4 checks, 0 failures
+loader: 2 checks, 0 failures
+loader: 2 checks, 0 failures
+C# steps passed
+
+== C#: dotnet pack with the C library, replay from the package of target/nuget (no other source, no library variable)
