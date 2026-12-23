@@ -330,6 +330,10 @@ diff -u target/java/example.expected target/java/example.actual
 javadoc -quiet -Xdoclint:all -Werror --release 22 -d target/java/doc -sourcepath java/src/main/java -subpackages com.ricemath.interp 2>&1 | tee target/java/javadoc.log
 if grep -q -i "warning" target/java/javadoc.log; then fail "javadoc printed a warning"; fi
 
+step "C#: dotnet build (no package source), dotnet format, tests, example of csharp/README.md"
+require_tool dotnet
+bash csharp/tests/run.sh
+
 step "Java: replay from the platform jar without a library override; shutdown removes extraction"
 mkdir -p target/java/resources/META-INF target/java/tmp
 cp LICENSE-MIT LICENSE-APACHE NOTICE target/java/resources/META-INF/
