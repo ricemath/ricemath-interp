@@ -49,7 +49,9 @@ catch (InterpException ex)
 
 <!-- expected output of csharp/examples/Example/Program.cs -->
 ```text
-EXPECTED_OUTPUT
+value 15.625000000000002, slope 18.750000000000004, curvature 15
+area 20
+error NotIncreasing in x at index 2
 ```
 
 ### F# example
