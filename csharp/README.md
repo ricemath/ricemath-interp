@@ -99,19 +99,19 @@ Every method is a static method of the class `Interp`. Each method that has two 
 
 ### Check your data
 
-### CheckGrid
+### `CheckGrid`
 
 **In plain words:** Tells you if a list of knots is good to use. Use it when the list comes from a file or a user.
 
 `CheckGrid(x, minPoints)`. Tells you if a list of knots is good to use: enough points, every point finite, every point larger than the one before. Use it for data from a file or a user. Result: nothing. It throws `TooFewPoints`, `NotFinite` or `NotIncreasing`.
 
-### CheckValues
+### `CheckValues`
 
 **In plain words:** Tells you if a list of values is good to use with a list of knots. Use it before you give the values to a function.
 
 `CheckValues(v)`. Tells you if every value in a list is a finite number. Result: nothing. It throws `NotFinite` with the index of the first bad value.
 
-### FindInterval
+### `FindInterval`
 
 **In plain words:** Tells you which piece of the knot list holds your point. Use it when you write your own code to pick a piece.
 
@@ -119,19 +119,19 @@ Every method is a static method of the class `Interp`. Each method that has two 
 
 ### Straight lines between points
 
-### LinearEval
+### `LinearEval`
 
 **In plain words:** Gives you the value and the steepness of the line at one point, in one call.
 
 `LinearEval(x, y, extrapolate, t)`. The value of the broken line through the points, and its slope, at `t`. Result: an `Eval2`.
 
-### LinearIntegral
+### `LinearIntegral`
 
 **In plain words:** Tells you the area under the line between two points. Use it for a total, such as the distance when you know the speed.
 
 `LinearIntegral(x, y, extrapolate, a, b)`. The area under the broken line from `a` to `b`. A `b` smaller than `a` gives a negative number. Result: a `double` (or `float`).
 
-### LinearValuesSorted
+### `LinearValuesSorted`
 
 **In plain words:** Gives you the values of a `Linear` curve at many points that are already in order.
 
@@ -139,19 +139,19 @@ Every method is a static method of the class `Interp`. Each method that has two 
 
 ### Smooth curves from points and slopes
 
-### PiecewiseCubicEval
+### `PiecewiseCubicEval`
 
 **In plain words:** Gives you the value, the slope and the bend of the curve at one point, in one call.
 
 `CubicEval(x, y, d, extrapolate, t)`. The value, the slope and the second derivative at `t` of the smooth curve made from the points `x`, `y` and the slopes `d`. Result: an `Eval3`.
 
-### PiecewiseCubicIntegral
+### `PiecewiseCubicIntegral`
 
 **In plain words:** Tells you the area under the curve between two points.
 
 `CubicIntegral(x, y, d, extrapolate, a, b)`. The area under the smooth curve from `a` to `b`. Result: a number.
 
-### CubicValuesSorted
+### `CubicValuesSorted`
 
 **In plain words:** Gives you the values of a `PiecewiseCubic` curve at many points that are already in order.
 
@@ -161,31 +161,31 @@ Every method is a static method of the class `Interp`. Each method that has two 
 
 Each of these takes the knots `x` and the values `y` (at least 2 points, one value for each knot) and gives an array of slopes, one for each knot. Pass the slopes to `CubicEval`, `CubicIntegral` or `CubicValuesSorted`.
 
-### CubicSplineSlopes
+### `CubicSplineSlopes`
 
 **In plain words:** Makes the slopes of the smoothest curve through your points (a cubic spline: the curve bends without a jump in its slope or its bend). Use it for smooth data without noise.
 
 `CubicSplineSlopes(x, y, end)`. The slopes of the smoothest curve through your points (a cubic spline). The `End` says how the curve ends: `End.NotAKnot()`, `End.Natural()`, `End.Clamped(left, right)` (you give the end slopes) or `End.SecondDerivative(left, right)` (you give the end bends).
 
-### PeriodicSplineSlopes
+### `PeriodicSplineSlopes`
 
 **In plain words:** Makes the slopes for data that repeat, such as the hour of the day or an angle. The curve joins smoothly where the data wrap around.
 
 `PeriodicSplineSlopes(x, y)`. The slopes of a spline for data that repeats, such as a wave or the hour of the day. The first and last value must agree; the curve joins smoothly at the wrap-around. It needs at least 3 points.
 
-### PchipSlopes
+### `PchipSlopes`
 
 **In plain words:** Makes slopes that never let the curve overshoot your data. Use it when the data only go up or only go down, such as a running total.
 
 `PchipSlopes(x, y)`. The slopes of a curve that does not overshoot data that only rises or only falls (PCHIP).
 
-### AkimaSlopes
+### `AkimaSlopes`
 
 **In plain words:** Makes slopes that follow local changes of the data and are not pulled by a far point. Use it for data with a bump.
 
 `AkimaSlopes(x, y)`. The slopes of an Akima spline: slopes that follow the local data, so a bump does not shake the whole curve.
 
-### MakimaSlopes
+### `MakimaSlopes`
 
 **In plain words:** Makes slopes like Akima, with less overshoot on flat parts. Use it for data with flat parts and bumps.
 
@@ -195,19 +195,19 @@ Each of these takes the knots `x` and the values `y` (at least 2 points, one val
 
 The values `z` are a list of `x.Length * y.Length` numbers; `z[i * y.Length + j]` is the value at `(x[i], y[j])`.
 
-### Bilinear
+### `Bilinear`
 
 **In plain words:** Tells you the height of a surface at one point when you know the heights on a grid. It is simple and fast, and the surface has creases.
 
 `Bilinear(x, y, z, px, py, extrapolate)`. Reads a value from a table on a rectangular grid at the point `(px, py)`, with flat patches joined by straight lines. Result: a `Surface`: the value, the slope in x and the slope in y.
 
-### BicubicSlopes
+### `BicubicSlopes`
 
 **In plain words:** Makes the slopes that `bicubic` needs. Call it once for each grid.
 
 `BicubicSlopes(x, y, z)`. Makes the slopes that the smooth surface needs. Result: an array of `3 * x.Length * y.Length` numbers. Pass it to `Bicubic`.
 
-### Bicubic
+### `Bicubic`
 
 **In plain words:** Tells you the height of a smooth surface at one point when you know the heights on a grid. Use it when a surface with creases is not good enough.
 
