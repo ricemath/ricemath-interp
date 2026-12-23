@@ -6,6 +6,11 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 - The NuGet package `RiceMath.Interp` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. A tag `v*` publishes it with `.github/workflows/nuget.yml`.
 
+## Ada 0.1.2 (unreleased)
+
+- The version is 0.1.2, the same as the Rust crate.
+- The gate builds and runs the AUnit tests. It fails when gprbuild or AUnit is missing, and a failed test fails the gate.
+
 ## Python 0.1.2 (2026-12-14)
 
 - Plain-language pages for the library and for every function: `docs/pages/functions.md`.

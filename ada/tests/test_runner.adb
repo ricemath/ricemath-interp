@@ -295,9 +295,10 @@ procedure Test_Runner is
    Reporter : AUnit.Reporter.Text.Text_Reporter;
 begin
    --  A failed or crashed test sets a non-zero exit status, so the gate fails.
-   if Runner (Reporter) = AUnit.Success then
-      Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Success);
-   else
-      Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
-   end if;
+   case Runner (Reporter) is
+      when AUnit.Success =>
+         Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Success);
+      when AUnit.Failure =>
+         Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+   end case;
 end Test_Runner;
