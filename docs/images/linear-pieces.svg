@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" width="600" height="320" role="img" font-family="sans-serif" font-size="14">
+<title>A broken line through three knots</title>
+<desc>Three known points (0, 1), (1, 3) and (3, 2) are joined by straight lines. At t = 0.5 the value is 2. The area under the first piece, from 0 to 1, is 2. A dashed line continues the last piece to t = 4, where the value is 1.5. Values come from the Linear example in the library.</desc>
+<g fill="none" stroke="currentColor" stroke-opacity="0.45"><line x1="70" y1="240" x2="560" y2="240"/><line x1="70" y1="240" x2="70" y2="40"/></g>
+<polygon points="70,240 70,170 180,30 180,240" fill="#3b82c4" fill-opacity="0.25"/>
+<polyline fill="none" stroke="#3b82c4" stroke-width="3" points="70,170 180,30 400,100"/>
+<polyline fill="none" stroke="#d9822b" stroke-width="3" stroke-dasharray="6 5" points="400,100 510,135.0"/>
+<g fill="currentColor"><circle cx="70" cy="170" r="5"/><circle cx="180" cy="30" r="5"/><circle cx="400" cy="100" r="5"/>
+<circle cx="125.0" cy="100" r="5" fill="#d9822b"/><circle cx="510" cy="135.0" r="5" fill="#d9822b"/></g>
+<g fill="currentColor"><text x="66" y="262">0</text><text x="176" y="262">1</text><text x="286" y="262">2</text><text x="396" y="262">3</text><text x="506" y="262">4</text>
+<text x="315" y="290" text-anchor="middle">t (same unit as the knots)</text>
+<text x="40" y="175">1</text><text x="40" y="105">2</text><text x="40" y="35">3</text>
+<text x="137.0" y="105">value(0.5) = 2</text>
+<text x="78" y="208.5">integral(0, 1) = 2</text>
+<text x="260" y="105.0">derivative(2) = -0.5</text>
+<text x="410" y="80">EndPiece: value(4) = 1.5</text></g>
+</svg>

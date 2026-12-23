@@ -78,6 +78,14 @@ impl<'a, T: Float> Linear<'a, T> {
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// Build once, then call [`value`](Self::value), [`eval`](Self::eval),
+    /// [`derivative`](Self::derivative) or [`integral`](Self::integral). For a smooth curve use a
+    /// slope function and [`PiecewiseCubic::new`](crate::PiecewiseCubic::new). For a surface use
+    /// [`bilinear`](crate::bilinear()). The curve is a [piecewise
+    /// linear](https://en.wikipedia.org/wiki/Linear_interpolation) interpolant.
+    ///
     /// # See also
     ///
     /// - [`eval`](Self::eval): value and derivative at a point.
@@ -115,6 +123,11 @@ impl<'a, T: Float> Linear<'a, T> {
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// It returns what you gave to [`new`](Self::new). The batch function
+    /// [`linear_values_sorted`](crate::linear_values_sorted) reads it.
+    ///
     /// # See also
     ///
     /// - [`values`](Self::values): the values at these knots.
@@ -151,6 +164,11 @@ impl<'a, T: Float> Linear<'a, T> {
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// It returns what you gave to [`new`](Self::new). The batch function
+    /// [`linear_values_sorted`](crate::linear_values_sorted) reads it.
+    ///
     /// # See also
     ///
     /// - [`knots`](Self::knots): the positions of these values.
@@ -186,6 +204,11 @@ impl<'a, T: Float> Linear<'a, T> {
     /// assert_eq!(line.extrapolate(), Extrapolate::EndPiece);
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
+    ///
+    /// # How it fits
+    ///
+    /// It returns the rule that you gave to [`new`](Self::new). The methods [`value`](Self::value)
+    /// and [`eval`](Self::eval) follow it.
     ///
     /// # See also
     ///
@@ -231,6 +254,12 @@ impl<'a, T: Float> Linear<'a, T> {
     /// assert_eq!(line.eval(20.0)?, [25.0, -0.5]);
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
+    ///
+    /// # How it fits
+    ///
+    /// Use [`value`](Self::value) or [`derivative`](Self::derivative) when you need one number, and
+    /// [`linear_values_sorted`](crate::linear_values_sorted) for many sorted points. The method is
+    /// [linear interpolation](https://en.wikipedia.org/wiki/Linear_interpolation).
     ///
     /// # See also
     ///
@@ -284,6 +313,13 @@ impl<'a, T: Float> Linear<'a, T> {
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// It is one half of [`eval`](Self::eval). For many sorted points use
+    /// [`linear_values_sorted`](crate::linear_values_sorted). For a smooth curve use
+    /// [`PiecewiseCubic::value`](crate::PiecewiseCubic::value). The method is [linear
+    /// interpolation](https://en.wikipedia.org/wiki/Linear_interpolation).
+    ///
     /// # See also
     ///
     /// - [`eval`](Self::eval): value and derivative together.
@@ -328,6 +364,12 @@ impl<'a, T: Float> Linear<'a, T> {
     /// assert_eq!(line.derivative(10.0)?, -0.5); // the piece on the right
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
+    ///
+    /// # How it fits
+    ///
+    /// It is the second number of [`eval`](Self::eval). A smooth curve with a continuous slope is
+    /// [`PiecewiseCubic::derivative`](crate::PiecewiseCubic::derivative). The result is the
+    /// [derivative](https://en.wikipedia.org/wiki/Derivative) of the straight piece.
     ///
     /// # See also
     ///
@@ -377,6 +419,13 @@ impl<'a, T: Float> Linear<'a, T> {
     /// assert_eq!(line.integral(10.0, 0.0)?, -250.0);
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
+    ///
+    /// # How it fits
+    ///
+    /// For the area under a smooth curve use
+    /// [`PiecewiseCubic::integral`](crate::PiecewiseCubic::integral). The area is the inverse of
+    /// [`derivative`](Self::derivative), up to a constant. The method is the [trapezoidal
+    /// rule](https://en.wikipedia.org/wiki/Trapezoidal_rule).
     ///
     /// # See also
     ///

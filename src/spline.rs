@@ -34,7 +34,8 @@ pub enum EndCondition<T> {
     },
 }
 
-/// Computes the C2 spline slopes with the requested end condition.
+/// Computes the slopes of a smooth cubic spline (C2: no jump in the value, the slope or the
+/// bend) with the end condition that you choose.
 ///
 /// For `h_i = x[i+1] - x[i]` and secants `s_i`, each interior row is
 /// `h_i d[i-1] + 2(h_(i-1)+h_i) d[i] + h_(i-1) d[i+1]
@@ -88,6 +89,13 @@ pub enum EndCondition<T> {
 /// }
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Pass the slopes `d` to [`PiecewiseCubic::new`](crate::PiecewiseCubic::new). Use
+/// [`periodic_spline_slopes`](crate::periodic_spline_slopes) for data that repeat and
+/// [`pchip_slopes`](crate::pchip_slopes) when the curve must not overshoot. The method is a [cubic
+/// spline](https://en.wikipedia.org/wiki/Spline_(mathematics)).
 ///
 /// # See also
 ///

@@ -87,6 +87,14 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// Call a slope function first, such as [`cubic_spline_slopes`](crate::cubic_spline_slopes),
+    /// [`pchip_slopes`](crate::pchip_slopes) or [`akima_slopes`](crate::akima_slopes), to fill `d`.
+    /// Then ask for values with [`value`](Self::value) or [`eval`](Self::eval). For a broken line
+    /// use [`Linear::new`](crate::Linear::new). The form is the [cubic Hermite
+    /// spline](https://en.wikipedia.org/wiki/Cubic_Hermite_spline).
+    ///
     /// # See also
     ///
     /// - [`Linear::new`](crate::Linear::new): the broken-line form.
@@ -135,6 +143,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// It returns what you gave to [`new`](Self::new). The batch function
+    /// [`cubic_values_sorted`](crate::cubic_values_sorted) reads it.
+    ///
     /// # See also
     ///
     /// - [`values`](Self::values): the values `y`.
@@ -170,6 +183,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// assert_eq!(c.values(), &y[..]);
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
+    ///
+    /// # How it fits
+    ///
+    /// It returns what you gave to [`new`](Self::new). The batch function
+    /// [`cubic_values_sorted`](crate::cubic_values_sorted) reads it.
     ///
     /// # See also
     ///
@@ -207,6 +225,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// It returns the slopes that a function such as [`pchip_slopes`](crate::pchip_slopes) made and
+    /// you gave to [`new`](Self::new).
+    ///
     /// # See also
     ///
     /// - [`derivative`](Self::derivative): the slope at any `t`.
@@ -242,6 +265,11 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// assert_eq!(c.extrapolate(), Extrapolate::Error);
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
+    ///
+    /// # How it fits
+    ///
+    /// It returns the rule that you gave to [`new`](Self::new). The methods [`value`](Self::value)
+    /// and [`eval`](Self::eval) follow it.
     ///
     /// # See also
     ///
@@ -288,6 +316,13 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// assert!(c.eval(2.5).is_err());
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
+    ///
+    /// # How it fits
+    ///
+    /// Use [`value`](Self::value), [`derivative`](Self::derivative) or
+    /// [`second_derivative`](Self::second_derivative) when you need one number, and
+    /// [`cubic_values_sorted`](crate::cubic_values_sorted) for many sorted points. The curve is a
+    /// [cubic Hermite spline](https://en.wikipedia.org/wiki/Cubic_Hermite_spline).
     ///
     /// # See also
     ///
@@ -341,6 +376,14 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// Build the curve with [`PiecewiseCubic::new`](crate::PiecewiseCubic::new) from slopes of a
+    /// slope function such as [`pchip_slopes`](crate::pchip_slopes). Use [`eval`](Self::eval) for
+    /// the value and the derivatives together. For a broken line see
+    /// [`Linear::value`](crate::Linear::value). The curve is a [cubic Hermite
+    /// spline](https://en.wikipedia.org/wiki/Cubic_Hermite_spline).
+    ///
     /// # See also
     ///
     /// - [`eval`](Self::eval): value and both derivatives.
@@ -379,6 +422,12 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// assert_eq!(c.derivative(0.0)?, 1.0);
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
+    ///
+    /// # How it fits
+    ///
+    /// It is the second number of [`eval`](Self::eval). For the bend use
+    /// [`second_derivative`](Self::second_derivative). The result is the
+    /// [derivative](https://en.wikipedia.org/wiki/Derivative) of the cubic of the piece.
     ///
     /// # See also
     ///
@@ -420,6 +469,13 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// assert_eq!(c.second_derivative(1.0)?, -4.0);
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
+    ///
+    /// # How it fits
+    ///
+    /// It is the third number of [`eval`](Self::eval). The slope from
+    /// [`derivative`](Self::derivative) is continuous across knots, but this number jumps there.
+    /// The result is the [second derivative](https://en.wikipedia.org/wiki/Second_derivative) of
+    /// the cubic of the piece.
     ///
     /// # See also
     ///
@@ -471,6 +527,12 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// assert_eq!(c.integral(2.0, 0.0)?, -c.integral(0.0, 2.0)?);
     /// # Ok::<(), ricemath_interp::Error>(())
     /// ```
+    ///
+    /// # How it fits
+    ///
+    /// It is the inverse of [`derivative`](Self::derivative), up to a constant. For the area under
+    /// a broken line use [`Linear::integral`](crate::Linear::integral). The result is the
+    /// [integral](https://en.wikipedia.org/wiki/Integral) of the cubic pieces.
     ///
     /// # See also
     ///

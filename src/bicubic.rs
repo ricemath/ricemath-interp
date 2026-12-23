@@ -6,7 +6,8 @@ use crate::grid::{get, get_mut};
 use crate::spline::{EndCondition, cubic_spline_slopes};
 use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 
-/// Computes node derivatives `zx`, `zy`, and `zxy` of a tensor cubic spline.
+/// Computes the slopes at each grid point (`zx`, `zy` and the cross slope `zxy`) that a smooth
+/// surface needs, from a tensor cubic spline.
 ///
 /// Values use `z[i * ny + j]`. For `N = x.len() * y.len()`, `z` needs `N`
 /// entries and `slopes` exactly `3*N`: first `zx`, then `zy`, then `zxy`.
@@ -50,6 +51,12 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 /// assert_eq!(&slopes[..4], &[1.0; 4]);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Call it once for a grid, then call [`bicubic()`](crate::bicubic()) for each point with the same
+/// `slopes`. It calls [`cubic_spline_slopes`] on each row and column. The method is [bicubic
+/// interpolation](https://en.wikipedia.org/wiki/Bicubic_interpolation).
 ///
 /// # See also
 ///
@@ -171,6 +178,12 @@ pub fn bicubic_slopes<T: Float>(
 ///            [1.5, 1.0, 2.0]);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Call [`bicubic_slopes`] first and pass its output as `slopes`. Use
+/// [`bilinear`](crate::bilinear()) when a surface with creases is good enough. The method is
+/// [bicubic interpolation](https://en.wikipedia.org/wiki/Bicubic_interpolation).
 ///
 /// # See also
 ///

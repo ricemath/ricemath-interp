@@ -64,6 +64,14 @@ use crate::grid::{get, get_mut};
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
+/// # How it fits
+///
+/// Pass the slopes `d` to
+/// [`PiecewiseCubic::new`](crate::PiecewiseCubic::new). Use [`makima_slopes`] for flat runs,
+/// [`pchip_slopes`](crate::pchip_slopes) for data that must not overshoot and
+/// [`cubic_spline_slopes`](crate::cubic_spline_slopes) for a C2 curve. The method is the [Akima
+/// spline](https://en.wikipedia.org/wiki/Akima_spline).
+///
 /// # See also
 ///
 /// - [`makima_slopes`]: modified weights, better on flat runs.
@@ -119,6 +127,12 @@ pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error
 /// assert_eq!(d, [3.0, 3.0, 3.0]);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Use it in place of [`akima_slopes`] when the data have flat parts. Then pass the slopes `d` to
+/// [`PiecewiseCubic::new`](crate::PiecewiseCubic::new). The method is the modified form of the
+/// [Akima spline](https://en.wikipedia.org/wiki/Akima_spline).
 ///
 /// # See also
 ///

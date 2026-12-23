@@ -14,7 +14,8 @@ use crate::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 /// `c3 = (d[i] + d[i+1] - 2 delta)/(h h)`. The value is
 /// `y[i] + u (d[i] + u (c2 + u c3))`, with the bits of scalar evaluation.
 /// The piece index advances at each interior knot. Cost is `O(n + t.len())`
-/// for `n` knots, with constant additional storage.///
+/// for `n` knots, with constant additional storage.
+///
 /// # Usage
 ///
 /// Use it to evaluate many points that are already sorted: one walk costs `O(n + m)`
@@ -51,6 +52,12 @@ use crate::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 /// assert_eq!(out, [0.0, 0.5, 1.0]);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Build the curve with [`PiecewiseCubic::new`] first. Use [`linear_values_sorted`] for a broken
+/// line and [`PiecewiseCubic::value`] for one point. The values are those of
+/// [cubic Hermite interpolation](https://en.wikipedia.org/wiki/Cubic_Hermite_spline).
 ///
 /// # See also
 ///
@@ -124,6 +131,12 @@ pub fn cubic_values_sorted<T: Float>(
 /// assert_eq!(out, [-1.0, 2.0, 5.0]);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// Build the line with [`Linear::new`] first. Use [`cubic_values_sorted`] for a smooth curve and
+/// [`Linear::value`] for one point. The values are those of [linear
+/// interpolation](https://en.wikipedia.org/wiki/Linear_interpolation).
 ///
 /// # See also
 ///
