@@ -1,1 +1,2 @@
 start: read AGENTS/PLAN, check src for existing scattered/rbf code, then add rbf module
+plan: new src/scattered.rs (rbf fit/eval, idw), oracle gen_scattered.py -> tests/scattered_data, tests/scattered.rs, specs, docs. checking Error variants use in capi
