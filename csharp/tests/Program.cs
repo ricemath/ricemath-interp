@@ -125,6 +125,15 @@ internal static class Tests
         double[] y = [0, 1, 8, 27, 64];
         double[] d = Interp.CubicSplineSlopes(x, y, End.NotAKnot());
         double want = Interp.CubicEval(x, y, d, Extrapolate.Error, 2.5).Value;
+        try
+        {
+            // One call before the threads start, so that they do not all load the library at the same time.
+            Interp.CheckGrid([0.0, 0.0], 2);
+        }
+        catch (InterpException)
+        {
+        }
+
         var bad = new int[4];
         var ts = Enumerable.Range(0, 4).Select(k => new Thread(() =>
         {
