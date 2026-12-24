@@ -53,6 +53,14 @@ else:
     _BACKEND = "ctypes"
     __version__ = LIB.rm_interp_version().decode()
 
+# The spline functions use the C library in both backends; the pyo3 module does not have them yet.
+try:
+    from ._splines import SPLINE_FUNCTIONS, SmoothingFit
+except LibraryNotFoundError:
+    SPLINE_FUNCTIONS = {}
+    SmoothingFit = None  # type: ignore[assignment,misc]
+FUNCTIONS = {**FUNCTIONS, **SPLINE_FUNCTIONS}
+
 globals().update(FUNCTIONS)
 
 __all__ = [
@@ -70,6 +78,7 @@ __all__ = [
     "OutOfRangeError",
     "OutsideGridError",
     "PanicError",
+    "SmoothingFit",
     "TooFewPointsError",
     "UnknownError",
 ]
