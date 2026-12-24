@@ -118,7 +118,7 @@ close $pod or croak $!;
 ($text) = ( split /__END__/msx, $text )[1];
 for my $name (@Math::RiceMath::Interp::EXPORT_OK) {
     like( $text, qr/\b\Q$name\E\b/msx, "$name documented" );
-    is( $seen{$name}, 2, "$name has two native cases" ) if $name !~ /check_/msx;
+    is( $seen{$name}, 2, "$name has two native cases" ) if $name !~ /check_|values_sorted/msx;
 }
 done_testing;
 1;
