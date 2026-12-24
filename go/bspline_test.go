@@ -2,8 +2,10 @@ package interp
 
 import (
 	"errors"
+	"io/fs"
 	"math"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -31,7 +33,7 @@ func tsvPair(s string) ([]float64, []float64) {
 }
 
 func tsvRows(path string) [][]string {
-	data, err := os.ReadFile(path) //nolint:gosec // test reads a reference file of tests/
+	data, err := fs.ReadFile(os.DirFS(filepath.Dir(path)), filepath.Base(path))
 	if err != nil {
 		panic(err)
 	}
