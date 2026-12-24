@@ -357,16 +357,17 @@ static size_t sp_size(const mxArray *a)
 #undef SP_FN
 
 /* Command names of the spline functions, with their argument counts. */
+static const struct { const char *name; size_t nargs; } sp_list[] = {
+    {"bspline_basis", 3}, {"bspline_basis_derivs", 4}, {"bspline_value", 4},
+    {"bspline_derivative", 6}, {"bspline_integral", 5}, {"bspline_insert_knot", 4},
+    {"bspline_interpolate_knots", 4}, {"bspline_interpolate", 3},
+    {"bspline_interpolate_end", 6}, {"bspline_least_squares", 4},
+    {"smoothing_spline_lambda", 4}, {"smoothing_spline_sse", 4}, {"smoothing_spline_gcv", 4}};
+
 static int is_spline(const char *name, size_t *nargs)
 {
-    static const struct { const char *name; size_t nargs; } list[] = {
-        {"bspline_basis", 3}, {"bspline_basis_derivs", 4}, {"bspline_value", 4},
-        {"bspline_derivative", 6}, {"bspline_integral", 5}, {"bspline_insert_knot", 4},
-        {"bspline_interpolate_knots", 4}, {"bspline_interpolate", 3},
-        {"bspline_interpolate_end", 6}, {"bspline_least_squares", 4},
-        {"smoothing_spline_lambda", 4}, {"smoothing_spline_sse", 4}, {"smoothing_spline_gcv", 4}};
-    for (size_t i = 0; i < RM_COUNT(list); i++) {
-        if (strcmp(name, list[i].name) == 0) { *nargs = list[i].nargs; return 1; }
+    for (size_t i = 0; i < RM_COUNT(sp_list); i++) {
+        if (strcmp(name, sp_list[i].name) == 0) { *nargs = sp_list[i].nargs; return 1; }
     }
     return 0;
 }
@@ -395,6 +396,18 @@ static void deliver_error(int nlhs, mxArray *plhs[], mxArray *err)
     }
 }
 
+static mxArray *list_functions(void)
+{
+    mxArray *out = mxCreateCellMatrix(1, (mwSize)(RM_COUNT(rm_table) + RM_COUNT(sp_list)));
+    for (size_t i = 0; i < RM_COUNT(rm_table); i++) {
+        mxSetCell(out, (mwIndex)i, mxCreateString(rm_table[i].name));
+    }
+    for (size_t i = 0; i < RM_COUNT(sp_list); i++) {
+        mxSetCell(out, (mwIndex)(RM_COUNT(rm_table) + i), mxCreateString(sp_list[i].name));
+    }
+    return out;
+}
+
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[64];
@@ -409,10 +422,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         return;
     }
     if (strcmp(name, "functions") == 0) {
-        plhs[0] = mxCreateCellMatrix(1, (mwSize)RM_COUNT(rm_table));
-        for (size_t i = 0; i < RM_COUNT(rm_table); i++) {
-            mxSetCell(plhs[0], (mwIndex)i, mxCreateString(rm_table[i].name));
-        }
+        plhs[0] = list_functions();
         return;
     }
     size_t spline_args = 0;
