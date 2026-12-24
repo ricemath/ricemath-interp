@@ -63,6 +63,27 @@ pub struct SmoothingFit<T> {
 impl<T: Float> SmoothingFit<T> {
     /// The smoothing parameter `lambda` used (unit `x^3` per weight).
     ///
+    /// # Usage
+    ///
+    /// Read the `lambda` that [`smoothing_spline_sse`] or [`smoothing_spline_gcv`] chose; for
+    /// [`smoothing_spline_lambda`] it is the value given.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::smoothing::smoothing_spline_lambda;
+    /// let x = [0.0_f64, 1.0, 2.0];
+    /// let (mut f, mut s, mut w) = ([0.0; 3], [0.0; 3], [0.0; 21]);
+    /// let r = smoothing_spline_lambda(&x, &[0.0, 1.0, 0.0], None, 0.0, &mut f, &mut s, &mut w)?;
+    /// assert_eq!(r.lambda(), 0.0);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`edf`](Self::edf): the effective degrees of freedom.
+    /// - [`sse`](Self::sse): the squared error.
+    ///
     /// # Citation
     /// - source: `no formula: field accessor`
     /// - locator: `missing`
@@ -75,6 +96,27 @@ impl<T: Float> SmoothingFit<T> {
     /// The effective degrees of freedom `edf`, the trace of the hat matrix: `n` for
     /// `lambda = 0` and 2 (a line) for a very large `lambda`.
     ///
+    /// # Usage
+    ///
+    /// A measure of how flexible the fit is: the nearer to `n`, the closer the curve is to the
+    /// points; 2 is a straight line.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::smoothing::smoothing_spline_lambda;
+    /// let x = [0.0_f64, 1.0, 2.0];
+    /// let (mut f, mut s, mut w) = ([0.0; 3], [0.0; 3], [0.0; 21]);
+    /// let r = smoothing_spline_lambda(&x, &[0.0, 1.0, 0.0], None, 0.0, &mut f, &mut s, &mut w)?;
+    /// assert_eq!(r.edf(), 3.0);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`lambda`](Self::lambda): the smoothing parameter.
+    /// - [`sse`](Self::sse): the squared error.
+    ///
     /// # Citation
     /// - source: `no formula: field accessor`
     /// - locator: `missing`
@@ -85,6 +127,26 @@ impl<T: Float> SmoothingFit<T> {
     }
 
     /// The weighted squared error `sum w_i (y_i - g_i)^2` of the fit (unit `w y^2`).
+    ///
+    /// # Usage
+    ///
+    /// With weights `1 / sigma^2` the result is the chi-squared of the fit.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_interp::smoothing::smoothing_spline_lambda;
+    /// let x = [0.0_f64, 1.0, 2.0];
+    /// let (mut f, mut s, mut w) = ([0.0; 3], [0.0; 3], [0.0; 21]);
+    /// let r = smoothing_spline_lambda(&x, &[0.0, 1.0, 0.0], None, 0.0, &mut f, &mut s, &mut w)?;
+    /// assert_eq!(r.sse(), 0.0);
+    /// # Ok::<(), ricemath_interp::Error>(())
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`lambda`](Self::lambda): the smoothing parameter.
+    /// - [`edf`](Self::edf): the effective degrees of freedom.
     ///
     /// # Citation
     /// - source: `no formula: field accessor`
@@ -112,13 +174,23 @@ fn bad(name: &'static str, reason: &'static str) -> Error {
 
 /// The number of values of the work slice that the three functions need for `n` points.
 ///
-/// Units: a count. For `n = 0` the result is 0; a call with fewer than 3 points is an error.
+/// # Usage
 ///
-/// # Example
+/// Units: a count. For `n = 0` the result is 0; a call with fewer than 3 points is an error.
+/// Give a work slice of at least this length to the three smoothing functions.
+///
+/// # Examples
+///
 /// ```
 /// use ricemath_interp::smoothing::smoothing_spline_work_len;
 /// assert_eq!(smoothing_spline_work_len(10), 70);
 /// ```
+///
+/// # See also
+///
+/// - [`smoothing_spline_lambda`]: the fit for a given `lambda`.
+/// - [`smoothing_spline_sse`]: the fit for a given squared error.
+/// - [`smoothing_spline_gcv`]: the fit with cross-validation.
 ///
 /// # Citation
 /// - source: `no formula: size of the banded work storage (7 bands and vectors of n - 2 values)`
