@@ -16,6 +16,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 - New functions for B-splines of degree 0 to 7 (`bsplineInterpolate`, `bsplineValue` and the others) and for smoothing splines (`smoothingSplineGcv`, `smoothingSplineSse`, `smoothingSplineLambda`). No present function changed.
 
+## Excel (unreleased)
+
+- New worksheet functions `INTERP.BSPLINE_*` (13 functions for B-splines of degree 0 to 7) and `INTERP.SMOOTHING_SPLINE_LAMBDA`, `_SSE` and `_GCV`. They are in the Office add-in only. No present function changed.
+
 ## .NET (unreleased)
 
 - The NuGet package `RiceMath.Interp` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. A tag `v*` publishes it with `.github/workflows/nuget.yml`.

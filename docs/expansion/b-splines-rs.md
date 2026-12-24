@@ -74,3 +74,4 @@ condition number of the design matrix.
 
 - Rust, and Go (`go/bspline.go`, `go/smoothing.go`, a native port of the Rust code).
 - WebAssembly and JavaScript (`wasm/src/splines.rs`, `wasm/js/interp.js`).
+- The Excel add-in (`excel/src/splines.ts`), over the WebAssembly module.
