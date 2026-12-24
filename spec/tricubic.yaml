@@ -9,7 +9,7 @@ summary: "Tricubic interpolation on a 3-D grid: value and the three partial deri
 fixture: "all"
 formulas: "cubic Hermite along x on the 4 cell edges, then y, then w, with z, zx, zy, zxy, zw, zxw, zyw, zxyw at the corners; the gradient from the derivatives of the same steps"
 citations:
-  - source: "Derived from the definition of the method; no paper and no code read"
+  - source: "Tensor-product cubic Hermite interpolation (derived from the bicubic method of this crate by one more factor)"
     locator: "missing"
     read: none
 validation:

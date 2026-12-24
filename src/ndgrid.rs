@@ -23,8 +23,8 @@ use crate::grid::{get, get_mut};
 use crate::spline::{EndCondition, cubic_spline_slopes};
 use crate::{Error, Float, check_grid, check_values, find_interval};
 
-/// The most axes that the N-dimensional functions accept.
-pub const MAX_AXES: usize = 8;
+// The most axes that the N-dimensional functions accept.
+const MAX_AXES: usize = 8;
 
 const NAMES: [&str; MAX_AXES] = [
     "axes[0]", "axes[1]", "axes[2]", "axes[3]", "axes[4]", "axes[5]", "axes[6]", "axes[7]",
@@ -403,6 +403,11 @@ pub fn nearest_nd<T: Float>(axes: &[&[T]], z: &[T], p: &[T], outside: Outside) -
 /// # Usage
 ///
 /// Use it to size the slice. The result is `7 * nx * ny * nw`.
+///
+/// # Citation
+/// - source: `no formula: size of the slopes storage`
+/// - locator: `missing`
+/// - read: `none`
 ///
 /// # Examples
 ///

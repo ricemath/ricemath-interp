@@ -9,7 +9,7 @@ summary: "The value of the nearest knot of an N-dimensional grid."
 fixture: "all"
 formulas: "on each axis the knot of least distance, the lower knot at a tie; the value z at that grid point"
 citations:
-  - source: "Derived from the definition of the method; no paper and no code read"
+  - source: "Nearest-neighbour lookup (derived from the definition: the value at the knot of least distance on each axis)"
     locator: "missing"
     read: none
 validation:

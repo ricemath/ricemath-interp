@@ -9,7 +9,7 @@ summary: "Linear interpolation on an N-dimensional grid (N from 1 to 8): value."
 fixture: "all"
 formulas: "cell of p; s_k = (p_k - lo_k)/h_k; fold the 2^N corner values one axis at a time, a + s_k (b - a), first axis first; z row-major, last axis fastest"
 citations:
-  - source: "Derived from the definition of the method; no paper and no code read"
+  - source: "Multilinear interpolation on a rectilinear grid (derived from the definition: linear in each axis, equal to z at the knots)"
     locator: "missing"
     read: none
 validation:

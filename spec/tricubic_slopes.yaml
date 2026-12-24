@@ -9,7 +9,7 @@ summary: "The slopes that tricubic needs: not-a-knot spline slopes in the tensor
 fixture: "all"
 formulas: "blocks zx, zy, zxy, zw, zxw, zyw, zxyw; each is the not-a-knot cubic spline slope along the axis of the lowest letter of the block without that letter"
 citations:
-  - source: "Derived from the definition of the method; no paper and no code read"
+  - source: "Tensor-product cubic Hermite interpolation (derived from the bicubic method of this crate by one more factor)"
     locator: "missing"
     read: none
 validation:

@@ -9,7 +9,7 @@ summary: "Linear interpolation on a 3-D grid: value and the three partial deriva
 fixture: "all"
 formulas: "linear_nd_grad with 3 axes; z[(i ny + j) nw + k]"
 citations:
-  - source: "Derived from the definition of the method; no paper and no code read"
+  - source: "Multilinear interpolation on a rectilinear grid (derived from the definition: linear in each axis, equal to z at the knots)"
     locator: "missing"
     read: none
 validation:

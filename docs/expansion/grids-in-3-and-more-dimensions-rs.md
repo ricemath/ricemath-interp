@@ -7,7 +7,6 @@ type or result changed. `capi/` and the other language folders are not changed.
 ## Signatures
 
 ```rust
-pub const MAX_AXES: usize = 8;
 pub enum Outside { Error /* default */, Edge, Extend }
 pub fn linear_nd<T: Float>(axes: &[&[T]], z: &[T], p: &[T], outside: Outside) -> Result<T, Error>
 pub fn linear_nd_grad<T: Float>(axes: &[&[T]], z: &[T], p: &[T], outside: Outside, grad: &mut [T]) -> Result<T, Error>

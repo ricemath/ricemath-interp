@@ -9,7 +9,7 @@ summary: "Linear interpolation on an N-dimensional grid with the gradient."
 fixture: "all"
 formulas: "as linear_nd; the partial of axis k folds the corner values with (b - a)/h_k on axis k and a + s (b - a) on the others; 0 on an axis moved to the edge"
 citations:
-  - source: "Derived from the definition of the method; no paper and no code read"
+  - source: "Multilinear interpolation on a rectilinear grid (derived from the definition: linear in each axis, equal to z at the knots)"
     locator: "missing"
     read: none
 validation:

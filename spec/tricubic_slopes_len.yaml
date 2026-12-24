@@ -9,7 +9,7 @@ summary: "The length of the slopes slice of tricubic_slopes."
 fixture: "all"
 formulas: "7 nx ny nw"
 citations:
-  - source: "Derived from the definition of the method; no paper and no code read"
+  - source: "no formula: size of the slopes storage"
     locator: "missing"
     read: none
 validation:
