@@ -458,6 +458,8 @@ fn emit<T: Float>(
 
 /// The smoothing spline for a given `lambda`.
 ///
+/// # Usage
+///
 /// Plain call: `smoothing_spline_lambda(&x, &y, None, lambda, &mut fit, &mut slopes, &mut work)`
 /// with unit weights. With weights, pass `Some(&w)`, one value greater than 0 for each point
 /// (for example `1 / sigma^2`).
@@ -475,12 +477,20 @@ fn emit<T: Float>(
 /// error `sse`. The time is proportional to `n`.
 ///
 /// # Errors
+///
 /// [`Error::TooFewPoints`], [`Error::NotIncreasing`], [`Error::NotFinite`],
 /// [`Error::LengthMismatch`], [`Error::BufferTooShort`], [`Error::InvalidInput`] (`lambda` is
 /// negative or not finite, or a weight is not greater than 0) and [`Error::OutOfRange`] (the
 /// system is not solvable in the float type, for example for a `lambda` that overflows).
 ///
-/// # Example
+/// # See also
+///
+/// - [`smoothing_spline_sse`]: `lambda` from a squared-error target.
+/// - [`smoothing_spline_gcv`]: `lambda` by cross-validation.
+/// - [`smoothing_spline_work_len`]: the length of `work`.
+///
+/// # Examples
+///
 /// ```
 /// use ricemath_interp::smoothing::{smoothing_spline_lambda, smoothing_spline_work_len};
 /// // Points on a line stay on the line for every lambda.
@@ -491,7 +501,7 @@ fn emit<T: Float>(
 /// assert_eq!(smoothing_spline_work_len(4), 28);
 /// let r = smoothing_spline_lambda(&x, &y, None, 0.5, &mut fit, &mut slopes, &mut work)?;
 /// assert!((fit[2] - 5.0).abs() < 1e-12 && (slopes[0] - 2.0).abs() < 1e-12);
-/// assert!(r.sse < 1e-20 && (r.edf() - 2.0).abs() < 1e-10);
+/// assert!(r.sse() < 1e-20 && (r.edf() - 2.0).abs() < 1e-10);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
@@ -540,6 +550,8 @@ fn geo<T: Float>(a: T, b: T) -> T {
 /// that of the weighted least-squares line, so the `lambda` for a `target` is unique. It is
 /// found by bisection of `log lambda` in time proportional to `n` (about 100 solves).
 ///
+/// # Usage
+///
 /// - `target`: greater than 0 and less than the squared error of the least-squares line; it
 ///   must also be above the error at the lower end of the search range
 ///   (`lambda_0 10^-d`, see the module docs), else the error says to use [`smoothing_spline_lambda`]
@@ -549,10 +561,17 @@ fn geo<T: Float>(a: T, b: T) -> T {
 /// The result has the `lambda` found; its `sse` equals `target` to about 1e-9 relative (f64).
 ///
 /// # Errors
+///
 /// Those of [`smoothing_spline_lambda`] and [`Error::InvalidInput`] for a `target` that is not
 /// finite, not greater than 0, or outside the range that a `lambda` can reach.
 ///
-/// # Example
+/// # See also
+///
+/// - [`smoothing_spline_lambda`]: the fit for a given `lambda`.
+/// - [`smoothing_spline_gcv`]: `lambda` by cross-validation.
+///
+/// # Examples
+///
 /// ```
 /// use ricemath_interp::smoothing::{smoothing_spline_sse, smoothing_spline_work_len};
 /// let x = [0.0_f64, 1.0, 2.0, 3.0, 4.0];
@@ -632,7 +651,11 @@ fn gcv_score<T: Float>(
 ///
 /// The score is scanned at two points per decade of `lambda` over the search range (module
 /// docs), then the best interval is narrowed by 30 halvings (about 110 solves in all, time
-/// proportional to `n`). The minimum is found to about 1e-8 relative in `lambda` (the score is
+/// proportional to `n`).
+///
+/// # Usage
+///
+/// The minimum is found to about 1e-8 relative in `lambda` (the score is
 /// flat there). A score with several local minima gives the best on the scan. When the best
 /// score is at an end of the range (the data look like a line, or like exact values) that end
 /// `lambda` is returned.
@@ -642,9 +665,16 @@ fn gcv_score<T: Float>(
 /// interpolated fit is not defined and is not chosen.
 ///
 /// # Errors
+///
 /// Those of [`smoothing_spline_lambda`].
 ///
-/// # Example
+/// # See also
+///
+/// - [`smoothing_spline_lambda`]: the fit for a given `lambda`.
+/// - [`smoothing_spline_sse`]: `lambda` from a squared-error target.
+///
+/// # Examples
+///
 /// ```
 /// use ricemath_interp::smoothing::{smoothing_spline_gcv, smoothing_spline_work_len};
 /// let x = [0.0_f64, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
