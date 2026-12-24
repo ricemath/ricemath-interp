@@ -9,3 +9,4 @@ Plan: code, tests, specs exist. Run gate, then add docs (functions.md, expansion
 - 2026-12-24T17:04:04Z launcher: no commit for 60 s; 697 s elapsed. Files changed so far: docs/worker-notes/demand-dea2f2a8a0a24fa5b304d72b60f911be.md, src/scattered.rs, tests/sverif.rs, tools/lint/ruff-baseline.toml.
 - 2026-12-24T17:05:05Z launcher: no commit for 60 s; 758 s elapsed. Files changed so far: docs/worker-notes/demand-dea2f2a8a0a24fa5b304d72b60f911be.md, src/scattered.rs, tests/sverif.rs, tools/lint/ruff-baseline.toml.
 - 2026-12-24T17:06:06Z launcher: no commit for 60 s; 818 s elapsed. Files changed so far: docs/worker-notes/demand-dea2f2a8a0a24fa5b304d72b60f911be.md, src/scattered.rs, tests/sverif.rs, tools/lint/ruff-baseline.toml.
+- 2026-12-24T17:07:06Z launcher: no commit for 60 s; 879 s elapsed. Files changed so far: docs/worker-notes/demand-dea2f2a8a0a24fa5b304d72b60f911be.md, src/scattered.rs, tests/sverif.rs, tools/lint/ruff-baseline.toml.
