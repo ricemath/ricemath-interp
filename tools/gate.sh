@@ -610,8 +610,10 @@ require_tool R
 require_tool Rscript
 Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
 cargo build --offline --locked $J --release -p ricemath-interp-capi
-mkdir -p target/r/lib
-RICEMATH_INTERP_LIBDIR="$PWD/target/release" R CMD INSTALL --no-docs --library="$PWD/target/r/lib" r
+mkdir -p target/r/lib target/r/pkg
+# Build from a copy: R CMD INSTALL writes interp.o and the .so next to the sources.
+cp -R r/. target/r/pkg/
+RICEMATH_INTERP_LIBDIR="$PWD/target/release" R CMD INSTALL --no-docs --library="$PWD/target/r/lib" target/r/pkg
 R_LIBS="$PWD/target/r/lib" RICEMATH_INTERP_RESULTS="$PWD/target/perl/fixture_results.tsv" \
   Rscript -e 'library(testthat); library(ricemathinterp); test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
 step "Fortran: module builds against the C library; tests of fortran/test replay the fixture results"
