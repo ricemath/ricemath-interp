@@ -465,8 +465,8 @@ fn along<T: Float>(
 ///
 /// `z[(i * ny + j) * nw + k]` is the value at `(x[i], y[j], w[k])`. `slopes` has exactly
 /// [`tricubic_slopes_len`] `= 7 n` values (`n = nx * ny * nw`), in 7 blocks of `n`: `zx`, `zy`,
-/// `zxy`, `zw`, `zxw`, `zyw`, `zxyw`. Each block is made by a not-a-knot cubic spline along one
-/// axis of the block before it in the tensor order (for example `zxy` is the spline slope along
+/// `zxy`, `zw`, `zxw`, `zyw`, `zxyw`. Each block is made by a not-a-knot cubic spline along the
+/// axis of its lowest letter, of the block without that letter (for example `zxy` is the slope along
 /// `y` of `zx`). `work` has at least 3 times the longest axis.
 ///
 /// # Usage
