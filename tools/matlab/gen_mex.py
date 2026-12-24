@@ -72,6 +72,92 @@ PRE = {"grid": ("  if numel(z) == numel(x) * numel(y) && ~isequal(size(z), [nume
                 "  end\n  z = z.';\n")}
 
 
+# Spline functions: name -> (summary, [(parameter, default or None, help)], call order, result text).
+# The adapter code is in matlab/src/mex_splines.h. Weights and end values are optional.
+_T = "t    real vector, knots, not decreasing; n coefficients need n + k + 1 knots."
+_C = "c    real vector, coefficients."
+_K = "k    degree, a whole number from 0 to 7."
+_X = "x    real scalar, the point (inside the knots)."
+_XY = "x, y  real vectors, the data points (same length)."
+_SW = "w    real vector of weights, or [] (default) for unit weights."
+SPLINES = {
+    "bspline_basis": ("Basis functions of a B-spline", [("t", None, _T), ("k", None, _K), ("x", None, _X)],
+                      "t k x", "Result: struct with values (k+1 basis values) and span (zero-based span index)."),
+    "bspline_basis_derivs": ("Basis functions and derivatives of a B-spline",
+                             [("t", None, _T), ("k", None, _K), ("x", None, _X),
+                              ("order", None, "order  highest derivative order.")], "t k x order",
+                             "Result: struct with values ((order+1)-by-(k+1), row r holds the derivative of order r) and span."),
+    "bspline_value": ("Value of a B-spline", [("t", None, _T), ("c", None, _C), ("k", None, _K), ("x", None, _X)],
+                      "t c k x", "Result: the value at x."),
+    "bspline_derivative": ("Derivative of a B-spline",
+                           [("t", None, _T), ("c", None, _C), ("k", None, _K), ("x", None, _X),
+                            ("order", None, "order  derivative order."),
+                            ("extrapolate", "0", EXT)], "t c k x order extrapolate",
+                           "Result: the derivative at x."),
+    "bspline_integral": ("Integral of a B-spline",
+                         [("t", None, _T), ("c", None, _C), ("k", None, _K),
+                          ("a", None, "a    real scalar, lower limit."), ("b", None, "b    real scalar, upper limit.")],
+                         "t c k a b", "Result: the integral from a to b."),
+    "bspline_insert_knot": ("Insert a knot into a B-spline", [("t", None, _T), ("c", None, _C), ("k", None, _K), ("x", None, _X)],
+                            "t c k x", "Result: struct with t and c; the curve does not change."),
+    "bspline_interpolate_knots": ("Interpolating spline on given knots",
+                                  [("t", None, _T), ("x", None, "x    real vector, abscissae."),
+                                   ("y", None, "y    real vector, values at x."), ("k", None, _K)],
+                                  "t x y k", "Result: column vector of coefficients."),
+    "bspline_interpolate": ("Interpolating spline with not-a-knot ends",
+                            [("x", None, "x    real vector, abscissae, strictly increasing."),
+                             ("y", None, "y    real vector, values at x."), ("k", None, _K)],
+                            "x y k", "Result: struct with knots t and coefficients c."),
+    "bspline_interpolate_end": ("Interpolating spline with an end rule",
+                                [("x", None, "x    real vector, abscissae, strictly increasing."),
+                                 ("y", None, "y    real vector, values at x."), ("k", None, _K),
+                                 ("end", "0", "end  0 not-a-knot (default), 1 natural, 2 clamped (odd k)."),
+                                 ("left", "[]", "left, right  (k-1)/2 end derivatives for end 2; [] otherwise."),
+                                 ("right", "[]", None)],
+                                "x y k end left right", "Result: struct with knots t and coefficients c."),
+    "bspline_least_squares": ("Least-squares spline on given knots",
+                              [("t", None, _T), ("x", None, "x    real vector, abscissae."),
+                               ("y", None, "y    real vector, values at x."), ("k", None, _K)],
+                              "t x y k", "Result: column vector of coefficients."),
+    "smoothing_spline_lambda": ("Smoothing spline with a given penalty",
+                                [("x", None, "x    real vector, abscissae, strictly increasing."),
+                                 ("y", None, "y    real vector, noisy values at x."),
+                                 ("lambda", None, "lambda  penalty, at least 0."), ("w", "[]", _SW)],
+                                "x y w lambda", "Result: struct with fit, slopes, lambda, edf and sse."),
+    "smoothing_spline_sse": ("Smoothing spline with a given weighted squared error",
+                             [("x", None, "x    real vector, abscissae, strictly increasing."),
+                              ("y", None, "y    real vector, noisy values at x."),
+                              ("target", None, "target  the weighted squared error to reach."), ("w", "[]", _SW)],
+                             "x y w target", "Result: struct with fit, slopes, lambda, edf and sse."),
+    "smoothing_spline_gcv": ("Smoothing spline, penalty by cross-validation",
+                             [("x", None, "x    real vector, abscissae, strictly increasing."),
+                              ("y", None, "y    real vector, noisy values at x."), ("w", "[]", _SW)],
+                             "x y w 0", "Result: struct with fit, slopes, lambda, edf and sse."),
+}
+
+
+def spline_wrapper(name: str, spec: tuple) -> str:
+    """Return the text of one spline wrapper file."""
+    what, params, order, result = spec
+    names = [p[0] for p in params]
+    required = [p[0] for p in params if p[1] is None]
+    lines = [f"function [out, err] = {name}({', '.join(names)})",
+             f"%{name.upper()} {what}.", f"%   out = ricemath.interp.{name}({', '.join(required)})",
+             "%", "%   Inputs (real, double or single; single calls the f32 export)"]
+    lines += ["%     " + p[2] for p in params if p[2]]
+    kinds = textwrap.wrap(KINDS.replace(" ", ", "), 80, initial_indent="%     ",
+                          subsequent_indent="%     ")
+    lines += ["%", f"%   {result}", "%", "%   Errors: identifier ricemath:interp:<kind>, kind one of:", *kinds,
+              "%   [out, err] returns [] and C error details on failure; err is [] on success.",
+              "%   One output throws with the Rust Display message.", "%", "%   " + COPY]
+    for p in params:
+        if p[1] is not None:
+            lines += [f"  if nargin < {names.index(p[0]) + 1}", f"    {p[0]} = {p[1]};", "  end"]
+    call = f"ricemath_interp_call('{name}', {', '.join(order.split())})"
+    lines += ["  if nargout > 1", f"    [out, err] = {call};", "  else", f"    out = {call};", "  end"]
+    return mstyle("\n".join(lines) + "\nend\n")
+
+
 def parse() -> dict:
     """Return {name without rm_interp_: parameter list} from the header."""
     text = HEADER.read_text()
@@ -90,6 +176,10 @@ def split(found: dict) -> tuple:
         if base != name or base in skipped or base in bound:
             continue
         words = {p.split()[-1].lstrip("*") for p in params}
+        if base in SPLINES:
+            if base + "_f32" not in found:
+                sys.exit(f"gen_mex: the header lost rm_interp_{base}_f32")
+            continue
         if base in SPEC:
             if base + "_f32" not in found:
                 sys.exit(f"gen_mex: the header lost rm_interp_{base}_f32")
@@ -101,8 +191,8 @@ def split(found: dict) -> tuple:
             skipped[base] = "slice, buffer or struct argument (part 2)"
         else:
             skipped[base] = "decoding helper (part 3)"
-    for name in SPEC:
-        if name not in bound:
+    for name in [*SPEC, *SPLINES]:
+        if name not in bound and name not in SPLINES:
             sys.exit(f"gen_mex: the header lost rm_interp_{name}")
     return bound, skipped
 
@@ -252,6 +342,8 @@ def files() -> dict:
     res = {"ricemath_interp_mex_table.h": table(), "miss_hit.cfg": "enable: false\n"}
     for name in bound:
         res[f"+ricemath/+interp/{name}.m"] = wrapper(name, SPEC[name])
+    for name, spec in SPLINES.items():
+        res[f"+ricemath/+interp/{name}.m"] = spline_wrapper(name, spec)
     res["+ricemath/+interp/version.m"] = mstyle(
         "function [v, err] = version()\n%VERSION Version of the C library.\n"
         "%   v = ricemath.interp.version()\n%\n%   " + COPY +
