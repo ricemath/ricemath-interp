@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: rbf_value
+kind: fn
+module: scattered
+status: implemented
+row: INTERP-SCATTERED-POINTS-RS
+signature: "pub fn rbf_value<T: Float>(kernel: Kernel, dim: usize, pts: &[T], coef: &[T], shape: T, p: &[T]) -> Result<T, Error>"
+summary: "The value of a fitted radial basis function model at a point."
+fixture: "all"
+formulas: "s(p) = sum_i c_i phi(|p - x_i|) + b_0 + b_1 p_1 + ..."
+citations:
+  - source: "Radial basis function interpolation and inverse-distance weighting (derived from the definition; no source or paper was read)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "no exact route: the sums of the definition in mpmath at 60 digits: rbf rows of tests/scattered_data/scattered.tsv"
+    test: tests/scattered.rs
+  - route: S
+    what: "the sums of the definition in mpmath at 60 digits: rbf rows of tests/scattered_data/scattered.tsv"
+    test: tests/scattered.rs
+  - route: P
+    what: "invalid p, dim, shape, coef and pts give errors; a result that is not finite gives OutOfRange"
+    test: tests/scattered.rs
+types: [f32, f64]

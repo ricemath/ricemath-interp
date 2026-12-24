@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: rbf_fit
+kind: fn
+module: scattered
+status: implemented
+row: INTERP-SCATTERED-POINTS-RS
+signature: "pub fn rbf_fit<T: Float>(kernel: Kernel, dim: usize, pts: &[T], y: &[T], shape: T, smoothing: T, work: &mut [T], coef: &mut [T]) -> Result<T, Error>"
+summary: "Fits a radial basis function model to scattered points in 1, 2 or 3 dimensions and returns a condition estimate."
+fixture: "all"
+formulas: "solve [A + lambda I, P; P^T, 0][c; b] = [y; 0] by Gaussian elimination with row pivoting; A_ij = phi(|x_i - x_j|)"
+citations:
+  - source: "Radial basis function interpolation and inverse-distance weighting (derived from the definition; no source or paper was read)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "no exact route: a dense 60-digit mpmath solve of the full system (tools/oracle/gen_scattered.py): rbf rows of tests/scattered_data/scattered.tsv"
+    test: tests/scattered.rs
+  - route: S
+    what: "a dense 60-digit mpmath solve of the full system (tools/oracle/gen_scattered.py): rbf rows of tests/scattered_data/scattered.tsv"
+    test: tests/scattered.rs
+  - route: P
+    what: "the surface passes through each point when smoothing is 0; a linear function is reproduced by thin-plate and cubic; two equal points give DuplicatePoints; each limited argument has an invalid-input test; a bad condition gives IllConditioned"
+    test: tests/scattered.rs
+types: [f32, f64]

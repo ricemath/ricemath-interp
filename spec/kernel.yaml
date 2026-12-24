@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: Kernel
+kind: enum
+module: scattered
+status: implemented
+row: INTERP-SCATTERED-POINTS-RS
+signature: "pub enum Kernel"
+summary: "The radial kernel of a radial basis function model."
+fixture: "all"
+formulas: "thin-plate r^2 ln r; cubic r^3; Gaussian exp(-(e r)^2); multiquadric sqrt(1 + (e r)^2)"
+citations:
+  - source: "Radial basis function interpolation and inverse-distance weighting (derived from the definition; no source or paper was read)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "no exact route: the kernels of the definition in mpmath at 60 digits"
+    test: tests/scattered.rs
+  - route: S
+    what: "the kernels of the definition in mpmath at 60 digits"
+    test: tests/scattered.rs
+  - route: P
+    what: "each kernel is used in the mpmath rows"
+    test: tests/scattered.rs
+types: [f32, f64]
