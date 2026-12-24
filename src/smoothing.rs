@@ -52,12 +52,12 @@ const WORK_FACTOR: usize = 7;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SmoothingFit<T> {
     /// The smoothing parameter used.
-    pub lambda: T,
+    lambda: T,
     /// The effective degrees of freedom, the trace of the hat matrix: `n` for `lambda = 0` and
     /// 2 (a line) for a very large `lambda`.
-    pub edf: T,
+    edf: T,
     /// The weighted squared error `sum w_i (y_i - g_i)^2` of the fit.
-    pub sse: T,
+    sse: T,
 }
 
 fn rd<T: Float>(v: &[T], i: usize) -> T {
