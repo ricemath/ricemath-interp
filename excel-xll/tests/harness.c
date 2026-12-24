@@ -300,6 +300,35 @@ static void new_udfs(HMODULE module) {
     SlopeCall pchip_fn = NULL; LOAD(pchip_fn, module, "xll_pchip_slopes");
     if (pchip_fn != NULL) { result(pchip_fn(&a, NULL), 0, xlerrNum); }
 }
+/* Given x, y, d and sorted t, when the batch UDFs run, then each value equals the C export bit for bit, and bad input gives #NUM!. */
+typedef XLOPER12 *(WINAPI *LinearBatch)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *CubicBatch)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
+static void sorted_udfs(HMODULE module) {
+    const double x[] = {0, 1, 2, 3}; const double y[] = {1, 3, 2, 5}; const double d[] = {2, 0.5, 0.5, 3};
+    const double t[] = {0, 0.25, 1, 1.5, 2.75, 3}; const double late[] = {0.5, 3.5}; const double bad_t[] = {1, 0.5};
+    double expected[6]; double out[6];
+    rm_interp_curve line = {x, y, NULL, 4, 0}; rm_interp_curve cubic = {x, y, d, 4, 0};
+    XLOPER12 cx[4]; XLOPER12 cy[4]; XLOPER12 cd[4]; XLOPER12 ct[6]; XLOPER12 cl[2]; XLOPER12 cb[2];
+    XLOPER12 vx = operand(x, 4, cx); XLOPER12 vy = operand(y, 4, cy); XLOPER12 vd = operand(d, 4, cd);
+    XLOPER12 vt = operand(t, 6, ct); XLOPER12 vl = operand(late, 2, cl); XLOPER12 vb = operand(bad_t, 2, cb);
+    LinearBatch linear_fn = NULL; CubicBatch cubic_fn = NULL;
+    LOAD(linear_fn, module, "xll_linear_values_sorted"); LOAD(cubic_fn, module, "xll_cubic_values_sorted");
+    if (linear_fn == NULL || cubic_fn == NULL) { return; }
+    check(rm_interp_linear_values_sorted(&line, t, 6, expected, NULL) == 0);
+    check(equal_output(linear_fn(&vx, &vy, &vt, 0), 0, expected, 6));
+    check(rm_interp_cubic_values_sorted(&cubic, t, 6, out, NULL) == 0);
+    check(equal_output(cubic_fn(&vx, &vy, &vd, &vt, 0), 0, out, 6));
+    line.extrapolate = 1; cubic.extrapolate = 1;
+    check(rm_interp_linear_values_sorted(&line, late, 2, expected, NULL) == 0);
+    check(equal_output(linear_fn(&vx, &vy, &vl, 1), 0, expected, 2));
+    check(rm_interp_cubic_values_sorted(&cubic, late, 2, out, NULL) == 0);
+    check(equal_output(cubic_fn(&vx, &vy, &vd, &vl, 1), 0, out, 2));
+    result(linear_fn(&vx, &vy, &vl, 0), 0, xlerrNum);
+    result(linear_fn(&vx, &vy, &vb, 0), 0, xlerrNum);
+    result(linear_fn(&vx, &vy, &vt, 2), 0, xlerrNum);
+    result(cubic_fn(&vx, &vy, &vy, &vb, 0), 0, xlerrNum);
+    result(cubic_fn(&vx, &vy, &vt, &vt, 0), 0, xlerrNum);
+}
 int main(int argc, char **argv) {
     if (argc < 3) { return 1; }
     WCHAR path[1024];
@@ -318,6 +347,7 @@ int main(int argc, char **argv) {
     }
     docs_check(module);
     new_udfs(module);
+    sorted_udfs(module);
     XLOPER12 cells[4] = {0}; XLOPER12 array = {0}; const double x[] = {0, 1, 2, 3};
     for (size_t i = 0; i < 4; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = x[i]; }
     array.xltype = xltypeMulti; array.val.array.lparray = cells;
