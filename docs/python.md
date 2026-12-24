@@ -81,6 +81,19 @@ An argument that is a sequence of numbers is copied to a C array; a result array
 | `bilinear`, `bilinear_f32` | `rm_interp_bilinear` | `Gradient` |
 | `bicubic_slopes`, `bicubic_slopes_f32` | `rm_interp_bicubic_slopes` | `list` of the zx, zy and zxy blocks |
 | `bicubic`, `bicubic_f32` | `rm_interp_bicubic` | `Gradient` |
+| `bspline_basis`, `bspline_basis_f32` | `rm_interp_bspline_basis` | `tuple` (basis values, span) |
+| `bspline_basis_derivs`, `bspline_basis_derivs_f32` | `rm_interp_bspline_basis_derivs` | `tuple` (values of orders 0 to `order`, span) |
+| `bspline_value`, `bspline_value_f32` | `rm_interp_bspline_value` | `float` |
+| `bspline_derivative`, `bspline_derivative_f32` | `rm_interp_bspline_derivative` | `float` |
+| `bspline_integral`, `bspline_integral_f32` | `rm_interp_bspline_integral` | `float` |
+| `bspline_insert_knot`, `bspline_insert_knot_f32` | `rm_interp_bspline_insert_knot` | `tuple` (knots, coefficients) |
+| `bspline_interpolate_knots`, `bspline_interpolate_knots_f32` | `rm_interp_bspline_interpolate_knots` | `list` of coefficients |
+| `bspline_interpolate`, `bspline_interpolate_f32` | `rm_interp_bspline_interpolate` | `tuple` (knots, coefficients) |
+| `bspline_interpolate_end`, `bspline_interpolate_end_f32` | `rm_interp_bspline_interpolate_end` | `tuple` (knots, coefficients) |
+| `bspline_least_squares`, `bspline_least_squares_f32` | `rm_interp_bspline_least_squares` | `list` of coefficients |
+| `smoothing_spline_lambda`, `smoothing_spline_lambda_f32` | `rm_interp_smoothing_spline_lambda` | `SmoothingFit` |
+| `smoothing_spline_sse`, `smoothing_spline_sse_f32` | `rm_interp_smoothing_spline_sse` | `SmoothingFit` |
+| `smoothing_spline_gcv`, `smoothing_spline_gcv_f32` | `rm_interp_smoothing_spline_gcv` | `SmoothingFit` |
 
 Result and option types:
 
@@ -88,6 +101,7 @@ Result and option types:
 |---|---|
 | `Gradient` | Frozen dataclass with `value`, `dx` and `dy`. |
 | `EndKind` | `NOT_A_KNOT`, `NATURAL`, `CLAMPED`, `SECOND_DERIVATIVE`. |
+| `SmoothingFit` | Named tuple `fit`, `slopes`, `lam`, `edf`, `sse` of a smoothing spline. |
 | `Extrapolate` | `ERROR`, `END_PIECE`. |
 | `LibraryNotFoundError` | The C library was not found at import. |
 
@@ -110,6 +124,22 @@ Errors. Every error of the C library is an `InterpError`. A failed call raises t
 An error has these fields: `status` (the C status code), `kind`, `kind_name`, `name` (the input at fault),
 `reason`, `position` (the index in the status code, or `None`), and `expected`, `found`, `index`,
 `expected_value` and `found_value`, each `None` when the call did not set it.
+
+## Splines
+
+The B-spline and smoothing-spline functions call the C library through ctypes in both backends. The pyo3 module does not have them yet, because its Rust glue is a later row.
+Each call checks its lengths in the C library and raises the usual error class, for example `InvalidInputError` for a degree above 7 or a negative `lam`.
+`python/tests/test_splines.py` replays `tests/bspline_data` and `tests/smoothing_data` and tests invalid inputs.
+
+```python
+import pyrmathinterp as rm
+
+print(rm.bspline_value([0.0, 0.0, 1.0, 1.0], [0.0, 1.0], 1, 0.25))
+```
+
+```text
+0.25
+```
 
 ## Threads
 
