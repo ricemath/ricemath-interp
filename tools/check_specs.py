@@ -25,6 +25,7 @@ MODULES = [
     "batch",
     "bilinear",
     "bicubic",
+    "bspline",
 ]
 KEYS = [
     "name",

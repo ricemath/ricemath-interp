@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: bspline_basis
+kind: fn
+module: bspline
+status: implemented
+row: INTERP-B-SPLINES-RS
+signature: "pub fn bspline_basis<T: Float>(t: &[T], k: usize, x: T, out: &mut [T]) -> Result<usize, Error>"
+summary: "The k+1 B-spline basis values of degree k that are not 0 at x (Cox-de Boor)."
+fixture: "all"
+formulas: "B_(j,0) = 1 on [t_j, t_(j+1)); B_(j,p) = (x - t_j)/(t_(j+p) - t_j) B_(j,p-1) + (t_(j+p+1) - x)/(t_(j+p+1) - t_(j+1)) B_(j+1,p-1); a term with a zero denominator is 0"
+citations:
+  - source: "Textbook numerical analysis of B-splines (de Boor, A Practical Guide to Splines); the equations are derived from the definition of the basis"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) of the Cox-de Boor definition: tests/bspline_data/bspline.tsv from tools/oracle/gen_bspline.py"
+    test: tests/bspline.rs
+  - route: S
+    what: "mpmath at 50 digits (dense solve for interpolation, normal equations for least squares, quad for integrals); shares no code with the crate"
+    test: tests/bspline.rs
+  - route: P
+    what: "partition of unity, polynomial reproduction, equality with the cubic spline, knot insertion keeps the curve, Schoenberg-Whitney error, one invalid input per limited argument"
+    test: tests/bspline.rs
+types: [f32, f64]

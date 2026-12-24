@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: bspline_integral
+kind: fn
+module: bspline
+status: implemented
+row: INTERP-B-SPLINES-RS
+signature: "pub fn bspline_integral<T: Float>(t: &[T], c: &[T], k: usize, a: T, b: T) -> Result<T, Error>"
+summary: "The definite integral of a B-spline."
+fixture: "all"
+formulas: "sum_(m >= j) B_(m,k+1) has the derivative (k+1) B_(j,k)/(t_(j+k+1) - t_j); F = sum_j c_j (t_(j+k+1) - t_j)/(k+1) sum_(m >= j) B_(m,k+1)"
+citations:
+  - source: "Textbook numerical analysis of B-splines (de Boor, A Practical Guide to Splines); the equations are derived from the definition of the basis"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) of the Cox-de Boor definition: tests/bspline_data/bspline.tsv from tools/oracle/gen_bspline.py"
+    test: tests/bspline.rs
+  - route: S
+    what: "mpmath at 50 digits (dense solve for interpolation, normal equations for least squares, quad for integrals); shares no code with the crate"
+    test: tests/bspline.rs
+  - route: P
+    what: "partition of unity, polynomial reproduction, equality with the cubic spline, knot insertion keeps the curve, Schoenberg-Whitney error, one invalid input per limited argument"
+    test: tests/bspline.rs
+types: [f32, f64]
