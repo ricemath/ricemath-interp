@@ -14,6 +14,8 @@ package Grid_Tests is
    procedure Check_Spline;
    --  Replay bicubic fixtures and check tensor, node, slope and error properties.
    procedure Check_Bicubic;
+   --  Replay B-spline and smoothing spline reference files; check invalid input.
+   procedure Check_Splines;
    --  The checks of a grid, in order (Rust test grid_checks_in_order).
    procedure Check_Order;
 

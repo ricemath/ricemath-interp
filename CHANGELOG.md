@@ -10,6 +10,14 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 - New module `ricemath_interp::ndgrid`: linear interpolation on a rectilinear grid with 1 to 8 axes (`linear_nd`, `linear_nd_grad`, `linear3`), nearest-value lookup (`nearest_nd`) and tricubic interpolation in 3 dimensions (`tricubic_slopes`, `tricubic`), with the gradient and the choice `Outside` for points outside the grid. No present function changed.
 - New module `ricemath_interp::scattered`: radial-basis interpolation of scattered points in 1, 2 and 3 dimensions (`rbf_fit`, `rbf_value`, thin-plate, cubic, Gaussian and multiquadric kernels, smoothing value) and inverse-distance weighting (`idw_value`). No present function changed.
 
+## Go (unreleased)
+
+- New functions for B-splines of degree 0 to 7 (`BsplineInterpolate`, `BsplineValue` and the others) and for smoothing splines (`SmoothingSplineGcv`, `SmoothingSplineSse`, `SmoothingSplineLambda`). No present function changed.
+
+## Ada (unreleased)
+
+- New packages `Ricemath_Interp.Bspline` (B-splines of degree 0 to 7: `Interpolate`, `Value_At` and the others) and `Ricemath_Interp.Smoothing` (smoothing splines: `Fit_Gcv`, `Fit_Sse`, `Fit_Lambda`). No present function changed.
+
 ## .NET (unreleased)
 
 - New in C, C#, Java, Python, Perl, MATLAB and Octave, R and Fortran: the B-spline and smoothing-spline functions (`bsplineValue`, `bsplineInterpolate`, `smoothingSplineLambda` and the others), each for `double` and `float`.
