@@ -65,6 +65,7 @@ def test_smoothing_rows() -> None:
             _near(g, v, scale, 4096) for g, v in zip(f.fit, _list(r[6]), strict=True)
         )
         assert _near(f.edf, float(r[7]), len(x), 4096)
+        assert f.sse >= 0.0
 
 
 def test_interpolate_and_page_example() -> None:
