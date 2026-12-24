@@ -6,7 +6,13 @@ use ricemath_interp::smoothing::{
     SmoothingFit, smoothing_spline_gcv, smoothing_spline_lambda, smoothing_spline_sse,
     smoothing_spline_work_len,
 };
-use ricemath_interp::{EndCondition, Error, Extrapolate, PiecewiseCubic, cubic_spline_slopes};
+use ricemath_interp::{
+    EndCondition, Error, Extrapolate, Float, PiecewiseCubic, cubic_spline_slopes,
+};
+
+fn cnt(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap())
+}
 
 fn list(s: &str) -> Vec<f64> {
     if s.is_empty() {
@@ -278,7 +284,7 @@ fn given_f32_when_fit_then_close_to_reference() {
 #[test]
 fn given_many_points_when_fit_then_time_is_linear() {
     let n = 20_000;
-    let x: Vec<f64> = (0..n).map(|i| i as f64 / 1000.0).collect();
+    let x: Vec<f64> = (0..n).map(|i| cnt(i) / 1000.0).collect();
     let y: Vec<f64> = x
         .iter()
         .map(|v| (v * 0.7).sin() + ((v * 1e3) % 7.0 - 3.0) * 0.01)
@@ -294,28 +300,26 @@ fn given_many_points_when_fit_then_time_is_linear() {
     assert!(res.sse() > 0.0);
 }
 
+const X4: [f64; 4] = [0.0, 1.0, 2.0, 3.0];
+const Y4: [f64; 4] = [0.0, 1.0, 0.0, 1.0];
+
+/// One call with fresh buffers of the given lengths (fit, slopes, work).
+fn call(
+    x: &[f64],
+    y: &[f64],
+    w: Option<&[f64]>,
+    lambda: f64,
+    lens: [usize; 3],
+) -> Result<SmoothingFit<f64>, Error> {
+    let (mut fit, mut slopes, mut work) =
+        (vec![0.0; lens[0]], vec![0.0; lens[1]], vec![0.0; lens[2]]);
+    smoothing_spline_lambda(x, y, w, lambda, &mut fit, &mut slopes, &mut work)
+}
+
 #[test]
-fn given_invalid_input_when_called_then_error_for_each_limited_argument() {
-    let x = [0.0_f64, 1.0, 2.0, 3.0];
-    let y = [0.0, 1.0, 0.0, 1.0];
-    let (mut fit, mut slopes, mut work) = ([0.0; 4], [0.0; 4], [0.0; 28]);
-    let call = |x: &[f64],
-                y: &[f64],
-                w: Option<&[f64]>,
-                l: f64,
-                fit: &mut [f64],
-                sl: &mut [f64],
-                wk: &mut [f64]| { smoothing_spline_lambda(x, y, w, l, fit, sl, wk) };
+fn given_invalid_grid_or_values_when_called_then_error() {
     assert!(matches!(
-        call(
-            &x[..2],
-            &y[..2],
-            None,
-            1.0,
-            &mut fit[..2],
-            &mut slopes[..2],
-            &mut work
-        ),
+        call(&X4[..2], &Y4[..2], None, 1.0, [2, 2, 28]),
         Err(Error::TooFewPoints {
             name: "x",
             needed: 3,
@@ -323,103 +327,70 @@ fn given_invalid_input_when_called_then_error_for_each_limited_argument() {
         })
     ));
     assert!(matches!(
-        call(
-            &[0.0, 1.0, 1.0, 3.0],
-            &y,
-            None,
-            1.0,
-            &mut fit,
-            &mut slopes,
-            &mut work
-        ),
+        call(&[0.0, 1.0, 1.0, 3.0], &Y4, None, 1.0, [4, 4, 28]),
         Err(Error::NotIncreasing {
             name: "x",
             index: 2
         })
     ));
     assert!(matches!(
-        call(
-            &[0.0, 1.0, f64::NAN, 3.0],
-            &y,
-            None,
-            1.0,
-            &mut fit,
-            &mut slopes,
-            &mut work
-        ),
+        call(&[0.0, 1.0, f64::NAN, 3.0], &Y4, None, 1.0, [4, 4, 28]),
         Err(Error::NotFinite { name: "x", .. })
     ));
     assert!(matches!(
-        call(&x, &y[..3], None, 1.0, &mut fit, &mut slopes, &mut work),
+        call(&X4, &Y4[..3], None, 1.0, [4, 4, 28]),
         Err(Error::LengthMismatch { name: "y", .. })
     ));
     assert!(matches!(
-        call(
-            &x,
-            &[0.0, f64::INFINITY, 0.0, 1.0],
-            None,
-            1.0,
-            &mut fit,
-            &mut slopes,
-            &mut work
-        ),
+        call(&X4, &[0.0, f64::INFINITY, 0.0, 1.0], None, 1.0, [4, 4, 28]),
         Err(Error::NotFinite {
             name: "y",
             index: 1
         })
     ));
+}
+
+#[test]
+fn given_invalid_weight_or_lambda_when_called_then_error() {
     assert!(matches!(
-        call(
-            &x,
-            &y,
-            Some(&[1.0; 3]),
-            1.0,
-            &mut fit,
-            &mut slopes,
-            &mut work
-        ),
+        call(&X4, &Y4, Some(&[1.0; 3]), 1.0, [4, 4, 28]),
         Err(Error::LengthMismatch { name: "w", .. })
     ));
     for bad_w in [0.0, -1.0] {
         assert!(matches!(
-            call(
-                &x,
-                &y,
-                Some(&[1.0, bad_w, 1.0, 1.0]),
-                1.0,
-                &mut fit,
-                &mut slopes,
-                &mut work
-            ),
+            call(&X4, &Y4, Some(&[1.0, bad_w, 1.0, 1.0]), 1.0, [4, 4, 28]),
             Err(Error::InvalidInput { name: "w", .. })
         ));
     }
     for bad_l in [-1.0, f64::NAN, f64::INFINITY] {
-        assert!(call(&x, &y, None, bad_l, &mut fit, &mut slopes, &mut work).is_err());
+        assert!(matches!(
+            call(&X4, &Y4, None, bad_l, [4, 4, 28]),
+            Err(Error::InvalidInput { name: "lambda", .. })
+        ));
     }
     assert!(matches!(
-        call(&x, &y, None, -1.0, &mut fit, &mut slopes, &mut work),
-        Err(Error::InvalidInput { name: "lambda", .. })
+        call(&X4, &Y4, None, f64::MAX, [4, 4, 28]),
+        Err(Error::OutOfRange { .. })
     ));
+}
+
+#[test]
+fn given_invalid_buffers_when_called_then_error() {
     assert!(matches!(
-        call(&x, &y, None, 1.0, &mut fit[..3], &mut slopes, &mut work),
+        call(&X4, &Y4, None, 1.0, [3, 4, 28]),
         Err(Error::LengthMismatch { name: "fit", .. })
     ));
     assert!(matches!(
-        call(&x, &y, None, 1.0, &mut fit, &mut slopes[..3], &mut work),
+        call(&X4, &Y4, None, 1.0, [4, 3, 28]),
         Err(Error::LengthMismatch { name: "slopes", .. })
     ));
     assert!(matches!(
-        call(&x, &y, None, 1.0, &mut fit, &mut slopes, &mut work[..27]),
+        call(&X4, &Y4, None, 1.0, [4, 4, 27]),
         Err(Error::BufferTooShort {
             name: "work",
             needed: 28,
             got: 27
         })
-    ));
-    assert!(matches!(
-        call(&x, &y, None, f64::MAX, &mut fit, &mut slopes, &mut work),
-        Err(Error::OutOfRange { .. })
     ));
 }
 
