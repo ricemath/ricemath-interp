@@ -158,9 +158,13 @@ export function bspline_interpolate_end(
 export function bspline_least_squares(t: Range, x: Range, y: Range, k: number): Range {
   return call(() => column(engine().f64.bsplineLeastSquares(t.flat(), x.flat(), y.flat(), k)));
 }
-function smooth(
-  r: { lambda: number; edf: number; sse: number; fit: Float64Array; slopes: Float64Array },
-): Range {
+function smooth(r: {
+  lambda: number;
+  edf: number;
+  sse: number;
+  fit: Float64Array;
+  slopes: Float64Array;
+}): Range {
   return column([r.lambda, r.edf, r.sse, ...Array.from(r.fit), ...Array.from(r.slopes)]);
 }
 /** Fit a smoothing spline for a smoothing parameter that you give.
@@ -171,7 +175,9 @@ function smooth(
  * @param w Weights above 0, same count as x (use 1 for equal weights).
  * @returns Column: lambda, effective degrees of freedom, squared error (y squared), n fitted values (y units), n slopes (y per x). */
 export function smoothing_spline_lambda(x: Range, y: Range, lambda: number, w: Range): Range {
-  return call(() => smooth(engine().f64.smoothingSplineLambda(x.flat(), y.flat(), lambda, w.flat())));
+  return call(() =>
+    smooth(engine().f64.smoothingSplineLambda(x.flat(), y.flat(), lambda, w.flat())),
+  );
 }
 /** Fit a smoothing spline with a squared error that you give.
  * @customfunction SMOOTHING_SPLINE_SSE
