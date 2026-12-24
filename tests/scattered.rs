@@ -218,25 +218,24 @@ fn given_one_invalid_input_per_limited_argument_when_fit_then_an_error() {
             ..
         })
     ));
+    more_inputs(&pts, &y, &mut work, &mut coef);
+}
+
+fn more_inputs(pts: &[f64], y: &[f64], work: &mut [f64], coef: &mut [f64]) {
+    let run = |k, dim, p: &[f64], yy: &[f64], shape, smooth, w: &mut [f64], c: &mut [f64]| {
+        rbf_fit(k, dim, p, yy, shape, smooth, w, c)
+    };
+    let c = Kernel::Cubic;
     assert!(matches!(
-        run(c, 1, &pts, &[], 1.0, 0.0, &mut work, &mut coef),
+        run(c, 1, pts, &[], 1.0, 0.0, work, coef),
         Err(Error::TooFewPoints { .. })
     ));
     assert!(matches!(
-        run(c, 2, &pts, &y, 1.0, 0.0, &mut work, &mut coef),
+        run(c, 2, pts, y, 1.0, 0.0, work, coef),
         Err(Error::LengthMismatch { name: "pts", .. })
     ));
     assert!(matches!(
-        run(
-            c,
-            1,
-            &[0.0, 1.0, f64::NAN, 3.0],
-            &y,
-            1.0,
-            0.0,
-            &mut work,
-            &mut coef
-        ),
+        run(c, 1, &[0.0, 1.0, f64::NAN, 3.0], y, 1.0, 0.0, work, coef),
         Err(Error::NotFinite {
             name: "pts",
             index: 2
@@ -246,20 +245,28 @@ fn given_one_invalid_input_per_limited_argument_when_fit_then_an_error() {
         run(
             c,
             1,
-            &pts,
+            pts,
             &[0.0, f64::INFINITY, 1.0, 1.0],
             1.0,
             0.0,
-            &mut work,
-            &mut coef
+            work,
+            coef
         ),
         Err(Error::NotFinite {
             name: "y",
             index: 1
         })
     ));
+    buffers(pts, y, work, coef);
+}
+
+fn buffers(pts: &[f64], y: &[f64], work: &mut [f64], coef: &mut [f64]) {
+    let run = |k, dim, p: &[f64], yy: &[f64], shape, smooth, w: &mut [f64], c: &mut [f64]| {
+        rbf_fit(k, dim, p, yy, shape, smooth, w, c)
+    };
+    let c = Kernel::Cubic;
     assert!(matches!(
-        run(c, 1, &pts, &y, 1.0, 0.0, &mut work[..35], &mut coef),
+        run(c, 1, pts, y, 1.0, 0.0, &mut work[..35], coef),
         Err(Error::BufferTooShort {
             name: "work",
             needed: 36,
@@ -267,7 +274,7 @@ fn given_one_invalid_input_per_limited_argument_when_fit_then_an_error() {
         })
     ));
     assert!(matches!(
-        run(c, 1, &pts, &y, 1.0, 0.0, &mut work, &mut coef[..5]),
+        run(c, 1, pts, y, 1.0, 0.0, work, &mut coef[..5]),
         Err(Error::LengthMismatch { name: "coef", .. })
     ));
     assert!(run(c, 1, pts, y, 1.0, 0.0, work, coef).is_ok());
