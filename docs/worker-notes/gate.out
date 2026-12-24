@@ -2482,3 +2482,108 @@ perl/t/22-pod.t source OK
 perl/t/lib/Replay.pm source OK
 
 == Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.01s
+perl/t/00-dist.t .... ok
+perl/t/01-smoke.t ... ok
+perl/t/02-part2.t ... ok
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+perl/t/21-dist.t .... ok
+perl/t/22-pod.t ..... ok
+All tests successful.
+Files=7, Tests=262,  2 wallclock secs ( 0.03 usr  0.01 sys +  1.58 cusr  0.21 csys =  1.83 CPU)
+Result: PASS
+
+== R: package builds against the C library; tests of r/tests/testthat replay the fixture results
+    Finished `release` profile [optimized] target(s) in 0.01s
+* installing *source* package ‘ricemathinterp’ ...
+** this is package ‘ricemathinterp’ version ‘0.1.1’
+** using staged installation
+** libs
+using C compiler: ‘gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0’
+make: Nothing to be done for 'all'.
+installing to /home/kevin/.cache/skybuild-keeper-runs/run-158582-ffe81f56959244118ab6edf0ef68078c/demand-dea2f2a8a0a24fa5b304d72b60f911be-20261224-105225/work/target/r/lib/00LOCK-r/00new/ricemathinterp/libs
+** R
+** byte-compile and prepare package for lazy loading
+** help
+*** installing help indices
+** building package indices
+** testing if installed package can be loaded from temporary location
+** checking absolute paths in shared objects and dynamic libraries
+** testing if installed package can be loaded from final location
+** testing if installed package keeps a record of temporary installation path
+* DONE (ricemathinterp)
+interp: ........................
+replay: ...
+
+══ DONE ════════════════════════════════════════════════════════════════════════
+
+== Fortran: module builds against the C library; tests of fortran/test replay the fixture results
+    Finished `release` profile [optimized] target(s) in 0.01s
+Project is up to date
+Project is up to date
+replay: 10434 checks, 0 failures
+Project is up to date
+slopes: 4.666667 -.083333 -1.333333 6.666667
+value, d1, d2 at 3: 1.500000 .916667 4.000000
+integral 0 to 4: 9.333333
+outside: status 7 = outside_grid
+
+== COBOL: copybooks and tests build against the C library; tests of cobol/test replay the fixture results
+    Finished `release` profile [optimized] target(s) in 0.01s
+gen_cases: 3595 records, 2277 rows left out, 632 bytes each
+status 7 is outside_grid
+errors: ok
+batch: ok
+replay: +0000003595 cases, +0000011513 checks, +0000000000 failures
+status +0000000000
+value  5.0000
+slope  4.0000
+status +0000000007 kind 000000007
+
+== Perl: standalone tarball smoke test outside the repository
+cp lib/Math/RiceMath/Interp/FFI.pm blib/lib/Math/RiceMath/Interp/FFI.pm
+cp lib/Math/RiceMath/Interp/Error.pm blib/lib/Math/RiceMath/Interp/Error.pm
+cp lib/Math/RiceMath/Interp.pm blib/lib/Math/RiceMath/Interp.pm
+PERL_DL_NONLAZY=1 "/usr/bin/perl" "-MExtUtils::Command::MM" "-MTest::Harness" "-e" "undef *Test::Harness::Switches; test_harness(0, 'blib/lib', 'blib/arch')" t/*.t
+t/00-dist.t .... ok
+t/01-smoke.t ... ok
+t/02-part2.t ... skipped: fixture results required
+t/10-replay.t .. skipped: repository checkout or RICEMATH_INTERP_RESULTS required
+t/20-docs.t .... skipped: repository checkout required
+t/21-dist.t .... skipped: repository checkout required
+t/22-pod.t ..... ok
+All tests successful.
+Files=7, Tests=88,  1 wallclock secs ( 0.04 usr  0.01 sys +  0.85 cusr  0.16 csys =  1.06 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+MISS_HIT Lint Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+MISS_HIT Metric Summary: 10 file(s) analysed, everything seems fine; 18 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+2031 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests with checkout-local TMPDIR
+    Finished `release` profile [optimized] target(s) in 0.00s
+test_docs: 3 of 3 passed
+test_errors: 3 of 3 passed
+test_part1: 9 of 9 passed
+warning: doc_cache_create: unusable help text found in file 'ricemath_interp_mex'
+warning: called from
+    doc_cache_create>handle_function at line 98 column 5
+    doc_cache_create>create_cache at line 118 column 6
+    gen_doc_cache_in_dir>@<anonymous> at line 150 column 20
+    doc_cache_create>gen_doc_cache_in_dir at line 151 column 3
+    doc_cache_create at line 62 column 6
+    install>generate_lookfor_cache at line 846 column 5
+    install at line 241 column 7
+    pkg at line 692 column 9
+    test_pkg at line 63 column 5
+
+test_pkg: 1 of 1 passed
