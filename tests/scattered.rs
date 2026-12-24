@@ -17,6 +17,7 @@ struct Row {
     dim: usize,
     shape: f64,
     smooth: f64,
+    power: u32,
     pts: Vec<f64>,
     y: Vec<f64>,
     q: Vec<f64>,
@@ -47,6 +48,7 @@ fn rows() -> Vec<Row> {
                 dim: c[2].parse().unwrap(),
                 shape: c[3].parse().unwrap(),
                 smooth: c[4].parse().unwrap(),
+                power: c[4].parse().unwrap_or(0),
                 pts: c[5].split('|').flat_map(list).collect(),
                 y: list(c[6]),
                 q: list(c[7]),
@@ -91,7 +93,7 @@ fn given_mpmath_rows_when_rbf_value_then_within_the_documented_tolerance() {
 fn given_mpmath_rows_when_idw_value_then_within_1e_13() {
     let mut count = 0;
     for r in rows().iter().filter(|r| r.kind == "idw") {
-        let v = idw_value(r.dim, &r.pts, &r.y, r.smooth as u32, &r.q).unwrap();
+        let v = idw_value(r.dim, &r.pts, &r.y, r.power, &r.q).unwrap();
         assert!(
             (v - r.expect).abs() <= 1e-13 * (1.0 + r.expect.abs()),
             "{v} {}",
@@ -127,12 +129,14 @@ fn given_a_linear_function_when_thin_plate_or_cubic_then_it_is_returned_exactly_
                 1.5 + p
                     .iter()
                     .enumerate()
-                    .map(|(i, v)| (i as f64 + 1.0) * v)
+                    .map(|(i, v)| f64::from(u32::try_from(i).unwrap() + 1) * v)
                     .sum::<f64>()
             };
             let y: Vec<f64> = r.pts.chunks(dim).map(f).collect();
             let coef = fit(k, dim, &r.pts, &y, 1.0, 0.0).unwrap();
-            let q: Vec<f64> = (0..dim).map(|i| 0.3 + 0.2 * i as f64).collect();
+            let q: Vec<f64> = (0..dim)
+                .map(|i| 0.3 + 0.2 * f64::from(u32::try_from(i).unwrap()))
+                .collect();
             let v = rbf_value(k, dim, &r.pts, &coef, 1.0, &q).unwrap();
             assert!(
                 (v - f(&q)).abs() < 1e-11,
@@ -266,7 +270,7 @@ fn given_one_invalid_input_per_limited_argument_when_fit_then_an_error() {
         run(c, 1, &pts, &y, 1.0, 0.0, &mut work, &mut coef[..5]),
         Err(Error::LengthMismatch { name: "coef", .. })
     ));
-    assert!(run(c, 1, &pts, &y, 1.0, 0.0, &mut work, &mut coef).is_ok());
+    assert!(run(c, 1, pts, y, 1.0, 0.0, work, coef).is_ok());
 }
 
 #[test]

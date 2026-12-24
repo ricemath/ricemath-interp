@@ -229,7 +229,10 @@ fn check_points<T: Float>(dim: usize, pts: &[T], y: &[T]) -> Result<usize, Error
 fn check_no_duplicates<T: Float>(dim: usize, pts: &[T]) -> Result<(), Error> {
     for (i, a) in pts.chunks_exact(dim).enumerate() {
         for (k, b) in pts.chunks_exact(dim).enumerate().skip(i + 1) {
-            if a.iter().zip(b).all(|(u, v)| matches!(u.partial_cmp(v), Some(core::cmp::Ordering::Equal))) {
+            if a.iter()
+                .zip(b)
+                .all(|(u, v)| matches!(u.partial_cmp(v), Some(core::cmp::Ordering::Equal)))
+            {
                 return Err(Error::DuplicatePoints {
                     first: i,
                     second: k,
@@ -253,14 +256,7 @@ fn check_shape<T: Float>(kernel: Kernel, shape: T) -> Result<(), Error> {
 }
 
 // Fills the N x N system matrix.
-fn build<T: Float>(
-    kernel: Kernel,
-    dim: usize,
-    pts: &[T],
-    shape: T,
-    smoothing: T,
-    a: &mut [T],
-) {
+fn build<T: Float>(kernel: Kernel, dim: usize, pts: &[T], shape: T, smoothing: T, a: &mut [T]) {
     let n = pts.len() / dim;
     let m = rbf_tail_len(kernel, dim);
     let nn = n + m;
@@ -282,7 +278,6 @@ fn build<T: Float>(
             };
         }
     }
-    Ok(())
 }
 
 // Solves a x = rhs in place by Gaussian elimination with row pivoting; the solution replaces
@@ -394,10 +389,6 @@ fn solve<T: Float>(a: &mut [T], rhs: &mut [T], nn: usize) -> Result<T, Error> {
 /// - source: `Radial basis function interpolation with a polynomial tail (derived from the definition; no source read)`
 /// - locator: `missing`
 /// - read: `none`
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the fit has one argument for each input of the model"
-)]
 pub fn rbf_fit<T: Float>(
     kernel: Kernel,
     dim: usize,
