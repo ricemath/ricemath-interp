@@ -536,8 +536,8 @@ console.log(show([b.value, b.dx, b.dy])); // 4.5 -1 3
 - **Example:**
 
 ```js
-const b = m.f64.bsplineBasis([0, 0, 1, 1], 1, 0.25);
-console.log(b.index, show(b.values)); // 1 0.75 0.25
+const bsplineBasisOut = m.f64.bsplineBasis([0, 0, 1, 1], 1, 0.25);
+console.log(bsplineBasisOut.index, show(bsplineBasisOut.values)); // 1 0.75 0.25
 ```
 
 - **Method:** It uses the Cox-de Boor recurrence.
@@ -561,8 +561,8 @@ console.log(b.index, show(b.values)); // 1 0.75 0.25
 - **Example:**
 
 ```js
-const b = m.f64.bsplineBasisDerivs([0, 0, 1, 1], 1, 0.25, 1);
-console.log(b.index, show(b.values)); // 1 0.75 0.25 -1 1
+const bsplineBasisDerivsOut = m.f64.bsplineBasisDerivs([0, 0, 1, 1], 1, 0.25, 1);
+console.log(bsplineBasisDerivsOut.index, show(bsplineBasisDerivsOut.values)); // 1 0.75 0.25 -1 1
 ```
 
 - **Method:** It differences the coefficients of the lower degree.
@@ -661,8 +661,8 @@ console.log(m.f64.bsplineIntegral([0, 0, 1, 1], [1, 3], 1, 0, 1)); // 2
 - **Example:**
 
 ```js
-const s = m.f64.bsplineInsertKnot([0, 0, 1, 1], [1, 3], 1, 0.5);
-console.log(show(s.t), show(s.c)); // 0 0 0.5 1 1 1 2 3
+const bsplineInsertKnotOut = m.f64.bsplineInsertKnot([0, 0, 1, 1], [1, 3], 1, 0.5);
+console.log(show(bsplineInsertKnotOut.t), show(bsplineInsertKnotOut.c)); // 0 0 0.5 1 1 1 2 3
 ```
 
 - **Method:** It uses the blend of Boehm.
@@ -709,8 +709,8 @@ console.log(show(m.f64.bsplineInterpolateKnots([0, 0, 1, 1], [0, 1], [1, 3], 1))
 - **Example:**
 
 ```js
-const s = m.f64.bsplineInterpolate([0, 1, 2, 3], [0, 1, 0, 1], 3);
-console.log(show(s.t), show(s.c)); // 0 0 0 0 3 3 3 3 0 3.3333 -2.3333 1
+const bsplineInterpolateOut = m.f64.bsplineInterpolate([0, 1, 2, 3], [0, 1, 0, 1], 3);
+console.log(show(bsplineInterpolateOut.t), show(bsplineInterpolateOut.c)); // 0 0 0 0 3 3 3 3 0 3.3333 -2.3333 1
 ```
 
 - **Method:** It chooses the knots, then solves a banded system.
@@ -734,8 +734,8 @@ console.log(show(s.t), show(s.c)); // 0 0 0 0 3 3 3 3 0 3.3333 -2.3333 1
 - **Example:**
 
 ```js
-const s = m.f64.bsplineInterpolateEnd([0, 1, 2, 3], [0, 1, 0, 1], 3, "natural");
-console.log(show(s.t), show(s.c)); // 0 0 0 0 1 2 3 3 3 3 0 0.5556 1.6667 -0.6667 0.4444 1
+const bsplineInterpolateEndOut = m.f64.bsplineInterpolateEnd([0, 1, 2, 3], [0, 1, 0, 1], 3, "natural");
+console.log(show(bsplineInterpolateEndOut.t), show(bsplineInterpolateEndOut.c)); // 0 0 0 0 1 2 3 3 3 3 0 0.5556 1.6667 -0.6667 0.4444 1
 ```
 
 - **Method:** It adds the end conditions as rows of the banded system.
@@ -783,8 +783,8 @@ console.log(show(m.f64.bsplineLeastSquares([0, 0, 1, 1], [0, 0.5, 1], [1, 2.1, 3
 - **Example:**
 
 ```js
-const s = m.f64.smoothingSplineLambda([0, 1, 2, 3, 4], [0, 1, 0, 1, 0], 0.5);
-console.log(show(s.fit), show([s.edf, s.sse])); // 0.2143 0.513 0.5455 0.513 0.2143 2.9638 0.8637
+const smoothingSplineLambdaOut = m.f64.smoothingSplineLambda([0, 1, 2, 3, 4], [0, 1, 0, 1, 0], 0.5);
+console.log(show(smoothingSplineLambdaOut.fit), show([smoothingSplineLambdaOut.edf, smoothingSplineLambdaOut.sse])); // 0.2143 0.513 0.5455 0.513 0.2143 2.9638 0.8637
 ```
 
 - **Method:** It solves a banded system for the second derivatives of the natural cubic spline.
@@ -808,8 +808,8 @@ console.log(show(s.fit), show([s.edf, s.sse])); // 0.2143 0.513 0.5455 0.513 0.2
 - **Example:**
 
 ```js
-const s = m.f64.smoothingSplineSse([0, 1, 2, 3, 4], [0, 1, 0, 1, 0], 0.2);
-console.log(show([s.sse])); // 0.2
+const smoothingSplineSseOut = m.f64.smoothingSplineSse([0, 1, 2, 3, 4], [0, 1, 0, 1, 0], 0.2);
+console.log(show([smoothingSplineSseOut.sse])); // 0.2
 ```
 
 - **Method:** It halves the interval of `log lambda` until the squared error matches.
@@ -832,8 +832,8 @@ console.log(show([s.sse])); // 0.2
 - **Example:**
 
 ```js
-const s = m.f64.smoothingSplineGcv([0, 1, 2, 3, 4, 5], [0, 1, 0.2, 1.1, 0.1, 1]);
-console.log(s.lambda > 0, show([s.edf])); // true 2
+const smoothingSplineGcvOut = m.f64.smoothingSplineGcv([0, 1, 2, 3, 4, 5], [0, 1, 0.2, 1.1, 0.1, 1]);
+console.log(smoothingSplineGcvOut.lambda > 0, show([smoothingSplineGcvOut.edf])); // true 2
 ```
 
 - **Method:** It scans `lambda`, then refines the best point.
