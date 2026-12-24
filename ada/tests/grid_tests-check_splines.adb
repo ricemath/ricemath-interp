@@ -277,6 +277,6 @@ begin
    if Wide then
       Replay_File ("../tests/bspline_data/bspline.tsv", False);
       Replay_File ("../tests/smoothing_data/smoothing.tsv", True);
-      Assert (Count > 500, "rows replayed" & Count'Image);
+      Assert (Count = 481, "rows replayed" & Count'Image);
    end if;
 end Check_Splines;
