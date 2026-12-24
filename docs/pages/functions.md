@@ -565,7 +565,7 @@ assert!((bspline_value(&t, &c, 3, 1.5)? - 3.375).abs() < 1e-13);
 use ricemath_interp::{Extrapolate, bspline::{BsplineEnd, bspline_derivative, bspline_interpolate_end}};
 let x = [0.0_f64, 1.0, 2.0];
 let y = [0.0, 1.0, 0.0];
-let (mut t, mut c, mut work) = ([0.0; 10], [0.0; 5], [0.0; 55]);
+let (mut t, mut c, mut work) = ([0.0; 9], [0.0; 5], [0.0; 55]);
 bspline_interpolate_end(&x, &y, 3, BsplineEnd::Natural, &mut t, &mut c, &mut work)?;
 assert!(bspline_derivative(&t, &c, 3, 0.0, 2, Extrapolate::Error)?.abs() < 1e-12);
 # Ok::<(), ricemath_interp::Error>(())

@@ -924,7 +924,7 @@ pub fn bspline_interpolate<T: Float>(
 /// use ricemath_interp::Extrapolate;
 /// let x = [0.0_f64, 1.0, 2.0];
 /// let y = [0.0, 1.0, 0.0];
-/// let (mut t, mut c, mut work) = ([0.0; 10], [0.0; 5], [0.0; 55]);
+/// let (mut t, mut c, mut work) = ([0.0; 9], [0.0; 5], [0.0; 55]);
 /// bspline_interpolate_end(&x, &y, 3, BsplineEnd::Natural, &mut t, &mut c, &mut work)?;
 /// let d2 = bspline_derivative(&t, &c, 3, 0.0, 2, Extrapolate::Error)?;
 /// assert!(d2.abs() < 1e-12);
