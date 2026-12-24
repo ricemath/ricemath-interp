@@ -23,3 +23,6 @@ perl/pm_to_blib
 perl/MYMETA.*
 python/build/
 obj/
+# R build output: R CMD INSTALL writes these into the source folder.
+r/src/*.o
+r/src/*.so
