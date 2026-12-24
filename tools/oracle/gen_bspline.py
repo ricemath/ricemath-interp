@@ -15,7 +15,7 @@ from itertools import pairwise
 import mpmath as mp
 
 mp.mp.dps = 50
-DIGITS = mp.mp.dps
+PREC = mp.mp.dps // 2
 OUT = pathlib.Path(__file__).resolve().parent.parent.parent / "tests" / "bspline_data" / "bspline.tsv"
 
 
@@ -52,7 +52,7 @@ def knots(k):
 
 
 def fl(v):
-    return str(mp.nstr(mp.mpf(v.numerator) / v.denominator if isinstance(v, F) else v, 25))
+    return str(mp.nstr(mp.mpf(v.numerator) / v.denominator if isinstance(v, F) else v, PREC))
 
 
 def lst(v):
