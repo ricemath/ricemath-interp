@@ -114,7 +114,21 @@ static XLOPER12 take_operand(const double *a, size_t count, size_t *offset, size
     size_t n = count - *offset; if (n > wanted) { n = wanted; }
     XLOPER12 v = operand(a + *offset, n, cells); *offset += n; return v;
 }
+typedef XLOPER12 *(WINAPI *LinearBatch)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *CubicBatch)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
+/* Trace line of a batch call: n, x (n), y (n), [d (n),] one query point; the rule is the extrapolate code. */
+static XLOPER12 *invoke_batch(HMODULE module, const char *name, const double *a, size_t count, int rule) {
+    int cubic = strcmp(name, "cubic_values_sorted") == 0; size_t offset = 0; size_t n = 0;
+    char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", name);
+    if (!take_count(a, count, &offset, &n) || n > 1000 || count != offset + (cubic ? 3 : 2) * n + 1) { check(0); return NULL; }
+    static _Thread_local XLOPER12 cells[4003]; XLOPER12 v[4];
+    for (size_t i = 0; i < (cubic ? 3u : 2u); ++i) { v[i] = take_operand(a, count, &offset, n, cells + i * n); }
+    v[cubic ? 3 : 2] = operand(a + offset, 1, cells + 3 * n);
+    if (cubic) { CubicBatch fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1], &v[2], &v[3], (double)rule); }
+    LinearBatch fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1], &v[2], (double)rule);
+}
 static XLOPER12 *invoke(HMODULE module, const char *name, const double *a, size_t count, int rule) {
+    if (strstr(name, "_values_sorted") != NULL) { return invoke_batch(module, name, a, count, rule); }
     if (strncmp(name, "check_", 6) == 0) { return invoke_check(module, name, a, count); }
     if (strcmp(name, "find_interval") == 0) { return invoke_interval(module, a, count); }
     XLOPER12 cells[8192]; XLOPER12 v[5]; size_t n = 0; size_t ny = 0;
@@ -301,8 +315,6 @@ static void new_udfs(HMODULE module) {
     if (pchip_fn != NULL) { result(pchip_fn(&a, NULL), 0, xlerrNum); }
 }
 /* Given x, y, d and sorted t, when the batch UDFs run, then each value equals the C export bit for bit, and bad input gives #NUM!. */
-typedef XLOPER12 *(WINAPI *LinearBatch)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
-typedef XLOPER12 *(WINAPI *CubicBatch)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
 static void sorted_udfs(HMODULE module) {
     const double x[] = {0, 1, 2, 3}; const double y[] = {1, 3, 2, 5}; const double d[] = {2, 0.5, 0.5, 3};
     const double t[] = {0, 0.25, 1, 1.5, 2.75, 3}; const double late[] = {0.5, 3.5}; const double bad_t[] = {1, 0.5};
