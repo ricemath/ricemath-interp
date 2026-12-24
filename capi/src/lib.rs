@@ -1326,3 +1326,382 @@ grid_batch_exports!(f64, rm_interp_linear_values_sorted, rm_interp_cubic_values_
 #[rustfmt::skip]
 grid_batch_exports!(f32, rm_interp_linear_values_sorted_f32, rm_interp_cubic_values_sorted_f32,
     rm_interp_bilinear_f32, rm_interp_bicubic_slopes_f32, rm_interp_bicubic_f32);
+
+// ---- B-splines and smoothing splines -------------------------------------------------------
+// Every array has its own length argument; the core checks the length rules and reports them.
+// Required pointers that are null return kind 9. A byte length above isize::MAX returns kind 6.
+unsafe fn spl_check<T>(
+    p: *const T,
+    n: usize,
+    name: &'static str,
+    names: &[&str],
+) -> Result<(), Fault> {
+    if p.is_null() {
+        return null(name, names);
+    }
+    if n > isize::MAX as usize / size_of::<T>() {
+        return Err(fault_of(
+            &Error::InvalidInput {
+                name,
+                reason: "is too large",
+            },
+            error_code(6, name, names),
+        ));
+    }
+    Ok(())
+}
+// The caller supplies live, aligned storage of n elements; null and size were checked.
+unsafe fn spl_rd<'a, T>(
+    p: *const T,
+    n: usize,
+    name: &'static str,
+    names: &[&str],
+) -> Result<&'a [T], Fault> {
+    // SAFETY: spl_check validated p and n; the caller guarantees live aligned storage.
+    unsafe { spl_check(p, n, name, names)? };
+    // SAFETY: same contract as above.
+    Ok(unsafe { core::slice::from_raw_parts(p, n) })
+}
+// As spl_rd, with exclusive writable storage that overlaps no other argument.
+unsafe fn spl_wr<'a, T>(
+    p: *mut T,
+    n: usize,
+    name: &'static str,
+    names: &[&str],
+) -> Result<&'a mut [T], Fault> {
+    // SAFETY: spl_check validated p and n; the caller guarantees exclusive writable storage.
+    unsafe { spl_check(p, n, name, names)? };
+    // SAFETY: same contract as above.
+    Ok(unsafe { core::slice::from_raw_parts_mut(p, n) })
+}
+// Optional input: a null pointer with a zero count is an empty slice.
+unsafe fn spl_rd_opt<'a, T>(
+    p: *const T,
+    n: usize,
+    name: &'static str,
+    names: &[&str],
+) -> Result<&'a [T], Fault> {
+    if p.is_null() && n == 0 {
+        return Ok(&[]);
+    }
+    // SAFETY: same contract as spl_rd.
+    unsafe { spl_rd(p, n, name, names) }
+}
+fn spl_core<U>(names: &[&str], r: Result<U, Error>) -> Result<U, Fault> {
+    r.map_err(|e| fault_of(&e, core_code(&e, names)))
+}
+// Run the body, turn a panic into kind 10, and write the detail once.
+unsafe fn spl_guard(
+    detail: *mut RmInterpErrorDetail,
+    f: impl FnOnce() -> Result<(), Fault>,
+) -> i32 {
+    let result = match catch_unwind(AssertUnwindSafe(f)) {
+        Ok(r) => r,
+        Err(_) => Err(fault_of(
+            &Error::InvalidInput {
+                name: "",
+                reason: "the library had an internal error",
+            },
+            10,
+        )),
+    };
+    // SAFETY: detail is null or meets the documented exclusive write contract.
+    unsafe { finish(result, detail) }
+}
+fn spl_out<T>(p: *mut T, name: &'static str, names: &[&str]) -> Result<(), Fault> {
+    if p.is_null() {
+        null(name, names)
+    } else {
+        Ok(())
+    }
+}
+
+/// Length of the work array of the B-spline fits (`n_coef * (3k + 2)`; `usize::MAX` on overflow).
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_interp_bspline_work_len(n_coef: usize, k: usize) -> usize {
+    k.checked_mul(3)
+        .and_then(|v| v.checked_add(2))
+        .and_then(|v| v.checked_mul(n_coef))
+        .unwrap_or(usize::MAX)
+}
+/// Length of the work array of the smoothing splines (`7 * n`; `usize::MAX` on overflow).
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_interp_smoothing_spline_work_len(n: usize) -> usize {
+    n.saturating_mul(7)
+}
+
+#[rustfmt::skip]
+macro_rules! spline_exports {
+    ($t:ty, $sfx:literal, $basis:ident, $basis_d:ident, $value:ident, $deriv:ident, $integral:ident,
+     $insert:ident, $ik:ident, $ip:ident, $ie:ident, $ls:ident, $sl:ident, $ss:ident, $sg:ident) => {
+        /// Basis functions that are not 0 at x. out has nout >= k+1 values; *span gets the span index.
+        /// # Safety
+        /// Pointers are valid for the counts given; out overlaps no other array; detail is null or writable.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $basis(t: *const $t, nt: usize, k: usize, x: $t, out: *mut $t,
+            nout: usize, span: *mut usize, detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["t", "nt", "k", "x", "out", "nout", "span"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let t = spl_rd(t, nt, "t", &names)?;
+                let out = spl_wr(out, nout, "out", &names)?;
+                spl_out(span, "span", &names)?;
+                let s = spl_core(&names, ricemath_interp::bspline::bspline_basis(t, k, x, out))?;
+                span.write(s);
+                Ok(())
+            }) }
+        }
+        /// Basis derivatives of orders 0 to `order`; out has nout >= (order+1)*(k+1) values.
+        /// # Safety
+        /// As for the basis export.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $basis_d(t: *const $t, nt: usize, k: usize, x: $t, order: usize,
+            out: *mut $t, nout: usize, span: *mut usize, detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["t", "nt", "k", "x", "order", "out", "nout", "span"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let t = spl_rd(t, nt, "t", &names)?;
+                let out = spl_wr(out, nout, "out", &names)?;
+                spl_out(span, "span", &names)?;
+                let s = spl_core(&names, ricemath_interp::bspline::bspline_basis_derivs(t, k, x, order, out))?;
+                span.write(s);
+                Ok(())
+            }) }
+        }
+        /// Value of a B-spline at x.
+        /// # Safety
+        /// t has nt and c has nc readable values; out is writable; detail is null or writable.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $value(t: *const $t, nt: usize, c: *const $t, nc: usize, k: usize,
+            x: $t, out: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["t", "nt", "c", "nc", "k", "x", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let t = spl_rd(t, nt, "t", &names)?;
+                let c = spl_rd(c, nc, "c", &names)?;
+                spl_out(out, "out", &names)?;
+                let v = spl_core(&names, ricemath_interp::bspline::bspline_value(t, c, k, x))?;
+                out.write(v);
+                Ok(())
+            }) }
+        }
+        /// Derivative of order `order` of a B-spline; extrapolate is 0 (error) or 1 (end piece).
+        /// # Safety
+        /// As for the value export.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $deriv(t: *const $t, nt: usize, c: *const $t, nc: usize, k: usize,
+            x: $t, order: usize, extrapolate: i32, out: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["t", "nt", "c", "nc", "k", "x", "order", "extrapolate", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let t = spl_rd(t, nt, "t", &names)?;
+                let c = spl_rd(c, nc, "c", &names)?;
+                spl_out(out, "out", &names)?;
+                let ext = extrapolate_from_code(extrapolate).ok_or_else(|| fault_of(
+                    &Error::InvalidInput { name: "extrapolate", reason: "must be 0 (error) or 1 (end piece)" },
+                    error_code(6, "extrapolate", &names)))?;
+                let v = spl_core(&names, ricemath_interp::bspline::bspline_derivative(t, c, k, x, order, ext))?;
+                out.write(v);
+                Ok(())
+            }) }
+        }
+        /// Integral of a B-spline from a to b.
+        /// # Safety
+        /// As for the value export.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $integral(t: *const $t, nt: usize, c: *const $t, nc: usize, k: usize,
+            a: $t, b: $t, out: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["t", "nt", "c", "nc", "k", "a", "b", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let t = spl_rd(t, nt, "t", &names)?;
+                let c = spl_rd(c, nc, "c", &names)?;
+                spl_out(out, "out", &names)?;
+                let v = spl_core(&names, ricemath_interp::bspline::bspline_integral(t, c, k, a, b))?;
+                out.write(v);
+                Ok(())
+            }) }
+        }
+        /// Insert the knot x: `t_out` has nt+1 and `c_out` has nc+1 values.
+        /// # Safety
+        /// Inputs are readable for their counts; outputs are writable, disjoint from every other array.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $insert(t: *const $t, nt: usize, c: *const $t, nc: usize, k: usize,
+            x: $t, t_out: *mut $t, nt_out: usize, c_out: *mut $t, nc_out: usize,
+            detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["t", "nt", "c", "nc", "k", "x", "t_out", "nt_out", "c_out", "nc_out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let t = spl_rd(t, nt, "t", &names)?;
+                let c = spl_rd(c, nc, "c", &names)?;
+                let t_out = spl_wr(t_out, nt_out, "t_out", &names)?;
+                let c_out = spl_wr(c_out, nc_out, "c_out", &names)?;
+                spl_core(&names, ricemath_interp::bspline::bspline_insert_knot(t, c, k, x, t_out, c_out))
+            }) }
+        }
+        /// Interpolate with given knots t (nt values): c has nc = nt-k-1 values; work has nwork values.
+        /// # Safety
+        /// As for the insert export.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $ik(t: *const $t, nt: usize, x: *const $t, y: *const $t, n: usize,
+            k: usize, c: *mut $t, nc: usize, work: *mut $t, nwork: usize,
+            detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["t", "nt", "x", "y", "n", "k", "c", "nc", "work", "nwork"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let t = spl_rd(t, nt, "t", &names)?;
+                let x = spl_rd(x, n, "x", &names)?;
+                let y = spl_rd(y, n, "y", &names)?;
+                let c = spl_wr(c, nc, "c", &names)?;
+                let work = spl_wr(work, nwork, "work", &names)?;
+                spl_core(&names, ricemath_interp::bspline::bspline_interpolate_knots(t, x, y, k, c, work))
+            }) }
+        }
+        /// Not-a-knot interpolation: t has nt = n+k+1, c has nc = n, work has nwork >= n*(3k+2) values.
+        /// # Safety
+        /// As for the insert export.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $ip(x: *const $t, y: *const $t, n: usize, k: usize,
+            t: *mut $t, nt: usize, c: *mut $t, nc: usize, work: *mut $t, nwork: usize,
+            detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["x", "y", "n", "k", "t", "nt", "c", "nc", "work", "nwork"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let x = spl_rd(x, n, "x", &names)?;
+                let y = spl_rd(y, n, "y", &names)?;
+                let t = spl_wr(t, nt, "t", &names)?;
+                let c = spl_wr(c, nc, "c", &names)?;
+                let work = spl_wr(work, nwork, "work", &names)?;
+                spl_core(&names, ricemath_interp::bspline::bspline_interpolate(x, y, k, t, c, work))
+            }) }
+        }
+        /// Interpolation with an end condition: end 0 not-a-knot, 1 natural, 2 clamped (odd k).
+        /// left and right have nend = (k-1)/2 values for end 2; they may be null when nend is 0.
+        /// For end 1 and 2: nt = n+2k and nc = n+k-1.
+        /// # Safety
+        /// As for the insert export.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $ie(x: *const $t, y: *const $t, n: usize, k: usize, end: i32,
+            left: *const $t, right: *const $t, nend: usize, t: *mut $t, nt: usize,
+            c: *mut $t, nc: usize, work: *mut $t, nwork: usize,
+            detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["x", "y", "n", "k", "end", "left", "right", "nend", "t", "nt", "c", "nc", "work", "nwork"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let x = spl_rd(x, n, "x", &names)?;
+                let y = spl_rd(y, n, "y", &names)?;
+                let left = spl_rd_opt(left, nend, "left", &names)?;
+                let right = spl_rd_opt(right, nend, "right", &names)?;
+                let t = spl_wr(t, nt, "t", &names)?;
+                let c = spl_wr(c, nc, "c", &names)?;
+                let work = spl_wr(work, nwork, "work", &names)?;
+                let end = match end {
+                    0 => ricemath_interp::bspline::BsplineEnd::NotAKnot,
+                    1 => ricemath_interp::bspline::BsplineEnd::Natural,
+                    2 => ricemath_interp::bspline::BsplineEnd::Clamped { left, right },
+                    _ => return Err(fault_of(
+                        &Error::InvalidInput { name: "end", reason: "kind must be 0 to 2" },
+                        error_code(6, "end", &names))),
+                };
+                spl_core(&names, ricemath_interp::bspline::bspline_interpolate_end(x, y, k, end, t, c, work))
+            }) }
+        }
+        /// Least-squares fit with given knots t (nt values): c has nc = nt-k-1 values.
+        /// # Safety
+        /// As for the insert export.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $ls(t: *const $t, nt: usize, x: *const $t, y: *const $t, n: usize,
+            k: usize, c: *mut $t, nc: usize, work: *mut $t, nwork: usize,
+            detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["t", "nt", "x", "y", "n", "k", "c", "nc", "work", "nwork"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let t = spl_rd(t, nt, "t", &names)?;
+                let x = spl_rd(x, n, "x", &names)?;
+                let y = spl_rd(y, n, "y", &names)?;
+                let c = spl_wr(c, nc, "c", &names)?;
+                let work = spl_wr(work, nwork, "work", &names)?;
+                spl_core(&names, ricemath_interp::bspline::bspline_least_squares(t, x, y, k, c, work))
+            }) }
+        }
+        spline_exports!(@smooth $t, $sl, "lambda", lambda,
+            "Smoothing spline for a given lambda (0 or more). w may be null (unit weights).");
+        spline_exports!(@smooth $t, $ss, "target", target,
+            "Smoothing spline whose squared error equals target.");
+        spline_exports!(@smooth $t, $sg, "", gcv,
+            "Smoothing spline with lambda chosen by generalized cross-validation.");
+    };
+    (@smooth $t:ty, $name:ident, $param:literal, $kind:ident, $doc:literal) => {
+        #[doc = $doc]
+        /// fit and slopes have n values; work has nwork >= 7*n; info gets 3 values: lambda, edf, sse.
+        /// The parameter argument is absent for the gcv export.
+        /// # Safety
+        /// Inputs are readable for n values (w may be null); outputs are writable and disjoint.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(x: *const $t, y: *const $t, w: *const $t, n: usize,
+            param: $t, fit: *mut $t, slopes: *mut $t, work: *mut $t, nwork: usize,
+            info: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["x", "y", "w", "n", $param, "fit", "slopes", "work", "nwork", "info"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let x = spl_rd(x, n, "x", &names)?;
+                let y = spl_rd(y, n, "y", &names)?;
+                let w = if w.is_null() { None } else { Some(spl_rd(w, n, "w", &names)?) };
+                let fit = spl_wr(fit, n, "fit", &names)?;
+                let slopes = spl_wr(slopes, n, "slopes", &names)?;
+                let work = spl_wr(work, nwork, "work", &names)?;
+                spl_out(info, "info", &names)?;
+                let r = spline_exports!(@call $kind, x, y, w, param, fit, slopes, work);
+                let r = spl_core(&names, r)?;
+                info.write(r.lambda());
+                info.add(1).write(r.edf());
+                info.add(2).write(r.sse());
+                Ok(())
+            }) }
+        }
+    };
+    (@call lambda, $x:ident, $y:ident, $w:ident, $p:ident, $f:ident, $s:ident, $k:ident) => {
+        ricemath_interp::smoothing::smoothing_spline_lambda($x, $y, $w, $p, $f, $s, $k)
+    };
+    (@call target, $x:ident, $y:ident, $w:ident, $p:ident, $f:ident, $s:ident, $k:ident) => {
+        ricemath_interp::smoothing::smoothing_spline_sse($x, $y, $w, $p, $f, $s, $k)
+    };
+    (@call gcv, $x:ident, $y:ident, $w:ident, $p:ident, $f:ident, $s:ident, $k:ident) => {{
+        let _ = $p;
+        ricemath_interp::smoothing::smoothing_spline_gcv($x, $y, $w, $f, $s, $k)
+    }};
+}
+spline_exports!(
+    f64,
+    "",
+    rm_interp_bspline_basis,
+    rm_interp_bspline_basis_derivs,
+    rm_interp_bspline_value,
+    rm_interp_bspline_derivative,
+    rm_interp_bspline_integral,
+    rm_interp_bspline_insert_knot,
+    rm_interp_bspline_interpolate_knots,
+    rm_interp_bspline_interpolate,
+    rm_interp_bspline_interpolate_end,
+    rm_interp_bspline_least_squares,
+    rm_interp_smoothing_spline_lambda,
+    rm_interp_smoothing_spline_sse,
+    rm_interp_smoothing_spline_gcv
+);
+spline_exports!(
+    f32,
+    "_f32",
+    rm_interp_bspline_basis_f32,
+    rm_interp_bspline_basis_derivs_f32,
+    rm_interp_bspline_value_f32,
+    rm_interp_bspline_derivative_f32,
+    rm_interp_bspline_integral_f32,
+    rm_interp_bspline_insert_knot_f32,
+    rm_interp_bspline_interpolate_knots_f32,
+    rm_interp_bspline_interpolate_f32,
+    rm_interp_bspline_interpolate_end_f32,
+    rm_interp_bspline_least_squares_f32,
+    rm_interp_smoothing_spline_lambda_f32,
+    rm_interp_smoothing_spline_sse_f32,
+    rm_interp_smoothing_spline_gcv_f32
+);

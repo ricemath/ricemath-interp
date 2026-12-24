@@ -88,7 +88,11 @@ of eps at best.
 - Cross-validation by leave-one-out with other scores (for example `Cp`, REML): later.
 - The C header, Java, Go and the other languages: the next tasks.
 
-## Languages with the functions now
+## Languages that have the functions now
+
+C, C#, Java, Python, Perl, MATLAB and Octave, R and Fortran have all three functions (double and float). COBOL and the Excel XLL: later rows.
+
+Native ports:
 
 - Rust, and Go (`go/bspline.go`, `go/smoothing.go`, a native port of the Rust code).
 - Ada (`ada/src/ricemath_interp-smoothing.ads`, a native port; no weights is an empty vector).

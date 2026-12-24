@@ -72,6 +72,8 @@ its right; outside points select the first or last piece.
 Other enum numbers, including fractional numbers, are invalid. Periodic slopes
 do not wrap queries. Use `BICUBIC_SLOPES` output as the `slopes` input of `BICUBIC`.
 
+Not offered in Excel: the B-spline and smoothing-spline functions. They return several arrays and need work buffers, and a worksheet function returns one range. Use the C, Python or R library for them.
+
 ## Errors
 
 | Worksheet error | Meaning |

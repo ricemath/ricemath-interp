@@ -9,6 +9,7 @@ examples/example.pl
 lib/Math/RiceMath/Interp.pm
 lib/Math/RiceMath/Interp/Error.pm
 lib/Math/RiceMath/Interp/FFI.pm
+lib/Math/RiceMath/Interp/Splines.pm
 t/00-dist.t
 t/01-smoke.t
 t/02-part2.t
@@ -16,4 +17,5 @@ t/10-replay.t
 t/20-docs.t
 t/21-dist.t
 t/22-pod.t
+t/30-splines.t
 t/lib/Replay.pm

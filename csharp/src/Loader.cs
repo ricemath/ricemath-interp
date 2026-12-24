@@ -8,7 +8,8 @@ internal static class Loader
 {
     internal const string Variable = "RICEMATH_INTERP_LIB";
 
-    private static int registered;
+    private static readonly object Gate = new();
+    private static bool registered;
 
     internal static string FileName =>
         OperatingSystem.IsWindows() ? "ricemath_interp_capi.dll"
@@ -17,9 +18,13 @@ internal static class Loader
 
     internal static void Register()
     {
-        if (Interlocked.Exchange(ref registered, 1) == 0)
+        lock (Gate)
         {
-            NativeLibrary.SetDllImportResolver(typeof(Loader).Assembly, Resolve);
+            if (!registered)
+            {
+                NativeLibrary.SetDllImportResolver(typeof(Loader).Assembly, Resolve);
+                registered = true;
+            }
         }
     }
 
