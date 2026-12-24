@@ -17,7 +17,9 @@ function checkMaven(workflow) {
     assert.match(line, /@[0-9a-f]{40} # /);
   }
   const c = readFileSync(join(root, '.github/workflows/c-release.yml'), 'utf8');
-  const rows = (text) => [...text.matchAll(/- target: ([\w-]+)\n\s+os: ([\w.-]+)/g)]
+  // The jar ships the baseline natives only: the C release also has level archives and Windows on ARM64.
+  const rows = (text) => [...text.matchAll(/- target: ([\w-]+)\n\s+os: ([\w.-]+)(?:\n\s+shared: \w+\n\s+static: \w+\n\s+level: ([\w-]+))?/g)]
+    .filter((match) => (match[3] ?? 'baseline') === 'baseline' && match[1] !== 'aarch64-pc-windows-msvc')
     .map((match) => `${match[1]}:${match[2]}`).sort();
   assert.deepEqual(rows(workflow), rows(c), 'same native targets and real runners as C release');
   const replay = workflow.split('\n  replay:\n')[1]?.split('\n  publish:\n')[0];
