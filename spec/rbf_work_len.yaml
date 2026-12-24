@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: rbf_work_len
+kind: fn
+module: scattered
+status: implemented
+row: INTERP-SCATTERED-POINTS-RS
+signature: "pub fn rbf_work_len(kernel: Kernel, dim: usize, n: usize) -> usize"
+summary: "The length of the work slice that rbf_fit needs."
+fixture: "all"
+formulas: "N * N with N = rbf_coef_len(kernel, dim, n), saturating"
+citations:
+  - source: "Radial basis function interpolation and inverse-distance weighting (derived from the definition; no source or paper was read)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "no exact route: the rule of the definition (a count, no rounding)"
+    test: tests/scattered.rs
+  - route: S
+    what: "the rule of the definition (a count, no rounding)"
+    test: tests/scattered.rs
+  - route: P
+    what: "the length for a sample case and the saturation are asserted"
+    test: tests/scattered.rs
+types: [f32, f64]
