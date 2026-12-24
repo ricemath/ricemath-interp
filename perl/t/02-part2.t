@@ -60,7 +60,11 @@ sub replay_lines {
         chomp $line;
         my ( $tag, $precision, $file, $case, $name, $rule, $args, $status, $expected )
             = split /\t/msx, $line;
-        next if $tag ne 'C' || $status || $name =~ /values_sorted/msx || !Math::RiceMath::Interp->can($name);
+        next
+            if $tag ne 'C'
+            || $status
+            || $name =~ /values_sorted/msx
+            || !Math::RiceMath::Interp->can($name);
         my $public = $name . ( $precision eq 'f32' ? '_f32' : q{} );
         next if ( $seen{$public} // 0 ) >= 2;
         my $got  = replay( $public, $rule, decode($args) );
