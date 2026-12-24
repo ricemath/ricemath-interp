@@ -1026,7 +1026,7 @@ These functions work with values on a rectangular grid, such as a table of heigh
 
 These functions are in the module `ricemath_interp::ndgrid`. They work like the 2-D functions above, with any number of axes from 1 to 8 for linear and nearest lookup, and 3 axes for the smooth tricubic method. Use `use ricemath_interp::ndgrid::{...}`.
 
-### linear_nd
+#### linear_nd
 
 **In plain words:** Tells you the value of a table with 1 to 8 axes at one point, with straight-line steps.
 
@@ -1056,7 +1056,7 @@ let z = [1.0, 13.0, 5.0, 17.0, 2.0, 14.0, 6.0, 18.0]; // 1 + x + 2y + 3w
 assert_eq!(linear_nd(&[&x, &y, &w], &z, &[0.5, 1.0, 2.0], Outside::Error), Ok(9.5));
 ```
 
-### linear_nd_grad
+#### linear_nd_grad
 
 **In plain words:** The same as `linear_nd`, and it also gives the slope along each axis.
 
@@ -1088,7 +1088,7 @@ let v = linear_nd_grad(&[&x, &y], &z, &[0.5, 1.0], Outside::Error, &mut grad).un
 assert_eq!((v, grad), (3.5, [1.0, 2.0]));
 ```
 
-### linear3
+#### linear3
 
 **In plain words:** Tells you the value of a 3-D table at one point, with the three slopes.
 
@@ -1116,7 +1116,7 @@ let z = [0.0, 3.0, 2.0, 5.0, 1.0, 4.0, 3.0, 6.0]; // x + 2y + 3w
 assert_eq!(linear3(&a, &a, &a, &z, [0.5, 0.5, 0.5], Outside::Error), Ok([3.0, 1.0, 2.0, 3.0]));
 ```
 
-### nearest_nd
+#### nearest_nd
 
 **In plain words:** Gives the value of the grid point that is nearest to your point.
 
@@ -1145,7 +1145,7 @@ let z = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
 assert_eq!(nearest_nd(&[&x, &y], &z, &[3.0, 0.2], Outside::Error), Ok(5.0));
 ```
 
-### tricubic_slopes_len
+#### tricubic_slopes_len
 
 **In plain words:** Tells you how long the `slopes` buffer of `tricubic_slopes` must be.
 
@@ -1167,7 +1167,7 @@ assert_eq!(nearest_nd(&[&x, &y], &z, &[3.0, 0.2], Outside::Error), Ok(5.0));
 assert_eq!(ricemath_interp::ndgrid::tricubic_slopes_len(2, 3, 4), 168);
 ```
 
-### tricubic_slopes
+#### tricubic_slopes
 
 **In plain words:** Makes the slopes that `tricubic` needs. Call it once for each grid.
 
@@ -1196,7 +1196,7 @@ let mut slopes = [0.0; 56];
 tricubic_slopes(&a, &a, &a, &z, &mut [0.0; 6], &mut slopes).unwrap();
 ```
 
-### tricubic
+#### tricubic
 
 **In plain words:** Tells you the value of a smooth 3-D function at one point, with the three slopes.
 

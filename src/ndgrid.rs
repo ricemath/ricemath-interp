@@ -72,7 +72,7 @@ fn check_axes<T: Float>(axes: &[&[T]], z: &[T]) -> Result<usize, Error> {
     }
     let mut n = 1_usize;
     for (k, a) in axes.iter().enumerate() {
-        check_grid(*get(&NAMES, k)?, a, 2)?;
+        check_grid(get(&NAMES, k)?, a, 2)?;
         n = n.checked_mul(a.len()).ok_or(Error::InvalidInput {
             name: "axes",
             reason: "the number of grid values is too large",
@@ -413,6 +413,7 @@ pub fn nearest_nd<T: Float>(axes: &[&[T]], z: &[T], p: &[T], outside: Outside) -
 /// # See also
 ///
 /// - [`tricubic_slopes`]: fills the slice.
+#[must_use]
 pub fn tricubic_slopes_len(nx: usize, ny: usize, nw: usize) -> usize {
     7 * nx * ny * nw
 }
@@ -535,7 +536,7 @@ pub fn tricubic_slopes<T: Float>(
         } else {
             get(before, (from - 1) * n..from * n)?
         };
-        along(*get(&axes, bit)?, *get(&strides, bit)?, src, dst, work)?;
+        along(get(&axes, bit)?, *get(&strides, bit)?, src, dst, work)?;
     }
     all_finite("slopes", slopes)
 }
@@ -605,10 +606,10 @@ pub fn tricubic<T: Float>(
     let mut moved = [false; 3];
     let mut cell = [0_usize; 3];
     for k in 0..3 {
-        let (v, e) = place(*get(&axes, k)?, *get(&p, k)?, outside)?;
+        let (v, e) = place(get(&axes, k)?, *get(&p, k)?, outside)?;
         *get_mut(&mut t, k)? = v;
         *get_mut(&mut moved, k)? = e;
-        *get_mut(&mut cell, k)? = find_interval(*get(&axes, k)?, v);
+        *get_mut(&mut cell, k)? = find_interval(get(&axes, k)?, v);
     }
     let [i, j, k] = cell;
     let (ny, nw) = (y.len(), w.len());
