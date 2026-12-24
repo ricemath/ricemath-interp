@@ -59,7 +59,7 @@ use crate::{Error, Float};
 /// The radial kernel of an RBF model.
 ///
 /// # Citation
-/// - source: `Radial basis function interpolation (derived from the definition; no source read)`
+/// - source: `Radial basis function interpolation and inverse-distance weighting (derived from the definition; no source or paper was read)`
 /// - locator: `missing`
 /// - read: `none`
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
