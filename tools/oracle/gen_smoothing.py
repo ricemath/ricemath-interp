@@ -20,7 +20,7 @@ from fractions import Fraction as F
 import mpmath as mp
 
 DIGITS = 60
-mp.mp.prec = mp.libmp.dps_to_prec(DIGITS)
+mp.mp.dps = DIGITS
 OUT = (
     pathlib.Path(__file__).resolve().parent.parent.parent
     / "tests"
