@@ -1749,3 +1749,228 @@ test slope_props::route_s_central_gradients_and_transpose ... ok
 test slope_props::route_s_derivative_quadrature ... ok
 test slope_props::tensor_node_slopes_and_reflection ... ok
 test wide_cubic_interval ... ok
+test more_than_100000_knots_all_slope_families ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+
+     Running tests/version_check.rs (target/debug/build/ricemath-interp/f184ee383309bca5/out/version_check-f184ee383309bca5)
+
+running 3 tests
+test lock_files_state_the_crate_version_for_own_packages ... ok
+test manifests_and_citation_state_the_crate_version ... ok
+test gate_check_fails_when_the_python_version_differs ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+   Doc-tests ricemath_interp
+
+running 68 tests
+test src/akima.rs - akima::akima_slopes (line 56) ... ok
+test src/akima.rs - akima::makima_slopes (line 120) ... ok
+test src/batch.rs - batch::cubic_values_sorted (line 46) ... ok
+test src/bicubic.rs - bicubic::bicubic (line 171) ... ok
+test src/batch.rs - batch::linear_values_sorted (line 126) ... ok
+test src/bicubic.rs - bicubic::bicubic_slopes (line 46) ... ok
+test src/bilinear.rs - bilinear::bilinear (line 48) ... ok
+test src/bspline.rs - bspline::bspline_basis_derivs (line 329) ... ok
+test src/bspline.rs - bspline::bspline_basis (line 276) ... ok
+test src/bspline.rs - bspline::bspline_insert_knot (line 563) ... ok
+test src/bspline.rs - bspline::bspline_derivative (line 436) ... ok
+test src/bspline.rs - bspline::bspline_integral (line 510) ... ok
+test src/bspline.rs - bspline::bspline_interpolate (line 872) ... ok
+test src/bspline.rs - bspline::bspline_interpolate_end (line 922) ... ok
+test src/bspline.rs - bspline::bspline_interpolate_knots (line 817) ... ok
+test src/bspline.rs - bspline::bspline_least_squares (line 1038) ... ok
+test src/bspline.rs - bspline::bspline_value (line 399) ... ok
+test src/bspline.rs - bspline::bspline_work_len (line 237) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic (line 32) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::derivative (line 418) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::extrapolate (line 261) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::eval (line 311) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::integral (line 522) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::knots (line 138) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::new (line 82) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::second_derivative (line 465) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::slopes (line 220) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::value (line 371) ... ok
+test src/cubic.rs - cubic::PiecewiseCubic<'a,T>::values (line 179) ... ok
+test src/grid.rs - grid::check_grid (line 59) ... ok
+test src/grid.rs - grid::check_values (line 125) ... ok
+test src/grid.rs - grid::find_interval (line 184) ... ok
+test src/lib.rs - (line 18) ... ok
+test src/lib.rs - (line 30) ... ok
+test src/linear.rs - linear::Linear (line 18) ... ok
+test src/linear.rs - linear::Linear<'a,T>::derivative (line 361) ... ok
+test src/linear.rs - linear::Linear<'a,T>::eval (line 251) ... ok
+test src/linear.rs - linear::Linear<'a,T>::extrapolate (line 201) ... ok
+test src/linear.rs - linear::Linear<'a,T>::integral (line 414) ... ok
+test src/linear.rs - linear::Linear<'a,T>::new (line 72) ... ok
+test src/linear.rs - linear::Linear<'a,T>::knots (line 119) ... ok
+test src/linear.rs - linear::Linear<'a,T>::values (line 160) ... ok
+test src/linear.rs - linear::Linear<'a,T>::value (line 309) ... ok
+test src/ndgrid.rs - ndgrid::linear3 (line 323) ... ok
+test src/ndgrid.rs - ndgrid::linear_nd (line 223) ... ok
+test src/ndgrid.rs - ndgrid::linear_nd_grad (line 273) ... ok
+test src/ndgrid.rs - ndgrid::nearest_nd (line 374) ... ok
+test src/ndgrid.rs - ndgrid::tricubic (line 582) ... ok
+test src/ndgrid.rs - ndgrid::tricubic_slopes (line 490) ... ok
+test src/ndgrid.rs - ndgrid::tricubic_slopes_len (line 414) ... ok
+test src/pchip.rs - pchip::pchip_slopes (line 52) ... ok
+test src/periodic.rs - periodic::periodic_spline_slopes (line 57) ... ok
+test src/scattered.rs - scattered::idw_value (line 580) ... ok
+test src/scattered.rs - scattered::rbf_coef_len (line 141) ... ok
+test src/scattered.rs - scattered::rbf_fit (line 388) ... ok
+test src/scattered.rs - scattered::rbf_tail_len (line 109) ... ok
+test src/scattered.rs - scattered::rbf_value (line 496) ... ok
+test src/simd/mod.rs - simd::batch_kernel (line 58) ... ok
+test src/scattered.rs - scattered::rbf_work_len (line 168) ... ok
+test src/simd/mod.rs - simd::force_scalar (line 30) ... ok
+test src/smoothing.rs - smoothing::SmoothingFit<T>::edf (line 106) ... ok
+test src/smoothing.rs - smoothing::SmoothingFit<T>::sse (line 137) ... ok
+test src/smoothing.rs - smoothing::SmoothingFit<T>::lambda (line 73) ... ok
+test src/smoothing.rs - smoothing::smoothing_spline_lambda (line 507) ... ok
+test src/smoothing.rs - smoothing::smoothing_spline_gcv (line 691) ... ok
+test src/smoothing.rs - smoothing::smoothing_spline_sse (line 588) ... ok
+test src/smoothing.rs - smoothing::smoothing_spline_work_len (line 184) ... ok
+test src/spline.rs - spline::cubic_spline_slopes (line 81) ... ok
+
+test result: ok. 68 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+all doctests ran in 0.83s; merged doctests compilation took 0.78s
+
+== cargo doc, warnings are errors
+ Documenting ricemath-interp v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-158582-ffe81f56959244118ab6edf0ef68078c/demand-dea2f2a8a0a24fa5b304d72b60f911be-20261224-105225/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.38s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-158582-ffe81f56959244118ab6edf0ef68078c/demand-dea2f2a8a0a24fa5b304d72b60f911be-20261224-105225/work/target/doc/ricemath_interp/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.01s
+
+== C library: release workflow check
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running tests/c_release_workflow.rs (target/debug/build/ricemath-interp-capi/a1830e0a24d3de21/out/c_release_workflow-a1830e0a24d3de21)
+
+running 5 tests
+test check_fails_when_pin_removed ... ok
+test docs_have_prebuilt_section ... ok
+test check_fails_when_release_can_run_on_dispatch ... ok
+test nuget_workflow_publishes_only_on_a_version_tag_with_pinned_actions ... ok
+test workflow_is_good ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+== C library: C99 smoke test
+399 checks
+
+== C library: header is valid C++11
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== Java: Maven workflow regression tests
+TAP version 13
+# Subtest: Given maven.yml, when checked, then tags, pins, native matrix and jar replay guard publication
+ok 1 - Given maven.yml, when checked, then tags, pins, native matrix and jar replay guard publication
+  ---
+  duration_ms: 3.493059
+  type: 'test'
+  ...
+# Subtest: Given manual publication, when Maven workflow is checked, then it fails
+ok 2 - Given manual publication, when Maven workflow is checked, then it fails
+  ---
+  duration_ms: 1.704752
+  type: 'test'
+  ...
+# Subtest: Given missing pin, when Maven workflow is checked, then it fails
+ok 3 - Given missing pin, when Maven workflow is checked, then it fails
+  ---
+  duration_ms: 0.416128
+  type: 'test'
+  ...
+# Subtest: Given foreign workflow, when Maven workflow is checked, then it fails
+ok 4 - Given foreign workflow, when Maven workflow is checked, then it fails
+  ---
+  duration_ms: 1.337967
+  type: 'test'
+  ...
+# Subtest: Given missing platform replay, when Maven workflow is checked, then it fails
+ok 5 - Given missing platform replay, when Maven workflow is checked, then it fails
+  ---
+  duration_ms: 1.457692
+  type: 'test'
+  ...
+# Subtest: Given publication before replay, when Maven workflow is checked, then it fails
+ok 6 - Given publication before replay, when Maven workflow is checked, then it fails
+  ---
+  duration_ms: 1.153571
+  type: 'test'
+  ...
+# Subtest: Given republish existing version, when Maven workflow is checked, then it fails
+ok 7 - Given republish existing version, when Maven workflow is checked, then it fails
+  ---
+  duration_ms: 0.701601
+  type: 'test'
+  ...
+# Subtest: Given Central returns PUBLISHED, when the bundle is uploaded, then publication handles the outcome
+ok 8 - Given Central returns PUBLISHED, when the bundle is uploaded, then publication handles the outcome
+  ---
+  duration_ms: 87.209707
+  type: 'test'
+  ...
+# Subtest: Given Central returns FAILED, when the bundle is uploaded, then publication handles the outcome
+ok 9 - Given Central returns FAILED, when the bundle is uploaded, then publication handles the outcome
+  ---
+  duration_ms: 81.663988
+  type: 'test'
+  ...
+# Subtest: Given Central returns TIMEOUT, when the bundle is uploaded, then publication handles the outcome
+ok 10 - Given Central returns TIMEOUT, when the bundle is uploaded, then publication handles the outcome
+  ---
+  duration_ms: 95.177907
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 352.524103
+
+== Java: Maven metadata and version (offline XML parser)
+Java POM: metadata, both licenses, source/javadoc jars and Cargo version agree
+
+== Java: javac -Xlint:all -Werror, tests (replay, coverage, errors, loader, 4 threads), example of java/README.md, javadoc -Xdoclint:all
+replayed 5872 rows
+ReplayTest: ok
+header functions: 35
+CoverageTest: ok
+ErrorTest: ok
+ThreadTest: ok
+LoaderTest: ok
+LoaderTest: ok
+
+== C#: dotnet build (no package source), dotnet format, tests, example of csharp/README.md
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.74
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.70
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.46
