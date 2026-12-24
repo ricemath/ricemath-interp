@@ -19,7 +19,7 @@ from fractions import Fraction as F
 
 import mpmath as mp
 
-mp.mp.dps = 60  # noqa: vulture
+mp.mp.dps = 60
 OUT = (
     pathlib.Path(__file__).resolve().parent.parent.parent
     / "tests"
