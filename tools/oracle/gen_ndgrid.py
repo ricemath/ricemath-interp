@@ -98,8 +98,9 @@ def nearest(axes: list[list[Fraction]], z: list[Fraction], p: list[Fraction]) ->
 
 def poly(c: list[Fraction], t: Fraction) -> tuple[Fraction, Fraction]:
     """Return a polynomial and its derivative at t."""
-    return sum(ck * t**k for k, ck in enumerate(c)), sum(
-        k * ck * t ** (k - 1) for k, ck in enumerate(c) if k
+    zero = F(0)
+    return sum((ck * t**k for k, ck in enumerate(c)), zero), sum(
+        (k * ck * t ** (k - 1) for k, ck in enumerate(c) if k), zero
     )
 
 
@@ -137,8 +138,12 @@ def main() -> None:
                 for k, a in enumerate(axes)
             ]
             v, g = linear(axes, z, p)
-            rows.append(row("linear", axes, z, p, [v, *g]))
-            rows.append(row("nearest", axes, z, p, [nearest(axes, z, p)]))
+            rows.extend(
+                (
+                    row("linear", axes, z, p, [v, *g]),
+                    row("nearest", axes, z, p, [nearest(axes, z, p)]),
+                )
+            )
     for case in range(4):
         axes = [axis(4 + (k + case) % 3, 2 * k + case + 1) for k in range(3)]
         cs = [[F((k * 5 + case * 3 + d) % 7 - 3, 4) for d in range(4)] for k in range(3)]
