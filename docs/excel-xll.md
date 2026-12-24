@@ -56,6 +56,13 @@ value units. Counts, indices and enum numbers are dimensionless.
 | `INTERP.CUBIC_SPLINE_SLOPES` | `x,y,end`; `end=[kind,left,right]` (codes and units below) | `n` slopes (`V/U`) | `rm_interp_cubic_spline_slopes` |
 | `INTERP.BICUBIC_SLOPES` | `x,y,z` (2-D rules) | Three derivative blocks, `3*nx*ny` entries (units above) | `rm_interp_bicubic_slopes` |
 | `INTERP.BICUBIC` | `x,y,z,slopes,p,extrapolate` (2-D rules) | `[value,dx,dy]` (`Z,Z/X,Z/Y`) | `rm_interp_bicubic` |
+| `INTERP.LINEAR_VALUES_SORTED` | `x,y,t,extrapolate` (`U,V,U`, `t` finite and sorted up, `extrapolate` 0 or 1) | One row of `m` values (`V`), one for each point of `t` | `rm_interp_linear_values_sorted` |
+| `INTERP.CUBIC_VALUES_SORTED` | `x,y,d,t,extrapolate` (`U,V,V/U,U`, `d` one slope for each knot) | One row of `m` values (`V`), one for each point of `t` | `rm_interp_cubic_values_sorted` |
+
+Example: `=INTERP.LINEAR_VALUES_SORTED({0,1,2},{12,14,18},{0.5,1.5},0)` gives the row `13, 16`.
+`=INTERP.CUBIC_VALUES_SORTED({0,1,2},{12,14,18},{1,3,5},{0.5,1.5},0)` gives the row `12.75, 15.75`.
+An unsorted `t`, a point outside the knots with `extrapolate` 0, a wrong length or an `extrapolate` other than 0 or 1
+gives `#NUM!`. The row can have at most 16384 cells.
 
 `FIND_INTERVAL` validates its grid. An interior knot belongs to the piece on
 its right; outside points select the first or last piece.

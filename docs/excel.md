@@ -546,7 +546,7 @@ Office add-in only.
 
 **Call:** `=INTERP.LINEAR_VALUES_SORTED(x, y, t, extrapolate)`
 
-Office add-in only.
+Office add-in and XLL. The XLL gives the values as one row.
 
 **Inputs:**
 
@@ -582,7 +582,7 @@ Office add-in only.
 
 **Call:** `=INTERP.CUBIC_VALUES_SORTED(x, y, d, t, extrapolate)`
 
-Office add-in only.
+Office add-in and XLL. The XLL gives the values as one row.
 
 **Inputs:**
 
