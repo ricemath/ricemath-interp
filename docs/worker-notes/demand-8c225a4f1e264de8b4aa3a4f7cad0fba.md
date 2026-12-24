@@ -4,3 +4,4 @@ wasm JS wrappers + tests/splines.mjs pass (1802 checks); next: gate line, README
 wasm docs/example/changelog done; next excel then ada
 excel: splines.ts + tests done; next docs/excel.md, then ada
 excel complete (tests, docs). next: Ada native port (bspline+smoothing), tests, docs/ada.md
+14:25 starting Ada port: bspline+smoothing generic packages
