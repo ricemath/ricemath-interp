@@ -11,6 +11,10 @@ use ricemath_interp::smoothing;
 /// Number of header values.
 pub(crate) const HEADER: usize = 6;
 
+#[expect(
+    clippy::float_cmp,
+    reason = "exact test that a double is a whole number"
+)]
 fn small(v: f64, name: &'static str) -> Result<usize, Fault> {
     if (0.0..=64.0).contains(&v) && v.trunc() == v {
         count(v)
@@ -29,6 +33,11 @@ fn push<T: Float>(out: &mut Vec<f64>, v: &[T]) {
 }
 
 /// Run one spline function.
+#[expect(
+    clippy::too_many_lines,
+    clippy::cast_precision_loss,
+    reason = "one switch over the functions; indices are below 2^24"
+)]
 pub(crate) fn call_spline<T: Float>(
     function: u32,
     code: i32,
