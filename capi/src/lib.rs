@@ -1443,11 +1443,11 @@ macro_rules! spline_exports {
             let names = ["t", "nt", "k", "x", "out", "nout", "span"];
             // SAFETY: the caller upholds the documented pointer contracts.
             unsafe { spl_guard(detail, || {
-                let t = unsafe { spl_rd(t, nt, "t", &names)? };
-                let out = unsafe { spl_wr(out, nout, "out", &names)? };
+                let t = spl_rd(t, nt, "t", &names)?;
+                let out = spl_wr(out, nout, "out", &names)?;
                 spl_out(span, "span", &names)?;
                 let s = spl_core(&names, ricemath_interp::bspline::bspline_basis(t, k, x, out))?;
-                unsafe { span.write(s) };
+                span.write(s);
                 Ok(())
             }) }
         }
@@ -1460,11 +1460,11 @@ macro_rules! spline_exports {
             let names = ["t", "nt", "k", "x", "order", "out", "nout", "span"];
             // SAFETY: the caller upholds the documented pointer contracts.
             unsafe { spl_guard(detail, || {
-                let t = unsafe { spl_rd(t, nt, "t", &names)? };
-                let out = unsafe { spl_wr(out, nout, "out", &names)? };
+                let t = spl_rd(t, nt, "t", &names)?;
+                let out = spl_wr(out, nout, "out", &names)?;
                 spl_out(span, "span", &names)?;
                 let s = spl_core(&names, ricemath_interp::bspline::bspline_basis_derivs(t, k, x, order, out))?;
-                unsafe { span.write(s) };
+                span.write(s);
                 Ok(())
             }) }
         }
@@ -1477,11 +1477,11 @@ macro_rules! spline_exports {
             let names = ["t", "nt", "c", "nc", "k", "x", "out"];
             // SAFETY: the caller upholds the documented pointer contracts.
             unsafe { spl_guard(detail, || {
-                let t = unsafe { spl_rd(t, nt, "t", &names)? };
-                let c = unsafe { spl_rd(c, nc, "c", &names)? };
+                let t = spl_rd(t, nt, "t", &names)?;
+                let c = spl_rd(c, nc, "c", &names)?;
                 spl_out(out, "out", &names)?;
                 let v = spl_core(&names, ricemath_interp::bspline::bspline_value(t, c, k, x))?;
-                unsafe { out.write(v) };
+                out.write(v);
                 Ok(())
             }) }
         }
@@ -1494,14 +1494,14 @@ macro_rules! spline_exports {
             let names = ["t", "nt", "c", "nc", "k", "x", "order", "extrapolate", "out"];
             // SAFETY: the caller upholds the documented pointer contracts.
             unsafe { spl_guard(detail, || {
-                let t = unsafe { spl_rd(t, nt, "t", &names)? };
-                let c = unsafe { spl_rd(c, nc, "c", &names)? };
+                let t = spl_rd(t, nt, "t", &names)?;
+                let c = spl_rd(c, nc, "c", &names)?;
                 spl_out(out, "out", &names)?;
                 let ext = extrapolate_from_code(extrapolate).ok_or_else(|| fault_of(
                     &Error::InvalidInput { name: "extrapolate", reason: "must be 0 (error) or 1 (end piece)" },
                     error_code(6, "extrapolate", &names)))?;
                 let v = spl_core(&names, ricemath_interp::bspline::bspline_derivative(t, c, k, x, order, ext))?;
-                unsafe { out.write(v) };
+                out.write(v);
                 Ok(())
             }) }
         }
@@ -1514,11 +1514,11 @@ macro_rules! spline_exports {
             let names = ["t", "nt", "c", "nc", "k", "a", "b", "out"];
             // SAFETY: the caller upholds the documented pointer contracts.
             unsafe { spl_guard(detail, || {
-                let t = unsafe { spl_rd(t, nt, "t", &names)? };
-                let c = unsafe { spl_rd(c, nc, "c", &names)? };
+                let t = spl_rd(t, nt, "t", &names)?;
+                let c = spl_rd(c, nc, "c", &names)?;
                 spl_out(out, "out", &names)?;
                 let v = spl_core(&names, ricemath_interp::bspline::bspline_integral(t, c, k, a, b))?;
-                unsafe { out.write(v) };
+                out.write(v);
                 Ok(())
             }) }
         }
@@ -1532,10 +1532,10 @@ macro_rules! spline_exports {
             let names = ["t", "nt", "c", "nc", "k", "x", "t_out", "nt_out", "c_out", "nc_out"];
             // SAFETY: the caller upholds the documented pointer contracts.
             unsafe { spl_guard(detail, || {
-                let t = unsafe { spl_rd(t, nt, "t", &names)? };
-                let c = unsafe { spl_rd(c, nc, "c", &names)? };
-                let t_out = unsafe { spl_wr(t_out, nt_out, "t_out", &names)? };
-                let c_out = unsafe { spl_wr(c_out, nc_out, "c_out", &names)? };
+                let t = spl_rd(t, nt, "t", &names)?;
+                let c = spl_rd(c, nc, "c", &names)?;
+                let t_out = spl_wr(t_out, nt_out, "t_out", &names)?;
+                let c_out = spl_wr(c_out, nc_out, "c_out", &names)?;
                 spl_core(&names, ricemath_interp::bspline::bspline_insert_knot(t, c, k, x, t_out, c_out))
             }) }
         }
@@ -1549,11 +1549,11 @@ macro_rules! spline_exports {
             let names = ["t", "nt", "x", "y", "n", "k", "c", "nc", "work", "nwork"];
             // SAFETY: the caller upholds the documented pointer contracts.
             unsafe { spl_guard(detail, || {
-                let t = unsafe { spl_rd(t, nt, "t", &names)? };
-                let x = unsafe { spl_rd(x, n, "x", &names)? };
-                let y = unsafe { spl_rd(y, n, "y", &names)? };
-                let c = unsafe { spl_wr(c, nc, "c", &names)? };
-                let work = unsafe { spl_wr(work, nwork, "work", &names)? };
+                let t = spl_rd(t, nt, "t", &names)?;
+                let x = spl_rd(x, n, "x", &names)?;
+                let y = spl_rd(y, n, "y", &names)?;
+                let c = spl_wr(c, nc, "c", &names)?;
+                let work = spl_wr(work, nwork, "work", &names)?;
                 spl_core(&names, ricemath_interp::bspline::bspline_interpolate_knots(t, x, y, k, c, work))
             }) }
         }
@@ -1567,11 +1567,11 @@ macro_rules! spline_exports {
             let names = ["x", "y", "n", "k", "t", "nt", "c", "nc", "work", "nwork"];
             // SAFETY: the caller upholds the documented pointer contracts.
             unsafe { spl_guard(detail, || {
-                let x = unsafe { spl_rd(x, n, "x", &names)? };
-                let y = unsafe { spl_rd(y, n, "y", &names)? };
-                let t = unsafe { spl_wr(t, nt, "t", &names)? };
-                let c = unsafe { spl_wr(c, nc, "c", &names)? };
-                let work = unsafe { spl_wr(work, nwork, "work", &names)? };
+                let x = spl_rd(x, n, "x", &names)?;
+                let y = spl_rd(y, n, "y", &names)?;
+                let t = spl_wr(t, nt, "t", &names)?;
+                let c = spl_wr(c, nc, "c", &names)?;
+                let work = spl_wr(work, nwork, "work", &names)?;
                 spl_core(&names, ricemath_interp::bspline::bspline_interpolate(x, y, k, t, c, work))
             }) }
         }
@@ -1588,13 +1588,13 @@ macro_rules! spline_exports {
             let names = ["x", "y", "n", "k", "end", "left", "right", "nend", "t", "nt", "c", "nc", "work", "nwork"];
             // SAFETY: the caller upholds the documented pointer contracts.
             unsafe { spl_guard(detail, || {
-                let x = unsafe { spl_rd(x, n, "x", &names)? };
-                let y = unsafe { spl_rd(y, n, "y", &names)? };
-                let left = unsafe { spl_rd_opt(left, nend, "left", &names)? };
-                let right = unsafe { spl_rd_opt(right, nend, "right", &names)? };
-                let t = unsafe { spl_wr(t, nt, "t", &names)? };
-                let c = unsafe { spl_wr(c, nc, "c", &names)? };
-                let work = unsafe { spl_wr(work, nwork, "work", &names)? };
+                let x = spl_rd(x, n, "x", &names)?;
+                let y = spl_rd(y, n, "y", &names)?;
+                let left = spl_rd_opt(left, nend, "left", &names)?;
+                let right = spl_rd_opt(right, nend, "right", &names)?;
+                let t = spl_wr(t, nt, "t", &names)?;
+                let c = spl_wr(c, nc, "c", &names)?;
+                let work = spl_wr(work, nwork, "work", &names)?;
                 let end = match end {
                     0 => ricemath_interp::bspline::BsplineEnd::NotAKnot,
                     1 => ricemath_interp::bspline::BsplineEnd::Natural,
@@ -1616,11 +1616,11 @@ macro_rules! spline_exports {
             let names = ["t", "nt", "x", "y", "n", "k", "c", "nc", "work", "nwork"];
             // SAFETY: the caller upholds the documented pointer contracts.
             unsafe { spl_guard(detail, || {
-                let t = unsafe { spl_rd(t, nt, "t", &names)? };
-                let x = unsafe { spl_rd(x, n, "x", &names)? };
-                let y = unsafe { spl_rd(y, n, "y", &names)? };
-                let c = unsafe { spl_wr(c, nc, "c", &names)? };
-                let work = unsafe { spl_wr(work, nwork, "work", &names)? };
+                let t = spl_rd(t, nt, "t", &names)?;
+                let x = spl_rd(x, n, "x", &names)?;
+                let y = spl_rd(y, n, "y", &names)?;
+                let c = spl_wr(c, nc, "c", &names)?;
+                let work = spl_wr(work, nwork, "work", &names)?;
                 spl_core(&names, ricemath_interp::bspline::bspline_least_squares(t, x, y, k, c, work))
             }) }
         }
@@ -1644,20 +1644,18 @@ macro_rules! spline_exports {
             let names = ["x", "y", "w", "n", $param, "fit", "slopes", "work", "nwork", "info"];
             // SAFETY: the caller upholds the documented pointer contracts.
             unsafe { spl_guard(detail, || {
-                let x = unsafe { spl_rd(x, n, "x", &names)? };
-                let y = unsafe { spl_rd(y, n, "y", &names)? };
-                let w = if w.is_null() { None } else { Some(unsafe { spl_rd(w, n, "w", &names)? }) };
-                let fit = unsafe { spl_wr(fit, n, "fit", &names)? };
-                let slopes = unsafe { spl_wr(slopes, n, "slopes", &names)? };
-                let work = unsafe { spl_wr(work, nwork, "work", &names)? };
+                let x = spl_rd(x, n, "x", &names)?;
+                let y = spl_rd(y, n, "y", &names)?;
+                let w = if w.is_null() { None } else { Some(spl_rd(w, n, "w", &names)?) };
+                let fit = spl_wr(fit, n, "fit", &names)?;
+                let slopes = spl_wr(slopes, n, "slopes", &names)?;
+                let work = spl_wr(work, nwork, "work", &names)?;
                 spl_out(info, "info", &names)?;
                 let r = spline_exports!(@call $kind, x, y, w, param, fit, slopes, work);
                 let r = spl_core(&names, r)?;
-                unsafe {
-                    info.write(r.lambda());
-                    info.add(1).write(r.edf());
-                    info.add(2).write(r.sse());
-                }
+                info.write(r.lambda());
+                info.add(1).write(r.edf());
+                info.add(2).write(r.sse());
                 Ok(())
             }) }
         }
