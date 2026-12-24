@@ -3,11 +3,13 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { load } from "../../wasm/js/interp.js";
 import { setEngine } from "../src/engine.ts";
-import * as custom from "../src/functions.ts";
+import * as base from "../src/functions.ts";
+import * as splines from "../src/splines.ts";
 import { bits, decode, fixtures, traces } from "./lib/fixtures.ts";
 import type { Trace } from "./lib/fixtures.ts";
 type Argument = number | string | number[][];
 type Binding = (...args: Argument[]) => number | boolean | number[][];
+const custom = { ...base, ...splines };
 const bindings = custom as unknown as Record<string, Binding | undefined>;
 function binding(name: string): Binding {
   const fn = bindings[name];
@@ -85,7 +87,8 @@ await test("every native f64 trace gives equal bits or the mapped Excel error", 
     replayed++;
   }
   console.log(`Excel replay: ${String(replayed)} f64 lines, ${String(unbound)} unbound lines`);
-  for (const name of wrapper.functionNames.slice(2))
+  for (const name of wrapper.functionNames.slice(2, 17))
+    // spline calls are replayed by splines.test.ts
     assert.ok(seen.has(name), `missing replay: ${name}`);
   assert.equal(unbound, 0);
 });
