@@ -74,6 +74,20 @@ pub enum Kernel {
     Multiquadric,
 }
 
+// The whole part of log10(v) for v >= 1; `u32::MAX` when v is infinite or NaN.
+fn log10_floor(v: f64) -> u32 {
+    if !v.is_finite() {
+        return u32::MAX;
+    }
+    let mut k = 0_u32;
+    let mut q = v;
+    while q >= 10.0 {
+        q /= 10.0;
+        k += 1;
+    }
+    k
+}
+
 fn check_dim(dim: usize) -> Result<(), Error> {
     if (1..=3).contains(&dim) {
         Ok(())
@@ -431,7 +445,7 @@ pub fn rbf_fit<T: Float>(
     let ratio = solve(a, coef, nn)?;
     if !(ratio.is_finite() && ratio * T::EPSILON < T::from_f64(0.01)) {
         return Err(Error::IllConditioned {
-            estimate: ratio.to_f64(),
+            log10_estimate: log10_floor(ratio.to_f64()),
         });
     }
     all_finite("coef", coef)?;

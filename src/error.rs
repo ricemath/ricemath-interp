@@ -73,11 +73,12 @@ pub enum Error {
         second: usize,
     },
     /// The linear system of a fit is so badly conditioned that the result would have no
-    /// reliable digit. `estimate` is the estimate of the condition number (infinite when the
-    /// matrix is singular).
+    /// reliable digit. `log10_estimate` is the whole part of the decimal logarithm of the
+    /// condition number estimate (`u32::MAX` when the matrix is singular).
     IllConditioned {
-        /// The condition number estimate (the ratio of the largest to the smallest pivot).
-        estimate: f64,
+        /// The decimal order of the condition number estimate (the ratio of the largest to the
+        /// smallest pivot).
+        log10_estimate: u32,
     },
     /// A point is outside the grid and the extrapolation rule is [`Extrapolate::Error`].
     ///
@@ -114,8 +115,8 @@ impl fmt::Display for Error {
             Self::DuplicatePoints { first, second } => {
                 write!(f, "point {second} equals point {first}")
             }
-            Self::IllConditioned { estimate } => {
-                write!(f, "the system is ill-conditioned (condition estimate {estimate:e})")
+            Self::IllConditioned { log10_estimate } => {
+                write!(f, "the system is ill-conditioned (condition estimate 1e{log10_estimate})")
             }
             Self::OutsideGrid => write!(f, "the point is outside the grid"),
             Self::OutOfRange { name } => {
@@ -236,7 +237,7 @@ mod tests {
                 "point 4 equals point 1",
             ),
             (
-                Error::IllConditioned { estimate: 1e20 },
+                Error::IllConditioned { log10_estimate: 20 },
                 "the system is ill-conditioned (condition estimate 1e20)",
             ),
             (Error::OutsideGrid, "the point is outside the grid"),
