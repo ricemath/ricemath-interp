@@ -366,7 +366,7 @@ func abs0[T Float](v T) T {
 }
 
 func solveBanded[T Float](work []T, n, k int) error {
-	w := 3 * k + 1
+	w := 3*k + 1
 	a, rhs := work[:n*w], work[n*w:]
 	at := func(r, col int) *T { p, _ := bandPos(r, col, k); return &a[p] }
 	for c := 0; c < n; c++ {
