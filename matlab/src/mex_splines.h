@@ -35,7 +35,7 @@ static int32_t SP_RUN(const char *name, const mxArray *const *a, mxArray **res,
     size_t n[8] = {0, 0, 0, 0, 0, 0, 0, 0};
     int32_t st = 0;
     if (strcmp(name, "bspline_basis") == 0 || strcmp(name, "bspline_basis_derivs") == 0) {
-        const int derivs = name[13] == '_';
+        const int derivs = strcmp(name, "bspline_basis_derivs") == 0;
         SP_T *t = SP_VEC(a[0], &n[0]);
         const size_t k = sp_size(a[1]), order = derivs ? sp_size(a[3]) : 0U;
         const size_t len = derivs ? (order + 1U) * (k + 1U) : k + 1U;
@@ -53,9 +53,9 @@ static int32_t SP_RUN(const char *name, const mxArray *const *a, mxArray **res,
         const size_t k = sp_size(a[2]);
         const SP_T x = (SP_T)mxGetScalar(a[3]);
         SP_T o = 0;
-        if (name[8] == 'v') {
+        if (strcmp(name, "bspline_value") == 0) {
             st = SP_FN(bspline_value)(t, n[0], c, n[1], k, x, &o, d);
-        } else if (name[8] == 'd') {
+        } else if (strcmp(name, "bspline_derivative") == 0) {
             st = SP_FN(bspline_derivative)(t, n[0], c, n[1], k, x, sp_size(a[4]),
                                            (int32_t)mxGetScalar(a[5]), &o, d);
         } else {
@@ -80,12 +80,12 @@ static int32_t SP_RUN(const char *name, const mxArray *const *a, mxArray **res,
         const size_t nw = rm_interp_bspline_work_len(nc, k);
         SP_T *c = (SP_T *)mxCalloc(nc + 1U, sizeof(SP_T));
         SP_T *w = (SP_T *)mxCalloc(nw + 1U, sizeof(SP_T));
-        st = name[8] == 'i' ? SP_FN(bspline_interpolate_knots)(t, n[0], x, y, n[1], k, c, nc, w, nw, d)
+        st = strcmp(name, "bspline_interpolate_knots") == 0 ? SP_FN(bspline_interpolate_knots)(t, n[0], x, y, n[1], k, c, nc, w, nw, d)
                             : SP_FN(bspline_least_squares)(t, n[0], x, y, n[1], k, c, nc, w, nw, d);
         *res = SP_OUT(c, nc, nc);
     } else if (strcmp(name, "bspline_interpolate") == 0 ||
                strcmp(name, "bspline_interpolate_end") == 0) {
-        const int with_end = name[19] == '_';
+        const int with_end = strcmp(name, "bspline_interpolate_end") == 0;
         SP_T *x = SP_VEC(a[0], &n[0]);
         SP_T *y = SP_VEC(a[1], &n[1]);
         const size_t k = sp_size(a[2]);
@@ -113,9 +113,9 @@ static int32_t SP_RUN(const char *name, const mxArray *const *a, mxArray **res,
         SP_T info[3] = {0, 0, 0};
         const SP_T p = (SP_T)mxGetScalar(a[3]);
         const SP_T *wp = n[2] != 0U ? wt : NULL;
-        if (name[17] == 'l') {
+        if (strcmp(name, "smoothing_spline_lambda") == 0) {
             st = SP_FN(smoothing_spline_lambda)(x, y, wp, n[0], p, fit, slopes, w, nw, info, d);
-        } else if (name[17] == 's') {
+        } else if (strcmp(name, "smoothing_spline_sse") == 0) {
             st = SP_FN(smoothing_spline_sse)(x, y, wp, n[0], p, fit, slopes, w, nw, info, d);
         } else {
             st = SP_FN(smoothing_spline_gcv)(x, y, wp, n[0], 0, fit, slopes, w, nw, info, d);
