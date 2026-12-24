@@ -3,7 +3,7 @@
 Writes tests/bspline_data/bspline.tsv. Shares no code with the crate. Route O: exact
 rational arithmetic (fractions.Fraction) of the Cox-de Boor definition for the basis, its
 derivatives (the degree-lowering formula) and the spline value. Route S: mpmath at 50
-digits (dense linear solve for interpolation, QR least squares, quad for integrals).
+digits (dense linear solve for interpolation, normal equations at 50 digits, quad for integrals).
 Every input is a dyadic rational, so the binary inputs of the crate are exact.
 Needs mpmath. The gate does not run it.
 """
@@ -184,7 +184,7 @@ for k in range(0, 8):
         vals = [sum(c[j] * mpb(t, j, k, q, m) for j in range(m)) for q in QS]
         rows.append(("interp", k, kind, lst(x), lst(y), lst(left) + "|" + lst(right), lst(QS) + "|" + lst(vals)))
 
-# least squares (route S: QR least squares of the design matrix)
+# least squares (route S: normal equations at 50 digits of the design matrix)
 for k in range(0, 8):
     t = mpknots(k)
     n = len(t) - k - 1
@@ -194,7 +194,7 @@ for k in range(0, 8):
     for i, xx in enumerate(xs):
         for j in range(n):
             A[i, j] = mpb(t, j, k, xx, n)
-    cc, _ = mp.qr_solve(A, mp.matrix(ys))
+    cc = mp.lu_solve(A.T * A, A.T * mp.matrix(ys))
     vals = [sum(cc[j] * mpb(t, j, k, q, n) for j in range(n)) for q in QS]
     rows.append(("lsq", k, lst(t), lst(xs), lst(ys), "", lst(QS) + "|" + lst(vals)))
 
