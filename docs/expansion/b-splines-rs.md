@@ -69,3 +69,7 @@ condition number of the design matrix.
   of the data, so a faithful rule needs the inverse band matrix. Later row.
 - Weights in the least-squares fit and smoothing splines (a smoothing parameter): later.
 - The C header, Java, Go and the other languages: the next tasks.
+
+## Languages with the functions now
+
+- Rust, and Go (`go/bspline.go`, `go/smoothing.go`, a native port of the Rust code).

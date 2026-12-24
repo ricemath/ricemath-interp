@@ -87,3 +87,7 @@ of eps at best.
   range, the end `lambda` is returned.
 - Cross-validation by leave-one-out with other scores (for example `Cp`, REML): later.
 - The C header, Java, Go and the other languages: the next tasks.
+
+## Languages with the functions now
+
+- Rust, and Go (`go/bspline.go`, `go/smoothing.go`, a native port of the Rust code).

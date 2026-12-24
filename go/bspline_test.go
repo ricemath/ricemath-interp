@@ -183,3 +183,26 @@ func TestBsplineInvalidInput(t *testing.T) {
 		t.Fatalf("grid: %v", err)
 	}
 }
+
+func TestDocsGoHoldsSplineExample(t *testing.T) {
+	src, err := os.ReadFile("spline_example_test.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var code []string
+	in := false
+	for _, l := range strings.Split(string(src), "\n") {
+		switch s := strings.TrimSpace(l); {
+		case s == "// docs-splines:start":
+			in = true
+		case s == "// docs-splines:end":
+			in = false
+		case in:
+			code = append(code, strings.TrimPrefix(l, "\t"))
+		}
+	}
+	doc := string(repoFile(t, "docs/go.md"))
+	if !strings.Contains(doc, "```go\n"+strings.Join(code, "\n")+"\n```") {
+		t.Fatal("docs/go.md does not hold the code of ExampleBsplineInterpolate")
+	}
+}

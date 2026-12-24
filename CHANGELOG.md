@@ -8,6 +8,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 - New module `ricemath_interp::smoothing`: cubic smoothing splines for noisy data with weights, with lambda given, a squared-error target, or generalised cross-validation (`smoothing_spline_lambda`, `smoothing_spline_sse`, `smoothing_spline_gcv`); they report lambda, the effective degrees of freedom and the squared error. No present function changed.
 
+## Go (unreleased)
+
+- New functions for B-splines of degree 0 to 7 (`BsplineInterpolate`, `BsplineValue` and the others) and for smoothing splines (`SmoothingSplineGcv`, `SmoothingSplineSse`, `SmoothingSplineLambda`). No present function changed.
+
 ## .NET (unreleased)
 
 - The NuGet package `RiceMath.Interp` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. A tag `v*` publishes it with `.github/workflows/nuget.yml`.
