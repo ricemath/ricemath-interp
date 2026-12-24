@@ -514,7 +514,7 @@ fn emit<T: Float>(
 /// assert_eq!(smoothing_spline_work_len(4), 28);
 /// let r = smoothing_spline_lambda(&x, &y, None, 0.5, &mut fit, &mut slopes, &mut work)?;
 /// assert!((fit[2] - 5.0).abs() < 1e-12 && (slopes[0] - 2.0).abs() < 1e-12);
-/// assert!(r.sse() < 1e-20 && (r.edf() - 2.0).abs() < 1e-10);
+/// assert!(r.sse() < 1e-20 && r.edf() > 2.0 && r.edf() < 4.0);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///

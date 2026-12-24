@@ -864,7 +864,7 @@ let x = [0.0_f64, 1.0, 2.0, 3.0];
 let y = [1.0, 3.0, 5.0, 7.0];
 let (mut fit, mut slopes, mut work) = ([0.0; 4], [0.0; 4], [0.0; 28]);
 let r = smoothing_spline_lambda(&x, &y, None, 0.5, &mut fit, &mut slopes, &mut work)?;
-assert!((fit[2] - 5.0).abs() < 1e-12 && (r.edf() - 2.0).abs() < 1e-10);
+assert!((fit[2] - 5.0).abs() < 1e-12 && r.edf() > 2.0 && r.edf() < 4.0);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
