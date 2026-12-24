@@ -755,7 +755,7 @@ fn interpolate_core<T: Float>(
         let (xe, i) = if side == 0 { (first, k) } else { (last, n - 1) };
         for q in 0..h {
             let (row, order, value) = match ends {
-                Some((l, r, nat)) if nat == 0 => {
+                Some((l, r, 0)) => {
                     let v = at(if side == 0 { l } else { r }, q)?;
                     (if side == 0 { q } else { n - h + q }, q + 1, v)
                 }
