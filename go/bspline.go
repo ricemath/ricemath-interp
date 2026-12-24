@@ -122,9 +122,9 @@ func basisLocal[T Float](t []T, p, i int, x T) loc[T] {
 		right[j] = t[i+j] - x
 		var saved T
 		for r := 0; r < j; r++ {
-			temp := out[r] / (right[r+1] + left[j-r])
-			out[r] = saved + T(right[r+1]*temp) //nolint:gosec // r+1 <= p < bsplineLocal
-			saved = T(left[j-r] * temp)         //nolint:gosec // j-r <= p < bsplineLocal
+			temp := out[r] / (right[r+1] + left[j-r]) //nolint:gosec // indices are at most p, below bsplineLocal
+			out[r] = saved + T(right[r+1]*temp)
+			saved = T(left[j-r] * temp)
 		}
 		out[j] = saved
 	}
@@ -417,20 +417,7 @@ func checkWork[T Float](work []T, n, k int) error {
 	return nil
 }
 
-func interpolateCore[T Float](t, x, y []T, k int, clamped bool, left, right []T, c, work []T) error {
-	n, err := checkKnots(t, k)
-	if err != nil {
-		return err
-	}
-	if len(c) != n {
-		return &LengthMismatchError{"c", n, len(c)}
-	}
-	if err := checkWork(work, n, k); err != nil {
-		return err
-	}
-	work = work[:BsplineWorkLen(n, k)]
-	clear(work)
-	h := (n - len(x)) / 2
+func fillEndRows[T Float](work, t []T, k, n, h int, clamped bool, left, right []T) error {
 	rhs0 := n * (3*k + 1)
 	first, last := t[k], t[n]
 	for side := 0; side < 2; side++ {
@@ -463,6 +450,27 @@ func interpolateCore[T Float](t, x, y []T, k int, clamped bool, left, right []T,
 			}
 			work[rhs0+row] = value
 		}
+	}
+	return nil
+}
+
+func interpolateCore[T Float](t, x, y []T, k int, clamped bool, left, right []T, c, work []T) error {
+	n, err := checkKnots(t, k)
+	if err != nil {
+		return err
+	}
+	if len(c) != n {
+		return &LengthMismatchError{"c", n, len(c)}
+	}
+	if err := checkWork(work, n, k); err != nil {
+		return err
+	}
+	work = work[:BsplineWorkLen(n, k)]
+	clear(work)
+	h := (n - len(x)) / 2
+	rhs0 := n * (3*k + 1)
+	if err := fillEndRows(work, t, k, n, h, clamped, left, right); err != nil {
+		return err
 	}
 	for j := range x {
 		i := bsplineSpan(t, k, n, x[j])
@@ -533,6 +541,26 @@ func checkClampedEnds[T Float](end BsplineEnd[T], h int) error {
 	return nil
 }
 
+func fillEndKnots[T Float](t, x []T, k, nCoef int, plain bool) {
+	n := len(x)
+	first, last := x[0], x[n-1]
+	for m := range t {
+		switch {
+		case m <= k:
+			t[m] = first
+		case m >= nCoef:
+			t[m] = last
+		case plain && k%2 == 1:
+			t[m] = x[(k+2)/2+m-k-1]
+		case plain:
+			j := k/2 + m - k - 1
+			t[m] = T(x[j]+x[j+1]) * 0.5
+		default:
+			t[m] = x[m-k]
+		}
+	}
+}
+
 // BsplineInterpolateEnd is BsplineInterpolate with an end condition. Natural and clamped
 // ends need odd k and give len(x)+k-1 coefficients and len(x)+2k knots.
 // Errors: TooFewPointsError, NotFiniteError, NotIncreasingError, LengthMismatchError
@@ -574,22 +602,7 @@ func BsplineInterpolateEnd[T Float](x, y []T, k int, end BsplineEnd[T], t, c, wo
 			return err
 		}
 	}
-	first, last := x[0], x[n-1]
-	for m := range t {
-		switch {
-		case m <= k:
-			t[m] = first
-		case m >= nCoef:
-			t[m] = last
-		case plain && k%2 == 1:
-			t[m] = x[(k+2)/2+m-k-1]
-		case plain:
-			j := k/2 + m - k - 1
-			t[m] = T(x[j]+x[j+1]) * 0.5
-		default:
-			t[m] = x[m-k]
-		}
-	}
+	fillEndKnots(t, x, k, nCoef, plain)
 	return interpolateCore(t, x, y, k, clamped, end.Left, end.Right, c, work)
 }
 
