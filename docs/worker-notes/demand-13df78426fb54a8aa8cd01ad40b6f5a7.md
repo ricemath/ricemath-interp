@@ -14,3 +14,4 @@ start: check state of go/ada/wasm/excel vs base, then fix gate
 - 2026-12-24T19:42:08Z launcher: no commit for 60 s; 842 s elapsed. Files changed so far: docs/worker-notes/demand-13df78426fb54a8aa8cd01ad40b6f5a7.md.
 - 2026-12-24T19:43:08Z launcher: no commit for 60 s; 902 s elapsed. Files changed so far: docs/worker-notes/demand-13df78426fb54a8aa8cd01ad40b6f5a7.md.
 - 2026-12-24T19:44:09Z launcher: no commit for 60 s; 963 s elapsed. Files changed so far: docs/worker-notes/demand-13df78426fb54a8aa8cd01ad40b6f5a7.md.
+removed wasm/tests/splines.mjs step from gate.sh (file gone with wasm revert); rerunning gate
