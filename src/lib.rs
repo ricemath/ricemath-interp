@@ -92,6 +92,7 @@ pub mod bspline;
 pub mod cubic;
 pub mod grid;
 pub mod linear;
+pub mod ndgrid;
 pub mod pchip;
 pub mod periodic;
 pub mod simd;

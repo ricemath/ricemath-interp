@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: linear_nd_grad
+kind: fn
+module: ndgrid
+status: implemented
+row: INTERP-GRIDS-IN-3-AND-MORE-DIMENSIONS-RS
+signature: "pub fn linear_nd_grad<T: Float>(axes: &[&[T]], z: &[T], p: &[T], outside: Outside, grad: &mut [T]) -> Result<T, Error>"
+summary: "Linear interpolation on an N-dimensional grid with the gradient."
+fixture: "all"
+formulas: "as linear_nd; the partial of axis k folds the corner values with (b - a)/h_k on axis k and a + s (b - a) on the others; 0 on an axis moved to the edge"
+citations:
+  - source: "Multilinear interpolation on a rectilinear grid (derived from the definition: linear in each axis, equal to z at the knots)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) by tools/oracle/gen_ndgrid.py, which shares no code with the crate: linear rows of tests/ndgrid_data/ndgrid.tsv: gradient of the exact multilinear form (weight of one axis replaced by +-1/h)"
+    test: tests/ndgrid.rs
+  - route: S
+    what: "no second route is needed: the exact rational route O has no rounding; scipy is not called"
+    test: tests/ndgrid.rs
+  - route: P
+    what: "2 axes equal bilinear partials bit for bit; a plane has its exact gradient; grad of the wrong length gives LengthMismatch grad"
+    test: tests/ndgrid.rs
+types: [f32, f64]

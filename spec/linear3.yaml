@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: linear3
+kind: fn
+module: ndgrid
+status: implemented
+row: INTERP-GRIDS-IN-3-AND-MORE-DIMENSIONS-RS
+signature: "pub fn linear3<T: Float>(x: &[T], y: &[T], w: &[T], z: &[T], p: [T; 3], outside: Outside) -> Result<[T; 4], Error>"
+summary: "Linear interpolation on a 3-D grid: value and the three partial derivatives."
+fixture: "all"
+formulas: "linear_nd_grad with 3 axes; z[(i ny + j) nw + k]"
+citations:
+  - source: "Multilinear interpolation on a rectilinear grid (derived from the definition: linear in each axis, equal to z at the knots)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) by tools/oracle/gen_ndgrid.py, which shares no code with the crate: linear rows of tests/ndgrid_data/ndgrid.tsv (3 axes) through linear_nd_grad; the results are equal"
+    test: tests/ndgrid.rs
+  - route: S
+    what: "no second route is needed: the exact rational route O has no rounding; scipy is not called"
+    test: tests/ndgrid.rs
+  - route: P
+    what: "linear3 equals linear_nd_grad on an uneven grid; f32 plane; the three outside modes"
+    test: tests/ndgrid.rs
+types: [f32, f64]
