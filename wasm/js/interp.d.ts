@@ -41,7 +41,22 @@ export interface Functions {
   bilinear(x: ArrayLike<number>, y: ArrayLike<number>, z: ArrayLike<number>, px: number, py: number, extrapolate?: Extrapolate): GridPoint;
   bicubicSlopes(x: ArrayLike<number>, y: ArrayLike<number>, z: ArrayLike<number>): Float64Array;
   bicubic(x: ArrayLike<number>, y: ArrayLike<number>, z: ArrayLike<number>, slopes: ArrayLike<number>, px: number, py: number, extrapolate?: Extrapolate): GridPoint;
+  bsplineBasis(t: ArrayLike<number>, k: number, x: number): { index: number; values: Float64Array };
+  bsplineBasisDerivs(t: ArrayLike<number>, k: number, x: number, order: number): { index: number; values: Float64Array };
+  bsplineValue(t: ArrayLike<number>, c: ArrayLike<number>, k: number, x: number): number;
+  bsplineDerivative(t: ArrayLike<number>, c: ArrayLike<number>, k: number, x: number, order?: number, extrapolate?: Extrapolate): number;
+  bsplineIntegral(t: ArrayLike<number>, c: ArrayLike<number>, k: number, a: number, b: number): number;
+  bsplineInsertKnot(t: ArrayLike<number>, c: ArrayLike<number>, k: number, x: number): { t: Float64Array; c: Float64Array };
+  bsplineInterpolateKnots(t: ArrayLike<number>, x: ArrayLike<number>, y: ArrayLike<number>, k: number): Float64Array;
+  bsplineInterpolate(x: ArrayLike<number>, y: ArrayLike<number>, k: number): { t: Float64Array; c: Float64Array };
+  bsplineInterpolateEnd(x: ArrayLike<number>, y: ArrayLike<number>, k: number, end?: "notAKnot" | "natural" | { kind: "clamped"; left: ArrayLike<number>; right: ArrayLike<number> }): { t: Float64Array; c: Float64Array };
+  bsplineLeastSquares(t: ArrayLike<number>, x: ArrayLike<number>, y: ArrayLike<number>, k: number): Float64Array;
+  smoothingSplineLambda(x: ArrayLike<number>, y: ArrayLike<number>, lambda: number, w?: ArrayLike<number>): SmoothingFit;
+  smoothingSplineSse(x: ArrayLike<number>, y: ArrayLike<number>, target: number, w?: ArrayLike<number>): SmoothingFit;
+  smoothingSplineGcv(x: ArrayLike<number>, y: ArrayLike<number>, w?: ArrayLike<number>): SmoothingFit;
 }
+/** Result of a smoothing spline fit. */
+export interface SmoothingFit { lambda: number; edf: number; sse: number; fit: Float64Array; slopes: Float64Array }
 export interface Interp {
   version: string;
   exports: WebAssembly.Exports;
