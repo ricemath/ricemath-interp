@@ -19,17 +19,45 @@ from fractions import Fraction as F
 
 import mpmath as mp
 
-mp.mp.dps = 60
-OUT = pathlib.Path(__file__).resolve().parent.parent.parent / "tests" / "smoothing_data" / "smoothing.tsv"
+mp.mp.dps = 60  # noqa: vulture
+OUT = (
+    pathlib.Path(__file__).resolve().parent.parent.parent
+    / "tests"
+    / "smoothing_data"
+    / "smoothing.tsv"
+)
 
 
 def lst(v):
-    return ";".join(mp.nstr(mp.mpf(q.numerator) / q.denominator if isinstance(q, F) else mp.mpf(q), 40, strip_zeros=False) for q in v)
+    return ";".join(
+        str(
+            mp.nstr(
+                mp.mpf(q.numerator) / q.denominator if isinstance(q, F) else mp.mpf(q),
+                40,
+                strip_zeros=False,
+            )
+        )
+        for q in v
+    )
+
+
+def second_product(ca, cb, i):
+    """Product of the second derivatives of two pieces, bound to its own coefficients."""
+
+    def f(u):
+        return (2 * ca[4 * i + 2] + 6 * ca[4 * i + 3] * u) * (
+            2 * cb[4 * i + 2] + 6 * cb[4 * i + 3] * u
+        )
+
+    return f
 
 
 def make(n):
     x = [F(4 * i + (i * 7) % 3, 1 << (4 * n).bit_length()) for i in range(n)]
-    y = [F(round(64 * (math.sin(3 * float(xx)) + ((i * 37) % 11 - 5) / 20)), 64) for i, xx in enumerate(x)]
+    y = [
+        F(round(64 * (math.sin(3 * float(xx)) + ((i * 37) % 11 - 5) / 20)), 64)
+        for i, xx in enumerate(x)
+    ]
     w = [F(1 + (i * 5) % 4, 4) for i in range(n)]
     return x, y, w
 
@@ -81,10 +109,7 @@ def spline_second_derivs_penalty(x):
             tot = mp.mpf(0)
             for i in range(n - 1):
                 h = xs[i + 1] - xs[i]
-                f = lambda u: (2 * cols[a][4 * i + 2] + 6 * cols[a][4 * i + 3] * u) * (
-                    2 * cols[bb][4 * i + 2] + 6 * cols[bb][4 * i + 3] * u
-                )
-                tot += mp.quad(f, [0, h])
+                tot += mp.quad(second_product(cols[a], cols[bb], i), [0, h])
             K[a, bb] = tot
     return K
 
@@ -135,11 +160,35 @@ for n in (3, 4, 6, 9, 12):
         ww = [F(1)] * n if unit else w
         for lam in LAMS:
             g, edf, sse = fit(K, y, ww, mp.mpf(lam.numerator) / lam.denominator)
-            rows.append(("lam", n, lst(x), lst(y), "" if unit else lst(ww), lam.numerator / lam.denominator, lst(g), mp.nstr(edf, 40), mp.nstr(sse, 40)))
+            rows.append(
+                (
+                    "lam",
+                    n,
+                    lst(x),
+                    lst(y),
+                    "" if unit else lst(ww),
+                    lam.numerator / lam.denominator,
+                    lst(g),
+                    mp.nstr(edf, 40),
+                    mp.nstr(sse, 40),
+                )
+            )
         # the squared error of lambda = 1/64 and 1 is the target; the lambda of the row is the answer
         for lam in (F(1, 64), F(1)):
             g, edf, sse = fit(K, y, ww, mp.mpf(lam.numerator) / lam.denominator)
-            rows.append(("sse", n, lst(x), lst(y), "" if unit else lst(ww), mp.nstr(sse, 40), lam.numerator / lam.denominator, lst(g), mp.nstr(edf, 40)))
+            rows.append(
+                (
+                    "sse",
+                    n,
+                    lst(x),
+                    lst(y),
+                    "" if unit else lst(ww),
+                    mp.nstr(sse, 40),
+                    lam.numerator / lam.denominator,
+                    lst(g),
+                    mp.nstr(edf, 40),
+                )
+            )
     # the weighted least-squares line
     sw = sum(w)
     mx = sum(a * b for a, b in zip(w, x)) / sw
@@ -147,7 +196,19 @@ for n in (3, 4, 6, 9, 12):
     sxx = sum(a * (b - mx) ** 2 for a, b in zip(w, x))
     sxy = sum(a * (b - mx) * (c - my) for a, b, c in zip(w, x, y))
     slope = sxy / sxx
-    rows.append(("line", n, lst(x), lst(y), lst(w), "", lst([my + slope * (b - mx) for b in x]), "", ""))
+    rows.append(
+        (
+            "line",
+            n,
+            lst(x),
+            lst(y),
+            lst(w),
+            "",
+            lst([my + slope * (b - mx) for b in x]),
+            "",
+            "",
+        )
+    )
 
 for n in (6, 9, 12, 20):
     x, y, w = make(n)
@@ -157,17 +218,48 @@ for n in (6, 9, 12, 20):
         scan = [mp.mpf(10) ** (mp.mpf(k) / 20) for k in range(-160, 81)]
         vals = [gcv(K, y, ww, lam) for lam in scan]
         kbest = min(range(len(vals)), key=vals.__getitem__)
-        minima = sum(1 for k in range(1, len(vals) - 1) if vals[k] < vals[k - 1] and vals[k] < vals[k + 1])
+        minima = sum(
+            1
+            for k in range(1, len(vals) - 1)
+            if vals[k] < vals[k - 1] and vals[k] < vals[k + 1]
+        )
         lo = scan[max(kbest - 1, 0)]
         hi = scan[min(kbest + 1, len(scan) - 1)]
         lam = refine(K, y, ww, lo, hi)
         g, edf, sse = fit(K, y, ww, lam)
-        print("gcv n", n, "unit", unit, "kbest", kbest, "local minima", minima, "lambda", mp.nstr(lam, 8))
-        rows.append(("gcv", n, lst(x), lst(y), "" if unit else lst(ww), mp.nstr(lam, 40), lst(g), mp.nstr(edf, 40), mp.nstr(sse, 40), mp.nstr(gcv(K, y, ww, lam), 40), minima))
+        print(
+            "gcv n",
+            n,
+            "unit",
+            unit,
+            "kbest",
+            kbest,
+            "local minima",
+            minima,
+            "lambda",
+            mp.nstr(lam, 8),
+        )
+        rows.append(
+            (
+                "gcv",
+                n,
+                lst(x),
+                lst(y),
+                "" if unit else lst(ww),
+                mp.nstr(lam, 40),
+                lst(g),
+                mp.nstr(edf, 40),
+                mp.nstr(sse, 40),
+                mp.nstr(gcv(K, y, ww, lam), 40),
+                minima,
+            )
+        )
 
 OUT.parent.mkdir(exist_ok=True)
 with OUT.open("w", encoding="utf-8") as fh:
-    fh.write(f"# generator: tools/oracle/gen_smoothing.py (mpmath {mp.__version__}, 60 digits; dense solve)\n")
+    fh.write(
+        f"# generator: tools/oracle/gen_smoothing.py (mpmath {mp.__version__}, 60 digits; dense solve)\n"
+    )
     for r in rows:
         fh.write("\t".join(str(v) for v in r) + "\n")
 print(len(rows), "rows ->", OUT)
