@@ -73,3 +73,8 @@ condition number of the design matrix.
 ## Languages that have the functions now
 
 C, C#, Java, Python, Perl, MATLAB and Octave, R and Fortran have every function above (double and float). COBOL and the Excel XLL: later rows.
+
+Native ports:
+
+- Rust, and Go (`go/bspline.go`, `go/smoothing.go`, a native port of the Rust code).
+- Ada (`ada/src/ricemath_interp-bspline.ads`, a native port; the result is a `Check_Result` value, not an exception).

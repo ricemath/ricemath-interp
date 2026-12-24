@@ -239,12 +239,14 @@ procedure Test_Runner is
       pragma Unreferenced (F);
    begin
       Grid_F32.Check_Bicubic;
+      Grid_F32.Check_Splines;
    end Test_Bicubic_F32;
 
    procedure Test_Bicubic_F64 (F : in out Fixture) is
       pragma Unreferenced (F);
    begin
       Grid_F64.Check_Bicubic;
+      Grid_F64.Check_Splines;
    end Test_Bicubic_F64;
 
    --  Replay of the linear rows: 195 rows, 27 of them error rows.
