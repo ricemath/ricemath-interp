@@ -265,7 +265,6 @@ fn given_schoenberg_whitney_violation_when_interpolated_then_error() {
 #[test]
 fn given_one_invalid_input_per_limited_argument_when_called_then_error() {
     let t = [0.0_f64, 0.0, 1.0, 1.0];
-    let c = [1.0, 2.0];
     let mut out = [0.0; 4];
     // degree above 7
     assert!(matches!(
