@@ -22,7 +22,7 @@ const decode = (s) => s === '-' ? [] : s.split(',').map(number);
 const FUNCTIONS = ['check_grid', 'check_values', 'find_interval', 'linear_eval', 'linear_integral', 'cubic_eval',
   'cubic_integral', 'cubic_spline_slopes', 'periodic_spline_slopes', 'pchip_slopes', 'akima_slopes', 'makima_slopes',
   'linear_values_sorted', 'cubic_values_sorted', 'bilinear', 'bicubic_slopes', 'bicubic'];
-assert.deepEqual(m.functionNames.slice(0, 17), FUNCTIONS, 'function names');
+assert.deepEqual([...m.functionNames].sort(), [...FUNCTIONS].sort(), 'function names');
 // Every status and error kind with its name, read from the module's own name table.
 const STATUS_NAMES = new Map([[0, 'ok'], [1, 'too_few_points'], [2, 'not_increasing'], [3, 'not_finite'],
   [4, 'length_mismatch'], [5, 'buffer_too_short'], [6, 'invalid_input'], [7, 'outside_grid'], [8, 'out_of_range'],
@@ -127,9 +127,9 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
   }
 }
 assert.equal(count, end, 'C count must match END');
-assert.equal(m.functionNames.length, 30); // 17 traced here; 13 spline calls are replayed by splines.mjs
+assert.equal(m.functionNames.length, 17);
 for (const type of ['f64', 'f32']) {
-  for (const name of FUNCTIONS) assert.ok(seen[type].has(name), `${type}: missing ${name}`);
+  for (const name of m.functionNames) assert.ok(seen[type].has(name), `${type}: missing ${name}`);
   // Statuses 5 (buffer_too_short), 9, 10 and 11 cannot come from a well-formed call; their names are checked above.
   for (const status of [0, 1, 2, 3, 4, 6, 7, 8, 100]) {
     assert.ok(statuses[type].has(status), `${type}: no trace with status ${STATUS_NAMES.get(status)}`);

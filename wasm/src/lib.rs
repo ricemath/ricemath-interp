@@ -192,8 +192,8 @@ mod tests {
     #[test] fn names_and_version() {
         assert_eq!(status_name(100), c"bad_call");
         assert_eq!(version().to_str().unwrap(), ricemath_interp::VERSION);
-        assert_eq!(FUNCTION_NAMES.len(), 30); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
-        assert_eq!(rm_interp_wasm_function_count(), 30); assert_eq!(rm_interp_wasm_function_name(30), 0);
+        assert_eq!(FUNCTION_NAMES.len(), 17); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
+        assert_eq!(rm_interp_wasm_function_count(), 17); assert_eq!(rm_interp_wasm_function_name(17), 0);
     }
 }
 
@@ -244,9 +244,8 @@ pub fn error_record(e: &Error) -> RmInterpError { let mut r = RmInterpError { st
             text(&mut r.reason, reason); name } Error::OutOfRange { name } => name, _ => "", };
     text(&mut r.name, name); r }
 
-mod splines;
 /// Function numbers for the interpolation core.
-pub const FUNCTION_NAMES: [&CStr; 30] = [
+pub const FUNCTION_NAMES: [&CStr; 17] = [
     c"check_grid",
     c"check_values",
     c"find_interval",
@@ -264,19 +263,6 @@ pub const FUNCTION_NAMES: [&CStr; 30] = [
     c"bilinear",
     c"bicubic_slopes",
     c"bicubic",
-    c"bspline_basis",
-    c"bspline_basis_derivs",
-    c"bspline_value",
-    c"bspline_derivative",
-    c"bspline_integral",
-    c"bspline_insert_knot",
-    c"bspline_interpolate_knots",
-    c"bspline_interpolate",
-    c"bspline_interpolate_end",
-    c"bspline_least_squares",
-    c"smoothing_spline_lambda",
-    c"smoothing_spline_sse",
-    c"smoothing_spline_gcv",
 ];
 /// Invalid function, outside rule, count or argument header.
 pub const RM_INTERP_WASM_BAD_CALL: i32 = 100;
@@ -334,9 +320,6 @@ pub fn call<T: Float>(
     out: &mut Vec<f64>,
 ) -> Result<(), Fault> {
     out.clear();
-    if (17..=29).contains(&function) {
-        return splines::call_spline::<T>(function, code, args, out);
-    }
     if (7..=16).contains(&function) {
         return call_extra::<T>(function, code, args, out);
     }
