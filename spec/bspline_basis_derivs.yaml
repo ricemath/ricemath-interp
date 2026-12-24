@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: bspline_basis_derivs
+kind: fn
+module: bspline
+status: implemented
+row: INTERP-B-SPLINES-RS
+signature: "pub fn bspline_basis_derivs<T: Float>(t: &[T], k: usize, x: T, order: usize, out: &mut [T]) -> Result<usize, Error>"
+summary: "Derivatives of order 0 to order of the k+1 basis functions not 0 at x."
+fixture: "all"
+formulas: "B'_(j,p) = p (B_(j,p-1)/(t_(j+p) - t_j) - B_(j+1,p-1)/(t_(j+p+1) - t_(j+1))), applied r times to the coefficients"
+citations:
+  - source: "Derivative of the Cox-de Boor basis, derived from the definition (coefficient differencing); de Boor, A Practical Guide to Splines"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) of the Cox-de Boor definition: tests/bspline_data/bspline.tsv from tools/oracle/gen_bspline.py"
+    test: tests/bspline.rs
+  - route: S
+    what: "mpmath at 50 digits (dense solve for interpolation, normal equations for least squares, quad for integrals); shares no code with the crate"
+    test: tests/bspline.rs
+  - route: P
+    what: "partition of unity, polynomial reproduction, equality with the cubic spline, knot insertion keeps the curve, Schoenberg-Whitney error, one invalid input per limited argument"
+    test: tests/bspline.rs
+types: [f32, f64]

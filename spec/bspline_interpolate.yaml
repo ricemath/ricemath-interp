@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: bspline_interpolate
+kind: fn
+module: bspline
+status: implemented
+row: INTERP-B-SPLINES-RS
+signature: "pub fn bspline_interpolate<T: Float>(x: &[T], y: &[T], k: usize, t: &mut [T], c: &mut [T], work: &mut [T]) -> Result<(), Error>"
+summary: "Interpolating spline of degree 0 to 7 with not-a-knot ends."
+fixture: "all"
+formulas: "Defined by the Cox-de Boor basis and the banded solve of the module docs; see the doc comment."
+citations:
+  - source: "Not-a-knot spline interpolation by a banded linear system (de Boor, A Practical Guide to Splines)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) of the Cox-de Boor definition: tests/bspline_data/bspline.tsv from tools/oracle/gen_bspline.py"
+    test: tests/bspline.rs
+  - route: S
+    what: "mpmath at 50 digits (dense solve for interpolation, normal equations for least squares, quad for integrals); shares no code with the crate"
+    test: tests/bspline.rs
+  - route: P
+    what: "partition of unity, polynomial reproduction, equality with the cubic spline, knot insertion keeps the curve, Schoenberg-Whitney error, one invalid input per limited argument"
+    test: tests/bspline.rs
+types: [f32, f64]

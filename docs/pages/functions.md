@@ -15,6 +15,7 @@ This library finds values *between* the points that you know. It checks your num
 - Fit data that repeats, such as a wave or the hour of the day: [periodic_spline_slopes](#periodic_spline_slopes).
 - Get the [slope](https://en.wikipedia.org/wiki/Derivative) and the total area (the [integral](https://en.wikipedia.org/wiki/Integral)) of the curve: [PiecewiseCubic::derivative](#piecewisecubicderivative) and [PiecewiseCubic::integral](#piecewisecubicintegral).
 - Fill a long sorted list of points in one pass: [linear_values_sorted](#linear_values_sorted) and [cubic_values_sorted](#cubic_values_sorted).
+- Fit a B-spline of any degree 0 to 7, with its derivative, integral and knot insertion: [bspline_interpolate](#bspline_interpolate), [bspline_least_squares](#bspline_least_squares), [bspline_value](#bspline_value).
 - Read a value from a table on a rectangular grid: [bilinear](#bilinear), or the smooth [bicubic_slopes](#bicubic_slopes) with [bicubic](#bicubic).
 - Check your data before you use it: [check_grid](#check_grid) and [check_values](#check_values).
 
@@ -499,6 +500,334 @@ Use these when you have a long sorted list of points. One pass is faster than a 
 **It fails when:** `out` has a different length from `t`, a point is not finite, the points are not in order, a point is outside the knots and the rule is `Extrapolate::Error`, or a value is too large for the number type. The values before the first bad point are written.
 
 **Method:** It walks forward along the knots once, so it needs time in proportion to the knots plus the points.
+
+## B-splines of any degree
+
+A B-spline is a smooth curve of degree 0 to 7 built from knots and coefficients. Fit it with [bspline_interpolate](#bspline_interpolate) or [bspline_least_squares](#bspline_least_squares), then ask with [bspline_value](#bspline_value). Every function uses no allocation: you give the buffers.
+
+#### bspline_interpolate
+
+**In plain words:** Fits a smooth curve of any degree 0 to 7 through your points and gives the knots and the coefficients of the curve.
+
+**More detail:** Not-a-knot ends: the curve is one polynomial across the first two and the last two pieces. With degree 3 the curve equals [cubic_spline_slopes](#cubic_spline_slopes) with [PiecewiseCubic::new](#piecewisecubicnew). It builds the knots and solves a banded system.
+
+**How it fits:** Then call [bspline_value](#bspline_value). For natural or clamped ends use [bspline_interpolate_end](#bspline_interpolate_end); for knots of your own use [bspline_interpolate_knots](#bspline_interpolate_knots).
+
+**Inputs:**
+- `x`: the points, at least `k + 1`, finite, increasing; any unit.
+- `y`: the known values, one for each point.
+- `k`: the degree, 0 to 7.
+- `t`: output, `n + k + 1` knots.
+- `c`: output, `n` coefficients, in the unit of `y`.
+- `work`: `bspline_work_len(n, k)` values.
+
+**Result:** Nothing (`Ok`); `t` and `c` are filled.
+
+**It fails when:** the data are wrong, `k` is above 7, a slice has the wrong length, or the system is singular.
+
+**Method:** It solves a banded linear system with row pivoting.
+
+**Example:**
+
+```rust
+use ricemath_interp::bspline::{bspline_interpolate, bspline_value};
+let x = [0.0_f64, 1.0, 2.0, 3.0];
+let y = [0.0, 1.0, 8.0, 27.0];
+let (mut t, mut c, mut work) = ([0.0; 8], [0.0; 4], [0.0; 44]);
+bspline_interpolate(&x, &y, 3, &mut t, &mut c, &mut work)?;
+assert!((bspline_value(&t, &c, 3, 1.5)? - 3.375).abs() < 1e-13);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### bspline_interpolate_end
+
+**In plain words:** Like [bspline_interpolate](#bspline_interpolate), with the end rule of your choice: not-a-knot, natural or clamped.
+
+**More detail:** Natural: the derivatives of order `(k+1)/2` to `k-1` are 0 at both ends. Clamped: you give the derivatives of order 1 to `(k-1)/2` at both ends. Both need an odd degree and use `n + k - 1` coefficients. Periodic ends are not available yet.
+
+**How it fits:** Start with [bspline_interpolate](#bspline_interpolate). Evaluate with [bspline_value](#bspline_value) or [bspline_derivative](#bspline_derivative).
+
+**Inputs:**
+- `x`, `y`, `k`, `work`: as for [bspline_interpolate](#bspline_interpolate).
+- `end`: `BsplineEnd::NotAKnot`, `Natural` or `Clamped { left, right }`.
+- `t`: output, `n + k + 1` knots (not-a-knot) or `n + 2k`.
+- `c`: output, `n` or `n + k - 1` coefficients.
+
+**Result:** Nothing (`Ok`); `t` and `c` are filled.
+
+**It fails when:** as [bspline_interpolate](#bspline_interpolate), the degree is even with natural or clamped ends, or `left` or `right` has the wrong length.
+
+**Method:** It solves a banded linear system with the end rows added.
+
+**Example:**
+
+```rust
+use ricemath_interp::{Extrapolate, bspline::{BsplineEnd, bspline_derivative, bspline_interpolate_end}};
+let x = [0.0_f64, 1.0, 2.0];
+let y = [0.0, 1.0, 0.0];
+let (mut t, mut c, mut work) = ([0.0; 9], [0.0; 5], [0.0; 55]);
+bspline_interpolate_end(&x, &y, 3, BsplineEnd::Natural, &mut t, &mut c, &mut work)?;
+assert!(bspline_derivative(&t, &c, 3, 0.0, 2, Extrapolate::Error)?.abs() < 1e-12);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### bspline_interpolate_knots
+
+**In plain words:** Fits a curve through your points when you choose the knots.
+
+**More detail:** The points must meet the Schoenberg-Whitney conditions: the point `x_j` lies inside the support of the basis function `j`. If not, the function fails.
+
+**How it fits:** Use [bspline_interpolate](#bspline_interpolate) when you have no reason to pick the knots.
+
+**Inputs:**
+- `t`: the knots, `n + k + 1`, never decreasing.
+- `x`, `y`: `n` points and values, `x` increasing inside `[t_k, t_n]`.
+- `k`, `c` (output, `n`), `work`: as before.
+
+**Result:** Nothing (`Ok`); `c` is filled.
+
+**It fails when:** the knots or points are wrong, a slice has the wrong length, or the conditions fail.
+
+**Method:** It solves a banded linear system.
+
+**Example:**
+
+```rust
+use ricemath_interp::bspline::bspline_interpolate_knots;
+let t = [0.0_f64, 0.0, 1.0, 2.0, 2.0];
+let (mut c, mut work) = ([0.0; 3], [0.0; 24]);
+bspline_interpolate_knots(&t, &[0.0, 1.0, 2.0], &[1.0, 3.0, 2.0], 1, &mut c, &mut work)?;
+assert_eq!(c, [1.0, 3.0, 2.0]);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### bspline_least_squares
+
+**In plain words:** Fits a curve with the knots that you give to many noisy points, with no need to pass through them.
+
+**More detail:** It minimises the sum of the squares of the differences. It solves the normal equations, a banded system; for bad data use a lower degree.
+
+**How it fits:** Use [bspline_interpolate_knots](#bspline_interpolate_knots) for an exact fit.
+
+**Inputs:**
+- `t`: the knots; `x`, `y`: at least `n` points and values; `k`; `c` (output, `n`); `work`.
+
+**Result:** Nothing (`Ok`); `c` is filled.
+
+**It fails when:** there are fewer points than coefficients, the data are wrong or do not meet the Schoenberg-Whitney conditions.
+
+**Method:** It solves the banded normal equations.
+
+**Example:**
+
+```rust
+use ricemath_interp::bspline::bspline_least_squares;
+let t = [0.0_f64, 0.0, 2.0, 2.0];
+let (mut c, mut work) = ([0.0; 2], [0.0; 16]);
+bspline_least_squares(&t, &[0.0, 1.0, 2.0], &[0.0, 1.0, 2.0], 1, &mut c, &mut work)?;
+assert!(c[0].abs() < 1e-14 && (c[1] - 2.0).abs() < 1e-14);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### bspline_value
+
+**In plain words:** Gives the value of a B-spline curve at a point.
+
+**More detail:** The curve is the sum of the coefficients times the basis functions of the knots.
+
+**How it fits:** The inputs come from [bspline_interpolate](#bspline_interpolate) or [bspline_least_squares](#bspline_least_squares). For a slope or a point outside the knots use [bspline_derivative](#bspline_derivative).
+
+**Inputs:**
+- `t`: the knots, `n + k + 1`, never decreasing.
+- `c`: `n` coefficients.
+- `k`: the degree, 0 to 7.
+- `x`: the point, inside `[t_k, t_n]`.
+
+**Result:** The value, in the unit of `c`.
+
+**It fails when:** the knots, the coefficients or the point are wrong, or the point is outside the knots.
+
+**Method:** It uses the Cox-de Boor recurrence on the one piece of the point.
+
+**Example:**
+
+```rust
+use ricemath_interp::bspline::bspline_value;
+let t = [0.0_f64, 0.0, 0.0, 1.0, 1.0, 1.0];
+assert_eq!(bspline_value(&t, &[0.0, 0.0, 1.0], 2, 0.5)?, 0.25);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### bspline_derivative
+
+**In plain words:** Gives the value or a derivative of any order of a B-spline curve, and can go outside the knots.
+
+**More detail:** Order 0 is the value. A derivative above the degree is 0. With `Extrapolate::EndPiece` the polynomial of the first or last piece goes on.
+
+**How it fits:** Use [bspline_value](#bspline_value) for the plain value.
+
+**Inputs:**
+- `t`, `c`, `k`, `x`: as for [bspline_value](#bspline_value).
+- `order`: the order of the derivative.
+- `ext`: `Extrapolate::Error` or `EndPiece`.
+
+**Result:** The derivative, in the unit of `c` divided by the unit of `x` to the power `order`.
+
+**It fails when:** as [bspline_value](#bspline_value); the point is outside only with `Extrapolate::Error`.
+
+**Method:** It differences the coefficients, then uses the lower degree basis.
+
+**Example:**
+
+```rust
+use ricemath_interp::{Extrapolate, bspline::bspline_derivative};
+let t = [0.0_f64, 0.0, 0.0, 1.0, 1.0, 1.0];
+let c = [0.0, 0.0, 1.0];
+assert_eq!(bspline_derivative(&t, &c, 2, 0.5, 1, Extrapolate::Error)?, 1.0);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### bspline_integral
+
+**In plain words:** Gives the area under a B-spline curve between two points.
+
+**More detail:** The result changes sign when `a` is above `b`. It costs `O(n)`.
+
+**How it fits:** Use the same inputs as [bspline_value](#bspline_value).
+
+**Inputs:**
+- `t`, `c`, `k`: as for [bspline_value](#bspline_value).
+- `a`, `b`: the limits, inside `[t_k, t_n]`.
+
+**Result:** The integral, in the unit of `c` times the unit of `x`.
+
+**It fails when:** the knots, the coefficients or a limit are wrong, or a limit is outside the knots.
+
+**Method:** It uses the basis of the next higher degree.
+
+**Example:**
+
+```rust
+use ricemath_interp::bspline::bspline_integral;
+let t = [0.0_f64, 0.0, 0.0, 1.0, 1.0, 1.0];
+let v = bspline_integral(&t, &[0.0, 0.0, 1.0], 2, 0.0, 1.0)?;
+assert!((v - 1.0 / 3.0).abs() < 1e-15);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### bspline_insert_knot
+
+**In plain words:** Adds one knot to a curve without changing the curve.
+
+**More detail:** Boehm's method. Use it to get more freedom in the knots, or to split a curve.
+
+**How it fits:** Evaluate either curve with [bspline_value](#bspline_value).
+
+**Inputs:**
+- `t`, `c`, `k`: the curve.
+- `x`: the new knot, inside `[t_k, t_n]`, at most `k` times in `t` already.
+- `t_out`, `c_out`: outputs, one longer than `t` and `c`.
+
+**Result:** Nothing (`Ok`); `t_out` and `c_out` are filled.
+
+**It fails when:** an input is wrong, a length is wrong, or the knot occurs `k + 1` times already.
+
+**Method:** It blends neighbour coefficients with weights from the knots.
+
+**Example:**
+
+```rust
+use ricemath_interp::bspline::bspline_insert_knot;
+let t = [0.0_f64, 0.0, 1.0, 1.0];
+let (mut t2, mut c2) = ([0.0; 5], [0.0; 3]);
+bspline_insert_knot(&t, &[1.0, 3.0], 1, 0.5, &mut t2, &mut c2)?;
+assert_eq!(c2, [1.0, 2.0, 3.0]);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### bspline_basis
+
+**In plain words:** Gives the `k + 1` basis functions that are not zero at a point.
+
+**More detail:** The values are not negative and add up to 1. The result is the span index `i`: entry `m` belongs to function `i - k + m`.
+
+**How it fits:** Most users want [bspline_value](#bspline_value). For derivatives of the basis see [bspline_basis_derivs](#bspline_basis_derivs).
+
+**Inputs:**
+- `t`, `k`, `x`: as for [bspline_value](#bspline_value).
+- `out`: at least `k + 1` values (output).
+
+**Result:** The span index.
+
+**It fails when:** the knots or the point are wrong, the point is outside, or `out` is too short.
+
+**Method:** Cox-de Boor recurrence.
+
+**Example:**
+
+```rust
+use ricemath_interp::bspline::bspline_basis;
+let t = [0.0_f64, 0.0, 0.0, 1.0, 1.0, 1.0];
+let mut out = [0.0; 3];
+bspline_basis(&t, 2, 0.5, &mut out)?;
+assert_eq!(out, [0.25, 0.5, 0.25]);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### bspline_basis_derivs
+
+**In plain words:** Gives the derivatives of the basis functions that are not zero at a point.
+
+**More detail:** Row `r` (`out[r*(k+1) + m]`) holds the derivative of order `r`. At a knot the right-hand derivative is given.
+
+**How it fits:** See [bspline_basis](#bspline_basis) for the values.
+
+**Inputs:**
+- `t`, `k`, `x`: as for [bspline_basis](#bspline_basis).
+- `order`: 0 to `k`.
+- `out`: `(order + 1)(k + 1)` values (output).
+
+**Result:** The span index.
+
+**It fails when:** as [bspline_basis](#bspline_basis), or `order` is above `k`.
+
+**Method:** Differencing of the coefficients.
+
+**Example:**
+
+```rust
+use ricemath_interp::bspline::bspline_basis_derivs;
+let t = [0.0_f64, 0.0, 1.0, 1.0];
+let mut out = [0.0; 4];
+bspline_basis_derivs(&t, 1, 0.25, 1, &mut out)?;
+assert_eq!(out, [0.75, 0.25, -1.0, 1.0]);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### bspline_work_len
+
+**In plain words:** Tells how long the work buffer of the fitting functions must be.
+
+**More detail:** It is `n * (3k + 2)` for `n` coefficients and degree `k`.
+
+**How it fits:** Call it before [bspline_interpolate](#bspline_interpolate).
+
+**Inputs:**
+- `n_coef`: the number of coefficients; `k`: the degree.
+
+**Result:** The length.
+
+**It fails when:** it never fails.
+
+**Method:** A formula.
+
+**Example:**
+
+```rust
+use ricemath_interp::bspline::bspline_work_len;
+assert_eq!(bspline_work_len(10, 3), 110);
+# Ok::<(), ricemath_interp::Error>(())
+```
 
 ## Surfaces on a grid
 
