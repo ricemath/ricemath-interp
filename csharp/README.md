@@ -223,6 +223,36 @@ The values `z` are a list of `x.Length * y.Length` numbers; `z[i * y.Length + j]
 
 `Bicubic(x, y, z, slopes, px, py, extrapolate)`. Reads a smooth value from the table at `(px, py)`. Result: a `Surface`.
 
+### B-splines and smoothing splines
+
+A B-spline of degree `k` (0 to 7) has the knots `t` and the coefficients `c`; it has `c.Length + k + 1` knots. Each method comes in a `double` form and a `float` form.
+
+### `BsplineInterpolate`
+
+**In plain words:** Draws a smooth curve of degree `k` through your points. Call it first; the options come after.
+
+`BsplineInterpolate(x, y, k)`. The `x` values rise. Result: the knots and the coefficients, as a tuple `(T, C)`. `BsplineInterpolateEnd(x, y, k, end, left, right)` picks the ends: `BsplineEnd.NotAKnot`, `Natural` or `Clamped` (odd `k`). `BsplineInterpolateKnots(t, x, y, k)` uses knots that you give. `BsplineLeastSquares(t, x, y, k)` fits a curve to more points than coefficients.
+
+### `BsplineValue`
+
+**In plain words:** Reads the curve at one point.
+
+`BsplineValue(t, c, k, x)`. `x` is inside the knots. `BsplineDerivative(t, c, k, x, order, extrapolate)` gives a slope, and `BsplineIntegral(t, c, k, a, b)` gives the area under the curve. `BsplineBasis(t, k, x)` and `BsplineBasisDerivs(t, k, x, order)` give the `k + 1` basis values that are not 0 and the span index. `BsplineInsertKnot(t, c, k, x)` adds a knot and keeps the curve.
+
+```csharp
+double[] t = [0.0, 0.0, 1.0, 1.0];
+double[] c = [0.0, 1.0];
+Console.WriteLine(Interp.BsplineValue(t, c, 1, 0.25));
+```
+
+The output is `0.25`.
+
+### `SmoothingSplineLambda`
+
+**In plain words:** Draws a smooth curve near noisy points. A larger `lambda` gives a smoother curve.
+
+`SmoothingSplineLambda(x, y, w, lambda)`. `x` rises and has at least 3 values; `w` is `null` for equal weights, or one weight above 0 for each point. Result: a `SmoothingFit` with `Fit` and `Slopes` at the points (give them to `CubicEval`), `Lambda`, `Edf` (effective degrees of freedom) and `Sse` (weighted squared error). `SmoothingSplineSse(x, y, w, target)` finds the `lambda` that gives the squared error `target`. `SmoothingSplineGcv(x, y, w)` picks `lambda` by cross-validation.
+
 ### The version
 
 #### `Version`

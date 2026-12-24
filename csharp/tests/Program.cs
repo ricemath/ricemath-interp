@@ -6,6 +6,7 @@ using RiceMath.Interp;
 // Console tests of the C# binding. Usage: Tests MODE [ARGS]. The exit code is not zero when a check fails.
 //   replay DIR            replay the test files of the repository (f64 and f32)
 //   coverage HEADER PAGE  every function of the header has a method or a named reason in the page
+//   splines TESTS         replay the B-spline and smoothing-spline files of tests/
 //   errors                a rejected input gives an InterpException and the process goes on
 //   threads               4 threads call the library at the same time
 //   loader                the message of a missing library names the variable and the file
@@ -22,6 +23,7 @@ internal static class Tests
         {
             case "replay": Replay.Run(args[1]); break;
             case "coverage": Coverage(args[1], args[2]); break;
+            case "splines": Splines.Run(args[1]); break;
             case "errors": Errors(); break;
             case "threads": Threads(); break;
             case "loader": Loader(); break;
@@ -99,6 +101,8 @@ internal static class Tests
         Ok(Interp.PchipSlopes([0.0, 1.0, 2.0], [0.0, 1.0, 4.0]).Length == 3, "process goes on");
         Ok(Interp.Version().Length > 0, "version");
     }
+
+    internal static InterpException Throws(Action a) => Assert(a);
 
     private static InterpException Assert(Action a)
     {
