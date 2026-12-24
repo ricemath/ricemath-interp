@@ -60,6 +60,42 @@ pub struct SmoothingFit<T> {
     sse: T,
 }
 
+impl<T: Float> SmoothingFit<T> {
+    /// The smoothing parameter `lambda` used (unit `x^3` per weight).
+    ///
+    /// # Citation
+    /// - source: `no formula: field accessor`
+    /// - locator: `missing`
+    /// - read: `none`
+    #[must_use]
+    pub fn lambda(&self) -> T {
+        self.lambda
+    }
+
+    /// The effective degrees of freedom `edf`, the trace of the hat matrix: `n` for
+    /// `lambda = 0` and 2 (a line) for a very large `lambda`.
+    ///
+    /// # Citation
+    /// - source: `no formula: field accessor`
+    /// - locator: `missing`
+    /// - read: `none`
+    #[must_use]
+    pub fn edf(&self) -> T {
+        self.edf
+    }
+
+    /// The weighted squared error `sum w_i (y_i - g_i)^2` of the fit (unit `w y^2`).
+    ///
+    /// # Citation
+    /// - source: `no formula: field accessor`
+    /// - locator: `missing`
+    /// - read: `none`
+    #[must_use]
+    pub fn sse(&self) -> T {
+        self.sse
+    }
+}
+
 fn rd<T: Float>(v: &[T], i: usize) -> T {
     v.get(i).copied().unwrap_or(T::ZERO)
 }
@@ -383,7 +419,7 @@ fn emit<T: Float>(
 /// assert_eq!(smoothing_spline_work_len(4), 28);
 /// let r = smoothing_spline_lambda(&x, &y, None, 0.5, &mut fit, &mut slopes, &mut work)?;
 /// assert!((fit[2] - 5.0).abs() < 1e-12 && (slopes[0] - 2.0).abs() < 1e-12);
-/// assert!(r.sse < 1e-20 && (r.edf - 2.0).abs() < 1e-10);
+/// assert!(r.sse < 1e-20 && (r.edf() - 2.0).abs() < 1e-10);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
@@ -452,7 +488,7 @@ fn geo<T: Float>(a: T, b: T) -> T {
 /// let (mut fit, mut slopes) = ([0.0; 5], [0.0; 5]);
 /// let mut work = vec![0.0; smoothing_spline_work_len(5)];
 /// let r = smoothing_spline_sse(&x, &y, None, 0.01, &mut fit, &mut slopes, &mut work)?;
-/// assert!((r.sse - 0.01).abs() < 1e-8 && r.lambda > 0.0);
+/// assert!((r.sse() - 0.01).abs() < 1e-8 && r.lambda() > 0.0);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
@@ -544,7 +580,7 @@ fn gcv_score<T: Float>(
 /// let (mut fit, mut slopes) = ([0.0; 7], [0.0; 7]);
 /// let mut work = vec![0.0; smoothing_spline_work_len(7)];
 /// let r = smoothing_spline_gcv(&x, &y, None, &mut fit, &mut slopes, &mut work)?;
-/// assert!(r.lambda > 0.0 && r.edf > 2.0 - 1e-6 && r.edf < 7.0);
+/// assert!(r.lambda() > 0.0 && r.edf() > 2.0 - 1e-6 && r.edf() < 7.0);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
