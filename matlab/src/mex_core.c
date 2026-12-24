@@ -382,6 +382,19 @@ static mxArray *call_spline(const char *name, const mxArray *const *prhs, mxArra
     return res;
 }
 
+static void deliver_error(int nlhs, mxArray *plhs[], mxArray *err)
+{
+    if (nlhs == 2) {
+        if (plhs[1] != err) { mxDestroyArray(plhs[1]); }
+        plhs[1] = err;
+    } else if (mxIsStruct(err)) {
+        fail(mxArrayToString(mxGetField(err, 0, "kind_name")),
+             mxArrayToString(mxGetField(err, 0, "message")));
+    } else {
+        mxDestroyArray(err);
+    }
+}
+
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[64];
@@ -408,15 +421,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             fail("invalid_input", "wrong number of arguments");
         }
         plhs[0] = call_spline(name, prhs, &err);
-        if (nlhs == 2) {
-            if (plhs[1] != err) { mxDestroyArray(plhs[1]); }
-            plhs[1] = err;
-        } else if (mxIsStruct(err)) {
-            fail(mxArrayToString(mxGetField(err, 0, "kind_name")),
-                 mxArrayToString(mxGetField(err, 0, "message")));
-        } else {
-            mxDestroyArray(err);
-        }
+        deliver_error(nlhs, plhs, err);
         return;
     }
     for (size_t i = 0; i < RM_COUNT(rm_table); i++) {
@@ -428,15 +433,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             fail("invalid_input", "wrong number of arguments");
         }
         plhs[0] = call_entry(e, prhs, &err);
-        if (nlhs == 2) {
-            if (plhs[1] != err) { mxDestroyArray(plhs[1]); }
-            plhs[1] = err;
-        } else if (mxIsStruct(err)) {
-            fail(mxArrayToString(mxGetField(err, 0, "kind_name")),
-                 mxArrayToString(mxGetField(err, 0, "message")));
-        } else {
-            mxDestroyArray(err);
-        }
+        deliver_error(nlhs, plhs, err);
         return;
     }
     fail("invalid_input", "unknown command");
