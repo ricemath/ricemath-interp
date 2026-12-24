@@ -88,6 +88,8 @@ A function returns 0 when it works. Other values are errors. The code is `kind +
 
 Not callable from COBOL: `rm_interp_cubic_spline_slopes` and `rm_interp_cubic_spline_slopes_f32` (they take a struct by value). All other functions of the C header can be called.
 
+Not offered here: the B-spline functions (`rm_interp_bspline_*`) and the smoothing-spline functions (`rm_interp_smoothing_spline_*`). They use work buffers and many array arguments, and the COBOL replay test does not cover them yet. Use the C library, or another language page, for them.
+
 ### check_grid
 
 **In plain words:** Tells you if a list of knots is good to use. Use it when the list comes from a file or a user.

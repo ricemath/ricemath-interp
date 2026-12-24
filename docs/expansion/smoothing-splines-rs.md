@@ -87,3 +87,7 @@ of eps at best.
   range, the end `lambda` is returned.
 - Cross-validation by leave-one-out with other scores (for example `Cp`, REML): later.
 - The C header, Java, Go and the other languages: the next tasks.
+
+## Languages that have the functions now
+
+C, C#, Java, Python, Perl, MATLAB and Octave, R and Fortran have all three functions (double and float). COBOL and the Excel XLL: later rows.

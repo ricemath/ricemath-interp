@@ -375,6 +375,42 @@ Not in this language: Linear::new, Linear::value, Linear::derivative, PiecewiseC
 
 Java has no objects that keep your data. Call `linearEval` or `cubicEval` with the lists each time. `cubicEval` gives the value, the slope and the second derivative in one call.
 
+### B-splines and smoothing splines
+
+A B-spline of degree `k` (0 to 7) has the knots `t` and the coefficients `c`; it has `c.length + k + 1` knots. Each method has a `double` form and a `float` form (pass `float[]` arguments). A call that the library rejects throws an `InterpException`.
+
+### bsplineInterpolate
+
+**In plain words:** Draws a smooth curve of degree `k` through your points. Call it first; the options come after.
+
+**Call:** `Knots bsplineInterpolate(double[] x, double[] y, int k)`. The `x` values rise. Result: a `Knots` record with the knots `t()` and the coefficients `c()`.
+
+**Options:** `bsplineInterpolateEnd(x, y, k, end, left, right)` picks the ends: `BsplineEnd.NOT_A_KNOT`, `NATURAL` or `CLAMPED` (odd `k`; `left` and `right` hold `(k - 1) / 2` end derivatives for `CLAMPED`, else empty arrays). `bsplineInterpolateKnots(t, x, y, k)` uses knots that you give and returns the coefficients. `bsplineLeastSquares(t, x, y, k)` fits a curve to more points than coefficients and returns the coefficients.
+
+### bsplineValue
+
+**In plain words:** Reads the curve at one point.
+
+**Call:** `double bsplineValue(double[] t, double[] c, int k, double x)`. `x` is inside the knots, else the call throws.
+
+**Options:** `bsplineDerivative(t, c, k, x, order, ext)` gives a slope. `bsplineIntegral(t, c, k, a, b)` gives the area under the curve from `a` to `b`. `bsplineBasis(t, k, x)` and `bsplineBasisDerivs(t, k, x, order)` give a `Basis` record: the `k + 1` basis values that are not 0 (rows by derivative order for the second) and the span index. `bsplineInsertKnot(t, c, k, x)` adds a knot and keeps the curve; it returns a `Knots` record.
+
+```java
+double[] t = {0, 0, 1, 1};
+double[] c = {0, 1};
+System.out.println(Interp.bsplineValue(t, c, 1, 0.25));
+```
+
+The output is `0.25`.
+
+### smoothingSplineLambda
+
+**In plain words:** Draws a smooth curve near noisy points. A larger `lambda` gives a smoother curve.
+
+**Call:** `Smoothing smoothingSplineLambda(double[] x, double[] y, double[] w, double lambda)`. `x` rises and has at least 3 values; `w` is `null` for equal weights, or one weight above 0 for each point; `lambda` is 0 or more. Result: a `Smoothing` record with `fit()` and `slopes()` at the points (give them to `cubicEval`), `lambda()`, `edf()` (effective degrees of freedom) and `sse()` (weighted squared error).
+
+**Options:** `smoothingSplineSse(x, y, w, target)` finds the `lambda` that gives the squared error `target`. `smoothingSplineGcv(x, y, w)` picks `lambda` by cross-validation.
+
 ## Release notes
 
 - 0.1.2: first Java package. It has every function of the C library, in the `double` form and the `float` form, and tests that replay the test files of the repository.

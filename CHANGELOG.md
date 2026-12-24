@@ -16,6 +16,7 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## .NET (unreleased)
 
+- New in C, C#, Java, Python, Perl, MATLAB and Octave, R and Fortran: the B-spline and smoothing-spline functions (`bsplineValue`, `bsplineInterpolate`, `smoothingSplineLambda` and the others), each for `double` and `float`.
 - The NuGet package `RiceMath.Interp` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. A tag `v*` publishes it with `.github/workflows/nuget.yml`.
 
 ## Ada 0.1.2 (unreleased)

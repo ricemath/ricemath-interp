@@ -146,6 +146,163 @@ SEXP rm_r_grid(SEXP op, SEXP x, SEXP y, SEXP z, SEXP slopes, SEXP px, SEXP py, S
     return make_result(st, &det, ScalarReal(one));
 }
 
+/* Build a named list from names and values (all protected by the caller through PROTECT of the list). */
+static SEXP named_list(const char *const *names, SEXP *vals, int n)
+{
+    SEXP res, nm;
+    int i;
+    PROTECT(res = allocVector(VECSXP, n));
+    PROTECT(nm = allocVector(STRSXP, n));
+    for (i = 0; i < n; i++) {
+        SET_VECTOR_ELT(res, i, vals[i]);
+        SET_STRING_ELT(nm, i, mkChar(names[i]));
+    }
+    setAttrib(res, R_NamesSymbol, nm);
+    UNPROTECT(2);
+    return res;
+}
+
+static SEXP vec_copy(const double *p, size_t n)
+{
+    SEXP v = PROTECT(allocVector(REALSXP, (R_xlen_t)n));
+    if (n) memcpy(REAL(v), p, n * sizeof(double));
+    UNPROTECT(1);
+    return v;
+}
+
+/* op: 0 value, 1 derivative (order, ext), 2 integral (x is a, x2 is b) */
+SEXP rm_r_bs_eval(SEXP op, SEXP t, SEXP c, SEXP k, SEXP x, SEXP x2, SEXP order, SEXP ext)
+{
+    rm_interp_error_detail det;
+    double out = 0.0;
+    size_t nt = (size_t)XLENGTH(t), nc = (size_t)XLENGTH(c), kk = (size_t)asInteger(k);
+    int32_t st;
+    memset(&det, 0, sizeof det);
+    switch (asInteger(op)) {
+    case 0: st = rm_interp_bspline_value(REAL(t), nt, REAL(c), nc, kk, asReal(x), &out, &det); break;
+    case 1:
+        st = rm_interp_bspline_derivative(REAL(t), nt, REAL(c), nc, kk, asReal(x), (size_t)asInteger(order),
+                                          asInteger(ext), &out, &det);
+        break;
+    default: st = rm_interp_bspline_integral(REAL(t), nt, REAL(c), nc, kk, asReal(x), asReal(x2), &out, &det); break;
+    }
+    return make_result(st, &det, ScalarReal(out));
+}
+
+/* order < 0: basis values; otherwise values and derivatives of orders 0..order. Value: list(values, span). */
+SEXP rm_r_bs_basis(SEXP t, SEXP k, SEXP x, SEXP order)
+{
+    rm_interp_error_detail det;
+    size_t kk = (size_t)asInteger(k), len, span = 0;
+    int ord = asInteger(order);
+    const char *names[] = {"values", "span"};
+    SEXP vals[2], out, lst;
+    int32_t st;
+    memset(&det, 0, sizeof det);
+    len = ord < 0 ? kk + 1 : ((size_t)ord + 1) * (kk + 1);
+    out = PROTECT(allocVector(REALSXP, (R_xlen_t)len));
+    if (ord < 0)
+        st = rm_interp_bspline_basis(REAL(t), (size_t)XLENGTH(t), kk, asReal(x), REAL(out), len, &span, &det);
+    else
+        st = rm_interp_bspline_basis_derivs(REAL(t), (size_t)XLENGTH(t), kk, asReal(x), (size_t)ord, REAL(out), len,
+                                            &span, &det);
+    vals[0] = out;
+    vals[1] = ScalarInteger((int)span);
+    PROTECT(vals[1]);
+    lst = PROTECT(named_list(names, vals, 2));
+    UNPROTECT(3);
+    return make_result(st, &det, lst);
+}
+
+SEXP rm_r_bs_insert(SEXP t, SEXP c, SEXP k, SEXP x)
+{
+    rm_interp_error_detail det;
+    size_t nt = (size_t)XLENGTH(t), nc = (size_t)XLENGTH(c);
+    const char *names[] = {"t", "c"};
+    SEXP vals[2], lst;
+    int32_t st;
+    memset(&det, 0, sizeof det);
+    vals[0] = PROTECT(allocVector(REALSXP, (R_xlen_t)(nt + 1)));
+    vals[1] = PROTECT(allocVector(REALSXP, (R_xlen_t)(nc + 1)));
+    st = rm_interp_bspline_insert_knot(REAL(t), nt, REAL(c), nc, (size_t)asInteger(k), asReal(x), REAL(vals[0]),
+                                       nt + 1, REAL(vals[1]), nc + 1, &det);
+    lst = PROTECT(named_list(names, vals, 2));
+    UNPROTECT(3);
+    return make_result(st, &det, lst);
+}
+
+/* op: 0 interpolate_knots (t given), 1 interpolate (not-a-knot), 2 interpolate_end, 3 least_squares.
+ * Value: list(t, c). */
+SEXP rm_r_bs_fit(SEXP op, SEXP t, SEXP x, SEXP y, SEXP k, SEXP end, SEXP left, SEXP right)
+{
+    rm_interp_error_detail det;
+    size_t n = (size_t)XLENGTH(x), kk = (size_t)asInteger(k), nt, nc, nw, nl = (size_t)XLENGTH(left);
+    int o = asInteger(op), e = asInteger(end);
+    const char *names[] = {"t", "c"};
+    SEXP vals[2], lst;
+    double *work;
+    int32_t st;
+    memset(&det, 0, sizeof det);
+    if (o == 0 || o == 3) {
+        nt = (size_t)XLENGTH(t);
+        nc = nt > kk + 1 ? nt - kk - 1 : 0;
+    } else if (o == 1 || e == 0) {
+        nt = n + kk + 1;
+        nc = n;
+    } else {
+        nt = n + 2 * kk;
+        nc = n + kk > 1 ? n + kk - 1 : 0;
+    }
+    nw = rm_interp_bspline_work_len(nc, kk);
+    work = (double *)R_alloc(nw ? nw : 1, sizeof(double));
+    vals[0] = PROTECT(allocVector(REALSXP, (R_xlen_t)nt));
+    vals[1] = PROTECT(allocVector(REALSXP, (R_xlen_t)nc));
+    if (o == 0 || o == 3) {
+        memcpy(REAL(vals[0]), REAL(t), nt * sizeof(double));
+        st = o == 0 ? rm_interp_bspline_interpolate_knots(REAL(t), nt, REAL(x), REAL(y), n, kk, REAL(vals[1]), nc,
+                                                          work, nw, &det)
+                    : rm_interp_bspline_least_squares(REAL(t), nt, REAL(x), REAL(y), n, kk, REAL(vals[1]), nc, work,
+                                                      nw, &det);
+    } else if (o == 1) {
+        st = rm_interp_bspline_interpolate(REAL(x), REAL(y), n, kk, REAL(vals[0]), nt, REAL(vals[1]), nc, work, nw,
+                                           &det);
+    } else {
+        st = rm_interp_bspline_interpolate_end(REAL(x), REAL(y), n, kk, e, nl ? REAL(left) : NULL,
+                                               nl ? REAL(right) : NULL, nl, REAL(vals[0]), nt, REAL(vals[1]), nc,
+                                               work, nw, &det);
+    }
+    lst = PROTECT(named_list(names, vals, 2));
+    UNPROTECT(3);
+    return make_result(st, &det, lst);
+}
+
+/* op: 0 lambda, 1 sse (param is the target), 2 gcv. w is NULL or n weights. */
+SEXP rm_r_smooth(SEXP op, SEXP x, SEXP y, SEXP w, SEXP param)
+{
+    rm_interp_error_detail det;
+    size_t n = (size_t)XLENGTH(x), nw = rm_interp_smoothing_spline_work_len(n);
+    const char *names[] = {"fit", "slopes", "lambda", "edf", "sse"};
+    SEXP vals[5], lst;
+    double info[3] = {0, 0, 0}, p = asReal(param);
+    double *work = (double *)R_alloc(nw ? nw : 1, sizeof(double));
+    const double *wp = dptr(w);
+    int32_t st;
+    memset(&det, 0, sizeof det);
+    vals[0] = PROTECT(allocVector(REALSXP, (R_xlen_t)n));
+    vals[1] = PROTECT(allocVector(REALSXP, (R_xlen_t)n));
+    switch (asInteger(op)) {
+    case 0: st = rm_interp_smoothing_spline_lambda(REAL(x), REAL(y), wp, n, p, REAL(vals[0]), REAL(vals[1]), work, nw, info, &det); break;
+    case 1: st = rm_interp_smoothing_spline_sse(REAL(x), REAL(y), wp, n, p, REAL(vals[0]), REAL(vals[1]), work, nw, info, &det); break;
+    default: st = rm_interp_smoothing_spline_gcv(REAL(x), REAL(y), wp, n, 0.0, REAL(vals[0]), REAL(vals[1]), work, nw, info, &det); break;
+    }
+    vals[2] = PROTECT(ScalarReal(info[0]));
+    vals[3] = PROTECT(ScalarReal(info[1]));
+    vals[4] = PROTECT(ScalarReal(info[2]));
+    lst = PROTECT(named_list(names, vals, 5));
+    UNPROTECT(6);
+    return make_result(st, &det, lst);
+}
+
 SEXP rm_r_version(void) { return mkString(rm_interp_version()); }
 
 static const R_CallMethodDef calls[] = {
@@ -154,6 +311,11 @@ static const R_CallMethodDef calls[] = {
     {"rm_r_curve", (DL_FUNC)&rm_r_curve, 7},
     {"rm_r_sorted", (DL_FUNC)&rm_r_sorted, 6},
     {"rm_r_grid", (DL_FUNC)&rm_r_grid, 8},
+    {"rm_r_bs_eval", (DL_FUNC)&rm_r_bs_eval, 8},
+    {"rm_r_bs_basis", (DL_FUNC)&rm_r_bs_basis, 4},
+    {"rm_r_bs_insert", (DL_FUNC)&rm_r_bs_insert, 4},
+    {"rm_r_bs_fit", (DL_FUNC)&rm_r_bs_fit, 8},
+    {"rm_r_smooth", (DL_FUNC)&rm_r_smooth, 5},
     {"rm_r_version", (DL_FUNC)&rm_r_version, 0},
     {NULL, NULL, 0}};
 

@@ -835,6 +835,39 @@ fprintf('%s\n', ricemath.interp.version());
 
 **Method:** It reads the core version string.
 
+## B-splines and smoothing splines
+
+**In plain words:** A B-spline is a smooth curve built from knots and coefficients. These functions make such curves from your data, evaluate them, and fit noisy data with a smoothing spline. Every function takes real double or single arrays; a single input calls the single-precision export.
+
+| Call | Result |
+|---|---|
+| `ricemath.interp.bspline_basis(t, k, x)` | struct `values` (k+1 basis values) and `span` (zero-based) |
+| `ricemath.interp.bspline_basis_derivs(t, k, x, order)` | struct `values` ((order+1)-by-(k+1)) and `span` |
+| `ricemath.interp.bspline_value(t, c, k, x)` | the value at `x` |
+| `ricemath.interp.bspline_derivative(t, c, k, x, order)` | the derivative at `x`; add `extrapolate` (0 or 1) as last input |
+| `ricemath.interp.bspline_integral(t, c, k, a, b)` | the integral from `a` to `b` |
+| `ricemath.interp.bspline_insert_knot(t, c, k, x)` | struct `t` and `c`; the curve does not change |
+| `ricemath.interp.bspline_interpolate_knots(t, x, y, k)` | coefficients on the given knots |
+| `ricemath.interp.bspline_interpolate(x, y, k)` | struct `t` and `c` with not-a-knot ends |
+| `ricemath.interp.bspline_interpolate_end(x, y, k, end, left, right)` | struct `t` and `c`; `end` is 0 not-a-knot, 1 natural, 2 clamped (odd `k`) |
+| `ricemath.interp.bspline_least_squares(t, x, y, k)` | least-squares coefficients on the given knots |
+| `ricemath.interp.smoothing_spline_lambda(x, y, lambda, w)` | struct `fit`, `slopes`, `lambda`, `edf`, `sse`; `w` is optional weights |
+| `ricemath.interp.smoothing_spline_sse(x, y, target, w)` | the same, with `lambda` chosen so the squared error is `target` |
+| `ricemath.interp.smoothing_spline_gcv(x, y, w)` | the same, with `lambda` chosen by cross-validation |
+
+The degree `k` is 0 to 7. A spline with n coefficients has n + k + 1 knots. The units of `t`, `x` and `a`, `b` are the units of the abscissa; `c`, `y`, `fit` have the unit of the values. Errors use the identifiers of [Errors](#errors): `outside_grid` for a point outside the knots, `invalid_input` for a degree above 7 or a negative `lambda`. The tests are in `matlab/tests/test_splines.m`.
+
+**Example:**
+
+<!-- replay-example -->
+```matlab
+fprintf('%.12g\n', ricemath.interp.bspline_value([0 0 1 1], [0 1], 1, 0.25));
+```
+
+```text
+0.25
+```
+
 ## Errors
 
 One output, `out = ricemath.interp.linear_eval(x,y,t)`, throws the Rust Display

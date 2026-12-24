@@ -748,3 +748,14 @@ Ask a question or report a fault on the [issues page](https://github.com/ricemat
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## B-splines and smoothing splines
+
+The module `Math::RiceMath::Interp::Splines` has the 13 spline functions, each with a double and a `_f32` version: `bspline_basis`, `bspline_basis_derivs`, `bspline_value`, `bspline_derivative`, `bspline_integral`, `bspline_insert_knot`, `bspline_interpolate_knots`, `bspline_interpolate`, `bspline_interpolate_end`, `bspline_least_squares`, `smoothing_spline_lambda`, `smoothing_spline_sse` and `smoothing_spline_gcv`.
+Arrays are array references. A function returns its result, or a list of array references (knots, coefficients). The smoothing functions return a hash reference with `fit`, `slopes`, `lambda`, `edf` and `sse`. A wrong input throws a `Math::RiceMath::Interp::Error::*` object, for example `InvalidInput` for a degree above 7.
+`perl/t/30-splines.t` replays `tests/bspline_data` and `tests/smoothing_data` and tests three invalid inputs.
+
+```perl
+use Math::RiceMath::Interp::Splines qw(bspline_value);
+print bspline_value( [ 0, 0, 1, 1 ], [ 0, 1 ], 1, 0.25 ), "\n";    # 0.25
+```

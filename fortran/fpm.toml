@@ -17,6 +17,11 @@ name = "replay"
 source-dir = "test"
 main = "replay.f90"
 
+[[test]]
+name = "splines"
+source-dir = "test"
+main = "splines.f90"
+
 [[example]]
 name = "example"
 source-dir = "example"

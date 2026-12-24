@@ -159,4 +159,107 @@ internal static unsafe partial class Native
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial int rm_interp_bicubic_f32(NativeGridF32* grid, float* slopes, float px, float py, int extrapolate, float* result, ErrorDetail* detail);
 
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_basis(double* t, nuint nt, nuint k, double x, double* outv, nuint nout, nuint* span, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_basis_derivs(double* t, nuint nt, nuint k, double x, nuint order, double* outv, nuint nout, nuint* span, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_value(double* t, nuint nt, double* c, nuint nc, nuint k, double x, double* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_derivative(double* t, nuint nt, double* c, nuint nc, nuint k, double x, nuint order, int extrapolate, double* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_integral(double* t, nuint nt, double* c, nuint nc, nuint k, double a, double b, double* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_insert_knot(double* t, nuint nt, double* c, nuint nc, nuint k, double x, double* tOut, nuint ntOut, double* cOut, nuint ncOut, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_interpolate_knots(double* t, nuint nt, double* x, double* y, nuint n, nuint k, double* c, nuint nc, double* work, nuint nwork, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_interpolate(double* x, double* y, nuint n, nuint k, double* t, nuint nt, double* c, nuint nc, double* work, nuint nwork, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_interpolate_end(double* x, double* y, nuint n, nuint k, int end, double* left, double* right, nuint nend, double* t, nuint nt, double* c, nuint nc, double* work, nuint nwork, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_least_squares(double* t, nuint nt, double* x, double* y, nuint n, nuint k, double* c, nuint nc, double* work, nuint nwork, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_smoothing_spline_lambda(double* x, double* y, double* w, nuint n, double param, double* fit, double* slopes, double* work, nuint nwork, double* info, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_smoothing_spline_sse(double* x, double* y, double* w, nuint n, double param, double* fit, double* slopes, double* work, nuint nwork, double* info, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_smoothing_spline_gcv(double* x, double* y, double* w, nuint n, double param, double* fit, double* slopes, double* work, nuint nwork, double* info, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_basis_f32(float* t, nuint nt, nuint k, float x, float* outv, nuint nout, nuint* span, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_basis_derivs_f32(float* t, nuint nt, nuint k, float x, nuint order, float* outv, nuint nout, nuint* span, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_value_f32(float* t, nuint nt, float* c, nuint nc, nuint k, float x, float* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_derivative_f32(float* t, nuint nt, float* c, nuint nc, nuint k, float x, nuint order, int extrapolate, float* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_integral_f32(float* t, nuint nt, float* c, nuint nc, nuint k, float a, float b, float* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_insert_knot_f32(float* t, nuint nt, float* c, nuint nc, nuint k, float x, float* tOut, nuint ntOut, float* cOut, nuint ncOut, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_interpolate_knots_f32(float* t, nuint nt, float* x, float* y, nuint n, nuint k, float* c, nuint nc, float* work, nuint nwork, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_interpolate_f32(float* x, float* y, nuint n, nuint k, float* t, nuint nt, float* c, nuint nc, float* work, nuint nwork, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_interpolate_end_f32(float* x, float* y, nuint n, nuint k, int end, float* left, float* right, nuint nend, float* t, nuint nt, float* c, nuint nc, float* work, nuint nwork, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_bspline_least_squares_f32(float* t, nuint nt, float* x, float* y, nuint n, nuint k, float* c, nuint nc, float* work, nuint nwork, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_smoothing_spline_lambda_f32(float* x, float* y, float* w, nuint n, float param, float* fit, float* slopes, float* work, nuint nwork, float* info, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_smoothing_spline_sse_f32(float* x, float* y, float* w, nuint n, float param, float* fit, float* slopes, float* work, nuint nwork, float* info, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_smoothing_spline_gcv_f32(float* x, float* y, float* w, nuint n, float param, float* fit, float* slopes, float* work, nuint nwork, float* info, ErrorDetail* detail);
 }

@@ -598,4 +598,361 @@ public final class Interp {
             Extrapolate ext) {
         return bicubicImpl(x, y, z, slopes, px, py, ext);
     }
+
+    // ---- B-splines and smoothing splines ----
+    /**
+     * The B-spline basis functions of degree k that are not 0 at x.
+     *
+     * @param t the knots
+     * @param k the degree, 0 to 7
+     * @param x the point
+     * @return the values and the span
+     */
+    public static Basis bsplineBasis(double[] t, int k, double x) {
+        Object[] r = SplineImpl.basis("bspline_basis", t, k, x, 0, false);
+        return new Basis((double[]) r[0], (int) r[1]);
+    }
+
+    /**
+     * The basis functions and their derivatives of orders 0 to order.
+     *
+     * @param t the knots
+     * @param k the degree, 0 to 7
+     * @param x the point
+     * @param order the highest derivative order
+     * @return the values (row r holds the derivative of order r) and the span
+     */
+    public static Basis bsplineBasisDerivs(double[] t, int k, double x, int order) {
+        Object[] r = SplineImpl.basis("bspline_basis_derivs", t, k, x, order, true);
+        return new Basis((double[]) r[0], (int) r[1]);
+    }
+
+    /**
+     * The value of a B-spline at x.
+     *
+     * @param t the knots
+     * @param c the coefficients
+     * @param k the degree, 0 to 7
+     * @param x the point
+     * @return the value
+     */
+    public static double bsplineValue(double[] t, double[] c, int k, double x) {
+        return SplineImpl.scalar("bspline_value", t, c, k, x, null, null, null);
+    }
+
+    /**
+     * The derivative of a B-spline at x.
+     *
+     * @param t the knots
+     * @param c the coefficients
+     * @param k the degree, 0 to 7
+     * @param x the point
+     * @param order the derivative order
+     * @param ext what to do outside the knots
+     * @return the derivative
+     */
+    public static double bsplineDerivative(double[] t, double[] c, int k, double x, int order, Extrapolate ext) {
+        return SplineImpl.scalar("bspline_derivative", t, c, k, x, (long) order, ext, null);
+    }
+
+    /**
+     * The integral of a B-spline from a to b.
+     *
+     * @param t the knots
+     * @param c the coefficients
+     * @param k the degree, 0 to 7
+     * @param a the start
+     * @param b the end
+     * @return the integral
+     */
+    public static double bsplineIntegral(double[] t, double[] c, int k, double a, double b) {
+        return SplineImpl.scalar("bspline_integral", t, c, k, a, null, null, Double.valueOf(b));
+    }
+
+    /**
+     * Insert the knot x without a change of the curve.
+     *
+     * @param t the knots
+     * @param c the coefficients
+     * @param k the degree, 0 to 7
+     * @param x the new knot
+     * @return the new knots and coefficients
+     */
+    public static Knots bsplineInsertKnot(double[] t, double[] c, int k, double x) {
+        Object[] r = SplineImpl.insertKnot(t, c, k, x);
+        return new Knots((double[]) r[0], (double[]) r[1]);
+    }
+
+    /**
+     * The coefficients of the B-spline with the given knots that passes through the points.
+     *
+     * @param t the knots
+     * @param x the points
+     * @param y the values
+     * @param k the degree, 0 to 7
+     * @return the coefficients
+     */
+    public static double[] bsplineInterpolateKnots(double[] t, double[] x, double[] y, int k) {
+        return (double[]) SplineImpl.withKnots("bspline_interpolate_knots", t, x, y, k);
+    }
+
+    /**
+     * Interpolate the points with a B-spline of degree k and not-a-knot ends.
+     *
+     * @param x the points, increasing
+     * @param y the values
+     * @param k the degree, 0 to 7
+     * @return the knots and coefficients
+     */
+    public static Knots bsplineInterpolate(double[] x, double[] y, int k) {
+        return bsplineInterpolateEnd(x, y, k, BsplineEnd.NOT_A_KNOT, new double[0], new double[0]);
+    }
+
+    /**
+     * Interpolate the points with a B-spline and an end condition.
+     *
+     * @param x the points, increasing
+     * @param y the values
+     * @param k the degree, 0 to 7
+     * @param end the end condition
+     * @param left for CLAMPED: (k-1)/2 end derivatives at the left; else empty
+     * @param right for CLAMPED: (k-1)/2 end derivatives at the right; else empty
+     * @return the knots and coefficients
+     */
+    public static Knots bsplineInterpolateEnd(double[] x, double[] y, int k, BsplineEnd end, double[] left, double[] right) {
+        Object[] r = SplineImpl.interpolate(x, y, k, end, left, right);
+        return new Knots((double[]) r[0], (double[]) r[1]);
+    }
+
+    /**
+     * The least-squares B-spline with the given knots for the points.
+     *
+     * @param t the knots
+     * @param x the points
+     * @param y the values
+     * @param k the degree, 0 to 7
+     * @return the coefficients
+     */
+    public static double[] bsplineLeastSquares(double[] t, double[] x, double[] y, int k) {
+        return (double[]) SplineImpl.withKnots("bspline_least_squares", t, x, y, k);
+    }
+
+    /**
+     * A natural cubic smoothing spline with the smoothing parameter lambda.
+     *
+     * @param x the points, strictly increasing, at least 3
+     * @param y the values
+     * @param w the weights above 0, or null for unit weights
+     * @param lambda the smoothing parameter, 0 or more
+     * @return the fitted values, the slopes, lambda, the effective degrees of freedom and the squared error
+     */
+    public static Smoothing smoothingSplineLambda(double[] x, double[] y, double[] w, double lambda) {
+        Object[] r = SplineImpl.smoothing("smoothing_spline_lambda", x, y, w, lambda);
+        return new Smoothing((double[]) r[0], (double[]) r[1], (double) r[2], (double) r[3], (double) r[4]);
+    }
+
+    /**
+     * A natural cubic smoothing spline with a given weighted squared error.
+     *
+     * @param x the points, strictly increasing, at least 3
+     * @param y the values
+     * @param w the weights above 0, or null for unit weights
+     * @param target the weighted squared error to reach
+     * @return the fitted values, the slopes, lambda, the effective degrees of freedom and the squared error
+     */
+    public static Smoothing smoothingSplineSse(double[] x, double[] y, double[] w, double target) {
+        Object[] r = SplineImpl.smoothing("smoothing_spline_sse", x, y, w, target);
+        return new Smoothing((double[]) r[0], (double[]) r[1], (double) r[2], (double) r[3], (double) r[4]);
+    }
+
+    /**
+     * A natural cubic smoothing spline with lambda chosen by generalized cross-validation.
+     *
+     * @param x the points, strictly increasing, at least 3
+     * @param y the values
+     * @param w the weights above 0, or null for unit weights
+     * @return the fitted values, the slopes, lambda, the effective degrees of freedom and the squared error
+     */
+    public static Smoothing smoothingSplineGcv(double[] x, double[] y, double[] w) {
+        Object[] r = SplineImpl.smoothing("smoothing_spline_gcv", x, y, w, 0);
+        return new Smoothing((double[]) r[0], (double[]) r[1], (double) r[2], (double) r[3], (double) r[4]);
+    }
+
+    /**
+     * The B-spline basis functions of degree k that are not 0 at x.
+     *
+     * @param t the knots
+     * @param k the degree, 0 to 7
+     * @param x the point
+     * @return the values and the span
+     */
+    public static BasisF32 bsplineBasis(float[] t, int k, float x) {
+        Object[] r = SplineImpl.basis("bspline_basis", t, k, x, 0, false);
+        return new BasisF32((float[]) r[0], (int) r[1]);
+    }
+
+    /**
+     * The basis functions and their derivatives of orders 0 to order.
+     *
+     * @param t the knots
+     * @param k the degree, 0 to 7
+     * @param x the point
+     * @param order the highest derivative order
+     * @return the values (row r holds the derivative of order r) and the span
+     */
+    public static BasisF32 bsplineBasisDerivs(float[] t, int k, float x, int order) {
+        Object[] r = SplineImpl.basis("bspline_basis_derivs", t, k, x, order, true);
+        return new BasisF32((float[]) r[0], (int) r[1]);
+    }
+
+    /**
+     * The value of a B-spline at x.
+     *
+     * @param t the knots
+     * @param c the coefficients
+     * @param k the degree, 0 to 7
+     * @param x the point
+     * @return the value
+     */
+    public static double bsplineValue(float[] t, float[] c, int k, float x) {
+        return SplineImpl.scalar("bspline_value", t, c, k, x, null, null, null);
+    }
+
+    /**
+     * The derivative of a B-spline at x.
+     *
+     * @param t the knots
+     * @param c the coefficients
+     * @param k the degree, 0 to 7
+     * @param x the point
+     * @param order the derivative order
+     * @param ext what to do outside the knots
+     * @return the derivative
+     */
+    public static double bsplineDerivative(float[] t, float[] c, int k, float x, int order, Extrapolate ext) {
+        return SplineImpl.scalar("bspline_derivative", t, c, k, x, (long) order, ext, null);
+    }
+
+    /**
+     * The integral of a B-spline from a to b.
+     *
+     * @param t the knots
+     * @param c the coefficients
+     * @param k the degree, 0 to 7
+     * @param a the start
+     * @param b the end
+     * @return the integral
+     */
+    public static double bsplineIntegral(float[] t, float[] c, int k, float a, float b) {
+        return SplineImpl.scalar("bspline_integral", t, c, k, a, null, null, Double.valueOf(b));
+    }
+
+    /**
+     * Insert the knot x without a change of the curve.
+     *
+     * @param t the knots
+     * @param c the coefficients
+     * @param k the degree, 0 to 7
+     * @param x the new knot
+     * @return the new knots and coefficients
+     */
+    public static KnotsF32 bsplineInsertKnot(float[] t, float[] c, int k, float x) {
+        Object[] r = SplineImpl.insertKnot(t, c, k, x);
+        return new KnotsF32((float[]) r[0], (float[]) r[1]);
+    }
+
+    /**
+     * The coefficients of the B-spline with the given knots that passes through the points.
+     *
+     * @param t the knots
+     * @param x the points
+     * @param y the values
+     * @param k the degree, 0 to 7
+     * @return the coefficients
+     */
+    public static float[] bsplineInterpolateKnots(float[] t, float[] x, float[] y, int k) {
+        return (float[]) SplineImpl.withKnots("bspline_interpolate_knots", t, x, y, k);
+    }
+
+    /**
+     * Interpolate the points with a B-spline of degree k and not-a-knot ends.
+     *
+     * @param x the points, increasing
+     * @param y the values
+     * @param k the degree, 0 to 7
+     * @return the knots and coefficients
+     */
+    public static KnotsF32 bsplineInterpolate(float[] x, float[] y, int k) {
+        return bsplineInterpolateEnd(x, y, k, BsplineEnd.NOT_A_KNOT, new float[0], new float[0]);
+    }
+
+    /**
+     * Interpolate the points with a B-spline and an end condition.
+     *
+     * @param x the points, increasing
+     * @param y the values
+     * @param k the degree, 0 to 7
+     * @param end the end condition
+     * @param left for CLAMPED: (k-1)/2 end derivatives at the left; else empty
+     * @param right for CLAMPED: (k-1)/2 end derivatives at the right; else empty
+     * @return the knots and coefficients
+     */
+    public static KnotsF32 bsplineInterpolateEnd(float[] x, float[] y, int k, BsplineEnd end, float[] left, float[] right) {
+        Object[] r = SplineImpl.interpolate(x, y, k, end, left, right);
+        return new KnotsF32((float[]) r[0], (float[]) r[1]);
+    }
+
+    /**
+     * The least-squares B-spline with the given knots for the points.
+     *
+     * @param t the knots
+     * @param x the points
+     * @param y the values
+     * @param k the degree, 0 to 7
+     * @return the coefficients
+     */
+    public static float[] bsplineLeastSquares(float[] t, float[] x, float[] y, int k) {
+        return (float[]) SplineImpl.withKnots("bspline_least_squares", t, x, y, k);
+    }
+
+    /**
+     * A natural cubic smoothing spline with the smoothing parameter lambda.
+     *
+     * @param x the points, strictly increasing, at least 3
+     * @param y the values
+     * @param w the weights above 0, or null for unit weights
+     * @param lambda the smoothing parameter, 0 or more
+     * @return the fitted values, the slopes, lambda, the effective degrees of freedom and the squared error
+     */
+    public static SmoothingF32 smoothingSplineLambda(float[] x, float[] y, float[] w, float lambda) {
+        Object[] r = SplineImpl.smoothing("smoothing_spline_lambda", x, y, w, lambda);
+        return new SmoothingF32((float[]) r[0], (float[]) r[1], (double) r[2], (double) r[3], (double) r[4]);
+    }
+
+    /**
+     * A natural cubic smoothing spline with a given weighted squared error.
+     *
+     * @param x the points, strictly increasing, at least 3
+     * @param y the values
+     * @param w the weights above 0, or null for unit weights
+     * @param target the weighted squared error to reach
+     * @return the fitted values, the slopes, lambda, the effective degrees of freedom and the squared error
+     */
+    public static SmoothingF32 smoothingSplineSse(float[] x, float[] y, float[] w, float target) {
+        Object[] r = SplineImpl.smoothing("smoothing_spline_sse", x, y, w, target);
+        return new SmoothingF32((float[]) r[0], (float[]) r[1], (double) r[2], (double) r[3], (double) r[4]);
+    }
+
+    /**
+     * A natural cubic smoothing spline with lambda chosen by generalized cross-validation.
+     *
+     * @param x the points, strictly increasing, at least 3
+     * @param y the values
+     * @param w the weights above 0, or null for unit weights
+     * @return the fitted values, the slopes, lambda, the effective degrees of freedom and the squared error
+     */
+    public static SmoothingF32 smoothingSplineGcv(float[] x, float[] y, float[] w) {
+        Object[] r = SplineImpl.smoothing("smoothing_spline_gcv", x, y, w, 0);
+        return new SmoothingF32((float[]) r[0], (float[]) r[1], (double) r[2], (double) r[3], (double) r[4]);
+    }
 }

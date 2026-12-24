@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Program.cs" />
+    <Compile Include="../Splines.cs" />
     <PackageReference Include="RiceMath.Interp" Version="$(PackageVersion)" />
   </ItemGroup>
 </Project>
