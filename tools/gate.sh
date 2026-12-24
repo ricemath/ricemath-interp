@@ -31,7 +31,8 @@ perl -MFFI::Platypus -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Plat
 perl -MFFI::Platypus::Record -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Platypus::Record is missing"
 
 # Scratch and build files must never be tracked. A git checkout lists its files with git ls-files;
-# a copy without git walks its own files with bash alone and leaves out target/ and .git/.
+# a copy without git walks its own files with bash alone and leaves out .git/ and build output
+# (target/, obj/, __pycache__/), which git ignores and which a source copy does not carry.
 scratch_pattern='(^|/)(\.scratch[^/]*/|obj/|python/build/|perl/blib/|perl/pm_to_blib$|perl/MYMETA\.[^/]*$)|\.(orig|tmp|o|so|a|dll|exe|class|pyc)$|(^|/)\.grok-write-[^/]*$'
 step "no scratch or build files tracked"
 scratch_hits=()
@@ -43,7 +44,7 @@ else
   for scratch_f in ./**; do
     [ -f "$scratch_f" ] || continue
     scratch_f=${scratch_f#./}
-    case $scratch_f in .git/*|target/*) continue ;; esac
+    case $scratch_f in .git/*|target/*|*/target/*|__pycache__/*|*/__pycache__/*|obj/*|*/obj/*) continue ;; esac
     scratch_list+=("$scratch_f")
   done
   shopt -u globstar dotglob nullglob
