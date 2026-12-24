@@ -951,7 +951,7 @@ pub fn bspline_interpolate_end<T: Float>(
     if !plain && k % 2 == 0 {
         return Err(bad("end", "natural and clamped ends need an odd degree"));
     }
-    check_grid("x", x, (k + 1).max(if plain { 1 } else { 2 }))?;
+    check_grid("x", x, if plain { k + 1 } else { 2 })?;
     check_values("y", y, n)?;
     let h = if plain { 0 } else { (k - 1) / 2 };
     let n_coef = n + 2 * h;
@@ -1001,7 +1001,11 @@ pub fn bspline_interpolate_end<T: Float>(
             at(x, m - k)?
         };
     }
-    let ends = if plain { None } else { Some((left, right, nat)) };
+    let ends = if plain {
+        None
+    } else {
+        Some((left, right, nat))
+    };
     interpolate_core(t, x, y, k, ends, c, work)
 }
 

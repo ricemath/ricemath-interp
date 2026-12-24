@@ -7,9 +7,7 @@ use ricemath_interp::bspline::{
     bspline_integral, bspline_interpolate, bspline_interpolate_end, bspline_interpolate_knots,
     bspline_least_squares, bspline_value, bspline_work_len,
 };
-use ricemath_interp::{
-    EndCondition, Error, Extrapolate, PiecewiseCubic, cubic_spline_slopes,
-};
+use ricemath_interp::{EndCondition, Error, Extrapolate, PiecewiseCubic, cubic_spline_slopes};
 
 fn list(s: &str) -> Vec<f64> {
     if s.is_empty() {
@@ -24,7 +22,10 @@ fn pair(s: &str) -> (Vec<f64>, Vec<f64>) {
 }
 
 fn rows() -> Vec<Vec<String>> {
-    let path = format!("{}/tests/bspline_data/bspline.tsv", env!("CARGO_MANIFEST_DIR"));
+    let path = format!(
+        "{}/tests/bspline_data/bspline.tsv",
+        env!("CARGO_MANIFEST_DIR")
+    );
     std::fs::read_to_string(path)
         .unwrap()
         .lines()
@@ -35,7 +36,10 @@ fn rows() -> Vec<Vec<String>> {
 
 fn close(got: f64, want: f64, scale: f64, k_eps: f64, what: &str) -> f64 {
     let ratio = (got - want).abs() / (k_eps * f64::EPSILON * scale.max(1.0));
-    assert!(ratio <= 1.0, "{what}: got {got}, want {want}, ratio {ratio}");
+    assert!(
+        ratio <= 1.0,
+        "{what}: got {got}, want {want}, ratio {ratio}"
+    );
     ratio
 }
 
@@ -63,7 +67,8 @@ fn given_reference_rows_when_evaluated_then_agree_within_tolerance() {
                 let x: f64 = r[4].parse().unwrap();
                 let order: usize = r[5].parse().unwrap();
                 let want: f64 = r[6].parse().unwrap();
-                let scale = c.iter().fold(0.0_f64, |a, v| a.max(v.abs())) * 4.0_f64.powi(order as i32 * 2);
+                let scale = c.iter().fold(0.0_f64, |a, v| a.max(v.abs()))
+                    * (0..order).fold(1.0, |a, _| a * 16.0);
                 let got = bspline_derivative(&t, &c, k, x, order, Extrapolate::Error).unwrap();
                 worst[1] = worst[1].max(close(got, want, scale, 256.0, "value"));
             }
@@ -81,13 +86,20 @@ fn given_reference_rows_when_evaluated_then_agree_within_tolerance() {
                 let (q, want) = pair(&r[6]);
                 let n = x.len();
                 let h = (k.max(1) - 1) / 2;
-                let (nt, nc) = if r[2] == "nak" { (n + k + 1, n) } else { (n + 2 * h + k + 1, n + 2 * h) };
+                let (nt, nc) = if r[2] == "nak" {
+                    (n + k + 1, n)
+                } else {
+                    (n + 2 * h + k + 1, n + 2 * h)
+                };
                 let (mut t, mut c) = (vec![0.0; nt], vec![0.0; nc]);
                 let mut work = vec![0.0; bspline_work_len(nc, k)];
                 let end = match r[2].as_str() {
                     "nak" => BsplineEnd::NotAKnot,
                     "natural" => BsplineEnd::Natural,
-                    _ => BsplineEnd::Clamped { left: &left, right: &right },
+                    _ => BsplineEnd::Clamped {
+                        left: &left,
+                        right: &right,
+                    },
                 };
                 bspline_interpolate_end(&x, &y, k, end, &mut t, &mut c, &mut work).unwrap();
                 for (qq, w) in q.iter().zip(&want) {
@@ -114,7 +126,7 @@ fn given_reference_rows_when_evaluated_then_agree_within_tolerance() {
 
 #[test]
 fn given_any_point_when_basis_computed_then_values_sum_to_one() {
-    let t = [0.0, 0.0, 0.0, 0.0, 0.3, 0.3, 0.5, 1.0, 1.0, 1.0, 1.0];
+    let t = [0.0_f64, 0.0, 0.0, 0.0, 0.3, 0.3, 0.5, 1.0, 1.0, 1.0, 1.0];
     let mut out = [0.0; 4];
     for j in 0..=100 {
         bspline_basis(&t, 3, f64::from(j) / 100.0, &mut out).unwrap();
@@ -125,7 +137,7 @@ fn given_any_point_when_basis_computed_then_values_sum_to_one() {
 
 #[test]
 fn given_basis_derivatives_when_summed_then_they_vanish() {
-    let t = [0.0, 0.0, 0.0, 0.0, 0.5, 1.0, 1.0, 1.0, 1.0];
+    let t = [0.0_f64, 0.0, 0.0, 0.0, 0.5, 1.0, 1.0, 1.0, 1.0];
     let mut out = [0.0; 12];
     bspline_basis_derivs(&t, 3, 0.7, 2, &mut out).unwrap();
     for r in 1..3 {
@@ -136,8 +148,13 @@ fn given_basis_derivatives_when_summed_then_they_vanish() {
 #[test]
 fn given_polynomial_data_when_interpolated_then_polynomial_is_returned() {
     for k in 1..=7_usize {
-        let x: Vec<f64> = (0..12).map(|j| f64::from(j) * 0.25 + f64::from(j * j) * 0.01).collect();
-        let f = |v: f64| (0..=k).fold(0.0, |a, p| a + v.powi(p as i32) * (1.0 + p as f64) / 7.0);
+        let x: Vec<f64> = (0..12)
+            .map(|j| f64::from(j) * 0.25 + f64::from(j * j) * 0.01)
+            .collect();
+        let coef: Vec<f64> = (0..=k)
+            .map(|p| f64::from(u32::try_from(p).unwrap() + 1) / 7.0)
+            .collect();
+        let f = |v: f64| coef.iter().rev().fold(0.0, |a, &cf| a * v + cf);
         let y: Vec<f64> = x.iter().map(|&v| f(v)).collect();
         let n = x.len();
         let (mut t, mut c) = (vec![0.0; n + k + 1], vec![0.0; n]);
@@ -145,14 +162,17 @@ fn given_polynomial_data_when_interpolated_then_polynomial_is_returned() {
         bspline_interpolate(&x, &y, k, &mut t, &mut c, &mut work).unwrap();
         for q in [0.1, 1.3, 2.2, 3.1] {
             let got = bspline_value(&t, &c, k, q).unwrap();
-            assert!((got - f(q)).abs() <= 1e-9 * f(q).abs().max(1.0), "k={k} q={q}");
+            assert!(
+                (got - f(q)).abs() <= 1e-9 * f(q).abs().max(1.0),
+                "k={k} q={q}"
+            );
         }
     }
 }
 
 #[test]
 fn given_cubic_data_when_interpolated_then_equals_present_cubic_spline() {
-    let x = [0.0, 0.5, 1.5, 2.0, 3.5, 4.0, 5.5];
+    let x = [0.0_f64, 0.5, 1.5, 2.0, 3.5, 4.0, 5.5];
     let y = [1.0, -2.0, 0.5, 3.0, 2.0, -1.0, 0.25];
     let n = x.len();
     let (mut t, mut c) = (vec![0.0; n + 4], vec![0.0; n]);
@@ -169,7 +189,7 @@ fn given_cubic_data_when_interpolated_then_equals_present_cubic_spline() {
 
 #[test]
 fn given_a_knot_inserted_when_evaluated_then_curve_is_unchanged() {
-    let t = [0.0, 0.0, 0.0, 0.0, 0.4, 1.0, 1.0, 1.0, 1.0];
+    let t = [0.0_f64, 0.0, 0.0, 0.0, 0.4, 1.0, 1.0, 1.0, 1.0];
     let c = [1.0, -2.0, 0.5, 3.0, 2.0];
     for x in [0.2, 0.4, 0.7] {
         let (mut t2, mut c2) = ([0.0; 10], [0.0; 6]);
@@ -184,7 +204,7 @@ fn given_a_knot_inserted_when_evaluated_then_curve_is_unchanged() {
 
 #[test]
 fn given_natural_and_clamped_ends_when_interpolated_then_end_conditions_hold() {
-    let x = [0.0, 1.0, 2.5, 3.0, 4.5, 5.0];
+    let x = [0.0_f64, 1.0, 2.5, 3.0, 4.5, 5.0];
     let y = [1.0, 3.0, -1.0, 0.0, 2.0, 1.5];
     let k = 5;
     let (mut t, mut c) = (vec![0.0; 6 + 8 + 6 - 4 + 4 - 4], vec![0.0; 10]);
@@ -198,7 +218,10 @@ fn given_natural_and_clamped_ends_when_interpolated_then_end_conditions_hold() {
         }
     }
     let (l, r) = ([0.5, -1.0], [2.0, 0.25]);
-    let end = BsplineEnd::Clamped { left: &l, right: &r };
+    let end = BsplineEnd::Clamped {
+        left: &l,
+        right: &r,
+    };
     bspline_interpolate_end(&x, &y, k, end, &mut t, &mut c, &mut work).unwrap();
     let got = |e: f64, o: usize| bspline_derivative(&t, &c, k, e, o, Extrapolate::Error).unwrap();
     assert!((got(0.0, 1) - 0.5).abs() < 1e-9 && (got(0.0, 2) + 1.0).abs() < 1e-9);
@@ -207,7 +230,7 @@ fn given_natural_and_clamped_ends_when_interpolated_then_end_conditions_hold() {
 
 #[test]
 fn given_integral_limits_reversed_when_computed_then_sign_changes() {
-    let t = [0.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+    let t = [0.0_f64, 0.0, 0.0, 1.0, 1.0, 1.0];
     let c = [0.0, 0.0, 1.0];
     let up = bspline_integral(&t, &c, 2, 0.2, 0.9).unwrap();
     let down = bspline_integral(&t, &c, 2, 0.9, 0.2).unwrap();
@@ -217,19 +240,22 @@ fn given_integral_limits_reversed_when_computed_then_sign_changes() {
 
 #[test]
 fn given_extrapolation_rule_when_point_outside_then_error_or_end_piece() {
-    let t = [0.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+    let t = [0.0_f64, 0.0, 0.0, 1.0, 1.0, 1.0];
     let c = [0.0, 0.0, 1.0];
     assert_eq!(bspline_value(&t, &c, 2, 1.5), Err(Error::OutsideGrid));
     let v = bspline_derivative(&t, &c, 2, 1.5, 0, Extrapolate::EndPiece).unwrap();
     assert!((v - 2.25).abs() < 1e-15);
-    assert_eq!(bspline_derivative(&t, &c, 2, 0.5, 3, Extrapolate::Error), Ok(0.0));
+    assert_eq!(
+        bspline_derivative(&t, &c, 2, 0.5, 3, Extrapolate::Error),
+        Ok(0.0)
+    );
 }
 
 #[test]
 fn given_schoenberg_whitney_violation_when_interpolated_then_error() {
     // The point 0.1 is the only one in the support of the last two functions' left part.
-    let t = [0.0, 0.0, 0.0, 0.0, 0.5, 0.6, 1.0, 1.0, 1.0, 1.0];
-    let x = [0.0, 0.1, 0.2, 0.3, 0.4, 1.0];
+    let t = [0.0_f64, 0.0, 0.0, 0.0, 0.5, 0.6, 1.0, 1.0, 1.0, 1.0];
+    let x = [0.0_f64, 0.1, 0.2, 0.3, 0.4, 1.0];
     let y = [0.0; 6];
     let (mut c, mut work) = ([0.0; 6], [0.0; 6 * 11]);
     let e = bspline_interpolate_knots(&t, &x, &y, 3, &mut c, &mut work).unwrap_err();
@@ -238,40 +264,74 @@ fn given_schoenberg_whitney_violation_when_interpolated_then_error() {
 
 #[test]
 fn given_one_invalid_input_per_limited_argument_when_called_then_error() {
-    let t = [0.0, 0.0, 1.0, 1.0];
+    let t = [0.0_f64, 0.0, 1.0, 1.0];
     let c = [1.0, 2.0];
     let mut out = [0.0; 4];
     // degree above 7
-    assert!(matches!(bspline_basis(&t, 8, 0.5, &mut out), Err(Error::InvalidInput { name: "k", .. })));
+    assert!(matches!(
+        bspline_basis(&t, 8, 0.5, &mut out),
+        Err(Error::InvalidInput { name: "k", .. })
+    ));
     // too few knots for the degree
-    assert!(matches!(bspline_basis(&t, 2, 0.5, &mut out), Err(Error::TooFewPoints { name: "t", .. })));
+    assert!(matches!(
+        bspline_basis(&t, 2, 0.5, &mut out),
+        Err(Error::TooFewPoints { name: "t", .. })
+    ));
     // knots that decrease
     assert!(matches!(
         bspline_basis(&[0.0, 1.0, 0.5, 1.0], 1, 0.5, &mut out),
         Err(Error::NotIncreasing { name: "t", .. })
     ));
     // x not finite, x outside the domain
-    assert!(matches!(bspline_basis(&t, 1, f64::NAN, &mut out), Err(Error::InvalidInput { name: "x", .. })));
-    assert_eq!(bspline_basis(&t, 1, -0.1, &mut out), Err(Error::OutsideGrid));
+    assert!(matches!(
+        bspline_basis(&t, 1, f64::NAN, &mut out),
+        Err(Error::InvalidInput { name: "x", .. })
+    ));
+    assert_eq!(
+        bspline_basis(&t, 1, -0.1, &mut out),
+        Err(Error::OutsideGrid)
+    );
     // out too short; order above the degree
-    assert!(matches!(bspline_basis(&t, 1, 0.5, &mut out[..1]), Err(Error::BufferTooShort { name: "out", .. })));
+    assert!(matches!(
+        bspline_basis(&t, 1, 0.5, &mut out[..1]),
+        Err(Error::BufferTooShort { name: "out", .. })
+    ));
     assert!(matches!(
         bspline_basis_derivs(&t, 1, 0.5, 2, &mut out),
         Err(Error::InvalidInput { name: "order", .. })
     ));
     // coefficient count, coefficient not finite
-    assert!(matches!(bspline_value(&t, &[1.0], 1, 0.5), Err(Error::LengthMismatch { name: "c", .. })));
-    assert!(matches!(bspline_value(&t, &[1.0, f64::NAN], 1, 0.5), Err(Error::NotFinite { name: "c", .. })));
+    assert!(matches!(
+        bspline_value(&t, &[1.0], 1, 0.5),
+        Err(Error::LengthMismatch { name: "c", .. })
+    ));
+    assert!(matches!(
+        bspline_value(&t, &[1.0, f64::NAN], 1, 0.5),
+        Err(Error::NotFinite { name: "c", .. })
+    ));
+}
+
+#[test]
+fn given_invalid_integral_or_insertion_inputs_when_called_then_error() {
+    let t = [0.0_f64, 0.0, 1.0, 1.0];
+    let c = [1.0, 2.0];
     // integral limit outside
-    assert_eq!(bspline_integral(&t, &c, 1, 0.0, 2.0), Err(Error::OutsideGrid));
+    assert_eq!(
+        bspline_integral(&t, &c, 1, 0.0, 2.0),
+        Err(Error::OutsideGrid)
+    );
     // knot insertion: lengths of the outputs
     let (mut t2, mut c2) = ([0.0; 4], [0.0; 3]);
     assert!(matches!(
         bspline_insert_knot(&t, &c, 1, 0.5, &mut t2, &mut c2),
         Err(Error::LengthMismatch { name: "t_out", .. })
     ));
-    // interpolation: degree, even natural ends, lengths, work, increasing x
-    let (x, y) = ([0.0, 1.0, 2.0, 3.0], [0.0, 1.0, 0.0, 1.0]);
+}
+
+#[test]
+fn given_invalid_interpolation_inputs_when_called_then_error() {
+    let y = [0.0, 1.0, 0.0, 1.0];
+    let x = [0.0_f64, 1.0, 2.0, 3.0];
     let (mut tt, mut cc, mut w) = ([0.0; 8], [0.0; 4], [0.0; 44]);
     assert!(matches!(
         bspline_interpolate(&x, &y, 8, &mut tt, &mut cc, &mut w),
@@ -302,8 +362,11 @@ fn given_one_invalid_input_per_limited_argument_when_called_then_error() {
         Err(Error::TooFewPoints { name: "x", .. })
     ));
     // clamped: wrong number of end values
-    let end = BsplineEnd::Clamped { left: &[], right: &[] };
-    let (mut t5, mut c5, mut w5) = ([0.0; 10], [0.0; 5], [0.0; 55]);
+    let end = BsplineEnd::Clamped {
+        left: &[],
+        right: &[],
+    };
+    let (mut t5, mut c5, mut w5) = ([0.0; 9], [0.0; 5], [0.0; 55]);
     assert!(matches!(
         bspline_interpolate_end(&x[..3], &y[..3], 3, end, &mut t5, &mut c5, &mut w5),
         Err(Error::LengthMismatch { name: "left", .. })
