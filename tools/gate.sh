@@ -29,6 +29,21 @@ require_target thumbv7em-none-eabihf
 require_target wasm32-unknown-unknown
 perl -MFFI::Platypus -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Platypus is missing"
 perl -MFFI::Platypus::Record -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Platypus::Record is missing"
+
+# Scratch and build files must never be tracked. A git checkout lists its files with git ls-files;
+# a copy without git uses its own file list and leaves out target/.
+scratch_pattern='(^|/)(\.scratch[^/]*/|obj/|python/build/|perl/blib/|perl/pm_to_blib$|perl/MYMETA\.[^/]*$)|\.(orig|tmp|o|so|a|dll|exe|class|pyc)$|(^|/)\.grok-write-[^/]*$'
+step "no scratch or build files tracked"
+if git rev-parse --git-dir >/dev/null 2>&1; then
+  scratch_list=$(git ls-files)
+else
+  scratch_list=$(cd . && find . -type f -not -path './target/*' -not -path './.git/*' | sed 's|^\./||')
+fi
+scratch_hits=$(printf '%s\n' "$scratch_list" | grep -E "$scratch_pattern" || true)
+if [ -n "$scratch_hits" ]; then
+  printf '%s\n' "$scratch_hits" >&2
+  fail "scratch or build files are tracked; remove them with git rm and add a .gitignore pattern"
+fi
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
 cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is not installed"
 cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is not installed"
