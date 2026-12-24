@@ -33,7 +33,6 @@ final class SplineImpl {
 
     static double scalar(String fn, Object t, Object c0, int k, double a, Long order, Extrapolate ext, Double b) {
         try (Call c = new Call(f32(t))) {
-            Call.same("c", c0, Math.max(Array.getLength(t) - k - 1, 0));
             MemorySegment out = c.out(1);
             java.util.ArrayList<Object> args = new java.util.ArrayList<>();
             args.add(c.in(t));
