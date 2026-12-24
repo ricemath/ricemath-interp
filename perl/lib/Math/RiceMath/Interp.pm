@@ -11,7 +11,8 @@ my @table = map { [ $_->[0], "rm_interp_$_->[0]", join q{ }, @{$_}[ 1 .. $#{$_} 
     akima_slopes:x:y:d makima_slopes:x:y:d pchip_slopes:x:y:d
     periodic_spline_slopes:x:y:work:d cubic_spline_slopes:x:y:end:work:d
     bilinear:x:y:z:p:extrapolate bicubic_slopes:x:y:z:work:slopes
-    bicubic:x:y:z:slopes:p:extrapolate);
+    bicubic:x:y:z:slopes:p:extrapolate
+    linear_values_sorted:x:y:t:extrapolate cubic_values_sorted:x:y:d:t:extrapolate);
 
 for my $row (@table) {
     for my $single ( 0, 1 ) {
