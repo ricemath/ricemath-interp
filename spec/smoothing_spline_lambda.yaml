@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: smoothing_spline_lambda
+kind: fn
+module: smoothing
+status: implemented
+row: INTERP-SMOOTHING-SPLINES-RS
+signature: "pub fn smoothing_spline_lambda<T: Float>(x: &[T], y: &[T], w: Option<&[T]>, lambda: T, fit: &mut [T], slopes: &mut [T], work: &mut [T]) -> Result<SmoothingFit<T>, Error>"
+summary: "The cubic smoothing spline for a given lambda: fitted values, slopes, effective degrees of freedom and squared error."
+fixture: "all"
+formulas: "Minimiser of sum w_i (y_i - g_i)^2 + lambda integral g''^2: (R + lambda Q^T W^-1 Q) gamma = Q^T y, g = y - lambda W^-1 Q gamma, banded L D L^T; see the module docs."
+citations:
+  - source: "Smoothing spline: penalised least squares with the integral of the squared second derivative (derived from the definition; for example Reinsch 1967, Green and Silverman 1994)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "lambda = 0 gives the natural interpolating spline (cubic_spline_slopes with the natural end) and the data values exactly"
+    test: tests/smoothing.rs
+  - route: S
+    what: "mpmath at 60 digits: dense 4 (n - 1) coefficient system for the natural splines of the unit vectors, penalty matrix by quad, dense solve; tests/smoothing_data/smoothing.tsv from tools/oracle/gen_smoothing.py; shares no code with the crate"
+    test: tests/smoothing.rs
+  - route: P
+    what: "a very large lambda gives the weighted least-squares line, scaling of y and x, PiecewiseCubic agreement, one invalid input per limited argument"
+    test: tests/smoothing.rs
+types: [f32, f64]

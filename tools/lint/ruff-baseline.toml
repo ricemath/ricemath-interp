@@ -1,4 +1,5 @@
 extend = "ruff.toml"
 
 [lint.extend-per-file-ignores]
+"tools/oracle/gen_smoothing.py" = ["ANN001", "ANN201", "ANN202", "B905", "D103", "E501", "N817"]
 "tools/oracle/gen_bspline.py" = ["ANN001", "ANN201", "ANN202", "ARG001", "B905", "D103", "D401", "E501", "N817", "PLR0913", "PLR0917", "RUF005", "SIM108"]

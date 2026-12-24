@@ -1,0 +1,29 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: SmoothingFit
+kind: struct
+module: smoothing
+status: implemented
+row: INTERP-SMOOTHING-SPLINES-RS
+signature: "pub struct SmoothingFit<T>"
+methods:
+  - "pub fn lambda(&self) -> T"
+  - "pub fn edf(&self) -> T"
+  - "pub fn sse(&self) -> T"
+summary: "The result of a smoothing spline fit: lambda, effective degrees of freedom and weighted squared error."
+fixture: "all"
+formulas: "edf = n - lambda tr(W^-1 Q M^-1 Q^T), sse = sum w_i (y_i - g_i)^2; see the module docs."
+citations:
+  - source: "Smoothing spline: penalised least squares with the integral of the squared second derivative (derived from the definition; for example Reinsch 1967, Green and Silverman 1994)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "edf is n for lambda = 0 and 2 for a very large lambda; sse is 0 for lambda = 0"
+    test: tests/smoothing.rs
+  - route: S
+    what: "mpmath at 60 digits: the trace of the hat matrix and the squared error of the dense solve (tests/smoothing_data/smoothing.tsv)"
+    test: tests/smoothing.rs
+  - route: P
+    what: "scaling of y and x leaves edf unchanged and scales sse"
+    test: tests/smoothing.rs
+types: [f32, f64]

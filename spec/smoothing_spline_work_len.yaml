@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: smoothing_spline_work_len
+kind: fn
+module: smoothing
+status: implemented
+row: INTERP-SMOOTHING-SPLINES-RS
+signature: "pub fn smoothing_spline_work_len(n: usize) -> usize"
+summary: "The length of the work slice of the smoothing splines for n points."
+fixture: "all"
+formulas: "7 n values: 7 bands and vectors of n - 2 values."
+citations:
+  - source: "no formula: size of the banded work storage"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "the value for n = 10 and the work slice of exactly this length is accepted by every function"
+    test: tests/smoothing.rs
+  - route: S
+    what: "the three functions accept the length and reject one value less (BufferTooShort)"
+    test: tests/smoothing.rs
+  - route: P
+    what: "a slice one value short gives BufferTooShort with the needed length"
+    test: tests/smoothing.rs
+types: [f32, f64]

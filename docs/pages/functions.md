@@ -16,6 +16,7 @@ This library finds values *between* the points that you know. It checks your num
 - Get the [slope](https://en.wikipedia.org/wiki/Derivative) and the total area (the [integral](https://en.wikipedia.org/wiki/Integral)) of the curve: [PiecewiseCubic::derivative](#piecewisecubicderivative) and [PiecewiseCubic::integral](#piecewisecubicintegral).
 - Fill a long sorted list of points in one pass: [linear_values_sorted](#linear_values_sorted) and [cubic_values_sorted](#cubic_values_sorted).
 - Fit a B-spline of any degree 0 to 7, with its derivative, integral and knot insertion: [bspline_interpolate](#bspline_interpolate), [bspline_least_squares](#bspline_least_squares), [bspline_value](#bspline_value).
+- Fit a smooth curve to noisy data: [smoothing_spline_gcv](#smoothing_spline_gcv) (the smoothing is chosen for you), [smoothing_spline_sse](#smoothing_spline_sse) (you give the error) or [smoothing_spline_lambda](#smoothing_spline_lambda) (you give the smoothing).
 - Read a value from a table on a rectangular grid: [bilinear](#bilinear), or the smooth [bicubic_slopes](#bicubic_slopes) with [bicubic](#bicubic).
 - Check your data before you use it: [check_grid](#check_grid) and [check_values](#check_values).
 
@@ -827,6 +828,126 @@ assert_eq!(out, [0.75, 0.25, -1.0, 1.0]);
 use ricemath_interp::bspline::bspline_work_len;
 assert_eq!(bspline_work_len(10, 3), 110);
 # Ok::<(), ricemath_interp::Error>(())
+```
+
+## Smoothing noisy data
+
+A smoothing spline is a smooth curve that follows noisy points without passing through each one. The number `lambda` sets the balance: 0 gives a curve through every point, a very large value gives a straight line. Choose it with [smoothing_spline_gcv](#smoothing_spline_gcv) when you have no better idea, with [smoothing_spline_sse](#smoothing_spline_sse) when you know how large the error may be, or give it yourself to [smoothing_spline_lambda](#smoothing_spline_lambda). The result is the fitted values and the slopes at your points: pass them to `PiecewiseCubic::new` to read the curve anywhere. Every function uses no allocation: you give the buffers, [smoothing_spline_work_len](#smoothing_spline_work_len) gives the size of the work buffer.
+
+#### smoothing_spline_lambda
+
+**In plain words:** Fits a smooth curve to noisy points for a smoothing number `lambda` that you give.
+
+**More detail:** It minimises the weighted sum of the squared distances from the points plus `lambda` times the integral of the squared bend of the curve. The time grows in step with the number of points.
+
+**How it fits:** If you do not know `lambda`, use [smoothing_spline_gcv](#smoothing_spline_gcv) or [smoothing_spline_sse](#smoothing_spline_sse).
+
+**Inputs:**
+- `x`: the points, strictly increasing, at least 3.
+- `y`: the values, in any unit.
+- `w`: `None` for equal weights, or one weight above 0 for each point (for example 1 over the variance).
+- `lambda`: 0 or more, in the unit of `x` cubed per weight.
+- `fit`, `slopes` (output): the fitted values and the slopes at the points.
+- `work`: at least `smoothing_spline_work_len(n)` values.
+
+**Result:** `lambda`, the effective degrees of freedom `edf` (between 2 and `n`) and the weighted squared error `sse`, read with `.lambda()`, `.edf()` and `.sse()`.
+
+**It fails when:** there are fewer than 3 points, the points are not in order or not finite, a length is wrong, a weight is 0 or less, `lambda` is negative or not finite, the work buffer is too short, or the number is too large for the number type.
+
+**Method:** It solves a banded system of 5 diagonals by a factorisation, and gets the degrees of freedom from the band of the inverse.
+
+**Example:**
+
+```rust
+use ricemath_interp::smoothing::smoothing_spline_lambda;
+let x = [0.0_f64, 1.0, 2.0, 3.0];
+let y = [1.0, 3.0, 5.0, 7.0];
+let (mut fit, mut slopes, mut work) = ([0.0; 4], [0.0; 4], [0.0; 28]);
+let r = smoothing_spline_lambda(&x, &y, None, 0.5, &mut fit, &mut slopes, &mut work)?;
+assert!((fit[2] - 5.0).abs() < 1e-12 && r.edf() > 2.0 && r.edf() < 4.0);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### smoothing_spline_sse
+
+**In plain words:** Fits a smooth curve whose squared error from the points is a size that you give.
+
+**More detail:** The squared error grows as `lambda` grows, so one `lambda` gives your size. It finds it by halving the search interval of `lambda` about 100 times.
+
+**How it fits:** Use it when you know the noise: the target is about the number of points times the variance of the noise. Use [smoothing_spline_lambda](#smoothing_spline_lambda) for a fixed `lambda`.
+
+**Inputs:**
+- The same as [smoothing_spline_lambda](#smoothing_spline_lambda), but `target` instead of `lambda`: the weighted squared error, above 0 and below that of the least-squares line.
+
+**Result:** The same as [smoothing_spline_lambda](#smoothing_spline_lambda); `sse` equals `target` to about 9 digits.
+
+**It fails when:** the same as [smoothing_spline_lambda](#smoothing_spline_lambda), or `target` is 0 or less, not finite, as large as the error of a straight line, or smaller than the error at the smallest `lambda` of the search.
+
+**Method:** Bisection of the logarithm of `lambda`, each step one banded solve.
+
+**Example:**
+
+```rust
+use ricemath_interp::smoothing::smoothing_spline_sse;
+let x = [0.0_f64, 1.0, 2.0, 3.0, 4.0];
+let y = [0.1, 0.9, 2.2, 2.9, 4.1];
+let (mut fit, mut slopes, mut work) = ([0.0; 5], [0.0; 5], [0.0; 35]);
+let r = smoothing_spline_sse(&x, &y, None, 0.01, &mut fit, &mut slopes, &mut work)?;
+assert!((r.sse() - 0.01).abs() < 1e-8);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### smoothing_spline_gcv
+
+**In plain words:** Fits a smooth curve and picks the smoothing number `lambda` for you from the data.
+
+**More detail:** It uses generalised cross-validation: the score is the squared error divided by the square of the degrees of freedom that the fit does not use. It scans `lambda` and then narrows the best interval.
+
+**How it fits:** It is the call to use when you know neither `lambda` nor the noise. If the score is lowest at an end of the search range, the end value is returned (the data look like a line, or need no smoothing).
+
+**Inputs:**
+- The same as [smoothing_spline_lambda](#smoothing_spline_lambda) without `lambda`.
+
+**Result:** The same as [smoothing_spline_lambda](#smoothing_spline_lambda), with the `lambda` found.
+
+**It fails when:** the same as [smoothing_spline_lambda](#smoothing_spline_lambda), apart from `lambda`.
+
+**Method:** A scan of two points for each factor of 10 of `lambda`, then 30 halvings; about 110 banded solves.
+
+**Example:**
+
+```rust
+use ricemath_interp::smoothing::smoothing_spline_gcv;
+let x = [0.0_f64, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+let y = [0.1, 0.8, 2.3, 2.9, 4.2, 4.9, 6.1];
+let (mut fit, mut slopes, mut work) = ([0.0; 7], [0.0; 7], [0.0; 49]);
+let r = smoothing_spline_gcv(&x, &y, None, &mut fit, &mut slopes, &mut work)?;
+assert!(r.lambda() > 0.0 && r.edf() < 7.0);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### smoothing_spline_work_len
+
+**In plain words:** Tells you how long the work buffer of the smoothing splines must be.
+
+**More detail:** It is 7 times the number of points.
+
+**How it fits:** Call it once, then give a buffer of that length to the three smoothing functions.
+
+**Inputs:**
+- `n`: the number of points.
+
+**Result:** The length, a count.
+
+**It fails when:** it never fails.
+
+**Method:** It multiplies by 7.
+
+**Example:**
+
+```rust
+use ricemath_interp::smoothing::smoothing_spline_work_len;
+assert_eq!(smoothing_spline_work_len(10), 70);
 ```
 
 ## Surfaces on a grid

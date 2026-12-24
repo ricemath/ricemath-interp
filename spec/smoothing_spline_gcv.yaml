@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: smoothing_spline_gcv
+kind: fn
+module: smoothing
+status: implemented
+row: INTERP-SMOOTHING-SPLINES-RS
+signature: "pub fn smoothing_spline_gcv<T: Float>(x: &[T], y: &[T], w: Option<&[T]>, fit: &mut [T], slopes: &mut [T], work: &mut [T]) -> Result<SmoothingFit<T>, Error>"
+summary: "The cubic smoothing spline with lambda chosen by generalised cross-validation."
+fixture: "all"
+formulas: "V(lambda) = n sum w_i (y_i - g_i)^2 / (n - edf)^2 minimised by a scan of 2 points per decade and 30 interval halvings on the solve of smoothing_spline_lambda; edf by the band of the inverse of the system matrix."
+citations:
+  - source: "Generalised cross-validation for smoothing splines (Craven and Wahba, 1979), the score as defined; the equations of the fit are derived from the definition"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "the score at the result is not above the minimum of the fine scan of the generator by more than 1e-6 relative"
+    test: tests/smoothing.rs
+  - route: S
+    what: "mpmath at 60 digits: scan of log10 lambda in steps of 0.05 and golden-section refinement of the dense solve; lambda to 1e-4 relative where the score has one minimum (tests/smoothing_data/smoothing.tsv, kind gcv)"
+    test: tests/smoothing.rs
+  - route: P
+    what: "one invalid input for each limited argument (short work slice, weight 0, length of y)"
+    test: tests/smoothing.rs
+types: [f32, f64]
