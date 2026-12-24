@@ -31,17 +31,28 @@ perl -MFFI::Platypus -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Plat
 perl -MFFI::Platypus::Record -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Platypus::Record is missing"
 
 # Scratch and build files must never be tracked. A git checkout lists its files with git ls-files;
-# a copy without git uses its own file list and leaves out target/.
+# a copy without git walks its own files with bash alone and leaves out target/ and .git/.
 scratch_pattern='(^|/)(\.scratch[^/]*/|obj/|python/build/|perl/blib/|perl/pm_to_blib$|perl/MYMETA\.[^/]*$)|\.(orig|tmp|o|so|a|dll|exe|class|pyc)$|(^|/)\.grok-write-[^/]*$'
 step "no scratch or build files tracked"
-if git rev-parse --git-dir >/dev/null 2>&1; then
-  scratch_list=$(git ls-files)
+scratch_hits=()
+scratch_list=()
+if command -v git >/dev/null 2>&1 && git rev-parse --git-dir >/dev/null 2>&1; then
+  mapfile -t scratch_list < <(git ls-files)
 else
-  scratch_list=$(cd . && find . -type f -not -path './target/*' -not -path './.git/*' | sed 's|^\./||')
+  shopt -s globstar dotglob nullglob
+  for scratch_f in ./**; do
+    [ -f "$scratch_f" ] || continue
+    scratch_f=${scratch_f#./}
+    case $scratch_f in .git/*|target/*) continue ;; esac
+    scratch_list+=("$scratch_f")
+  done
+  shopt -u globstar dotglob nullglob
 fi
-scratch_hits=$(printf '%s\n' "$scratch_list" | grep -E "$scratch_pattern" || true)
-if [ -n "$scratch_hits" ]; then
-  printf '%s\n' "$scratch_hits" >&2
+for scratch_f in "${scratch_list[@]}"; do
+  if [[ $scratch_f =~ $scratch_pattern ]]; then scratch_hits+=("$scratch_f"); fi
+done
+if [ "${#scratch_hits[@]}" -gt 0 ]; then
+  printf '%s\n' "${scratch_hits[@]}" >&2
   fail "scratch or build files are tracked; remove them with git rm and add a .gitignore pattern"
 fi
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
