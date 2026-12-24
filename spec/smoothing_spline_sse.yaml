@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: smoothing_spline_sse
+kind: fn
+module: smoothing
+status: implemented
+row: INTERP-SMOOTHING-SPLINES-RS
+signature: "pub fn smoothing_spline_sse<T: Float>(x: &[T], y: &[T], w: Option<&[T]>, target: T, fit: &mut [T], slopes: &mut [T], work: &mut [T]) -> Result<SmoothingFit<T>, Error>"
+summary: "The cubic smoothing spline whose weighted squared error is a given target."
+fixture: "all"
+formulas: "The squared error grows with lambda from 0 to that of the weighted least-squares line; bisection of log lambda on the solve of smoothing_spline_lambda."
+citations:
+  - source: "Smoothing spline: penalised least squares with the integral of the squared second derivative (derived from the definition; for example Reinsch 1967, Green and Silverman 1994)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "the squared error of the result equals the target to 1e-9 relative"
+    test: tests/smoothing.rs
+  - route: S
+    what: "mpmath at 60 digits: the target is the squared error of a known lambda of the dense solve; the lambda and the fit are compared (tests/smoothing_data/smoothing.tsv, kind sse)"
+    test: tests/smoothing.rs
+  - route: P
+    what: "one invalid target (0, negative, not finite, above the line, below the search range) and the invalid inputs of the other arguments"
+    test: tests/smoothing.rs
+types: [f32, f64]
