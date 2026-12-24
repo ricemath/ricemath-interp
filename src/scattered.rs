@@ -147,6 +147,14 @@ pub fn rbf_tail_len(kernel: Kernel, dim: usize) -> usize {
 /// - source: `Polynomial tail of a conditionally positive definite kernel (derived; no source read)`
 /// - locator: `missing`
 /// - read: `none`
+///
+/// # Examples
+///
+/// The example under Usage is run as a test.
+///
+/// # See also
+///
+/// - [`rbf_work_len`]: the length of `work`.
 #[must_use]
 pub fn rbf_coef_len(kernel: Kernel, dim: usize, n: usize) -> usize {
     n.saturating_add(rbf_tail_len(kernel, dim))
@@ -166,6 +174,14 @@ pub fn rbf_coef_len(kernel: Kernel, dim: usize, n: usize) -> usize {
 /// - source: `Gaussian elimination on the N x N saddle-point system (derived; no source read)`
 /// - locator: `missing`
 /// - read: `none`
+///
+/// # Examples
+///
+/// The example under Usage is run as a test.
+///
+/// # See also
+///
+/// - [`rbf_fit`]: the fit that uses `work`.
 #[must_use]
 pub fn rbf_work_len(kernel: Kernel, dim: usize, n: usize) -> usize {
     let m = rbf_coef_len(kernel, dim, n);
@@ -397,6 +413,14 @@ fn solve<T: Float>(a: &mut [T], rhs: &mut [T], nn: usize) -> Result<T, Error> {
 /// - source: `Radial basis function interpolation with a polynomial tail (derived from the definition; no source read)`
 /// - locator: `missing`
 /// - read: `none`
+///
+/// # Examples
+///
+/// The example under Usage is run as a test.
+///
+/// # See also
+///
+/// - [`rbf_value`]: the evaluation after the fit.
 pub fn rbf_fit<T: Float>(
     kernel: Kernel,
     dim: usize,
@@ -489,6 +513,14 @@ pub fn rbf_fit<T: Float>(
 /// - source: `Radial basis function interpolation with a polynomial tail (derived from the definition; no source read)`
 /// - locator: `missing`
 /// - read: `none`
+///
+/// # Examples
+///
+/// The example under Usage is run as a test.
+///
+/// # See also
+///
+/// - [`rbf_fit`]: the fit that fills `coef`.
 pub fn rbf_value<T: Float>(
     kernel: Kernel,
     dim: usize,
@@ -562,6 +594,14 @@ pub fn rbf_value<T: Float>(
 /// - source: `Inverse-distance weighting (Shepard), derived from the definition; no source read`
 /// - locator: `missing`
 /// - read: `none`
+///
+/// # Examples
+///
+/// The example under Usage is run as a test.
+///
+/// # See also
+///
+/// - [`rbf_value`]: the smooth radial-basis alternative.
 pub fn idw_value<T: Float>(
     dim: usize,
     pts: &[T],
