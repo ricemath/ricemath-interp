@@ -204,3 +204,123 @@ bicubic_slopes <- function(x, y, z) .grid(1L, x, y, z, NULL, 0, 0, "error")
 #' @param extrapolate "error" or "end_piece".
 #' @export
 bicubic <- function(x, y, z, slopes, px, py, extrapolate = "error") .grid(2L, x, y, z, slopes, px, py, extrapolate)
+
+# ---- B-splines and smoothing splines (double precision only: R numbers are doubles) ----
+
+#' Basis functions of a B-spline.
+#' @param t knots, not decreasing; a spline of degree `k` with `n` coefficients has `n + k + 1` knots.
+#' @param k degree, 0 to 7.
+#' @param x the point, inside the knots.
+#' @return a list with `values` (the `k + 1` basis values) and `span` (the span index, counted from 0).
+#' @export
+bspline_basis <- function(t, k, x) .unpack(.Call(rm_r_bs_basis, .num(t, "t"), as.integer(k), as.double(x), -1L))
+
+#' Basis functions and their derivatives of orders 0 to `order`.
+#' @inheritParams bspline_basis
+#' @param order highest derivative order.
+#' @return a list with `values` (row r holds the derivative of order r, by rows) and `span`.
+#' @export
+bspline_basis_derivs <- function(t, k, x, order) {
+  .unpack(.Call(rm_r_bs_basis, .num(t, "t"), as.integer(k), as.double(x), as.integer(order)))
+}
+
+#' Value of a B-spline.
+#' @inheritParams bspline_basis
+#' @param c coefficients.
+#' @return the value at `x`.
+#' @export
+bspline_value <- function(t, c, k, x) {
+  .unpack(.Call(rm_r_bs_eval, 0L, .num(t, "t"), .num(c, "c"), as.integer(k), as.double(x), 0, 0L, 0L))
+}
+
+#' Derivative of a B-spline.
+#' @inheritParams bspline_value
+#' @param order derivative order.
+#' @param extrapolate "error" or "end_piece".
+#' @return the derivative at `x`.
+#' @export
+bspline_derivative <- function(t, c, k, x, order, extrapolate = "error") {
+  .unpack(.Call(rm_r_bs_eval, 1L, .num(t, "t"), .num(c, "c"), as.integer(k), as.double(x), 0,
+                as.integer(order), as.integer(.ext(extrapolate))))
+}
+
+#' Integral of a B-spline.
+#' @inheritParams bspline_value
+#' @param a,b limits.
+#' @return the integral from `a` to `b`.
+#' @export
+bspline_integral <- function(t, c, k, a, b) {
+  .unpack(.Call(rm_r_bs_eval, 2L, .num(t, "t"), .num(c, "c"), as.integer(k), as.double(a), as.double(b), 0L, 0L))
+}
+
+#' Insert a knot.
+#' @inheritParams bspline_value
+#' @return a list with the new knots `t` and coefficients `c`; the curve does not change.
+#' @export
+bspline_insert_knot <- function(t, c, k, x) {
+  .unpack(.Call(rm_r_bs_insert, .num(t, "t"), .num(c, "c"), as.integer(k), as.double(x)))
+}
+
+.fit <- function(op, t, x, y, k, end = 0L, left = numeric(0), right = numeric(0)) {
+  x <- .num(x, "x"); y <- .num(y, "y"); .same_length(x, y)
+  .unpack(.Call(rm_r_bs_fit, op, .num(t, "t"), x, y, as.integer(k), as.integer(end),
+                .num(left, "left"), .num(right, "right")))
+}
+
+#' Coefficients of the spline on given knots through the points.
+#' @param t knots.
+#' @param x,y points.
+#' @param k degree.
+#' @return a list with `t` and `c`.
+#' @export
+bspline_interpolate_knots <- function(t, x, y, k) .fit(0L, t, x, y, k)
+
+#' Interpolating spline with not-a-knot ends.
+#' @inheritParams bspline_interpolate_knots
+#' @return a list with the knots `t` and coefficients `c`.
+#' @export
+bspline_interpolate <- function(x, y, k) .fit(1L, numeric(0), x, y, k)
+
+#' Interpolating spline with an end rule.
+#' @inheritParams bspline_interpolate
+#' @param end "not_a_knot", "natural" or "clamped" (odd degree).
+#' @param left,right the `(k - 1) / 2` end derivatives for "clamped".
+#' @return a list with `t` and `c`.
+#' @export
+bspline_interpolate_end <- function(x, y, k, end = "not_a_knot", left = numeric(0), right = numeric(0)) {
+  ends <- c("not_a_knot", "natural", "clamped")
+  .fit(2L, numeric(0), x, y, k, match(match.arg(end, ends), ends) - 1L, left, right)
+}
+
+#' Least-squares spline on given knots.
+#' @inheritParams bspline_interpolate_knots
+#' @return a list with `t` and `c`.
+#' @export
+bspline_least_squares <- function(t, x, y, k) .fit(3L, t, x, y, k)
+
+.smooth <- function(op, x, y, w, param) {
+  x <- .num(x, "x"); y <- .num(y, "y"); .same_length(x, y)
+  if (!is.null(w)) w <- .num(w, "w")
+  .unpack(.Call(rm_r_smooth, op, x, y, w, as.double(param)))
+}
+
+#' Smoothing spline with a given penalty.
+#' @param x,y data.
+#' @param lambda penalty, at least 0.
+#' @param w weights, or `NULL` for unit weights.
+#' @return a list with `fit`, `slopes`, `lambda`, `edf` and `sse`.
+#' @export
+smoothing_spline_lambda <- function(x, y, lambda, w = NULL) .smooth(0L, x, y, w, lambda)
+
+#' Smoothing spline with a given weighted squared error.
+#' @inheritParams smoothing_spline_lambda
+#' @param target the weighted squared error.
+#' @return as `smoothing_spline_lambda`.
+#' @export
+smoothing_spline_sse <- function(x, y, target, w = NULL) .smooth(1L, x, y, w, target)
+
+#' Smoothing spline with the penalty chosen by cross-validation.
+#' @inheritParams smoothing_spline_lambda
+#' @return as `smoothing_spline_lambda`.
+#' @export
+smoothing_spline_gcv <- function(x, y, w = NULL) .smooth(2L, x, y, w, 0)

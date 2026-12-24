@@ -4,4 +4,8 @@ export(interp_version, check_grid, check_values, find_interval,
        akima_slopes, makima_slopes,
        linear_eval, linear_integral, cubic_eval, cubic_integral,
        linear_values_sorted, cubic_values_sorted,
-       bilinear, bicubic_slopes, bicubic)
+       bilinear, bicubic_slopes, bicubic,
+       bspline_basis, bspline_basis_derivs, bspline_value, bspline_derivative,
+       bspline_integral, bspline_insert_knot, bspline_interpolate_knots,
+       bspline_interpolate, bspline_interpolate_end, bspline_least_squares,
+       smoothing_spline_lambda, smoothing_spline_sse, smoothing_spline_gcv)
