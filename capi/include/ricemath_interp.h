@@ -202,6 +202,66 @@ int32_t rm_interp_bicubic_slopes_f32(const rm_interp_grid2_f32 *grid, float *wor
 /* grid.x: nx; grid.y: ny; grid.z: nx*ny; slopes: 3*nx*ny (zx,zy,zxy blocks); out: 3 (value, dz/dx, dz/dy). */
 int32_t rm_interp_bicubic_f32(const rm_interp_grid2_f32 *grid, const float *slopes, float px, float py, int32_t extrapolate, float *out, rm_interp_error_detail *detail);
 
+/* Work lengths (no status). */
+size_t rm_interp_bspline_work_len(size_t n_coef, size_t k);
+size_t rm_interp_smoothing_spline_work_len(size_t n);
+/* B-splines (double): every array has its own length. Status 0 writes the outputs. */
+/* out: nout >= k+1; *span gets the span index. */
+int32_t rm_interp_bspline_basis(const double *t, size_t nt, size_t k, double x, double *out, size_t nout, size_t *span, rm_interp_error_detail *detail);
+/* out: nout >= (order+1)*(k+1), rows by derivative order. */
+int32_t rm_interp_bspline_basis_derivs(const double *t, size_t nt, size_t k, double x, size_t order, double *out, size_t nout, size_t *span, rm_interp_error_detail *detail);
+/* t: nt knots; c: nc = nt-k-1 coefficients; out: 1. */
+int32_t rm_interp_bspline_value(const double *t, size_t nt, const double *c, size_t nc, size_t k, double x, double *out, rm_interp_error_detail *detail);
+/* extrapolate: 0 error, 1 end piece; out: 1. */
+int32_t rm_interp_bspline_derivative(const double *t, size_t nt, const double *c, size_t nc, size_t k, double x, size_t order, int32_t extrapolate, double *out, rm_interp_error_detail *detail);
+/* out: 1. */
+int32_t rm_interp_bspline_integral(const double *t, size_t nt, const double *c, size_t nc, size_t k, double a, double b, double *out, rm_interp_error_detail *detail);
+/* t_out: nt+1; c_out: nc+1. */
+int32_t rm_interp_bspline_insert_knot(const double *t, size_t nt, const double *c, size_t nc, size_t k, double x, double *t_out, size_t nt_out, double *c_out, size_t nc_out, rm_interp_error_detail *detail);
+/* x/y: n; c: nc = nt-k-1; work: nwork >= rm_interp_bspline_work_len(nc, k). */
+int32_t rm_interp_bspline_interpolate_knots(const double *t, size_t nt, const double *x, const double *y, size_t n, size_t k, double *c, size_t nc, double *work, size_t nwork, rm_interp_error_detail *detail);
+/* x/y: n; t: n+k+1; c: n; work: nwork >= rm_interp_bspline_work_len(n, k). */
+int32_t rm_interp_bspline_interpolate(const double *x, const double *y, size_t n, size_t k, double *t, size_t nt, double *c, size_t nc, double *work, size_t nwork, rm_interp_error_detail *detail);
+/* end: 0 not-a-knot, 1 natural, 2 clamped (odd k). left/right: nend = (k-1)/2 values for end 2, else may be NULL with nend 0.
+ * End 0: nt = n+k+1, nc = n. Ends 1 and 2: nt = n+2k, nc = n+k-1. work: >= rm_interp_bspline_work_len(nc, k). */
+int32_t rm_interp_bspline_interpolate_end(const double *x, const double *y, size_t n, size_t k, int32_t end, const double *left, const double *right, size_t nend, double *t, size_t nt, double *c, size_t nc, double *work, size_t nwork, rm_interp_error_detail *detail);
+/* x/y: n; c: nc = nt-k-1; work: nwork >= rm_interp_bspline_work_len(nc, k). */
+int32_t rm_interp_bspline_least_squares(const double *t, size_t nt, const double *x, const double *y, size_t n, size_t k, double *c, size_t nc, double *work, size_t nwork, rm_interp_error_detail *detail);
+/* Smoothing splines (double): x/y/fit/slopes: n; w: n or NULL (unit weights); work: nwork >= rm_interp_smoothing_spline_work_len(n); info: 3 (lambda, edf, sse). */
+int32_t rm_interp_smoothing_spline_lambda(const double *x, const double *y, const double *w, size_t n, double lambda, double *fit, double *slopes, double *work, size_t nwork, double *info, rm_interp_error_detail *detail);
+/* target: the weighted squared error to reach. */
+int32_t rm_interp_smoothing_spline_sse(const double *x, const double *y, const double *w, size_t n, double target, double *fit, double *slopes, double *work, size_t nwork, double *info, rm_interp_error_detail *detail);
+/* The argument ignored is unused: lambda is chosen by generalized cross-validation. */
+int32_t rm_interp_smoothing_spline_gcv(const double *x, const double *y, const double *w, size_t n, double ignored, double *fit, double *slopes, double *work, size_t nwork, double *info, rm_interp_error_detail *detail);
+/* B-splines (float): every array has its own length. Status 0 writes the outputs. */
+/* out: nout >= k+1; *span gets the span index. */
+int32_t rm_interp_bspline_basis_f32(const float *t, size_t nt, size_t k, float x, float *out, size_t nout, size_t *span, rm_interp_error_detail *detail);
+/* out: nout >= (order+1)*(k+1), rows by derivative order. */
+int32_t rm_interp_bspline_basis_derivs_f32(const float *t, size_t nt, size_t k, float x, size_t order, float *out, size_t nout, size_t *span, rm_interp_error_detail *detail);
+/* t: nt knots; c: nc = nt-k-1 coefficients; out: 1. */
+int32_t rm_interp_bspline_value_f32(const float *t, size_t nt, const float *c, size_t nc, size_t k, float x, float *out, rm_interp_error_detail *detail);
+/* extrapolate: 0 error, 1 end piece; out: 1. */
+int32_t rm_interp_bspline_derivative_f32(const float *t, size_t nt, const float *c, size_t nc, size_t k, float x, size_t order, int32_t extrapolate, float *out, rm_interp_error_detail *detail);
+/* out: 1. */
+int32_t rm_interp_bspline_integral_f32(const float *t, size_t nt, const float *c, size_t nc, size_t k, float a, float b, float *out, rm_interp_error_detail *detail);
+/* t_out: nt+1; c_out: nc+1. */
+int32_t rm_interp_bspline_insert_knot_f32(const float *t, size_t nt, const float *c, size_t nc, size_t k, float x, float *t_out, size_t nt_out, float *c_out, size_t nc_out, rm_interp_error_detail *detail);
+/* x/y: n; c: nc = nt-k-1; work: nwork >= rm_interp_bspline_work_len(nc, k). */
+int32_t rm_interp_bspline_interpolate_knots_f32(const float *t, size_t nt, const float *x, const float *y, size_t n, size_t k, float *c, size_t nc, float *work, size_t nwork, rm_interp_error_detail *detail);
+/* x/y: n; t: n+k+1; c: n; work: nwork >= rm_interp_bspline_work_len(n, k). */
+int32_t rm_interp_bspline_interpolate_f32(const float *x, const float *y, size_t n, size_t k, float *t, size_t nt, float *c, size_t nc, float *work, size_t nwork, rm_interp_error_detail *detail);
+/* end: 0 not-a-knot, 1 natural, 2 clamped (odd k). left/right: nend = (k-1)/2 values for end 2, else may be NULL with nend 0.
+ * End 0: nt = n+k+1, nc = n. Ends 1 and 2: nt = n+2k, nc = n+k-1. work: >= rm_interp_bspline_work_len(nc, k). */
+int32_t rm_interp_bspline_interpolate_end_f32(const float *x, const float *y, size_t n, size_t k, int32_t end, const float *left, const float *right, size_t nend, float *t, size_t nt, float *c, size_t nc, float *work, size_t nwork, rm_interp_error_detail *detail);
+/* x/y: n; c: nc = nt-k-1; work: nwork >= rm_interp_bspline_work_len(nc, k). */
+int32_t rm_interp_bspline_least_squares_f32(const float *t, size_t nt, const float *x, const float *y, size_t n, size_t k, float *c, size_t nc, float *work, size_t nwork, rm_interp_error_detail *detail);
+/* Smoothing splines (float): x/y/fit/slopes: n; w: n or NULL (unit weights); work: nwork >= rm_interp_smoothing_spline_work_len(n); info: 3 (lambda, edf, sse). */
+int32_t rm_interp_smoothing_spline_lambda_f32(const float *x, const float *y, const float *w, size_t n, float lambda, float *fit, float *slopes, float *work, size_t nwork, float *info, rm_interp_error_detail *detail);
+/* target: the weighted squared error to reach. */
+int32_t rm_interp_smoothing_spline_sse_f32(const float *x, const float *y, const float *w, size_t n, float target, float *fit, float *slopes, float *work, size_t nwork, float *info, rm_interp_error_detail *detail);
+/* The argument ignored is unused: lambda is chosen by generalized cross-validation. */
+int32_t rm_interp_smoothing_spline_gcv_f32(const float *x, const float *y, const float *w, size_t n, float ignored, float *fit, float *slopes, float *work, size_t nwork, float *info, rm_interp_error_detail *detail);
+
 #ifdef __cplusplus
 }
 #endif
