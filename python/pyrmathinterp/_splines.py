@@ -36,7 +36,7 @@ class _Ctx:
         self.scalar = SCALARS[suffix]
         self.ptr = ctypes.POINTER(self.scalar)
 
-    def arr(self, values: int | Sequence[float]) -> Any:  # noqa: ANN401
+    def arr(self, values: int | Sequence[float]) -> "ctypes.Array[Any]":
         if isinstance(values, int):
             return (self.scalar * values)()
         return (self.scalar * len(values))(*values)

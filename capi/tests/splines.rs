@@ -1,17 +1,7 @@
 //! B-spline and smoothing-spline exports through the C boundary: replay of the reference files
 //! with the tolerance of the Rust tests, and one invalid input for each group.
-#![allow(
-    clippy::unwrap_used,
-    clippy::indexing_slicing,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::borrow_as_ptr,
-    clippy::std_instead_of_core,
-    reason = "test code: fixtures are trusted and a panic is a test failure"
-)]
 use ricemath_interp_capi::*;
-use std::ptr::{null, null_mut};
+use core::ptr::{null, null_mut};
 
 fn list(s: &str) -> Vec<f64> {
     if s.is_empty() {
