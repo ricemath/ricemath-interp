@@ -4,8 +4,8 @@
 //! B (n2 values) and C (n3 values). The result list is stated for each function in
 //! `wasm/js/README.md`.
 use super::{Fault, count, outside_rule, take};
-use ricemath_interp::bspline::{self, BsplineEnd};
 use ricemath_interp::Float;
+use ricemath_interp::bspline::{self, BsplineEnd};
 use ricemath_interp::smoothing;
 
 /// Number of header values.
