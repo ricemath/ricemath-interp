@@ -88,7 +88,7 @@ is
 
    --  C gets the coefficients of the spline on the knots T that passes
    --  through (X, Y). X has n = T'Length - K - 1 points, strictly increasing,
-   --  inside [T(k), T(n]), and meets the Schoenberg-Whitney conditions. Work
+   --  inside [T(k), T(n)], and meets the Schoenberg-Whitney conditions. Work
    --  needs Work_Len (n, K) values. Errors: knot errors, Not_Increasing,
    --  Length_Mismatch, Outside_Grid, Invalid_Input "x", Buffer_Too_Short
    --  "work", Out_Of_Range "c".
