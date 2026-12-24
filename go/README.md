@@ -8,7 +8,7 @@ The Go package is `ricemath.com/interp` (package name `interp`). It is pure Go: 
 
 ## Install
 
-Go has no release of this package yet, and `go get` does not work yet. Build it from a checkout of the repository:
+Install the module with `go get ricemath.com/interp@v0.1.2`. To build it from a checkout of the repository instead:
 
 ```text
 git clone https://github.com/ricemath/ricemath-interp
@@ -1011,7 +1011,7 @@ A Go result can differ from the Rust result in the last bits. The tests hold eve
 
 ## Release notes
 
-- Go is not released yet. `go get` does not work yet. Build from a checkout of the repository: see Install.
+- Release 0.1.2 is on the Go module proxy: `go get ricemath.com/interp@v0.1.2` works. To build from a checkout of the repository instead: see Install.
 - Release 0.1.2 of the Rust crate is the version of the Go code: the library has the same functions.
 The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-interp/blob/main/CHANGELOG.md).
 
