@@ -2,6 +2,10 @@
 
 This file lists what is new in each release for a user of `ricemath-interp`.
 
+## Rust (unreleased)
+
+- New module `ricemath_interp::bspline`: B-splines of degree 0 to 7 (basis and derivatives, value, derivative, integral, knot insertion, interpolation with not-a-knot, natural and clamped ends, least squares). No present function changed.
+
 ## .NET (unreleased)
 
 - The NuGet package `RiceMath.Interp` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. A tag `v*` publishes it with `.github/workflows/nuget.yml`.

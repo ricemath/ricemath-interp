@@ -505,7 +505,7 @@ Use these when you have a long sorted list of points. One pass is faster than a 
 
 A B-spline is a smooth curve of degree 0 to 7 built from knots and coefficients. Fit it with [bspline_interpolate](#bspline_interpolate) or [bspline_least_squares](#bspline_least_squares), then ask with [bspline_value](#bspline_value). Every function uses no allocation: you give the buffers.
 
-### bspline_interpolate
+#### bspline_interpolate
 
 **In plain words:** Fits a smooth curve of any degree 0 to 7 through your points and gives the knots and the coefficients of the curve.
 
@@ -539,7 +539,7 @@ assert!((bspline_value(&t, &c, 3, 1.5)? - 3.375).abs() < 1e-13);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
-### bspline_interpolate_end
+#### bspline_interpolate_end
 
 **In plain words:** Like [bspline_interpolate](#bspline_interpolate), with the end rule of your choice: not-a-knot, natural or clamped.
 
@@ -571,7 +571,7 @@ assert!(bspline_derivative(&t, &c, 3, 0.0, 2, Extrapolate::Error)?.abs() < 1e-12
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
-### bspline_interpolate_knots
+#### bspline_interpolate_knots
 
 **In plain words:** Fits a curve through your points when you choose the knots.
 
@@ -601,7 +601,7 @@ assert_eq!(c, [1.0, 3.0, 2.0]);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
-### bspline_least_squares
+#### bspline_least_squares
 
 **In plain words:** Fits a curve with the knots that you give to many noisy points, with no need to pass through them.
 
@@ -629,7 +629,7 @@ assert!(c[0].abs() < 1e-14 && (c[1] - 2.0).abs() < 1e-14);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
-### bspline_value
+#### bspline_value
 
 **In plain words:** Gives the value of a B-spline curve at a point.
 
@@ -658,7 +658,7 @@ assert_eq!(bspline_value(&t, &[0.0, 0.0, 1.0], 2, 0.5)?, 0.25);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
-### bspline_derivative
+#### bspline_derivative
 
 **In plain words:** Gives the value or a derivative of any order of a B-spline curve, and can go outside the knots.
 
@@ -687,7 +687,7 @@ assert_eq!(bspline_derivative(&t, &c, 2, 0.5, 1, Extrapolate::Error)?, 1.0);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
-### bspline_integral
+#### bspline_integral
 
 **In plain words:** Gives the area under a B-spline curve between two points.
 
@@ -715,7 +715,7 @@ assert!((v - 1.0 / 3.0).abs() < 1e-15);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
-### bspline_insert_knot
+#### bspline_insert_knot
 
 **In plain words:** Adds one knot to a curve without changing the curve.
 
@@ -745,7 +745,7 @@ assert_eq!(c2, [1.0, 2.0, 3.0]);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
-### bspline_basis
+#### bspline_basis
 
 **In plain words:** Gives the `k + 1` basis functions that are not zero at a point.
 
@@ -774,7 +774,7 @@ assert_eq!(out, [0.25, 0.5, 0.25]);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
-### bspline_basis_derivs
+#### bspline_basis_derivs
 
 **In plain words:** Gives the derivatives of the basis functions that are not zero at a point.
 
@@ -804,7 +804,7 @@ assert_eq!(out, [0.75, 0.25, -1.0, 1.0]);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
-### bspline_work_len
+#### bspline_work_len
 
 **In plain words:** Tells how long the work buffer of the fitting functions must be.
 
