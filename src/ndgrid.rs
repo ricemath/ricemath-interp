@@ -237,12 +237,7 @@ fn linear_core<T: Float>(
 /// - [`linear_nd_grad`]: the same with the gradient.
 /// - [`linear3`]: 3 axes, value and gradient in one array.
 /// - [`nearest_nd`]: the value of the nearest knot.
-pub fn linear_nd<T: Float>(
-    axes: &[&[T]],
-    z: &[T],
-    p: &[T],
-    outside: Outside,
-) -> Result<T, Error> {
+pub fn linear_nd<T: Float>(axes: &[&[T]], z: &[T], p: &[T], outside: Outside) -> Result<T, Error> {
     linear_core(axes, z, p, outside, None)
 }
 
@@ -388,12 +383,7 @@ pub fn linear3<T: Float>(
 /// # See also
 ///
 /// - [`linear_nd`]: the smooth form.
-pub fn nearest_nd<T: Float>(
-    axes: &[&[T]],
-    z: &[T],
-    p: &[T],
-    outside: Outside,
-) -> Result<T, Error> {
+pub fn nearest_nd<T: Float>(axes: &[&[T]], z: &[T], p: &[T], outside: Outside) -> Result<T, Error> {
     check_axes(axes, z)?;
     check_p(axes, p)?;
     let mut off = 0_usize;
@@ -651,10 +641,30 @@ pub fn tricubic<T: Float>(
             }
         }
         // ex[iy][0] = f, [1] = fy, [2] = fw, [3] = fyw, each as [value, d/dx].
-        let r0 = hv(ys, [ex[0][0][0], ex[1][0][0]], [ex[0][1][0], ex[1][1][0]], t[1]);
-        let r1 = hv(ys, [ex[0][0][1], ex[1][0][1]], [ex[0][1][1], ex[1][1][1]], t[1]);
-        let r2 = hv(ys, [ex[0][2][0], ex[1][2][0]], [ex[0][3][0], ex[1][3][0]], t[1]);
-        let r3 = hv(ys, [ex[0][2][1], ex[1][2][1]], [ex[0][3][1], ex[1][3][1]], t[1]);
+        let r0 = hv(
+            ys,
+            [ex[0][0][0], ex[1][0][0]],
+            [ex[0][1][0], ex[1][1][0]],
+            t[1],
+        );
+        let r1 = hv(
+            ys,
+            [ex[0][0][1], ex[1][0][1]],
+            [ex[0][1][1], ex[1][1][1]],
+            t[1],
+        );
+        let r2 = hv(
+            ys,
+            [ex[0][2][0], ex[1][2][0]],
+            [ex[0][3][0], ex[1][3][0]],
+            t[1],
+        );
+        let r3 = hv(
+            ys,
+            [ex[0][2][1], ex[1][2][1]],
+            [ex[0][3][1], ex[1][3][1]],
+            t[1],
+        );
         *out = [r0[0], r0[1], r1[0], r2[0], r2[1], r3[0]];
     }
     let [f0, fy0, fx0, g0, gy0, gx0] = fw[0];
