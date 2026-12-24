@@ -24,6 +24,7 @@ TESTS="$OUT/bin/RiceMath.Interp.Tests/debug/RiceMath.Interp.Tests.dll"
 export RICEMATH_INTERP_LIB="$LIB"
 dotnet "$TESTS" replay tests/fixtures
 dotnet "$TESTS" coverage capi/include/ricemath_interp.h csharp/README.md
+dotnet "$TESTS" splines tests
 dotnet "$TESTS" errors
 dotnet "$TESTS" threads
 

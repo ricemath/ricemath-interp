@@ -6,6 +6,7 @@ using RiceMath.Interp;
 // Console tests of the C# binding. Usage: Tests MODE [ARGS]. The exit code is not zero when a check fails.
 //   replay DIR            replay the test files of the repository (f64 and f32)
 //   coverage HEADER PAGE  every function of the header has a method or a named reason in the page
+//   splines TESTS         replay the B-spline and smoothing-spline files of tests/
 //   errors                a rejected input gives an InterpException and the process goes on
 //   threads               4 threads call the library at the same time
 //   loader                the message of a missing library names the variable and the file
@@ -22,6 +23,7 @@ internal static class Tests
         {
             case "replay": Replay.Run(args[1]); break;
             case "coverage": Coverage(args[1], args[2]); break;
+            case "splines": Splines.Run(args[1]); break;
             case "errors": Errors(); break;
             case "threads": Threads(); break;
             case "loader": Loader(); break;
@@ -100,6 +102,8 @@ internal static class Tests
         Ok(Interp.Version().Length > 0, "version");
     }
 
+    internal static InterpException Throws(Action a) => Assert(a);
+
     private static InterpException Assert(Action a)
     {
         try
@@ -121,6 +125,15 @@ internal static class Tests
         double[] y = [0, 1, 8, 27, 64];
         double[] d = Interp.CubicSplineSlopes(x, y, End.NotAKnot());
         double want = Interp.CubicEval(x, y, d, Extrapolate.Error, 2.5).Value;
+        try
+        {
+            // One call before the threads start, so that they do not all load the library at the same time.
+            Interp.CheckGrid([0.0, 0.0], 2);
+        }
+        catch (InterpException)
+        {
+        }
+
         var bad = new int[4];
         var ts = Enumerable.Range(0, 4).Select(k => new Thread(() =>
         {

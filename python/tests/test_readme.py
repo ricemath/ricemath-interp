@@ -64,6 +64,8 @@ def test_each_public_function_has_a_section() -> None:
     stub = (PYTHON / "pyrmathinterp" / "__init__.pyi").read_text(encoding="utf-8")
     text = readme_text()
     names = [n for n in re.findall(r"^def (\w+)\(", stub, re.MULTILINE) if not n.endswith("_f32")]
+    # The spline functions are tested in test_splines.py and described in docs/python.md.
+    names = [n for n in names if not n.startswith(("bspline_", "smoothing_spline_"))]
     assert len(names) == 17
     for name in names:
         section = text.split(f"### `{name}`\n", 1)[1].split("\n### ", 1)[0].split("\n## ", 1)[0]

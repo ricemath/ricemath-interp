@@ -25,7 +25,7 @@ function test_docs(document)
                       ['<!-- replay-example -->\n```matlab\n([\s\S]*?)```' ...
                        '\n\n```text\n([\s\S]*?)```'], ...
                       'tokens');
-    assert(numel(examples), 19);
+    assert(numel(examples), 20);
     for k = 1:numel(examples)
         actual = evalc(examples{k}{1});
         assert(strcmp(actual, examples{k}{2}), 'function example %d differs', k);

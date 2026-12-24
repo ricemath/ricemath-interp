@@ -22,6 +22,8 @@ function test_replay()
         lines = source;
     end
     names = ricemath_interp_mex('functions');
+    % The spline commands have no trace lines; test_splines.m covers them.
+    names = names(cellfun('isempty', regexp(names, '^(bspline_|smoothing_spline_)', 'once')));
     functions = cellfun(@(name) str2func(['ricemath.interp.' name]), names, ...
                         'UniformOutput', false);
     seen = false(2, numel(names));

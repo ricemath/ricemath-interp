@@ -69,3 +69,7 @@ condition number of the design matrix.
   of the data, so a faithful rule needs the inverse band matrix. Later row.
 - Weights in the least-squares fit and smoothing splines (a smoothing parameter): later.
 - The C header, Java, Go and the other languages: the next tasks.
+
+## Languages that have the functions now
+
+C, C#, Java, Python, Perl, MATLAB and Octave, R and Fortran have every function above (double and float). COBOL and the Excel XLL: later rows.
