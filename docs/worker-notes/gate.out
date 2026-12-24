@@ -2066,3 +2066,419 @@ wheels.yml: publish job checked
 📦 Including files matching "pyrmathinterp/py.typed"
 📦 Including files matching "pyrmathinterp/__init__.pyi"
 📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathinterp-0.1.2-cp311-abi3-linux_x86_64.whl
+........                                                                 [100%]
+8 passed in 0.79s
+
+== Python: pyo3 package build, clippy and error-class tests (python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+....                                                                     [100%]
+4 passed in 0.02s
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/interp	2.538s
+ok  	ricemath.com/interp/cgo	2.577s
+?   	ricemath.com/interp/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/interp	0.003s
+goos: linux
+goarch: amd64
+pkg: ricemath.com/interp/cgo
+cpu: 11th Gen Intel(R) Core(TM) i7-11850H @ 2.50GHz
+BenchmarkCheckGridGo-16         	       1	      7042 ns/op
+BenchmarkCheckGridCgo-16        	       1	      8781 ns/op
+BenchmarkBicubicSlopesGo-16     	       1	      3490 ns/op
+BenchmarkBicubicSlopesCgo-16    	       1	     22906 ns/op
+PASS
+ok  	ricemath.com/interp/cgo	0.036s
+?   	ricemath.com/interp/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/interp	0.188s
+?   	ricemath.com/interp/cgo	[no test files]
+?   	ricemath.com/interp/internal/fixture	[no test files]
+
+== Ada: build with warnings as errors (ada/)
+
+== Ada: gnatformat --check
+kb: info: can't find a toolchain for the following configuration: language 'Ada', target 'x86_64-linux', default runtime
+warning: no compiler driver defined for language 'Ada'
+
+== Ada: gnatcheck with ada/gnatcheck.rules
+SKIPPED: gnatcheck is not installed
+
+== Ada: gnatprove level 2 (silver) on the SPARK units
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
+ medium: postcondition might fail
+--> ricemath_interp.adb:19:17
+   19 |       with Post => Count_Image'Result'Length >= 1;
+      |                    ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for "grid " & Image (E.TF_Name)
+--> ricemath_interp.adb:33:15
+   32 |                  "grid "
+      |                  ~~~~~~~
+   33 |                  & Image (E.TF_Name)
+      |                  ^~~~~~~~~~~~~~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for "grid " & Image (E.TF_Name) & " has "
+--> ricemath_interp.adb:34:15
+   32 |                  "grid "
+      |                  ~~~~~~~
+      :
+   34 |                  & " has "
+      |                  ^~~~~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for "grid " & Image (E.TF_Name) & " has " & Count_Image (E.TF_Count)
+--> ricemath_interp.adb:35:15
+   32 |                  "grid "
+      |                  ~~~~~~~
+      :
+   35 |                  & Count_Image (E.TF_Count)
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for "grid " & Image (E.TF_Name) & " has " & Count_Image (E.TF_Count) & " points, needs at least "
+--> ricemath_interp.adb:36:15
+   32 |                  "grid "
+      |                  ~~~~~~~
+      :
+   36 |                  & " points, needs at least "
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for "grid " & Image (E.TF_Name) & " has " & Count_Image (E.TF_Count) & " points, needs at least " & Count_Image (E.TF_Needed)
+--> ricemath_interp.adb:37:15
+   32 |                  "grid "
+      |                  ~~~~~~~
+      :
+   37 |                  & Count_Image (E.TF_Needed);
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~~~~
+      + reason for check: returned value must fit in the result type of the function
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for "grid " & Image (E.NI_Name)
+--> ricemath_interp.adb:42:15
+   41 |                  "grid "
+      |                  ~~~~~~~
+   42 |                  & Image (E.NI_Name)
+      |                  ^~~~~~~~~~~~~~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for "grid " & Image (E.NI_Name) & " is not strictly increasing at index "
+--> ricemath_interp.adb:43:15
+   41 |                  "grid "
+      |                  ~~~~~~~
+      :
+   43 |                  & " is not strictly increasing at index "
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for "grid " & Image (E.NI_Name) & " is not strictly increasing at index " & Count_Image (E.NI_Index)
+--> ricemath_interp.adb:44:15
+   41 |                  "grid "
+      |                  ~~~~~~~
+      :
+   44 |                  & Count_Image (E.NI_Index);
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~~~
+      + reason for check: returned value must fit in the result type of the function
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for Image (E.NI_Name) & "["
+--> ricemath_interp.adb:49:15
+   48 |                  Image (E.NI_Name)
+      |                  ~~~~~~~~~~~~~~~~~
+   49 |                  & "["
+      |                  ^~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for Image (E.NI_Name) & "[" & Count_Image (E.NI_Index)
+--> ricemath_interp.adb:50:15
+   48 |                  Image (E.NI_Name)
+      |                  ~~~~~~~~~~~~~~~~~
+      :
+   50 |                  & Count_Image (E.NI_Index)
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for Image (E.NI_Name) & "[" & Count_Image (E.NI_Index) & "] is not finite"
+--> ricemath_interp.adb:51:15
+   48 |                  Image (E.NI_Name)
+      |                  ~~~~~~~~~~~~~~~~~
+      :
+   51 |                  & "] is not finite";
+      |                  ^~~~~~~~~~~~~~~~~~~
+      + reason for check: returned value must fit in the result type of the function
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for Image (E.LM_Name) & " has length "
+--> ricemath_interp.adb:56:15
+   55 |                  Image (E.LM_Name)
+      |                  ~~~~~~~~~~~~~~~~~
+   56 |                  & " has length "
+      |                  ^~~~~~~~~~~~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for Image (E.LM_Name) & " has length " & Count_Image (E.LM_Got)
+--> ricemath_interp.adb:57:15
+   55 |                  Image (E.LM_Name)
+      |                  ~~~~~~~~~~~~~~~~~
+      :
+   57 |                  & Count_Image (E.LM_Got)
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for Image (E.LM_Name) & " has length " & Count_Image (E.LM_Got) & ", expected "
+--> ricemath_interp.adb:58:15
+   55 |                  Image (E.LM_Name)
+      |                  ~~~~~~~~~~~~~~~~~
+      :
+   58 |                  & ", expected "
+      |                  ^~~~~~~~~~~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for Image (E.LM_Name) & " has length " & Count_Image (E.LM_Got) & ", expected " & Count_Image (E.LM_Expected)
+--> ricemath_interp.adb:59:15
+   55 |                  Image (E.LM_Name)
+      |                  ~~~~~~~~~~~~~~~~~
+      :
+   59 |                  & Count_Image (E.LM_Expected);
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      + reason for check: returned value must fit in the result type of the function
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for Image (E.BS_Name) & " has length "
+--> ricemath_interp.adb:64:15
+   63 |                  Image (E.BS_Name)
+      |                  ~~~~~~~~~~~~~~~~~
+   64 |                  & " has length "
+      |                  ^~~~~~~~~~~~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for Image (E.BS_Name) & " has length " & Count_Image (E.BS_Got)
+--> ricemath_interp.adb:65:15
+   63 |                  Image (E.BS_Name)
+      |                  ~~~~~~~~~~~~~~~~~
+      :
+   65 |                  & Count_Image (E.BS_Got)
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for Image (E.BS_Name) & " has length " & Count_Image (E.BS_Got) & ", needs at least "
+--> ricemath_interp.adb:66:15
+   63 |                  Image (E.BS_Name)
+      |                  ~~~~~~~~~~~~~~~~~
+      :
+   66 |                  & ", needs at least "
+      |                  ^~~~~~~~~~~~~~~~~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for Image (E.BS_Name) & " has length " & Count_Image (E.BS_Got) & ", needs at least " & Count_Image (E.BS_Needed)
+--> ricemath_interp.adb:67:15
+   63 |                  Image (E.BS_Name)
+      |                  ~~~~~~~~~~~~~~~~~
+      :
+   67 |                  & Count_Image (E.BS_Needed);
+      |                  ^~~~~~~~~~~~~~~~~~~~~~~~~~
+      + reason for check: returned value must fit in the result type of the function
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for "invalid input " & Image (E.II_Name)
+--> ricemath_interp.adb:72:15
+   71 |                  "invalid input "
+      |                  ~~~~~~~~~~~~~~~~
+   72 |                  & Image (E.II_Name)
+      |                  ^~~~~~~~~~~~~~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for "invalid input " & Image (E.II_Name) & ": "
+--> ricemath_interp.adb:73:15
+   71 |                  "invalid input "
+      |                  ~~~~~~~~~~~~~~~~
+      :
+   73 |                  & ": "
+      |                  ^~~~~~
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for "invalid input " & Image (E.II_Name) & ": " & Image (E.II_Reason)
+--> ricemath_interp.adb:74:15
+   71 |                  "invalid input "
+      |                  ~~~~~~~~~~~~~~~~
+      :
+   74 |                  & Image (E.II_Reason);
+      |                  ^~~~~~~~~~~~~~~~~~~~
+      + reason for check: returned value must fit in the result type of the function
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+
+ low: range check might fail, cannot prove upper bound for Image (E.OR_Name) & " is out of the range of the float type"
+--> ricemath_interp.adb:81:33
+   81 |                  Image (E.OR_Name) & " is out of the range of the float type";
+      |                  ~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      + reason for check: returned value must fit in the result type of the function
+      + possible fix: subprogram at ricemath_interp.ads:70 should mention E in a precondition
+      --> ricemath_interp.ads:70:04
+   70 |       function Message (E : Error) return String;
+      |       ^
+      + provers reached time limit before completing the proof
+Summary logged in /home/kevin/.cache/skybuild-keeper-runs/run-158582-ffe81f56959244118ab6edf0ef68078c/demand-dea2f2a8a0a24fa5b304d72b60f911be-20261224-105225/work/target/ada/lib/gnatprove/gnatprove.out
+
+== Ada: AUnit tests for Float and Long_Float
+
+OK Version equals Cargo.toml
+OK Error texts equal the Rust Display text
+OK Constants for Float
+OK Constants for Long_Float
+OK Fixture row counts equal the Go reader
+OK A bad row names the line
+OK Fixture numbers
+OK Libm ports give the reference bits
+OK Grid unit tests for Float
+OK Grid unit tests for Long_Float
+OK Grid fixture replay in f64 and f32
+OK Bicubic fixtures and Rust properties for Float
+OK Bicubic fixtures and Rust properties for Long_Float
+
+Total Tests Run:   13
+Successful Tests:  13
+Failed Assertions: 0
+Unexpected Errors: 0
+
+== Perl: perl -c and podchecker (perl/)
+perl/blib/lib/Math/RiceMath/Interp/Error.pm syntax OK
+perl/blib/lib/Math/RiceMath/Interp/FFI.pm syntax OK
+perl/blib/lib/Math/RiceMath/Interp.pm syntax OK
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/Interp/Error.pm syntax OK
+perl/lib/Math/RiceMath/Interp/FFI.pm syntax OK
+perl/lib/Math/RiceMath/Interp.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/01-smoke.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/22-pod.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/blib/lib/Math/RiceMath/Interp/Error.pm source OK
+perl/blib/lib/Math/RiceMath/Interp/FFI.pm source OK
+perl/blib/lib/Math/RiceMath/Interp.pm source OK
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/Interp/Error.pm source OK
+perl/lib/Math/RiceMath/Interp/FFI.pm source OK
+perl/lib/Math/RiceMath/Interp.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/01-smoke.t source OK
+perl/t/02-part2.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/22-pod.t source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
