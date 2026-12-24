@@ -1,0 +1,527 @@
+
+== gate prerequisite regression tests
+TAP version 13
+# Subtest: Given Excel TypeScript tests, when Node runs, then native type stripping is available
+ok 1 - Given Excel TypeScript tests, when Node runs, then native type stripping is available
+  ---
+  duration_ms: 6.176571
+  type: 'test'
+  ...
+# Subtest: Given repository lockfiles, when setup runs, then each manifest is fetched locked
+ok 2 - Given repository lockfiles, when setup runs, then each manifest is fetched locked
+  ---
+  duration_ms: 45.776906
+  type: 'test'
+  ...
+# Subtest: Given Ubuntu packages, when setup runs, then apt updates and installs without recommendations
+ok 3 - Given Ubuntu packages, when setup runs, then apt updates and installs without recommendations
+  ---
+  duration_ms: 31.977549
+  type: 'test'
+  ...
+# Subtest: Given a new Perl module, when setup has no provider, then the module is named
+ok 4 - Given a new Perl module, when setup has no provider, then the module is named
+  ---
+  duration_ms: 34.501931
+  type: 'test'
+  ...
+# Subtest: Given a new Rust target, when setup has no provider, then the target is named
+ok 5 - Given a new Rust target, when setup has no provider, then the target is named
+  ---
+  duration_ms: 28.532715
+  type: 'test'
+  ...
+# Subtest: Given removed global TypeScript, when setup is checked, then tsc is named
+ok 6 - Given removed global TypeScript, when setup is checked, then tsc is named
+  ---
+  duration_ms: 31.564783
+  type: 'test'
+  ...
+# Subtest: Given all gate prerequisites, when setup runs, then it supplies each prerequisite
+ok 7 - Given all gate prerequisites, when setup runs, then it supplies each prerequisite
+  ---
+  duration_ms: 30.298714
+  type: 'test'
+  ...
+# Subtest: Given a removed setup install, when prerequisites are checked, then the tool is named
+ok 8 - Given a removed setup install, when prerequisites are checked, then the tool is named
+  ---
+  duration_ms: 49.398022
+  type: 'test'
+  ...
+# Subtest: Given a new gate tool, when setup has no provider, then the tool is named
+ok 9 - Given a new gate tool, when setup has no provider, then the tool is named
+  ---
+  duration_ms: 44.167215
+  type: 'test'
+  ...
+# Subtest: Given removed Rust components, when prerequisites are checked, then the component is named
+ok 10 - Given removed Rust components, when prerequisites are checked, then the component is named
+  ---
+  duration_ms: 39.599151
+  type: 'test'
+  ...
+# Subtest: real release files pass the release gate step
+ok 11 - real release files pass the release gate step
+  ---
+  duration_ms: 48.416674
+  type: 'test'
+  ...
+# Subtest: release gate rejects filled or invalid Zenodo doi
+ok 12 - release gate rejects filled or invalid Zenodo doi
+  ---
+  duration_ms: 35.793789
+  type: 'test'
+  ...
+# Subtest: release gate rejects filled or invalid citation doi
+ok 13 - release gate rejects filled or invalid citation doi
+  ---
+  duration_ms: 40.457654
+  type: 'test'
+  ...
+# Subtest: release gate rejects filled or invalid Zenodo publication date
+ok 14 - release gate rejects filled or invalid Zenodo publication date
+  ---
+  duration_ms: 47.909525
+  type: 'test'
+  ...
+# Subtest: release gate rejects filled or invalid creator orcid
+ok 15 - release gate rejects filled or invalid creator orcid
+  ---
+  duration_ms: 46.216267
+  type: 'test'
+  ...
+# Subtest: release gate rejects filled or invalid citation orcid
+ok 16 - release gate rejects filled or invalid citation orcid
+  ---
+  duration_ms: 44.815698
+  type: 'test'
+  ...
+# Subtest: release gate rejects filled or invalid citation release date
+ok 17 - release gate rejects filled or invalid citation release date
+  ---
+  duration_ms: 40.329414
+  type: 'test'
+  ...
+# Subtest: release gate rejects filled or invalid title mismatch
+ok 18 - release gate rejects filled or invalid title mismatch
+  ---
+  duration_ms: 46.337184
+  type: 'test'
+  ...
+# Subtest: release gate rejects filled or invalid Zenodo license
+ok 19 - release gate rejects filled or invalid Zenodo license
+  ---
+  duration_ms: 43.622188
+  type: 'test'
+  ...
+# Subtest: release gate rejects filled or invalid citation license
+ok 20 - release gate rejects filled or invalid citation license
+  ---
+  duration_ms: 37.698906
+  type: 'test'
+  ...
+# Subtest: release gate rejects filled or invalid citation version
+ok 21 - release gate rejects filled or invalid citation version
+  ---
+  duration_ms: 44.233932
+  type: 'test'
+  ...
+# Subtest: package list of this repository passes the crates.io gate step
+ok 22 - package list of this repository passes the crates.io gate step
+  ---
+  duration_ms: 133.957898
+  type: 'test'
+  ...
+# Subtest: package list with an extra path fails and names it
+ok 23 - package list with an extra path fails and names it
+  ---
+  duration_ms: 139.924289
+  type: 'test'
+  ...
+# Subtest: package list without LICENSE-MIT fails
+ok 24 - package list without LICENSE-MIT fails
+  ---
+  duration_ms: 136.103916
+  type: 'test'
+  ...
+# Subtest: failing cargo package fails the crates.io gate step
+ok 25 - failing cargo package fails the crates.io gate step
+  ---
+  duration_ms: 137.361794
+  type: 'test'
+  ...
+# Subtest: release workflow publishes only from a version tag through trusted publishing with no stored secret
+ok 26 - release workflow publishes only from a version tag through trusted publishing with no stored secret
+  ---
+  duration_ms: 1.280721
+  type: 'test'
+  ...
+# Subtest: release workflow check rejects a secrets token in the publish step
+ok 27 - release workflow check rejects a secrets token in the publish step
+  ---
+  duration_ms: 1.212974
+  type: 'test'
+  ...
+# Subtest: release workflow check rejects id-token in the check job
+ok 28 - release workflow check rejects id-token in the check job
+  ---
+  duration_ms: 0.973383
+  type: 'test'
+  ...
+# Subtest: release workflow check rejects a missing environment
+ok 29 - release workflow check rejects a missing environment
+  ---
+  duration_ms: 0.529609
+  type: 'test'
+  ...
+# Subtest: release workflow check rejects tools/gate.sh in the check job
+ok 30 - release workflow check rejects tools/gate.sh in the check job
+  ---
+  duration_ms: 0.635954
+  type: 'test'
+  ...
+# Subtest: CI runs the setup, prerequisite tests and gate on push and pull request
+ok 31 - CI runs the setup, prerequisite tests and gate on push and pull request
+  ---
+  duration_ms: 6.150289
+  type: 'test'
+  ...
+# Subtest: real wheels.yml passes the PyPI publish gate step
+ok 32 - real wheels.yml passes the PyPI publish gate step
+  ---
+  duration_ms: 43.243598
+  type: 'test'
+  ...
+# Subtest: PyPI publish gate rejects v* tag trigger
+ok 33 - PyPI publish gate rejects v* tag trigger
+  ---
+  duration_ms: 48.103224
+  type: 'test'
+  ...
+# Subtest: PyPI publish gate rejects missing publish job
+ok 34 - PyPI publish gate rejects missing publish job
+  ---
+  duration_ms: 38.88467
+  type: 'test'
+  ...
+# Subtest: PyPI publish gate rejects id-token outside publish
+ok 35 - PyPI publish gate rejects id-token outside publish
+  ---
+  duration_ms: 41.145681
+  type: 'test'
+  ...
+# Subtest: PyPI publish gate rejects unpinned action
+ok 36 - PyPI publish gate rejects unpinned action
+  ---
+  duration_ms: 40.418652
+  type: 'test'
+  ...
+# Subtest: missing tool c++ fails before cargo
+ok 37 - missing tool c++ fails before cargo
+  ---
+  duration_ms: 10.622158
+  type: 'test'
+  ...
+# Subtest: missing tool cargo fails before cargo
+ok 38 - missing tool cargo fails before cargo
+  ---
+  duration_ms: 10.56962
+  type: 'test'
+  ...
+# Subtest: missing tool cc fails before cargo
+ok 39 - missing tool cc fails before cargo
+  ---
+  duration_ms: 9.770515
+  type: 'test'
+  ...
+# Subtest: missing tool clang-tidy fails before cargo
+ok 40 - missing tool clang-tidy fails before cargo
+  ---
+  duration_ms: 8.919084
+  type: 'test'
+  ...
+# Subtest: missing tool cobc fails before cargo
+ok 41 - missing tool cobc fails before cargo
+  ---
+  duration_ms: 7.08713
+  type: 'test'
+  ...
+# Subtest: missing tool cppcheck fails before cargo
+ok 42 - missing tool cppcheck fails before cargo
+  ---
+  duration_ms: 7.573612
+  type: 'test'
+  ...
+# Subtest: missing tool g++ fails before cargo
+ok 43 - missing tool g++ fails before cargo
+  ---
+  duration_ms: 9.389185
+  type: 'test'
+  ...
+# Subtest: missing tool gcc fails before cargo
+ok 44 - missing tool gcc fails before cargo
+  ---
+  duration_ms: 10.281907
+  type: 'test'
+  ...
+# Subtest: missing tool go fails before cargo
+ok 45 - missing tool go fails before cargo
+  ---
+  duration_ms: 9.63071
+  type: 'test'
+  ...
+# Subtest: missing tool gofumpt fails before cargo
+ok 46 - missing tool gofumpt fails before cargo
+  ---
+  duration_ms: 10.299702
+  type: 'test'
+  ...
+# Subtest: missing tool goimports fails before cargo
+ok 47 - missing tool goimports fails before cargo
+  ---
+  duration_ms: 10.361992
+  type: 'test'
+  ...
+# Subtest: missing tool golangci-lint fails before cargo
+ok 48 - missing tool golangci-lint fails before cargo
+  ---
+  duration_ms: 9.745774
+  type: 'test'
+  ...
+# Subtest: missing tool java fails before cargo
+ok 49 - missing tool java fails before cargo
+  ---
+  duration_ms: 12.697767
+  type: 'test'
+  ...
+# Subtest: missing tool javac fails before cargo
+ok 50 - missing tool javac fails before cargo
+  ---
+  duration_ms: 13.010425
+  type: 'test'
+  ...
+# Subtest: missing tool javadoc fails before cargo
+ok 51 - missing tool javadoc fails before cargo
+  ---
+  duration_ms: 11.593839
+  type: 'test'
+  ...
+# Subtest: missing tool node fails before cargo
+ok 52 - missing tool node fails before cargo
+  ---
+  duration_ms: 9.903383
+  type: 'test'
+  ...
+# Subtest: missing tool perl fails before cargo
+ok 53 - missing tool perl fails before cargo
+  ---
+  duration_ms: 11.915801
+  type: 'test'
+  ...
+# Subtest: missing tool perlcritic fails before cargo
+ok 54 - missing tool perlcritic fails before cargo
+  ---
+  duration_ms: 15.716955
+  type: 'test'
+  ...
+# Subtest: missing tool perltidy fails before cargo
+ok 55 - missing tool perltidy fails before cargo
+  ---
+  duration_ms: 12.071077
+  type: 'test'
+  ...
+# Subtest: missing tool podchecker fails before cargo
+ok 56 - missing tool podchecker fails before cargo
+  ---
+  duration_ms: 11.457417
+  type: 'test'
+  ...
+# Subtest: missing tool prove fails before cargo
+ok 57 - missing tool prove fails before cargo
+  ---
+  duration_ms: 11.478388
+  type: 'test'
+  ...
+# Subtest: missing tool ruff fails before cargo
+ok 58 - missing tool ruff fails before cargo
+  ---
+  duration_ms: 12.290545
+  type: 'test'
+  ...
+# Subtest: missing tool rustup fails before cargo
+ok 59 - missing tool rustup fails before cargo
+  ---
+  duration_ms: 12.362432
+  type: 'test'
+  ...
+# Subtest: missing tool staticcheck fails before cargo
+ok 60 - missing tool staticcheck fails before cargo
+  ---
+  duration_ms: 17.609731
+  type: 'test'
+  ...
+# Subtest: missing tool tsc fails before cargo
+ok 61 - missing tool tsc fails before cargo
+  ---
+  duration_ms: 13.228545
+  type: 'test'
+  ...
+# Subtest: missing target thumbv7em-none-eabihf fails before cargo
+ok 62 - missing target thumbv7em-none-eabihf fails before cargo
+  ---
+  duration_ms: 12.947939
+  type: 'test'
+  ...
+# Subtest: missing target wasm32-unknown-unknown fails before cargo
+ok 63 - missing target wasm32-unknown-unknown fails before cargo
+  ---
+  duration_ms: 16.175192
+  type: 'test'
+  ...
+# Subtest: rustup failure fails before cargo
+ok 64 - rustup failure fails before cargo
+  ---
+  duration_ms: 18.326208
+  type: 'test'
+  ...
+# Subtest: missing Perl module FFI::Platypus
+ok 65 - missing Perl module FFI::Platypus
+  ---
+  duration_ms: 18.605019
+  type: 'test'
+  ...
+# Subtest: missing Perl module FFI::Platypus::Record
+ok 66 - missing Perl module FFI::Platypus::Record
+  ---
+  duration_ms: 22.412431
+  type: 'test'
+  ...
+# Subtest: missing Perl module Test2::V0
+ok 67 - missing Perl module Test2::V0
+  ---
+  duration_ms: 22.939172
+  type: 'test'
+  ...
+# Subtest: missing rustfmt component
+ok 68 - missing rustfmt component
+  ---
+  duration_ms: 27.645344
+  type: 'test'
+  ...
+# Subtest: missing clippy component
+ok 69 - missing clippy component
+  ---
+  duration_ms: 20.803299
+  type: 'test'
+  ...
+# Subtest: unpinned workflow actions
+ok 70 - unpinned workflow actions
+  ---
+  duration_ms: 55.825815
+  type: 'test'
+  ...
+# Subtest: pinned workflow actions
+ok 71 - pinned workflow actions
+  ---
+  duration_ms: 55.304741
+  type: 'test'
+  ...
+# Subtest: missing tag comment workflow actions
+ok 72 - missing tag comment workflow actions
+  ---
+  duration_ms: 58.574369
+  type: 'test'
+  ...
+# Subtest: short hash workflow actions
+ok 73 - short hash workflow actions
+  ---
+  duration_ms: 47.353067
+  type: 'test'
+  ...
+# Subtest: nested action workflow actions
+ok 74 - nested action workflow actions
+  ---
+  duration_ms: 45.603313
+  type: 'test'
+  ...
+# Subtest: empty workflow actions
+ok 75 - empty workflow actions
+  ---
+  duration_ms: 42.216647
+  type: 'test'
+  ...
+# Subtest: absent folder workflow actions
+ok 76 - absent folder workflow actions
+  ---
+  duration_ms: 52.927067
+  type: 'test'
+  ...
+1..76
+# tests 76
+# suites 0
+# pass 76
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2538.089666
+
+== workflow actions are pinned by full commit hash
+
+== workflow action pins: no unknown pypi pin, full 40-hex commit refs
+action pins: self-test ok
+action pins: 9 workflow file(s) pinned by full commit hash
+
+== npm workflow: publish only from an npm-v tag in environment npm, a manual run is a dry run
+check_npm_workflow: self-test passed
+check_npm_workflow: .github/workflows/npm.yml passed
+
+== release files: CITATION.cff and .zenodo.json
+
+== Python package version equals the crate version
+
+== crates.io package: file list and size
+crates.io package: 71 files, archive 579715 bytes
+
+== fixtures match tests/fixtures/MANIFEST (standard-library check)
+check_fixtures: 10 files match tests/fixtures/MANIFEST
+
+== each public item has a spec, each spec names an item of a module (standard-library check)
+check_specs: 49 specs, 49 public items implemented, all consistent
+
+== user pages: plain words, Languages line, footer, no banned text (standard-library check)
+self-test ok
+pages ok
+
+== public functions have Usage, Examples, See also and Result Errors sections
+check_fn_docs: 64 public functions, all required sections present
+
+== cargo fmt --check
+
+== cargo clippy -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+
+== cargo clippy for aarch64 with the feature simd
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+
+== batch tests for aarch64 under qemu-aarch64 with the feature simd
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/batch.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-interp/75f8487d1b1ef41b/out/batch-75f8487d1b1ef41b)
+
+running 9 tests
+test complementary_fixture_routes ... ok
+test cubic_f32 ... ok
+test common::given_fixture_routes_when_replayed_then_oracle_and_scale_checks_pass ... ok
+test input_rules_and_partial_writes ... ok
+test kernels_have_equal_bits ... ok
+test cubic_f64 ... ok
+test linear_f32 ... ok
+test nonfinite_results_leave_the_current_output_unwritten ... ok
+test linear_f64 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.39s
+
+
+== lint standard v1
+lint standard v1: ok, 1 baseline exceptions
