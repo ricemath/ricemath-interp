@@ -116,7 +116,10 @@ impl fmt::Display for Error {
                 write!(f, "point {second} equals point {first}")
             }
             Self::IllConditioned { log10_estimate } => {
-                write!(f, "the system is ill-conditioned (condition estimate 1e{log10_estimate})")
+                write!(
+                    f,
+                    "the system is ill-conditioned (condition estimate 1e{log10_estimate})"
+                )
             }
             Self::OutsideGrid => write!(f, "the point is outside the grid"),
             Self::OutOfRange { name } => {
