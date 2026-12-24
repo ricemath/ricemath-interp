@@ -11,6 +11,8 @@ package body Example_Run is
    package Grids is new Ricemath_Interp.Grid (Long_Float);
    package Slopes is new Ricemath_Interp.Pchip (Long_Float, Grids);
    package Plane is new Ricemath_Interp.Bilinear (Long_Float, Grids);
+   package Curve is new Ricemath_Interp.Bspline (Long_Float, Grids);
+   package Smooth is new Ricemath_Interp.Smoothing (Long_Float, Grids);
 
    function Image (V : Long_Float) return String is
       Text : String (1 .. 12);
