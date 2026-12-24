@@ -20,7 +20,7 @@ func smRun(t *testing.T, r []string, f func(x, y, w, fit, slopes, work []float64
 }
 
 func TestSmoothingReplayReferenceRows(t *testing.T) {
-	for _, r := range tsvRows("../tests/smoothing_data/smoothing.tsv") {
+	for _, r := range tsvRows(t, "tests/smoothing_data/smoothing.tsv") {
 		switch r[0] {
 		case "lam":
 			lambda := tsvNum(r[5])

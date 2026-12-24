@@ -32,11 +32,9 @@ func tsvPair(s string) ([]float64, []float64) {
 	return tsvList(a), tsvList(b)
 }
 
-func tsvRows(path string) [][]string {
-	data, err := fs.ReadFile(os.DirFS(filepath.Dir(path)), filepath.Base(path))
-	if err != nil {
-		panic(err)
-	}
+func tsvRows(t testing.TB, rel string) [][]string {
+	t.Helper()
+	data := repoFile(t, rel)
 	var rows [][]string
 	for _, l := range strings.Split(strings.TrimSpace(string(data)), "\n") {
 		if !strings.HasPrefix(l, "#") {
@@ -70,7 +68,7 @@ func within(t *testing.T, got, want, scale, kEps float64, what string) {
 }
 
 func TestBsplineReplayReferenceRows(t *testing.T) {
-	for _, r := range tsvRows("../tests/bspline_data/bspline.tsv") {
+	for _, r := range tsvRows(t, "tests/bspline_data/bspline.tsv") {
 		k := int(tsvNum(r[1]))
 		switch r[0] {
 		case "basis":
