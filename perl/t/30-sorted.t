@@ -22,9 +22,11 @@ if ( !eval { Math::RiceMath::Interp::FFI::library(); 1 } ) {
 # then every value is within k * eps * s0 of the reference, as in tests/batch.rs.
 my $path = File::Spec->catfile( $Bin, ( File::Spec->updir ) x 2, qw(tests fixtures points.tsv) );
 open my $fh, '<', $path or croak "$path: $!";
+my @lines = <$fh>;
+close $fh or croak "$path: $!";
 my %cases;
 my @order;
-while ( my $line = <$fh> ) {
+for my $line (@lines) {
     chomp $line;
     next if $line =~ /\A(?:\#|item\t)/msx;
     my ( $item, $case, $x, $y, $extra, $ext, $t, $error, $value, undef, undef, $s0, undef, undef, $k )
@@ -37,7 +39,6 @@ while ( my $line = <$fh> ) {
         d => $extra eq q{-} ? undef : [ split /,/msx, $extra ], ext => $ext eq 'end' ? 1 : 0, rows => [] };
     push @{ $cases{$key}{rows} }, [ $t, $value, $s0, $k ];
 }
-close $fh or croak "$path: $!";
 ok( scalar @order, 'reference cases were read' );
 my $eps = 2**-52;
 my $bad = 0;
@@ -64,3 +65,4 @@ isa_ok( dies { linear_values_sorted( [ 0, 0 ], [ 1, 2 ], [0.5], 0 ) },
 isa_ok( dies { cubic_values_sorted( [ 0, 1 ], [ 1, 2 ], [1], [0.5], 0 ) },
     ['Math::RiceMath::Interp::Error::LengthMismatch'], 'slopes need one entry per knot' );
 done_testing;
+1;
