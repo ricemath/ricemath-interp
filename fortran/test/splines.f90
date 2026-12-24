@@ -121,7 +121,7 @@ contains
   end subroutine
 
   subroutine small_cases()
-    real(c_double) :: v, info(3), t(5), c(5), fit(5), slopes(5)
+    real(c_double) :: v, info(3), t(9), c(5), fit(5), slopes(5)
     real(c_float) :: v32
     integer :: st, span
     real(c_double) :: vals(2)
