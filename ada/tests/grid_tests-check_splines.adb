@@ -179,7 +179,7 @@ procedure Check_Splines is
          Res   : Sm.Fit_Result;
          R     : Check_Result;
          Sc    : constant Long_Float := Max_Abs (Y);
-         Want  : Vector := Floats (F (6));
+         Want  : constant Vector := Floats (F (if Kind = "sse" then 7 else 6));
          Top   : constant Long_Float := Long_Float'Max (Sc, 1.0);
       begin
          if Kind = "lam" then
@@ -194,7 +194,6 @@ procedure Check_Splines is
          elsif Kind = "sse" then
             Sm.Fit_Sse (X, Y, W, V (Num (F (5))), Fit, Slope, Work, Res, R);
             Ok (R, "sse");
-            Want := Floats (F (7));
             Assert (abs (Long_Float (Res.Lambda) - Num (F (6))) <= 1.0e-7 * Num (F (6)),
                     "sse lambda" & Count'Image);
             Assert (abs (Long_Float (Res.Sse) - Num (F (5))) <= 1.0e-9 * Num (F (5)),
