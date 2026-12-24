@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: nearest_nd
+kind: fn
+module: ndgrid
+status: implemented
+row: INTERP-GRIDS-IN-3-AND-MORE-DIMENSIONS-RS
+signature: "pub fn nearest_nd<T: Float>(axes: &[&[T]], z: &[T], p: &[T], outside: Outside) -> Result<T, Error>"
+summary: "The value of the nearest knot of an N-dimensional grid."
+fixture: "all"
+formulas: "on each axis the knot of least distance, the lower knot at a tie; the value z at that grid point"
+citations:
+  - source: "Derived from the definition of the method; no paper and no code read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) by tools/oracle/gen_ndgrid.py, which shares no code with the crate: nearest rows of tests/ndgrid_data/ndgrid.tsv (exact rational distances)"
+    test: tests/ndgrid.rs
+  - route: S
+    what: "no second route is needed: the exact rational route O has no rounding; scipy is not called"
+    test: tests/ndgrid.rs
+  - route: P
+    what: "a tie takes the lower knot; Outside::Edge gives the edge knot; Outside::Error gives OutsideGrid; invalid p gives InvalidInput"
+    test: tests/ndgrid.rs
+types: [f32, f64]

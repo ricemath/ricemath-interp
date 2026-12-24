@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: Outside
+kind: enum
+module: ndgrid
+status: implemented
+row: INTERP-GRIDS-IN-3-AND-MORE-DIMENSIONS-RS
+signature: "pub enum Outside"
+summary: "The rule for a point outside the grid: error, edge value or extension."
+fixture: "all"
+formulas: "Error: OutsideGrid; Edge: each coordinate moved to the nearest end of its axis, gradient 0 there; Extend: the end cell continues"
+citations:
+  - source: "no formula: the input rules of PLAN.md"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) by tools/oracle/gen_ndgrid.py, which shares no code with the crate: the rows of tests/ndgrid_data/ndgrid.tsv use Outside::Error"
+    test: tests/ndgrid.rs
+  - route: S
+    what: "no second route is needed: the exact rational route O has no rounding; scipy is not called"
+    test: tests/ndgrid.rs
+  - route: P
+    what: "the three modes in tests/ndgrid.rs"
+    test: tests/ndgrid.rs
+types: [f32, f64]

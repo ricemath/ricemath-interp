@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: tricubic_slopes_len
+kind: fn
+module: ndgrid
+status: implemented
+row: INTERP-GRIDS-IN-3-AND-MORE-DIMENSIONS-RS
+signature: "pub fn tricubic_slopes_len(nx: usize, ny: usize, nw: usize) -> usize"
+summary: "The length of the slopes slice of tricubic_slopes."
+fixture: "all"
+formulas: "7 nx ny nw"
+citations:
+  - source: "Derived from the definition of the method; no paper and no code read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) by tools/oracle/gen_ndgrid.py, which shares no code with the crate: the length 7 n is accepted by tricubic_slopes in the cubic3 rows"
+    test: tests/ndgrid.rs
+  - route: S
+    what: "no second route is needed: the exact rational route O has no rounding; scipy is not called"
+    test: tests/ndgrid.rs
+  - route: P
+    what: "the length 7 n - 1 gives LengthMismatch slopes"
+    test: tests/ndgrid.rs
+types: [f32, f64]
