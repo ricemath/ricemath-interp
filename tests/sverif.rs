@@ -1380,7 +1380,9 @@ mod audit {
             // The B-spline specs name their tests in their own route table (tests/bspline.rs).
             .filter(|n| {
                 !std::fs::read_to_string(root.join("spec").join(format!("{n}.yaml")))
-                    .is_ok_and(|t| t.contains("\nmodule: bspline\n"))
+                    .is_ok_and(|t| {
+                        t.contains("\nmodule: bspline\n") || t.contains("\nmodule: smoothing\n")
+                    })
             })
             .collect();
         specs.sort();

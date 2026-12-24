@@ -26,6 +26,7 @@ MODULES = [
     "bilinear",
     "bicubic",
     "bspline",
+    "smoothing",
 ]
 KEYS = [
     "name",
