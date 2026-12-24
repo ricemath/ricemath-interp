@@ -15,17 +15,20 @@ Columns: kind, axes (knots with ';' and axes with '|'), z (';'), point (';'), ex
 """
 
 import pathlib
-from fractions import Fraction as F
+from fractions import Fraction
+
+F = Fraction
 
 OUT = pathlib.Path(__file__).resolve().parent.parent.parent / "tests" / "ndgrid_data" / "ndgrid.tsv"
 
 
-def num(q):
+def num(q: Fraction) -> str:
+    """Return the binary64 nearest to q as text."""
     return repr(float(q))
 
 
-def axis(n, seed):
-    """An uneven increasing axis of dyadic knots."""
+def axis(n: int, seed: int) -> list[Fraction]:
+    """Make an uneven increasing axis of dyadic knots."""
     x, acc = [], F(seed, 4)
     for i in range(n):
         x.append(acc)
@@ -33,14 +36,16 @@ def axis(n, seed):
     return x
 
 
-def cell(x, t):
+def cell(x: list[Fraction], t: Fraction) -> int:
+    """Return the index of the cell of t (the cell on the right of a knot)."""
     i = 0
     while i < len(x) - 2 and t >= x[i + 1]:
         i += 1
     return i
 
 
-def strides(axes):
+def strides(axes: list[list[Fraction]]) -> list[int]:
+    """Return the row-major strides of the axes."""
     st, acc = [], 1
     for a in reversed(axes):
         st.append(acc)
@@ -48,10 +53,13 @@ def strides(axes):
     return list(reversed(st))
 
 
-def linear(axes, z, p):
+def linear(
+    axes: list[list[Fraction]], z: list[Fraction], p: list[Fraction]
+) -> tuple[Fraction, list[Fraction]]:
+    """Return the multilinear value and gradient as exact sums over the corners."""
     st, n = strides(axes), len(axes)
     info = []
-    for a, t in zip(axes, p):
+    for a, t in zip(axes, p, strict=True):
         i = cell(a, t)
         h = a[i + 1] - a[i]
         s = (t - a[i]) / h
@@ -78,20 +86,31 @@ def linear(axes, z, p):
     return value, grad
 
 
-def nearest(axes, z, p):
+def nearest(axes: list[list[Fraction]], z: list[Fraction], p: list[Fraction]) -> Fraction:
+    """Return the value at the nearest knot, the lower knot at a tie."""
     st, off = strides(axes), 0
-    for k, (a, t) in enumerate(zip(axes, p)):
+    for k, (a, t) in enumerate(zip(axes, p, strict=True)):
         i = cell(a, t)
         j = i if t - a[i] <= a[i + 1] - t else i + 1
         off += j * st[k]
     return z[off]
 
 
-def poly(c, t):
-    return sum(ck * t**k for k, ck in enumerate(c)), sum(k * ck * t ** (k - 1) for k, ck in enumerate(c) if k)
+def poly(c: list[Fraction], t: Fraction) -> tuple[Fraction, Fraction]:
+    """Return a polynomial and its derivative at t."""
+    return sum(ck * t**k for k, ck in enumerate(c)), sum(
+        k * ck * t ** (k - 1) for k, ck in enumerate(c) if k
+    )
 
 
-def row(kind, axes, z, p, expect):
+def row(
+    kind: str,
+    axes: list[list[Fraction]],
+    z: list[Fraction],
+    p: list[Fraction],
+    expect: list[Fraction],
+) -> str:
+    """Return one line of the file."""
     return "\t".join(
         [
             kind,
@@ -103,7 +122,8 @@ def row(kind, axes, z, p, expect):
     )
 
 
-def main():
+def main() -> None:
+    """Write the file."""
     rows = []
     for n in range(1, 6):
         for case in range(3):
@@ -117,13 +137,11 @@ def main():
                 for k, a in enumerate(axes)
             ]
             v, g = linear(axes, z, p)
-            rows.append(row("linear", axes, z, p, [v] + g))
+            rows.append(row("linear", axes, z, p, [v, *g]))
             rows.append(row("nearest", axes, z, p, [nearest(axes, z, p)]))
     for case in range(4):
         axes = [axis(4 + (k + case) % 3, 2 * k + case + 1) for k in range(3)]
-        cs = [
-            [F((k * 5 + case * 3 + d) % 7 - 3, 4) for d in range(4)] for k in range(3)
-        ]
+        cs = [[F((k * 5 + case * 3 + d) % 7 - 3, 4) for d in range(4)] for k in range(3)]
         z = [
             poly(cs[0], a)[0] * poly(cs[1], b)[0] * poly(cs[2], c)[0]
             for a in axes[0]
@@ -132,9 +150,13 @@ def main():
         ]
         p = [a[0] + (a[-1] - a[0]) * F((2 * k + case) % 5 + 1, 7) for k, a in enumerate(axes)]
         (fa, da), (fb, db), (fc, dc) = (poly(cs[k], p[k]) for k in range(3))
-        rows.append(row("cubic3", axes, z, p, [fa * fb * fc, da * fb * fc, fa * db * fc, fa * fb * dc]))
+        rows.append(
+            row("cubic3", axes, z, p, [fa * fb * fc, da * fb * fc, fa * db * fc, fa * fb * dc])
+        )
     OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text("# generator: tools/oracle/gen_ndgrid.py\n" + "\n".join(rows) + "\n", encoding="utf-8")
+    OUT.write_text(
+        "# generator: tools/oracle/gen_ndgrid.py\n" + "\n".join(rows) + "\n", encoding="utf-8"
+    )
     print(f"wrote {len(rows)} rows to {OUT}")
 
 
