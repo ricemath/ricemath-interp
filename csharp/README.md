@@ -253,6 +253,46 @@ The output is `0.25`.
 
 `SmoothingSplineLambda(x, y, w, lambda)`. `x` rises and has at least 3 values; `w` is `null` for equal weights, or one weight above 0 for each point. Result: a `SmoothingFit` with `Fit` and `Slopes` at the points (give them to `CubicEval`), `Lambda`, `Edf` (effective degrees of freedom) and `Sse` (weighted squared error). `SmoothingSplineSse(x, y, w, target)` finds the `lambda` that gives the squared error `target`. `SmoothingSplineGcv(x, y, w)` picks `lambda` by cross-validation.
 
+### `BsplineInterpolateEnd`
+
+`BsplineInterpolateEnd(x, y, k, end, left, right)`. Like `BsplineInterpolate`, with the ends `BsplineEnd.NotAKnot`, `Natural` or `Clamped` (odd `k`; `left` and `right` hold `(k - 1) / 2` slopes for `Clamped`).
+
+### `BsplineInterpolateKnots`
+
+`BsplineInterpolateKnots(t, x, y, k)`. Interpolates with knots that you give. Result: the coefficients.
+
+### `BsplineLeastSquares`
+
+`BsplineLeastSquares(t, x, y, k)`. Fits a curve with the knots `t` to more points than coefficients. Result: the coefficients.
+
+### `BsplineDerivative`
+
+`BsplineDerivative(t, c, k, x, order, extrapolate)`. The slope of the given order at `x`.
+
+### `BsplineIntegral`
+
+`BsplineIntegral(t, c, k, a, b)`. The area under the curve from `a` to `b`.
+
+### `BsplineBasis`
+
+`BsplineBasis(t, k, x)`. The `k + 1` basis values that are not 0 at `x`, and the span index.
+
+### `BsplineBasisDerivs`
+
+`BsplineBasisDerivs(t, k, x, order)`. The basis values and their derivatives up to `order`, row by row, and the span index.
+
+### `BsplineInsertKnot`
+
+`BsplineInsertKnot(t, c, k, x)`. Adds a knot and keeps the curve. Result: the new knots and coefficients.
+
+### `SmoothingSplineSse`
+
+`SmoothingSplineSse(x, y, w, target)`. Finds the `lambda` that gives the weighted squared error `target`. Result: a `SmoothingFit`.
+
+### `SmoothingSplineGcv`
+
+`SmoothingSplineGcv(x, y, w)`. Picks `lambda` by generalized cross-validation. Result: a `SmoothingFit`.
+
 ### The version
 
 #### `Version`
