@@ -146,23 +146,20 @@ fn given_one_axis_when_linear_nd_then_equals_linear() {
 
 #[test]
 fn given_linear_function_when_eight_axes_then_value_is_exact_within_rounding() {
-    let axes_data: Vec<Vec<f64>> = (0..8).map(|k| vec![0.0, 1.0 + f64::from(k)]).collect();
-    let axes: Vec<&[f64]> = axes_data.iter().map(Vec::as_slice).collect();
-    // z = sum of (k + 1) * c_k, c_k the k-th coordinate at the knot.
+    // Axis k has the knots 0 and k + 1; z = sum over k of (k + 1) * (coordinate k).
+    let ends: [f64; 8] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
+    let axes_data: Vec<[f64; 2]> = ends.iter().map(|&e| [0.0, e]).collect();
+    let axes: Vec<&[f64]> = axes_data.iter().map(|a| a.as_slice()).collect();
     let z: Vec<f64> = (0..256_usize)
         .map(|i| {
-            (0..8)
-                .map(|k| {
-                    let up = (i >> (7 - k)) & 1;
-                    f64::from(u32::try_from(k).unwrap() + 1) * (up as f64) * (1.0 + k as f64)
-                })
+            ends.iter()
+                .enumerate()
+                .map(|(k, &e)| if (i >> (7 - k)) & 1 == 1 { e * e } else { 0.0 })
                 .sum()
         })
         .collect();
-    let p: Vec<f64> = (0..8).map(|k| 0.5 * (1.0 + f64::from(k))).collect();
-    let want: f64 = (0..8)
-        .map(|k| f64::from(k + 1) * 0.5 * f64::from(k + 1))
-        .sum();
+    let p: Vec<f64> = ends.iter().map(|&e| e / 2.0).collect();
+    let want: f64 = ends.iter().map(|&e| e * e / 2.0).sum();
     close(
         linear_nd(&axes, &z, &p, Outside::Error).unwrap(),
         want,
@@ -310,6 +307,13 @@ fn given_invalid_arguments_when_called_then_each_gives_its_error() {
         ),
         Err(Error::NotFinite { name: "z", .. })
     ));
+}
+
+#[test]
+fn given_invalid_point_or_gradient_when_called_then_each_gives_its_error() {
+    let a = [0.0_f64, 1.0];
+    let z4 = [0.0; 4];
+    let z8 = [0.0; 8];
     // p: length, not finite
     assert!(matches!(
         linear_nd(&[&a, &a], &z4, &[0.5], Outside::Error),
@@ -323,12 +327,17 @@ fn given_invalid_arguments_when_called_then_each_gives_its_error() {
         nearest_nd(&[&a, &a], &z4, &[0.5, f64::NAN], Outside::Error),
         Err(Error::InvalidInput { name: "p", .. })
     ));
-    // grad length
     let mut g = [0.0; 3];
     assert!(matches!(
         linear_nd_grad(&[&a, &a], &z4, &[0.5, 0.5], Outside::Error, &mut g),
         Err(Error::LengthMismatch { name: "grad", .. })
     ));
+}
+
+#[test]
+fn given_invalid_tricubic_arguments_when_called_then_each_gives_its_error() {
+    let a = [0.0_f64, 1.0];
+    let z8 = [0.0; 8];
     // tricubic: slopes length, work length
     let mut s = [0.0; 55];
     assert!(matches!(
