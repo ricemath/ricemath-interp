@@ -91,3 +91,4 @@ of eps at best.
 ## Languages with the functions now
 
 - Rust, and Go (`go/bspline.go`, `go/smoothing.go`, a native port of the Rust code).
+- WebAssembly and JavaScript (`wasm/src/splines.rs`, `wasm/js/interp.js`).
