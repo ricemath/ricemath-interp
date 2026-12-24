@@ -51,9 +51,7 @@ func TestSmoothingReplayReferenceRows(t *testing.T) {
 				}
 			}
 		case "gcv":
-			fit, res, _, y := smRun(t, r, func(x, y, w, f, s, k []float64) (SmoothingFit[float64], error) {
-				return SmoothingSplineGcv(x, y, w, f, s, k)
-			})
+			fit, res, _, y := smRun(t, r, SmoothingSplineGcv[float64])
 			if r[10] == "1" {
 				want := tsvNum(r[5])
 				if math.Abs(res.Lambda-want) > 1e-4*want {

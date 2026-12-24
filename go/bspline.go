@@ -123,8 +123,8 @@ func basisLocal[T Float](t []T, p, i int, x T) loc[T] {
 		var saved T
 		for r := 0; r < j; r++ {
 			temp := out[r] / (right[r+1] + left[j-r])
-			out[r] = saved + T(right[r+1]*temp)
-			saved = T(left[j-r] * temp)
+			out[r] = saved + T(right[r+1]*temp) //nolint:gosec // r+1 <= p < bsplineLocal
+			saved = T(left[j-r] * temp)         //nolint:gosec // j-r <= p < bsplineLocal
 		}
 		out[j] = saved
 	}
@@ -396,7 +396,7 @@ func solveBanded[T Float](work []T, n, k int) error {
 				for col := c; col <= end; col++ {
 					*at(r, col) = *at(r, col) - T(f**at(c, col))
 				}
-				rhs[r] = rhs[r] - T(f*rhs[c])
+				rhs[r] -= T(f * rhs[c])
 			}
 		}
 	}
@@ -417,7 +417,7 @@ func checkWork[T Float](work []T, n, k int) error {
 	return nil
 }
 
-func interpolateCore[T Float](t, x, y []T, k int, clamped bool, left, right []T, plain bool, c, work []T) error {
+func interpolateCore[T Float](t, x, y []T, k int, clamped bool, left, right []T, c, work []T) error {
 	n, err := checkKnots(t, k)
 	if err != nil {
 		return err
@@ -508,7 +508,7 @@ func BsplineInterpolateKnots[T Float](t, x, y []T, k int, c, work []T) error {
 	if err := schoenbergWhitney(t, x, k, n); err != nil {
 		return err
 	}
-	return interpolateCore(t, x, y, k, false, nil, nil, true, c, work)
+	return interpolateCore(t, x, y, k, false, nil, nil, c, work)
 }
 
 // BsplineInterpolate builds the not-a-knot knots into t (len(x)+k+1 values) and the
@@ -516,6 +516,21 @@ func BsplineInterpolateKnots[T Float](t, x, y []T, k int, c, work []T) error {
 // Errors: as BsplineInterpolateEnd.
 func BsplineInterpolate[T Float](x, y []T, k int, t, c, work []T) error {
 	return BsplineInterpolateEnd(x, y, k, BsplineEnd[T]{}, t, c, work)
+}
+
+func checkClampedEnds[T Float](end BsplineEnd[T], h int) error {
+	for _, nv := range []struct {
+		name string
+		v    []T
+	}{{"left", end.Left}, {"right", end.Right}} {
+		if len(nv.v) != h {
+			return &LengthMismatchError{nv.name, h, len(nv.v)}
+		}
+		if err := allFinite(nv.name, nv.v); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // BsplineInterpolateEnd is BsplineInterpolate with an end condition. Natural and clamped
@@ -555,16 +570,8 @@ func BsplineInterpolateEnd[T Float](x, y []T, k int, end BsplineEnd[T], t, c, wo
 	}
 	clamped := end.Kind == BsplineEndClamped
 	if clamped {
-		for _, nv := range []struct {
-			name string
-			v    []T
-		}{{"left", end.Left}, {"right", end.Right}} {
-			if len(nv.v) != h {
-				return &LengthMismatchError{nv.name, h, len(nv.v)}
-			}
-			if err := allFinite(nv.name, nv.v); err != nil {
-				return err
-			}
+		if err := checkClampedEnds(end, h); err != nil {
+			return err
 		}
 	}
 	first, last := x[0], x[n-1]
@@ -583,7 +590,7 @@ func BsplineInterpolateEnd[T Float](x, y []T, k int, end BsplineEnd[T], t, c, wo
 			t[m] = x[m-k]
 		}
 	}
-	return interpolateCore(t, x, y, k, clamped, end.Left, end.Right, plain, c, work)
+	return interpolateCore(t, x, y, k, clamped, end.Left, end.Right, c, work)
 }
 
 // BsplineLeastSquares writes into c the coefficients of the spline on knots t that
@@ -633,9 +640,9 @@ func BsplineLeastSquares[T Float](t, x, y []T, k int, c, work []T) error {
 				if err != nil {
 					return err
 				}
-				work[idx] = work[idx] + T(b[p]*b[q])
+				work[idx] += T(b[p] * b[q])
 			}
-			work[rhs0+i-k+p] = work[rhs0+i-k+p] + T(b[p]*y[m])
+			work[rhs0+i-k+p] += T(b[p] * y[m])
 		}
 	}
 	if err := solveBanded(work, n, k); err != nil {

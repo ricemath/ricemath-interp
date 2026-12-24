@@ -124,7 +124,7 @@ func smFactor[T Float](work []T, m int) error {
 	g0 := 3 * m
 	for j := 0; j < m; j++ {
 		d := rdAt(work, j)
-		if !(d > 0 && isFinite(d)) {
+		if d <= 0 || !isFinite(d) {
 			return &OutOfRangeError{"lambda"}
 		}
 		c1, c2 := rdAt(work, m+j), rdAt(work, 2*m+j)
@@ -189,7 +189,7 @@ func smSolve[T Float](x, y, w []T, lambda T, work []T, m int) (smSolved[T], erro
 	}
 	sse := T(T(lambda*lambda) * ss)
 	dofRes := T(lambda * tr)
-	if !(isFinite(sse) && isFinite(dofRes)) {
+	if !isFinite(sse) || !isFinite(dofRes) {
 		return smSolved[T]{}, &OutOfRangeError{"lambda"}
 	}
 	return smSolved[T]{lambda, sse, dofRes}, nil
@@ -246,7 +246,7 @@ func SmoothingSplineLambda[T Float](x, y, w []T, lambda T, fit, slopes, work []T
 	if err != nil {
 		return SmoothingFit[T]{}, err
 	}
-	if !(isFinite(lambda) && lambda >= 0) {
+	if !isFinite(lambda) || lambda < 0 {
 		return SmoothingFit[T]{}, &InvalidInputError{"lambda", "must be finite and not negative"}
 	}
 	s, err := smSolve(x, y, w, lambda, work, m)
@@ -282,7 +282,7 @@ func SmoothingSplineSse[T Float](x, y, w []T, target T, fit, slopes, work []T) (
 	if err != nil {
 		return SmoothingFit[T]{}, err
 	}
-	if !(isFinite(target) && target > 0) {
+	if !isFinite(target) || target <= 0 {
 		return SmoothingFit[T]{}, &InvalidInputError{"target", "must be finite and greater than 0"}
 	}
 	span := smPow10[T](smDecades[T]())
@@ -337,6 +337,30 @@ func maxFloat[T Float]() T {
 	return T(big)
 }
 
+func smGcvRefine[T Float](x, y, w, work []T, m int, br [3]T, vb T) (T, error) {
+	a, b, cc := br[0], br[1], br[2]
+	for range 30 {
+		l, r := smGeo(a, b), smGeo(b, cc)
+		vl, err := smGcvScore(x, y, w, l, work, m)
+		if err != nil {
+			return 0, err
+		}
+		vr, err := smGcvScore(x, y, w, r, work, m)
+		if err != nil {
+			return 0, err
+		}
+		switch {
+		case vl < vb && vl <= vr:
+			cc, b, vb = b, l, vl
+		case vr < vb:
+			a, b, vb = b, r, vr
+		default:
+			a, cc = l, r
+		}
+	}
+	return b, nil
+}
+
 // SmoothingSplineGcv chooses lambda by generalised cross-validation, then fits as
 // SmoothingSplineLambda. The result carries the chosen Lambda. Errors: those of SmoothingSplineLambda.
 func SmoothingSplineGcv[T Float](x, y, w []T, fit, slopes, work []T) (SmoothingFit[T], error) {
@@ -370,24 +394,9 @@ func SmoothingSplineGcv[T Float](x, y, w []T, fit, slopes, work []T) (SmoothingF
 	if best < last {
 		cc = T(best * step)
 	}
-	for range 30 {
-		l, r := smGeo(a, b), smGeo(b, cc)
-		vl, err := smGcvScore(x, y, w, l, work, m)
-		if err != nil {
-			return SmoothingFit[T]{}, err
-		}
-		vr, err := smGcvScore(x, y, w, r, work, m)
-		if err != nil {
-			return SmoothingFit[T]{}, err
-		}
-		switch {
-		case vl < vb && vl <= vr:
-			cc, b, vb = b, l, vl
-		case vr < vb:
-			a, b, vb = b, r, vr
-		default:
-			a, cc = l, r
-		}
+	b, err = smGcvRefine(x, y, w, work, m, [3]T{a, b, cc}, vb)
+	if err != nil {
+		return SmoothingFit[T]{}, err
 	}
 	s, err := smSolve(x, y, w, b, work, m)
 	if err != nil {
