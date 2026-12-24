@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: idw_value
+kind: fn
+module: scattered
+status: implemented
+row: INTERP-SCATTERED-POINTS-RS
+signature: "pub fn idw_value<T: Float>(dim: usize, pts: &[T], y: &[T], power: u32, p: &[T]) -> Result<T, Error>"
+summary: "Inverse-distance weighting (Shepard) at a point."
+fixture: "all"
+formulas: "sum w_i y_i / sum w_i with w_i = d_i^-power; the value y_i at a data point"
+citations:
+  - source: "Radial basis function interpolation and inverse-distance weighting (derived from the definition; no source or paper was read)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "no exact route: the sums of the definition in mpmath at 60 digits: idw rows of tests/scattered_data/scattered.tsv"
+    test: tests/scattered.rs
+  - route: S
+    what: "the sums of the definition in mpmath at 60 digits: idw rows of tests/scattered_data/scattered.tsv"
+    test: tests/scattered.rs
+  - route: P
+    what: "exact at a data point; the result is inside the range of y; a far point does not overflow; invalid inputs give errors"
+    test: tests/scattered.rs
+types: [f32, f64]
