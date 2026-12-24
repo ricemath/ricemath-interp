@@ -229,7 +229,7 @@ fn check_points<T: Float>(dim: usize, pts: &[T], y: &[T]) -> Result<usize, Error
 fn check_no_duplicates<T: Float>(dim: usize, pts: &[T]) -> Result<(), Error> {
     for (i, a) in pts.chunks_exact(dim).enumerate() {
         for (k, b) in pts.chunks_exact(dim).enumerate().skip(i + 1) {
-            if a.iter().zip(b).all(|(u, v)| u >= v && u <= v) {
+            if a.iter().zip(b).all(|(u, v)| matches!(u.partial_cmp(v), Some(core::cmp::Ordering::Equal))) {
                 return Err(Error::DuplicatePoints {
                     first: i,
                     second: k,
@@ -260,7 +260,7 @@ fn build<T: Float>(
     shape: T,
     smoothing: T,
     a: &mut [T],
-) -> Result<(), Error> {
+) {
     let n = pts.len() / dim;
     let m = rbf_tail_len(kernel, dim);
     let nn = n + m;
@@ -301,7 +301,7 @@ fn solve<T: Float>(a: &mut [T], rhs: &mut [T], nn: usize) -> Result<T, Error> {
                 best = r;
             }
         }
-        if !(best_abs > T::ZERO) {
+        if best_abs.is_nan() || best_abs <= T::ZERO {
             return Ok(T::MAX + T::MAX);
         }
         if best != col {
@@ -325,12 +325,10 @@ fn solve<T: Float>(a: &mut [T], rhs: &mut [T], nn: usize) -> Result<T, Error> {
         let pivot = *get(prow, col)?;
         for (row, r) in tail.chunks_exact_mut(nn).zip(rt.iter_mut()) {
             let f = *get(row, col)? / pivot;
-            if f > T::ZERO || f < T::ZERO {
-                for (cell, &pv) in row.iter_mut().zip(prow).skip(col) {
-                    *cell = (-f).mul_add(pv, *cell);
-                }
-                *r = (-f).mul_add(prhs, *r);
+            for (cell, &pv) in row.iter_mut().zip(prow).skip(col) {
+                *cell = (-f).mul_add(pv, *cell);
             }
+            *r = (-f).mul_add(prhs, *r);
         }
     }
     for i in (0..nn).rev() {
@@ -396,7 +394,7 @@ fn solve<T: Float>(a: &mut [T], rhs: &mut [T], nn: usize) -> Result<T, Error> {
 /// - source: `Radial basis function interpolation with a polynomial tail (derived from the definition; no source read)`
 /// - locator: `missing`
 /// - read: `none`
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "the fit has one argument for each input of the model"
 )]
@@ -445,7 +443,7 @@ pub fn rbf_fit<T: Float>(
     let a = work
         .get_mut(..need)
         .ok_or(Error::OutOfRange { name: "work" })?;
-    build(kernel, dim, pts, shape, smoothing, a)?;
+    build(kernel, dim, pts, shape, smoothing, a);
     for (c, v) in coef
         .iter_mut()
         .zip(y.iter().copied().chain(core::iter::repeat(T::ZERO)))
@@ -599,7 +597,7 @@ pub fn idw_value<T: Float>(
             at = i;
         }
     }
-    if !(dmin > T::ZERO) {
+    if dmin <= T::ZERO {
         return Ok(*get(y, at)?);
     }
     // Weights relative to the nearest point: (dmin / d)^power lies in (0, 1].
@@ -612,7 +610,7 @@ pub fn idw_value<T: Float>(
             w = w * ratio;
         }
         num = w.mul_add(v, num);
-        den = den + w;
+        den += w;
     }
     crate::error::finite("value", num / den)
 }
