@@ -95,6 +95,7 @@ pub mod linear;
 pub mod pchip;
 pub mod periodic;
 pub mod simd;
+pub mod smoothing;
 pub mod spline;
 
 pub use error::Error;
