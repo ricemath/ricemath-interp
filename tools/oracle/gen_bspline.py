@@ -10,10 +10,11 @@ Needs mpmath. The gate does not run it.
 
 import pathlib
 from fractions import Fraction as F
+from itertools import pairwise
 
 import mpmath as mp
 
-mp.mp.dps = 50
+mp.mp.dps = 50  # noqa: V107
 OUT = pathlib.Path(__file__).resolve().parent.parent.parent / "tests" / "bspline_data" / "bspline.tsv"
 
 
@@ -50,36 +51,32 @@ def knots(k):
 
 
 def fl(v):
-    return mp.nstr(mp.mpf(v.numerator) / v.denominator if isinstance(v, F) else v, 25)
+    return str(mp.nstr(mp.mpf(v.numerator) / v.denominator if isinstance(v, F) else v, 25))
 
 
 def lst(v):
     return ";".join(fl(a) for a in v)
 
 
-def hexf(v):
-    return ";".join(str(a) for a in v)
-
-
 PTS = [F(1, 16) + F(j, 8) for j in range(8)]  # inside every interval class
 rows = []
-for k in range(0, 8):
+for k in range(8):
     t = knots(k)
     n = len(t) - k - 1
     c = [F((j * 7 + 3) % 11 - 5, 4) for j in range(n)]
     for x in PTS + [F(0), F(1), F(3, 8)]:
         vals = [basis(t, j, k, x, n) for j in range(n)]
-        assert sum(vals) == 1, (k, x)
+        assert sum(vals, F(0)) == 1, (k, x)
         rows.append(("basis", k, lst(t), lst(c), fl(x), 0, lst(vals)))
-        for r in range(0, min(k, 3) + 1):
+        for r in range(min(k, 3) + 1):
             if x == F(3, 8) and r > 0:
                 continue  # a knot: one-sided derivative, left out
             if x == F(1) and r > 0:
                 continue
-            d = sum(c[j] * dbasis(t, j, k, x, n, r) for j in range(n))
+            d = sum((c[j] * dbasis(t, j, k, x, n, r) for j in range(n)), F(0))
             rows.append(("value", k, lst(t), lst(c), fl(x), r, fl(d)))
     # integral: exact identity for the full domain (a part: route S below)
-    full = sum(c[j] * (t[j + k + 1] - t[j]) / (k + 1) for j in range(n))
+    full = sum((c[j] * (t[j + k + 1] - t[j]) / (k + 1) for j in range(n)), F(0))
     rows.append(("integral", k, lst(t), lst(c), "0;1", 0, fl(full)))
 
 
@@ -102,21 +99,21 @@ def mpknots(k):
 
 
 # partial integral with mp.quad on each knot interval (route S)
-for k in range(0, 8):
+for k in range(8):
     t = mpknots(k)
     n = len(t) - k - 1
     c = [mp.mpf((j * 7 + 3) % 11 - 5) / 4 for j in range(n)]
     a, b = mp.mpf(1) / 8, mp.mpf(7) / 8
     br = sorted(set([a, b] + [u for u in t if a < u < b]))
     q = mp.mpf(0)
-    for lo, hi in zip(br[:-1], br[1:]):
-        q += mp.quad(lambda z: sum(c[j] * mpb(t, j, k, z, n) for j in range(n)), [lo, hi])
+    for lo, hi in pairwise(br):
+        q += mp.quad(lambda z, t=t, c=c, k=k, n=n: sum(c[j] * mpb(t, j, k, z, n) for j in range(n)), [lo, hi])
     rows.append(("integral", k, lst(t), lst(c), "0.125;0.875", 0, mp.nstr(q, 25)))
 
 # interpolation (route S: dense mp.lu_solve of the defining equations)
-XS = [mp.mpf(v) / 16 for v in [0, 2, 3, 6, 7, 9, 12, 13, 16]]
-YS = [mp.mpf(v) / 8 for v in [3, -1, 4, 1, -5, 9, 2, -6, 5]]
-QS = [mp.mpf(v) / 32 for v in [1, 5, 9, 13, 21, 27, 31]]
+XS = [mp.mpf(v) / 16 for v in (0, 2, 3, 6, 7, 9, 12, 13, 16)]
+YS = [mp.mpf(v) / 8 for v in (3, -1, 4, 1, -5, 9, 2, -6, 5)]
+QS = [mp.mpf(v) / 32 for v in (1, 5, 9, 13, 21, 27, 31)]
 
 
 def nak_knots(x, k):
@@ -136,7 +133,6 @@ def dense_interp(x, y, k, kind, left=(), right=()):
     else:
         t = [x[0]] * (k + 1) + list(x[1:-1]) + [x[-1]] * (k + 1)
     m = len(t) - k - 1
-    ncoef = m
     h = (m - n) // 2
     A = mp.zeros(m, m)
     b = mp.zeros(m, 1)
@@ -174,32 +170,32 @@ def clamp_vals(k, kind):
     return [mp.mpf(3 - 2 * q) / 4 for q in range(h)], [mp.mpf(1 + 3 * q) / 8 for q in range(h)]
 
 
-for k in range(0, 8):
+for k in range(8):
     for kind in ("nak", "natural", "clamped"):
         if kind != "nak" and k % 2 == 0:
             continue
         x, y = XS, YS
         left, right = clamp_vals(k, kind)
         t, m, c = dense_interp(x, y, k, kind, left, right)
-        vals = [sum(c[j] * mpb(t, j, k, q, m) for j in range(m)) for q in QS]
+        vals = [sum((c[j] * mpb(t, j, k, q, m) for j in range(m)), mp.mpf(0)) for q in QS]
         rows.append(("interp", k, kind, lst(x), lst(y), lst(left) + "|" + lst(right), lst(QS) + "|" + lst(vals)))
 
 # least squares (route S: normal equations at 50 digits of the design matrix)
-for k in range(0, 8):
+for k in range(8):
     t = mpknots(k)
     n = len(t) - k - 1
-    xs = [mp.mpf(v) / 64 + mp.mpf(1) / 128 for v in range(0, 63)]
+    xs = [mp.mpf(v) / 64 + mp.mpf(1) / 128 for v in range(63)]
     ys = [mp.sin(5 * xx) + xx * xx for xx in xs]
     A = mp.zeros(len(xs), n)
     for i, xx in enumerate(xs):
         for j in range(n):
             A[i, j] = mpb(t, j, k, xx, n)
     cc = mp.lu_solve(A.T * A, A.T * mp.matrix(ys))
-    vals = [sum(cc[j] * mpb(t, j, k, q, n) for j in range(n)) for q in QS]
+    vals = [sum((cc[j] * mpb(t, j, k, q, n) for j in range(n)), mp.mpf(0)) for q in QS]
     rows.append(("lsq", k, lst(t), lst(xs), lst(ys), "", lst(QS) + "|" + lst(vals)))
 
 with OUT.open("w", encoding="utf-8") as fh:
-    fh.write("# generator: tools/oracle/gen_bspline.py (mpmath %s, 50 digits; exact Fractions)\n" % mp.__version__)
+    fh.write(f"# generator: tools/oracle/gen_bspline.py (mpmath {mp.__version__}, 50 digits; exact Fractions)\n")
     for r in rows:
         fh.write("\t".join(str(v) for v in r) + "\n")
 print(len(rows), "rows ->", OUT)
