@@ -73,5 +73,6 @@ condition number of the design matrix.
 ## Languages with the functions now
 
 - Rust, and Go (`go/bspline.go`, `go/smoothing.go`, a native port of the Rust code).
+- Ada (`ada/src/ricemath_interp-bspline.ads`, a native port; the result is a `Check_Result` value, not an exception).
 - WebAssembly and JavaScript (`wasm/src/splines.rs`, `wasm/js/interp.js`).
 - The Excel add-in (`excel/src/splines.ts`), over the WebAssembly module.

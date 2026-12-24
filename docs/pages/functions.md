@@ -834,6 +834,8 @@ assert_eq!(bspline_work_len(10, 3), 110);
 
 ## Smoothing noisy data
 
+You can use the smoothing functions in Rust, Go, Ada (package `Smoothing`), JavaScript and WebAssembly, and in Excel.
+
 A smoothing spline is a smooth curve that follows noisy points without passing through each one. The number `lambda` sets the balance: 0 gives a curve through every point, a very large value gives a straight line. Choose it with [smoothing_spline_gcv](#smoothing_spline_gcv) when you have no better idea, with [smoothing_spline_sse](#smoothing_spline_sse) when you know how large the error may be, or give it yourself to [smoothing_spline_lambda](#smoothing_spline_lambda). The result is the fitted values and the slopes at your points: pass them to `PiecewiseCubic::new` to read the curve anywhere. Every function uses no allocation: you give the buffers, [smoothing_spline_work_len](#smoothing_spline_work_len) gives the size of the work buffer.
 
 #### smoothing_spline_lambda

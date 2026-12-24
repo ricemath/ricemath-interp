@@ -4,7 +4,7 @@
 
 Sometimes you know a value at only a few places. For example, you measure the temperature at 8:00, 12:00 and 16:00. You want the temperature at 10:30. `ricemath_interp` works out that missing value. This is called interpolation.
 It is for engineers who write Ada 2022 and need results that are the same on every platform.
-It does cubic splines, monotone PCHIP, Akima, makima, bilinear and bicubic grids, and cubic evaluation with integrals.
+It does cubic splines, monotone PCHIP, Akima, makima, bilinear and bicubic grids, cubic evaluation with integrals, B-splines of degree 0 to 7, and smoothing splines for noisy data.
 It works in `Float` (about 7 digits) and in `Long_Float` (about 16 digits).
 It checks your numbers and returns an error value, not a wrong answer, when they are bad.
 It uses no allocation and no exception. You give each buffer.

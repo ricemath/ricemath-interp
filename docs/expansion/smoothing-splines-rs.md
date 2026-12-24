@@ -91,5 +91,6 @@ of eps at best.
 ## Languages with the functions now
 
 - Rust, and Go (`go/bspline.go`, `go/smoothing.go`, a native port of the Rust code).
+- Ada (`ada/src/ricemath_interp-smoothing.ads`, a native port; no weights is an empty vector).
 - WebAssembly and JavaScript (`wasm/src/splines.rs`, `wasm/js/interp.js`).
 - The Excel add-in (`excel/src/splines.ts`), over the WebAssembly module.

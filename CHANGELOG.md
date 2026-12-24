@@ -12,6 +12,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 - New functions for B-splines of degree 0 to 7 (`BsplineInterpolate`, `BsplineValue` and the others) and for smoothing splines (`SmoothingSplineGcv`, `SmoothingSplineSse`, `SmoothingSplineLambda`). No present function changed.
 
+## Ada (unreleased)
+
+- New packages `Ricemath_Interp.Bspline` (B-splines of degree 0 to 7: `Interpolate`, `Value_At` and the others) and `Ricemath_Interp.Smoothing` (smoothing splines: `Fit_Gcv`, `Fit_Sse`, `Fit_Lambda`). No present function changed.
+
 ## JavaScript and WebAssembly (unreleased)
 
 - New functions for B-splines of degree 0 to 7 (`bsplineInterpolate`, `bsplineValue` and the others) and for smoothing splines (`smoothingSplineGcv`, `smoothingSplineSse`, `smoothingSplineLambda`). No present function changed.
