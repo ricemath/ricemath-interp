@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import ctypes
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from ._errors import check
 from ._native import LIB, SCALARS, Detail
@@ -36,7 +36,7 @@ class _Ctx:
         self.scalar = SCALARS[suffix]
         self.ptr = ctypes.POINTER(self.scalar)
 
-    def arr(self, values: int | Sequence[float]) -> "ctypes.Array[Any]":
+    def arr(self, values: int | Sequence[float]) -> ctypes.Array:
         if isinstance(values, int):
             return (self.scalar * values)()
         return (self.scalar * len(values))(*values)
@@ -49,41 +49,43 @@ def _run(cfunc: Callable[..., int], args: list) -> None:
 
 def _declare(ctx: _Ctx, base: str, kinds: str) -> Callable[..., int]:
     """Declare `rm_interp_<base><suffix>`. Kinds: p array, z size, T scalar, i int32, s size_t out."""
-    table = {"p": ctx.ptr, "z": _SIZE, "T": ctx.scalar, "i": _I32, "s": ctypes.POINTER(_SIZE)}
+    table = {
+        "p": ctx.ptr,
+        "z": _SIZE,
+        "T": ctx.scalar,
+        "i": _I32,
+        "s": ctypes.POINTER(_SIZE),
+    }
     func = getattr(LIB, f"rm_interp_{base}{ctx.suffix}")
     func.restype = _I32
     func.argtypes = [table[k] for k in kinds] + [_DETAIL]
     return func
 
 
-def _build(suffix: str) -> dict[str, Callable[..., object]]:
-    ctx = _Ctx(suffix)
-    arr = ctx.arr
-    work_len = LIB.rm_interp_bspline_work_len
-    work_len.restype = _SIZE
-    work_len.argtypes = [_SIZE, _SIZE]
-    sm_work_len = LIB.rm_interp_smoothing_spline_work_len
-    sm_work_len.restype = _SIZE
-    sm_work_len.argtypes = [_SIZE]
+def _opt(
+    arr: Callable[..., ctypes.Array], values: Sequence[float] | None
+) -> ctypes.Array | None:
+    """Return a C array for a non-empty optional sequence, else None."""
+    return arr(values) if values is not None and len(values) else None
 
+
+def _end_sizes(n: int, k: int, end: int) -> tuple[int, int]:
+    """Return the coefficient and knot counts of `bspline_interpolate_end`."""
+    nc, nt = (n, n + k + 1) if end == 0 else (n + k - 1, n + 2 * k)
+    return max(nc, 0), max(nt, 0)
+
+
+def _eval_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
+    arr = ctx.arr
     basis_c = _declare(ctx, "bspline_basis", "pzzTpzs")
     derivs_c = _declare(ctx, "bspline_basis_derivs", "pzzTzpzs")
     value_c = _declare(ctx, "bspline_value", "pzpzzTp")
     deriv_c = _declare(ctx, "bspline_derivative", "pzpzzTzip")
     integral_c = _declare(ctx, "bspline_integral", "pzpzzTTp")
-    insert_c = _declare(ctx, "bspline_insert_knot", "pzpzzTpzpz")
-    knots_c = _declare(ctx, "bspline_interpolate_knots", "pzppzzpzpz")
-    interp_c = _declare(ctx, "bspline_interpolate", "ppzzpzpzpz")
-    end_c = _declare(ctx, "bspline_interpolate_end", "ppzzippzpzpzpz")
-    lsq_c = _declare(ctx, "bspline_least_squares", "pzppzzpzpz")
-    smooth_c = {
-        name: _declare(ctx, f"smoothing_spline_{name}", "pppzTpppzp")
-        for name in ("lambda", "sse", "gcv")
-    }
 
     def bspline_basis(t: Sequence[float], k: int, x: float) -> tuple[list[float], int]:
         """Return the k + 1 basis values at `x` and the span index."""
-        out, span = arr(k + 1 if k >= 0 else 0), _SIZE()
+        out, span = arr(max(k + 1, 0)), _SIZE()
         _run(basis_c, [arr(t), len(t), k, x, out, len(out), ctypes.byref(span)])
         return list(out), span.value
 
@@ -95,18 +97,28 @@ def _build(suffix: str) -> dict[str, Callable[..., object]]:
         _run(derivs_c, [arr(t), len(t), k, x, order, out, len(out), ctypes.byref(span)])
         return list(out), span.value
 
-    def bspline_value(t: Sequence[float], c: Sequence[float], k: int, x: float) -> float:
+    def bspline_value(
+        t: Sequence[float], c: Sequence[float], k: int, x: float
+    ) -> float:
         """Return the value of the spline at `x`."""
         out = arr(1)
         _run(value_c, [arr(t), len(t), arr(c), len(c), k, x, out])
         return out[0]
 
     def bspline_derivative(
-        t: Sequence[float], c: Sequence[float], k: int, x: float, order: int, extrapolate: int = 0
+        t: Sequence[float],
+        c: Sequence[float],
+        k: int,
+        x: float,
+        order: int,
+        extrapolate: int = 0,
     ) -> float:
         """Return the derivative of the given order at `x`."""
         out = arr(1)
-        _run(deriv_c, [arr(t), len(t), arr(c), len(c), k, x, order, int(extrapolate), out])
+        _run(
+            deriv_c,
+            [arr(t), len(t), arr(c), len(c), k, x, order, int(extrapolate), out],
+        )
         return out[0]
 
     def bspline_integral(
@@ -117,12 +129,46 @@ def _build(suffix: str) -> dict[str, Callable[..., object]]:
         _run(integral_c, [arr(t), len(t), arr(c), len(c), k, a, b, out])
         return out[0]
 
+    return (
+        bspline_basis,
+        bspline_basis_derivs,
+        bspline_value,
+        bspline_derivative,
+        bspline_integral,
+    )
+
+
+def _fit_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
+    arr = ctx.arr
+    work_len = LIB.rm_interp_bspline_work_len
+    work_len.restype = _SIZE
+    work_len.argtypes = [_SIZE, _SIZE]
+    insert_c = _declare(ctx, "bspline_insert_knot", "pzpzzTpzpz")
+    knots_c = _declare(ctx, "bspline_interpolate_knots", "pzppzzpzpz")
+    interp_c = _declare(ctx, "bspline_interpolate", "ppzzpzpzpz")
+    end_c = _declare(ctx, "bspline_interpolate_end", "ppzzippzpzpzpz")
+    lsq_c = _declare(ctx, "bspline_least_squares", "pzppzzpzpz")
+
     def bspline_insert_knot(
         t: Sequence[float], c: Sequence[float], k: int, x: float
     ) -> tuple[list[float], list[float]]:
         """Insert the knot `x`; return the new knots and coefficients."""
         t_out, c_out = arr(len(t) + 1), arr(len(c) + 1)
-        _run(insert_c, [arr(t), len(t), arr(c), len(c), k, x, t_out, len(t_out), c_out, len(c_out)])
+        _run(
+            insert_c,
+            [
+                arr(t),
+                len(t),
+                arr(c),
+                len(c),
+                k,
+                x,
+                t_out,
+                len(t_out),
+                c_out,
+                len(c_out),
+            ],
+        )
         return list(t_out), list(c_out)
 
     def bspline_interpolate_knots(
@@ -154,12 +200,28 @@ def _build(suffix: str) -> dict[str, Callable[..., object]]:
     ) -> tuple[list[float], list[float]]:
         """Interpolate with end 0 not-a-knot, 1 natural or 2 clamped (odd k)."""
         n = len(x)
-        nc, nt = (n, n + k + 1) if end == 0 else (n + k - 1, n + 2 * k)
-        nc, nt = max(nc, 0), max(nt, 0)
+        nc, nt = _end_sizes(n, k, end)
         t, c, work = arr(nt), arr(nc), arr(int(work_len(nc, k)))
-        lp = arr(left) if len(left) else None
-        rp = arr(right) if len(right) else None
-        _run(end_c, [arr(x), arr(y), n, k, int(end), lp, rp, len(left), t, nt, c, nc, work, len(work)])
+        lp, rp = _opt(arr, left), _opt(arr, right)
+        _run(
+            end_c,
+            [
+                arr(x),
+                arr(y),
+                n,
+                k,
+                int(end),
+                lp,
+                rp,
+                len(left),
+                t,
+                nt,
+                c,
+                nc,
+                work,
+                len(work),
+            ],
+        )
         return list(t), list(c)
 
     def bspline_least_squares(
@@ -171,17 +233,42 @@ def _build(suffix: str) -> dict[str, Callable[..., object]]:
         _run(lsq_c, [arr(t), len(t), arr(x), arr(y), len(x), k, c, nc, work, len(work)])
         return list(c)
 
+    return (
+        bspline_insert_knot,
+        bspline_interpolate_knots,
+        bspline_interpolate,
+        bspline_interpolate_end,
+        bspline_least_squares,
+    )
+
+
+def _smooth_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
+    arr = ctx.arr
+    sm_work_len = LIB.rm_interp_smoothing_spline_work_len
+    sm_work_len.restype = _SIZE
+    sm_work_len.argtypes = [_SIZE]
+    smooth_c = {
+        name: _declare(ctx, f"smoothing_spline_{name}", "pppzTpppzp")
+        for name in ("lambda", "sse", "gcv")
+    }
+
     def _smoothing(name: str) -> Callable[..., SmoothingFit]:
         cfunc = smooth_c[name]
 
         def run(
-            x: Sequence[float], y: Sequence[float], w: Sequence[float] | None, param: float
+            x: Sequence[float],
+            y: Sequence[float],
+            w: Sequence[float] | None,
+            param: float,
         ) -> SmoothingFit:
             n = len(x)
             fit, slopes, info = arr(n), arr(n), arr(3)
             work = arr(int(sm_work_len(n)))
-            wp = None if w is None else arr(w)
-            _run(cfunc, [arr(x), arr(y), wp, n, param, fit, slopes, work, len(work), info])
+            wp = _opt(arr, w)
+            _run(
+                cfunc,
+                [arr(x), arr(y), wp, n, param, fit, slopes, work, len(work), info],
+            )
             return SmoothingFit(list(fit), list(slopes), info[0], info[1], info[2])
 
         return run
@@ -189,13 +276,19 @@ def _build(suffix: str) -> dict[str, Callable[..., object]]:
     s_lambda, s_sse, s_gcv = _smoothing("lambda"), _smoothing("sse"), _smoothing("gcv")
 
     def smoothing_spline_lambda(
-        x: Sequence[float], y: Sequence[float], lam: float, w: Sequence[float] | None = None
+        x: Sequence[float],
+        y: Sequence[float],
+        lam: float,
+        w: Sequence[float] | None = None,
     ) -> SmoothingFit:
         """Fit a smoothing spline with the penalty `lam`."""
         return s_lambda(x, y, w, lam)
 
     def smoothing_spline_sse(
-        x: Sequence[float], y: Sequence[float], target: float, w: Sequence[float] | None = None
+        x: Sequence[float],
+        y: Sequence[float],
+        target: float,
+        w: Sequence[float] | None = None,
     ) -> SmoothingFit:
         """Fit a smoothing spline whose weighted squared error is `target`."""
         return s_sse(x, y, w, target)
@@ -206,26 +299,16 @@ def _build(suffix: str) -> dict[str, Callable[..., object]]:
         """Fit a smoothing spline with lambda from generalized cross-validation."""
         return s_gcv(x, y, w, 0.0)
 
-    funcs = (
-        bspline_basis,
-        bspline_basis_derivs,
-        bspline_value,
-        bspline_derivative,
-        bspline_integral,
-        bspline_insert_knot,
-        bspline_interpolate_knots,
-        bspline_interpolate,
-        bspline_interpolate_end,
-        bspline_least_squares,
-        smoothing_spline_lambda,
-        smoothing_spline_sse,
-        smoothing_spline_gcv,
-    )
+    return smoothing_spline_lambda, smoothing_spline_sse, smoothing_spline_gcv
+
+
+def _build(suffix: str) -> dict[str, Callable[..., object]]:
+    ctx = _Ctx(suffix)
+    funcs = (*_eval_funcs(ctx), *_fit_funcs(ctx), *_smooth_funcs(ctx))
     result: dict[str, Callable[..., object]] = {}
     for f in funcs:
-        f.__name__ = f.__qualname__ = f.__name__ + suffix
-        if suffix:
-            f.__doc__ = (f.__doc__ or "") + " Single precision."
+        f.__name__ += suffix
+        f.__doc__ = (f.__doc__ or "") + (" Single precision." if suffix else "")
         result[f.__name__] = f
     return result
 
