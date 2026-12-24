@@ -506,6 +506,8 @@ Use these when you have a long sorted list of points. One pass is faster than a 
 
 A B-spline is a smooth curve of degree 0 to 7 built from knots and coefficients. Fit it with [bspline_interpolate](#bspline_interpolate) or [bspline_least_squares](#bspline_least_squares), then ask with [bspline_value](#bspline_value). Every function uses no allocation: you give the buffers.
 
+You can use the B-spline functions in Rust, Go, Ada (package `Bspline`), JavaScript and WebAssembly, and in Excel. See the page of each language for the call and an example.
+
 #### bspline_interpolate
 
 **In plain words:** Fits a smooth curve of any degree 0 to 7 through your points and gives the knots and the coefficients of the curve.

@@ -425,6 +425,56 @@ S.Cubic_Spline_Slopes (X, Y, (Kind => Not_A_Knot, others => 0.0), Work, D, R);
 P.Periodic_Spline_Slopes (X, Y, Work, D, R);
 ```
 
+### B-splines (package Bspline)
+
+**In plain words:** A B-spline is a smooth curve of degree 0 to 7 that you write as a sum of small bell-shaped pieces. `Interpolate` finds the curve through your points, and `Value_At` gives its value at a point. The plain call comes first; the other calls follow it.
+
+Make the package with `package Curve is new Ricemath_Interp.Bspline (Long_Float, Grids);`. A spline of degree `K` has `n` coefficients and `n + K + 1` knots. You give every output buffer. `Work` holds `Curve.Work_Len (n, K)` values. Every call returns `Result : out Check_Result`; no call raises an exception.
+
+- `Work_Len (N_Coef, K) return Natural`: the length of `Work`, `N_Coef * (3 * K + 2)`.
+- `Interpolate (X, Y, K, T, C, Work, Result)`: the curve through the points `X`, `Y` (at least `K + 1` points, `X` increasing). `T` gets `X'Length + K + 1` knots and `C` gets `X'Length` coefficients. The ends are not-a-knot.
+- `Interpolate_End (X, Y, K, Kind, Left, Right, T, C, Work, Result)`: the same with `Kind` = `Not_A_Knot_End`, `Natural_End` or `Clamped_End`. `Natural_End` and `Clamped_End` need an odd `K`; they give `X'Length + K - 1` coefficients and `X'Length + 2 * K` knots. `Clamped_End` reads `(K - 1) / 2` end derivatives of order 1, 2, ... from `Left` and `Right`.
+- `Interpolate_Knots (T, X, Y, K, C, Work, Result)`: the curve through the points on knots `T` that you choose. `X` has one point for each coefficient and meets the Schoenberg-Whitney condition (each basis function has a point inside its support).
+- `Least_Squares (T, X, Y, K, C, Work, Result)`: the curve on knots `T` with the smallest sum of squared errors at the points. `X` is not decreasing and has at least as many points as coefficients.
+- `Value_At (T, C, K, X, Value, Result)`: the value at `X` inside the knot range, in the unit of `C`.
+- `Derivative (T, C, K, X, Order, Rule, Value, Result)`: the derivative of order `Order` (unit of `C` per unit of `X` to the power `Order`). With `Rule = End_Piece`, `X` may lie outside the knot range.
+- `Integral (T, C, K, A, B, Value, Result)`: the integral from `A` to `B` (unit of `C` times unit of `X`).
+- `Basis (T, K, X, Values, Span, Result)`: the `K + 1` non-zero basis functions at `X`; `Span` is the index `i`, so the values belong to the functions `i - K` to `i`.
+- `Basis_Derivs (T, K, X, Order, Values, Span, Result)`: the derivatives of order 0 to `Order` of those functions, row by row.
+- `Insert_Knot (T, C, K, X, T_Out, C_Out, Result)`: add the knot `X`; the curve does not change. `T_Out` and `C_Out` are one longer than `T` and `C`.
+
+**Errors:** `Too_Few_Points`, `Not_Finite` and `Not_Increasing` for the knots or the points; `Length_Mismatch` for a buffer or `C`; `Buffer_Too_Short` for `Work` or `Values`; `Invalid_Input` for a degree above 7, an even degree with natural or clamped ends, an order above the degree, a bad point or a failed Schoenberg-Whitney condition; `Outside_Grid` for a point outside the knot range; `Out_Of_Range` when a result is not finite.
+
+**Example:**
+
+```ada
+Curve.Interpolate (X, Y, 3, Knots, Coef, Work, R);
+Curve.Value_At (Knots, Coef, 3, 2.5, V, R);
+```
+
+The program of the Example section above does this for the points `x*x` and prints `B-spline at 2.5: 6.250`.
+
+### Smoothing splines (package Smoothing)
+
+**In plain words:** Fits a smooth curve to noisy data. The curve follows the trend and does not chase every wiggle. `Fit_Gcv` picks the amount of smoothing for you. The plain call comes first.
+
+Make the package with `package Smooth is new Ricemath_Interp.Smoothing (Long_Float, Grids);`. `X` is increasing with at least 3 points. `W` is an empty vector (every weight 1) or has one weight above 0 for each point. `Fit` and `Slopes` have one value for each point: the fitted values (unit of `Y`) and the slopes (unit of `Y` per unit of `X`) at the knots. They are the `Y` and `D` of a piecewise cubic. `Work` has at least `Smooth.Work_Len (N)` = `7 * N` values. The result `Fit_Result` has `Lambda` (the smoothing used), `Edf` (the effective degrees of freedom, from 2 to `N`) and `Sse` (the weighted squared error).
+
+- `Fit_Gcv (X, Y, W, Fit, Slopes, Work, Result, Status)`: chooses the smoothing by generalised cross-validation (the best score of a scan, then a refinement).
+- `Fit_Sse (X, Y, W, Target, Fit, Slopes, Work, Result, Status)`: finds the smoothing so that the weighted squared error equals `Target` (above 0).
+- `Fit_Lambda (X, Y, W, Lambda, Fit, Slopes, Work, Result, Status)`: uses the smoothing `Lambda` that you give (finite, not below 0). With 0 the curve is the natural cubic spline through the points.
+- `Work_Len (N) return Natural`: the length of `Work`.
+
+**Errors (in `Status`):** `Too_Few_Points`, `Not_Increasing`, `Not_Finite`, `Length_Mismatch` for `Y`, `W`, `Fit` or `Slopes`, `Buffer_Too_Short` for `Work`, `Invalid_Input` for a weight, `Lambda` or `Target`, and `Out_Of_Range`.
+
+**Example:**
+
+```ada
+Smooth.Fit_Lambda (X, Y, No_Weight, 0.0, Fit, Slope, Work, Fit_Info, R);
+```
+
+The program of the Example section above prints `degrees of freedom: 5.000` for five points and `Lambda` 0.
+
 ### pchip_slopes
 
 **In plain words:** Makes slopes that never let the curve overshoot your data. Use it when the data only go up or only go down, such as a running total.
