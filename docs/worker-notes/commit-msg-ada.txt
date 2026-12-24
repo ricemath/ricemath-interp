@@ -1,0 +1,3 @@
+ada: B-splines and smoothing splines (native port) with reference replay
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
