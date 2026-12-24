@@ -116,7 +116,7 @@ The class methods PiecewiseCubic::eval and PiecewiseCubic::integral are exposed 
 
 Not in this language: PiecewiseCubic::eval, PiecewiseCubic::integral, Linear::new, Linear::value, Linear::derivative, PiecewiseCubic::new, PiecewiseCubic::value, PiecewiseCubic::derivative, PiecewiseCubic::second_derivative
 
-[check_grid](#check_grid) | [check_values](#check_values) | [find_interval](#find_interval) | [cubic_spline_slopes](#cubic_spline_slopes) | [periodic_spline_slopes](#periodic_spline_slopes) | [pchip_slopes](#pchip_slopes) | [akima_slopes](#akima_slopes) | [makima_slopes](#makima_slopes) | [linear_eval](#linear_eval) | [cubic_eval](#cubic_eval) | [linear_integral](#linear_integral) | [cubic_integral](#cubic_integral) | [linear_values_sorted](#linear_values_sorted) | [cubic_values_sorted](#cubic_values_sorted) | [bilinear](#bilinear) | [bicubic_slopes](#bicubic_slopes) | [bicubic](#bicubic)
+[check_grid](#check_grid) | [check_values](#check_values) | [find_interval](#find_interval) | [cubic_spline_slopes](#cubic_spline_slopes) | [periodic_spline_slopes](#periodic_spline_slopes) | [pchip_slopes](#pchip_slopes) | [akima_slopes](#akima_slopes) | [makima_slopes](#makima_slopes) | [linear_eval](#linear_eval) | [cubic_eval](#cubic_eval) | [linear_integral](#linear_integral) | [cubic_integral](#cubic_integral) | [linear_values_sorted](#linear_values_sorted) | [cubic_values_sorted](#cubic_values_sorted) | [bilinear](#bilinear) | [bicubic_slopes](#bicubic_slopes) | [bicubic](#bicubic) | [bspline_basis](#bspline_basis) | [bspline_basis_derivs](#bspline_basis_derivs) | [bspline_value](#bspline_value) | [bspline_derivative](#bspline_derivative) | [bspline_integral](#bspline_integral) | [bspline_insert_knot](#bspline_insert_knot) | [bspline_interpolate_knots](#bspline_interpolate_knots) | [bspline_interpolate](#bspline_interpolate) | [bspline_interpolate_end](#bspline_interpolate_end) | [bspline_least_squares](#bspline_least_squares) | [smoothing_spline_lambda](#smoothing_spline_lambda) | [smoothing_spline_sse](#smoothing_spline_sse) | [smoothing_spline_gcv](#smoothing_spline_gcv)
 
 ### CHECK_GRID
 
@@ -722,6 +722,476 @@ Office and XLL. XLL requires every argument, including extrapolate.
 ```
 
 **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.
+
+### BSPLINE_BASIS
+
+**In plain words:** Gives the values of the B-spline basis functions that are not zero at one point.
+
+**Call:** `=INTERP.BSPLINE_BASIS(t, k, x)`
+
+Office only. There is no XLL form.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `t` | numeric range | see the text | Finite knots in x units, rising, read row by row; n+k+1 of them. |
+| `k` | numeric cell | see the text | Dimensionless integer degree, 0 to 7. |
+| `x` | numeric cell | see the text | Point in x units, inside the knots. |
+
+**Result:** Column: the number of the first knot interval, then k+1 basis values (dimensionless).
+
+**Errors:**
+
+`#NUM!`: A knot or data value is NaN or infinite, knots do not rise, there are too few points, a count or number is outside its limit, or a point is outside the knots. Correct the input named in the message. `#VALUE!`: a code is not one of the listed codes. See [Errors](#errors) for host failures.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BSPLINE_BASIS({0,0,1,1},1,0.25)
+```
+
+```text
+1.00000000000; 0.750000000000; 0.250000000000
+```
+
+**Method:** It uses the Cox-de Boor recurrence and a banded solver.
+
+### BSPLINE_BASIS_DERIVS
+
+**In plain words:** Gives the basis functions and their derivatives at one point.
+
+**Call:** `=INTERP.BSPLINE_BASIS_DERIVS(t, k, x, order)`
+
+Office only. There is no XLL form.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `t` | numeric range | see the text | Finite knots in x units, rising, read row by row; n+k+1 of them. |
+| `k` | numeric cell | see the text | Dimensionless integer degree, 0 to 7. |
+| `x` | numeric cell | see the text | Point in x units, inside the knots. |
+| `order` | numeric cell | see the text | Dimensionless integer, 0 to k: the highest derivative. |
+
+**Result:** Column: the interval number, then (order+1)*(k+1) values, the values of each order in turn.
+
+**Errors:**
+
+`#NUM!`: A knot or data value is NaN or infinite, knots do not rise, there are too few points, a count or number is outside its limit, or a point is outside the knots. Correct the input named in the message. `#VALUE!`: a code is not one of the listed codes. See [Errors](#errors) for host failures.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BSPLINE_BASIS_DERIVS({0,0,1,1},1,0.25,1)
+```
+
+```text
+1.00000000000; 0.750000000000; 0.250000000000; -1.00000000000; 1.00000000000
+```
+
+**Method:** It uses the Cox-de Boor recurrence and a banded solver.
+
+### BSPLINE_VALUE
+
+**In plain words:** Gives the value of a B-spline at one point.
+
+**Call:** `=INTERP.BSPLINE_VALUE(t, c, k, x)`
+
+Office only. There is no XLL form.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `t` | numeric range | see the text | Finite knots in x units, rising, read row by row; n+k+1 of them. |
+| `c` | numeric range | see the text | Finite coefficients in y units, n of them. |
+| `k` | numeric cell | see the text | Dimensionless integer degree, 0 to 7. |
+| `x` | numeric cell | see the text | Point in x units, inside the knots. |
+
+**Result:** Value in y units.
+
+**Errors:**
+
+`#NUM!`: A knot or data value is NaN or infinite, knots do not rise, there are too few points, a count or number is outside its limit, or a point is outside the knots. Correct the input named in the message. `#VALUE!`: a code is not one of the listed codes. See [Errors](#errors) for host failures.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BSPLINE_VALUE({0,0,1,1},{1,3},1,0.25)
+```
+
+```text
+1.50000000000
+```
+
+**Method:** It uses the Cox-de Boor recurrence and a banded solver.
+
+### BSPLINE_DERIVATIVE
+
+**In plain words:** Gives a derivative of a B-spline at one point.
+
+**Call:** `=INTERP.BSPLINE_DERIVATIVE(t, c, k, x, order, extrapolate)`
+
+Office only. There is no XLL form.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `t` | numeric range | see the text | Finite knots in x units, rising, read row by row; n+k+1 of them. |
+| `c` | numeric range | see the text | Finite coefficients in y units, n of them. |
+| `k` | numeric cell | see the text | Dimensionless integer degree, 0 to 7. |
+| `x` | numeric cell | see the text | Point in x units. |
+| `order` | numeric cell | see the text | Dimensionless integer, 0 to k. Optional; default 1. |
+| `extrapolate` | numeric cell | see the text | Dimensionless integer: 0 error, 1 endPiece. Optional; default 0. |
+
+**Result:** Derivative in y units per x unit to the power order.
+
+**Errors:**
+
+`#NUM!`: A knot or data value is NaN or infinite, knots do not rise, there are too few points, a count or number is outside its limit, or a point is outside the knots. Correct the input named in the message. `#VALUE!`: a code is not one of the listed codes. See [Errors](#errors) for host failures.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BSPLINE_DERIVATIVE({0,0,1,1},{1,3},1,0.25,1,0)
+```
+
+```text
+2.00000000000
+```
+
+**Method:** It uses the Cox-de Boor recurrence and a banded solver.
+
+### BSPLINE_INTEGRAL
+
+**In plain words:** Gives the integral of a B-spline between two points.
+
+**Call:** `=INTERP.BSPLINE_INTEGRAL(t, c, k, a, b)`
+
+Office only. There is no XLL form.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `t` | numeric range | see the text | Finite knots in x units, rising, read row by row; n+k+1 of them. |
+| `c` | numeric range | see the text | Finite coefficients in y units, n of them. |
+| `k` | numeric cell | see the text | Dimensionless integer degree, 0 to 7. |
+| `a` | numeric cell | see the text | Start in x units, inside the knots. |
+| `b` | numeric cell | see the text | End in x units, inside the knots. |
+
+**Result:** Integral in y times x units.
+
+**Errors:**
+
+`#NUM!`: A knot or data value is NaN or infinite, knots do not rise, there are too few points, a count or number is outside its limit, or a point is outside the knots. Correct the input named in the message. `#VALUE!`: a code is not one of the listed codes. See [Errors](#errors) for host failures.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BSPLINE_INTEGRAL({0,0,1,1},{1,3},1,0,1)
+```
+
+```text
+2.00000000000
+```
+
+**Method:** It uses the Cox-de Boor recurrence and a banded solver.
+
+### BSPLINE_INSERT_KNOT
+
+**In plain words:** Adds one knot to a B-spline. The curve does not change.
+
+**Call:** `=INTERP.BSPLINE_INSERT_KNOT(t, c, k, x)`
+
+Office only. There is no XLL form.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `t` | numeric range | see the text | Finite knots in x units, rising, read row by row; n+k+1 of them. |
+| `c` | numeric range | see the text | Finite coefficients in y units, n of them. |
+| `k` | numeric cell | see the text | Dimensionless integer degree, 0 to 7. |
+| `x` | numeric cell | see the text | New knot in x units, inside the knots. |
+
+**Result:** Column: n+k+2 knots (x units), then n+1 coefficients (y units).
+
+**Errors:**
+
+`#NUM!`: A knot or data value is NaN or infinite, knots do not rise, there are too few points, a count or number is outside its limit, or a point is outside the knots. Correct the input named in the message. `#VALUE!`: a code is not one of the listed codes. See [Errors](#errors) for host failures.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BSPLINE_INSERT_KNOT({0,0,1,1},{1,3},1,0.5)
+```
+
+```text
+0.00000000000; 0.00000000000; 0.500000000000; 1.00000000000; 1.00000000000; 1.00000000000; 2.00000000000; 3.00000000000
+```
+
+**Method:** It uses the Cox-de Boor recurrence and a banded solver.
+
+### BSPLINE_INTERPOLATE_KNOTS
+
+**In plain words:** Finds the coefficients of the B-spline that passes through your data, for knots that you give.
+
+**Call:** `=INTERP.BSPLINE_INTERPOLATE_KNOTS(t, x, y, k)`
+
+Office only. There is no XLL form.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `t` | numeric range | see the text | Finite knots in x units, rising, read row by row. |
+| `x` | numeric range | see the text | Finite increasing data points in x units, n of them. |
+| `y` | numeric range | see the text | Finite data values in y units, same count as x. |
+| `k` | numeric cell | see the text | Dimensionless integer degree, 0 to 7. |
+
+**Result:** Column of n coefficients in y units.
+
+**Errors:**
+
+`#NUM!`: A knot or data value is NaN or infinite, knots do not rise, there are too few points, a count or number is outside its limit, or a point is outside the knots. Correct the input named in the message. `#VALUE!`: a code is not one of the listed codes. See [Errors](#errors) for host failures.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BSPLINE_INTERPOLATE_KNOTS({0,0,1,1},{0,1},{1,3},1)
+```
+
+```text
+1.00000000000; 3.00000000000
+```
+
+**Method:** It uses the Cox-de Boor recurrence and a banded solver.
+
+### BSPLINE_INTERPOLATE
+
+**In plain words:** Finds the B-spline of the degree that you give that passes through your data. It chooses the knots.
+
+**Call:** `=INTERP.BSPLINE_INTERPOLATE(x, y, k)`
+
+Office only. There is no XLL form.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range | see the text | Finite increasing data points in x units, at least k+1. |
+| `y` | numeric range | see the text | Finite data values in y units, same count as x. |
+| `k` | numeric cell | see the text | Dimensionless integer degree, 0 to 7. |
+
+**Result:** Column: n+k+1 knots (x units), then n coefficients (y units), n the count of x.
+
+**Errors:**
+
+`#NUM!`: A knot or data value is NaN or infinite, knots do not rise, there are too few points, a count or number is outside its limit, or a point is outside the knots. Correct the input named in the message. `#VALUE!`: a code is not one of the listed codes. See [Errors](#errors) for host failures.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BSPLINE_INTERPOLATE({0,1,2,3},{0,1,0,1},3)
+```
+
+```text
+0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 0.00000000000; 3.33333333333; -2.33333333333; 1.00000000000
+```
+
+**Method:** It uses the Cox-de Boor recurrence and a banded solver.
+
+### BSPLINE_INTERPOLATE_END
+
+**In plain words:** Finds the B-spline through your data with the end condition that you choose: not-a-knot, natural or clamped.
+
+**Call:** `=INTERP.BSPLINE_INTERPOLATE_END(x, y, k, end, left, right)`
+
+Office only. There is no XLL form.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range | see the text | Finite increasing data points in x units. |
+| `y` | numeric range | see the text | Finite data values in y units, same count as x. |
+| `k` | numeric cell | see the text | Dimensionless integer degree, 0 to 7; odd for end 1 and 2. |
+| `end` | numeric cell | see the text | Dimensionless integer: 0 not-a-knot, 1 natural, 2 clamped. |
+| `left` | numeric range | see the text | Derivatives of order 1 up to (k-1)/2 at the first point, for end 2; ignored for the other ends. |
+| `right` | numeric range | see the text | Derivatives of order 1 up to (k-1)/2 at the last point, for end 2; ignored for the other ends. |
+
+**Result:** Column: the knots (x units), then the coefficients (y units); for end 0 n+k+1 and n, else n+2k and n+k-1.
+
+**Errors:**
+
+`#NUM!`: A knot or data value is NaN or infinite, knots do not rise, there are too few points, a count or number is outside its limit, or a point is outside the knots. Correct the input named in the message. `#VALUE!`: a code is not one of the listed codes. See [Errors](#errors) for host failures.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BSPLINE_INTERPOLATE_END({0,1,2,3},{0,1,0,1},3,1,{0},{0})
+```
+
+```text
+0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 1.00000000000; 2.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 0.00000000000; 0.555555555556; 1.66666666667; -0.666666666667; 0.444444444444; 1.00000000000
+```
+
+**Method:** It uses the Cox-de Boor recurrence and a banded solver.
+
+### BSPLINE_LEAST_SQUARES
+
+**In plain words:** Finds the B-spline, with knots that you give, that is closest to noisy data.
+
+**Call:** `=INTERP.BSPLINE_LEAST_SQUARES(t, x, y, k)`
+
+Office only. There is no XLL form.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `t` | numeric range | see the text | Finite knots in x units, rising, read row by row. |
+| `x` | numeric range | see the text | Finite data points in x units. |
+| `y` | numeric range | see the text | Finite data values in y units, same count as x. |
+| `k` | numeric cell | see the text | Dimensionless integer degree, 0 to 7. |
+
+**Result:** Column of n coefficients in y units.
+
+**Errors:**
+
+`#NUM!`: A knot or data value is NaN or infinite, knots do not rise, there are too few points, a count or number is outside its limit, or a point is outside the knots. Correct the input named in the message. `#VALUE!`: a code is not one of the listed codes. See [Errors](#errors) for host failures.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BSPLINE_LEAST_SQUARES({0,0,1,1},{0,0.5,1},{1,2,3},1)
+```
+
+```text
+1.00000000000; 3.00000000000
+```
+
+**Method:** It uses the Cox-de Boor recurrence and a banded solver.
+
+### SMOOTHING_SPLINE_LAMBDA
+
+**In plain words:** Fits a smooth curve to noisy data for a smoothing parameter that you give.
+
+**Call:** `=INTERP.SMOOTHING_SPLINE_LAMBDA(x, y, lambda, w)`
+
+Office only. There is no XLL form.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range | see the text | Finite increasing data points in x units, at least 3. |
+| `y` | numeric range | see the text | Finite data values in y units, same count as x. |
+| `lambda` | numeric cell | see the text | Finite smoothing parameter, not negative, in x cubed per weight. |
+| `w` | numeric range | see the text | Weights above 0, same count as x (use 1 for equal weights). |
+
+**Result:** Column: lambda, effective degrees of freedom, squared error (y squared), n fitted values (y units), n slopes (y per x).
+
+**Errors:**
+
+`#NUM!`: A knot or data value is NaN or infinite, knots do not rise, there are too few points, a count or number is outside its limit, or a point is outside the knots. Correct the input named in the message. `#VALUE!`: a code is not one of the listed codes. See [Errors](#errors) for host failures.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.SMOOTHING_SPLINE_LAMBDA({0,1,2,3,4},{0,1,0,1,0},0.5,{1,1,1,1,1})
+```
+
+```text
+0.500000000000; 2.96377306904; 0.863720694890; 0.214285714286; 0.512987012987; 0.545454545455; 0.512987012987; 0.214285714286; 0.370129870130; 0.155844155844; -1.73472347598e-16; -0.155844155844; -0.370129870130
+```
+
+**Method:** It solves a banded system for the natural cubic spline, and tries values of the smoothing parameter where needed.
+
+### SMOOTHING_SPLINE_SSE
+
+**In plain words:** Fits a smooth curve whose squared error is a target that you give.
+
+**Call:** `=INTERP.SMOOTHING_SPLINE_SSE(x, y, target, w)`
+
+Office only. There is no XLL form.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range | see the text | Finite increasing data points in x units, at least 3. |
+| `y` | numeric range | see the text | Finite data values in y units, same count as x. |
+| `target` | numeric cell | see the text | Finite squared error above 0, in y squared. |
+| `w` | numeric range | see the text | Weights above 0, same count as x (use 1 for equal weights). |
+
+**Result:** Column: lambda, effective degrees of freedom, squared error (y squared), n fitted values (y units), n slopes (y per x).
+
+**Errors:**
+
+`#NUM!`: A knot or data value is NaN or infinite, knots do not rise, there are too few points, a count or number is outside its limit, or a point is outside the knots. Correct the input named in the message. `#VALUE!`: a code is not one of the listed codes. See [Errors](#errors) for host failures.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.SMOOTHING_SPLINE_SSE({0,1,2,3,4},{0,1,0,1,0},0.2,{1,1,1,1,1})
+```
+
+```text
+0.0296096307171; 4.33670148820; 0.200000000000; 0.0720867406512; 0.777453233705; 0.300920051288; 0.777453233705; 0.0720867406512; 1.11112828353; -0.106157087905; -1.66533453694e-16; 0.106157087905; -1.11112828353
+```
+
+**Method:** It solves a banded system for the natural cubic spline, and tries values of the smoothing parameter where needed.
+
+### SMOOTHING_SPLINE_GCV
+
+**In plain words:** Fits a smooth curve to noisy data. Cross-validation chooses the smoothing parameter.
+
+**Call:** `=INTERP.SMOOTHING_SPLINE_GCV(x, y, w)`
+
+Office only. There is no XLL form.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range | see the text | Finite increasing data points in x units, at least 3. |
+| `y` | numeric range | see the text | Finite data values in y units, same count as x. |
+| `w` | numeric range | see the text | Weights above 0, same count as x (use 1 for equal weights). |
+
+**Result:** Column: lambda, effective degrees of freedom, squared error (y squared), n fitted values (y units), n slopes (y per x).
+
+**Errors:**
+
+`#NUM!`: A knot or data value is NaN or infinite, knots do not rise, there are too few points, a count or number is outside its limit, or a point is outside the knots. Correct the input named in the message. `#VALUE!`: a code is not one of the listed codes. See [Errors](#errors) for host failures.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.SMOOTHING_SPLINE_GCV({0,1,2,3,4},{0,1,0.2,1.1,0.1},{1,1,1,1,1})
+```
+
+```text
+1.11103303802e+12; 2.00000000000; 1.09900000000; 0.420000000000; 0.450000000000; 0.480000000000; 0.510000000000; 0.540000000000; 0.0300000000005; 0.0300000000003; 0.0300000000000; 0.0299999999997; 0.0299999999995
+```
+
+**Method:** It solves a banded system for the natural cubic spline, and tries values of the smoothing parameter where needed.
 
 ## Errors
 
