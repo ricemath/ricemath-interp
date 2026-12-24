@@ -9,7 +9,7 @@ summary: "Interpolating spline coefficients for given knots (banded solve)."
 fixture: "all"
 formulas: "Defined by the Cox-de Boor basis and the banded solve of the module docs; see the doc comment."
 citations:
-  - source: "Textbook numerical analysis of B-splines (de Boor, A Practical Guide to Splines); the equations are derived from the definition of the basis"
+  - source: "Spline interpolation by a banded linear system (de Boor, A Practical Guide to Splines); Schoenberg-Whitney theorem"
     locator: "missing"
     read: none
 validation:

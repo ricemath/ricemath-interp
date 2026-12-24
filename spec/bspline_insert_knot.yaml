@@ -9,7 +9,7 @@ summary: "Insert one knot without changing the curve (Boehm)."
 fixture: "all"
 formulas: "c'_j = a_j c_j + (1 - a_j) c_(j-1), a_j = (x - t_j)/(t_(j+k) - t_j) for i-k < j <= i"
 citations:
-  - source: "Textbook numerical analysis of B-splines (de Boor, A Practical Guide to Splines); the equations are derived from the definition of the basis"
+  - source: "Knot insertion (Boehm 1980), derived from the definition of the basis; de Boor, A Practical Guide to Splines"
     locator: "missing"
     read: none
 validation:

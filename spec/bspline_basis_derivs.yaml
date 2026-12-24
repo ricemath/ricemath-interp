@@ -9,7 +9,7 @@ summary: "Derivatives of order 0 to order of the k+1 basis functions not 0 at x.
 fixture: "all"
 formulas: "B'_(j,p) = p (B_(j,p-1)/(t_(j+p) - t_j) - B_(j+1,p-1)/(t_(j+p+1) - t_(j+1))), applied r times to the coefficients"
 citations:
-  - source: "Textbook numerical analysis of B-splines (de Boor, A Practical Guide to Splines); the equations are derived from the definition of the basis"
+  - source: "Derivative of the Cox-de Boor basis, derived from the definition (coefficient differencing); de Boor, A Practical Guide to Splines"
     locator: "missing"
     read: none
 validation:

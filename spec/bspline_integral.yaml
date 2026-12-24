@@ -9,7 +9,7 @@ summary: "The definite integral of a B-spline."
 fixture: "all"
 formulas: "sum_(m >= j) B_(m,k+1) has the derivative (k+1) B_(j,k)/(t_(j+k+1) - t_j); F = sum_j c_j (t_(j+k+1) - t_j)/(k+1) sum_(m >= j) B_(m,k+1)"
 citations:
-  - source: "Textbook numerical analysis of B-splines (de Boor, A Practical Guide to Splines); the equations are derived from the definition of the basis"
+  - source: "Integral of a B-spline from the derivative identity of the Cox-de Boor basis, derived from the definition"
     locator: "missing"
     read: none
 validation:

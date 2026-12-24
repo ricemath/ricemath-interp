@@ -9,7 +9,7 @@ summary: "Length of the work slice of the banded solver."
 fixture: "all"
 formulas: "Defined by the Cox-de Boor basis and the banded solve of the module docs; see the doc comment."
 citations:
-  - source: "Textbook numerical analysis of B-splines (de Boor, A Practical Guide to Splines); the equations are derived from the definition of the basis"
+  - source: "no formula: the size of the banded storage of this module"
     locator: "missing"
     read: none
 validation:

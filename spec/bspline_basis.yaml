@@ -9,7 +9,7 @@ summary: "The k+1 B-spline basis values of degree k that are not 0 at x (Cox-de 
 fixture: "all"
 formulas: "B_(j,0) = 1 on [t_j, t_(j+1)); B_(j,p) = (x - t_j)/(t_(j+p) - t_j) B_(j,p-1) + (t_(j+p+1) - x)/(t_(j+p+1) - t_(j+1)) B_(j+1,p-1); a term with a zero denominator is 0"
 citations:
-  - source: "Textbook numerical analysis of B-splines (de Boor, A Practical Guide to Splines); the equations are derived from the definition of the basis"
+  - source: "Cox-de Boor recurrence for B-spline basis functions (de Boor, A Practical Guide to Splines; Cox 1972; de Boor 1972)"
     locator: "missing"
     read: none
 validation:
