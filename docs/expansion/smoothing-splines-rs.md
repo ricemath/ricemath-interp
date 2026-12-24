@@ -90,4 +90,4 @@ of eps at best.
 
 ## Languages that have the functions now
 
-C, C# and Java have all three functions (double and float). The other languages: later rows.
+C, C#, Java, Python, Perl, MATLAB and Octave, R and Fortran have all three functions (double and float). COBOL and the Excel XLL: later rows.

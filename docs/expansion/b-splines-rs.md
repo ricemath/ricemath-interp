@@ -72,4 +72,4 @@ condition number of the design matrix.
 
 ## Languages that have the functions now
 
-C, C# and Java have every function above (double and float). The other languages: later rows.
+C, C#, Java, Python, Perl, MATLAB and Octave, R and Fortran have every function above (double and float). COBOL and the Excel XLL: later rows.
