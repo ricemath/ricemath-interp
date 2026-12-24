@@ -90,7 +90,7 @@ Move the mouse over a dotted word to see its short meaning.
   - [periodic_spline_slopes](#periodic_spline_slopes): data that repeat.
   - [pchip_slopes](#pchip_slopes): data that only rise or only fall; no overshoot.
   - [akima_slopes](#akima_slopes) and [makima_slopes](#makima_slopes): data with bumps or kinks; use makima when the data have flat parts.
-- **Many points:** [linear_values_sorted](#linear_values_sorted) and [cubic_values_sorted](#cubic_values_sorted) take a `Linear` or a `PiecewiseCubic` that you built and a sorted list of points.
+- **Many points:** [linear_values_sorted](#linear_values_sorted) and [cubic_values_sorted](#cubic_values_sorted) take a `Linear` or a `PiecewiseCubic` that you built and a sorted list of points. In Perl, the Excel add-in file (XLL) and R there is no curve to build: give the knots, values (and slopes) and the sorted points in one call, for example `linear_values_sorted({0,1,2},{12,14,18},{0.5,1.5},0)` gives 13 and 16 in Excel.
 - **Surfaces:** [bilinear](#bilinear) works in one call. For a smooth surface call [bicubic_slopes](#bicubic_slopes) once for the grid, then [bicubic](#bicubic) for each point.
 
 Here is why you must choose the slope function with care. The data below are a step from 0 to 1. The spline curve dips to about -0.13 and rises to about 1.13. The PCHIP curve stays between 0 and 1. Both curves were computed with this library.
