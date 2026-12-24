@@ -28,6 +28,7 @@ MODULES = [
     "bspline",
     "smoothing",
     "ndgrid",
+    "scattered",
 ]
 KEYS = [
     "name",

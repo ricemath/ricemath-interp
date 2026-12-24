@@ -64,6 +64,21 @@ pub enum Error {
         /// What is wrong.
         reason: &'static str,
     },
+    /// Two points of a scattered data set are equal: point `second` has the same coordinates as
+    /// point `first` (`first < second`).
+    DuplicatePoints {
+        /// The index of the first of the two points.
+        first: usize,
+        /// The index of the later point that equals it.
+        second: usize,
+    },
+    /// The linear system of a fit is so badly conditioned that the result would have no
+    /// reliable digit. `estimate` is the estimate of the condition number (infinite when the
+    /// matrix is singular).
+    IllConditioned {
+        /// The condition number estimate (the ratio of the largest to the smallest pivot).
+        estimate: f64,
+    },
     /// A point is outside the grid and the extrapolation rule is [`Extrapolate::Error`].
     ///
     /// [`Extrapolate::Error`]: crate::Extrapolate::Error
@@ -96,6 +111,12 @@ impl fmt::Display for Error {
                 write!(f, "{name} has length {got}, needs at least {needed}")
             }
             Self::InvalidInput { name, reason } => write!(f, "invalid input {name}: {reason}"),
+            Self::DuplicatePoints { first, second } => {
+                write!(f, "point {second} equals point {first}")
+            }
+            Self::IllConditioned { estimate } => {
+                write!(f, "the system is ill-conditioned (condition estimate {estimate:e})")
+            }
             Self::OutsideGrid => write!(f, "the point is outside the grid"),
             Self::OutOfRange { name } => {
                 write!(f, "{name} is out of the range of the float type")
@@ -206,6 +227,17 @@ mod tests {
                     reason: "x",
                 },
                 "invalid input t: x",
+            ),
+            (
+                Error::DuplicatePoints {
+                    first: 1,
+                    second: 4,
+                },
+                "point 4 equals point 1",
+            ),
+            (
+                Error::IllConditioned { estimate: 1e20 },
+                "the system is ill-conditioned (condition estimate 1e20)",
             ),
             (Error::OutsideGrid, "the point is outside the grid"),
             (

@@ -71,6 +71,12 @@ pub trait Float:
     /// `self * a + b` with one rounding (libm).
     #[must_use]
     fn mul_add(self, a: Self, b: Self) -> Self;
+    /// The exponential function (libm).
+    #[must_use]
+    fn exp(self) -> Self;
+    /// The natural logarithm (libm).
+    #[must_use]
+    fn ln(self) -> Self;
     /// True for NaN.
     fn is_nan(self) -> bool;
     /// True when the value is neither infinite nor NaN.
@@ -78,7 +84,7 @@ pub trait Float:
 }
 
 macro_rules! impl_float {
-    ($t:ty, $bits:ty, $sqrt:path, $fma:path, $from_f64:expr) => {
+    ($t:ty, $bits:ty, $sqrt:path, $fma:path, $exp:path, $ln:path, $from_f64:expr) => {
         impl Float for $t {
             const ZERO: Self = 0.0;
             const ONE: Self = 1.0;
@@ -113,6 +119,14 @@ macro_rules! impl_float {
             #[inline]
             fn mul_add(self, a: Self, b: Self) -> Self {
                 $fma(self, a, b)
+            }
+            #[inline]
+            fn exp(self) -> Self {
+                $exp(self)
+            }
+            #[inline]
+            fn ln(self) -> Self {
+                $ln(self)
             }
             #[inline]
             fn is_nan(self) -> bool {
@@ -168,8 +182,8 @@ fn narrow_f64(value: f64) -> f32 {
     f32::from_bits(sign | magnitude)
 }
 
-impl_float!(f32, u32, libm::sqrtf, libm::fmaf, narrow_f64);
-impl_float!(f64, u64, libm::sqrt, libm::fma, core::convert::identity);
+impl_float!(f32, u32, libm::sqrtf, libm::fmaf, libm::expf, libm::logf, narrow_f64);
+impl_float!(f64, u64, libm::sqrt, libm::fma, libm::exp, libm::log, core::convert::identity);
 
 #[cfg(test)]
 mod tests {
