@@ -158,6 +158,12 @@ function functions(e, names, text, single) {
     const ptr = e.rm_interp_wasm_result_ptr();
     return new Float64Array(new Float64Array(e.memory.buffer, ptr, length));
   };
+  /** @param {string} name @param {Numbers} x @param {Numbers} y @param {Numbers} w @param {number} p */
+  const smoothing = (name, x, y, w, p) => {
+    const r = call(name, pack([p, 0, 0, x.length, y.length, w.length], x, y, w));
+    const n = x.length;
+    return { lambda: r[0], edf: r[1], sse: r[2], fit: r.slice(3, 3 + n), slopes: r.slice(3 + n) };
+  };
   return {
     call,
     /** @param {Numbers} x @param {number} minPoints @returns {void} */
@@ -224,5 +230,59 @@ function functions(e, names, text, single) {
       const [value, dx, dy] = call("bicubic", pack([px, py, x.length, y.length], x, y, z, slopes), outside(extrapolate));
       return { value, dx, dy };
     },
+    /** @param {Numbers} t @param {number} k @param {number} x @returns {{index: number, values: Float64Array}} */
+    bsplineBasis(t, k, x) {
+      const r = call("bspline_basis", pack([k, x, 0, t.length, 0, 0], t));
+      return { index: r[0], values: r.slice(1) };
+    },
+    /** @param {Numbers} t @param {number} k @param {number} x @param {number} order @returns {{index: number, values: Float64Array}} Values of order 0 to `order`, each of `k + 1`. */
+    bsplineBasisDerivs(t, k, x, order) {
+      const r = call("bspline_basis_derivs", pack([k, x, order, t.length, 0, 0], t));
+      return { index: r[0], values: r.slice(1) };
+    },
+    /** @param {Numbers} t @param {Numbers} c @param {number} k @param {number} x @returns {number} */
+    bsplineValue(t, c, k, x) { return call("bspline_value", pack([k, x, 0, t.length, c.length, 0], t, c))[0]; },
+    /** @param {Numbers} t @param {Numbers} c @param {number} k @param {number} x @param {number} [order] @param {Extrapolate} [extrapolate] @returns {number} */
+    bsplineDerivative(t, c, k, x, order = 1, extrapolate) {
+      return call("bspline_derivative", pack([k, x, order, t.length, c.length, 0], t, c), outside(extrapolate))[0];
+    },
+    /** @param {Numbers} t @param {Numbers} c @param {number} k @param {number} a @param {number} b @returns {number} */
+    bsplineIntegral(t, c, k, a, b) { return call("bspline_integral", pack([k, a, b, t.length, c.length, 0], t, c))[0]; },
+    /** @param {Numbers} t @param {Numbers} c @param {number} k @param {number} x @returns {{t: Float64Array, c: Float64Array}} */
+    bsplineInsertKnot(t, c, k, x) {
+      const r = call("bspline_insert_knot", pack([k, x, 0, t.length, c.length, 0], t, c));
+      return { t: r.slice(0, t.length + 1), c: r.slice(t.length + 1) };
+    },
+    /** @param {Numbers} t @param {Numbers} x @param {Numbers} y @param {number} k @returns {Float64Array} Coefficients. */
+    bsplineInterpolateKnots(t, x, y, k) {
+      return call("bspline_interpolate_knots", pack([k, 0, 0, t.length, x.length, y.length], t, x, y));
+    },
+    /** @param {Numbers} x @param {Numbers} y @param {number} k @returns {{t: Float64Array, c: Float64Array}} */
+    bsplineInterpolate(x, y, k) {
+      const r = call("bspline_interpolate", pack([k, 0, 0, x.length, y.length, 0], x, y));
+      return { t: r.slice(0, x.length + k + 1), c: r.slice(x.length + k + 1) };
+    },
+    /** @param {Numbers} x @param {Numbers} y @param {number} k @param {"notAKnot" | "natural" | {kind: "clamped", left: Numbers, right: Numbers}} [end] @returns {{t: Float64Array, c: Float64Array}} */
+    bsplineInterpolateEnd(x, y, k, end = "notAKnot") {
+      let code = 0, ends = /** @type {Numbers} */ ([]);
+      if (end === "natural") code = 1;
+      else if (end !== "notAKnot" && end && end.kind === "clamped") {
+        code = 2; ends = pack(end.left, end.right);
+        if (end.left.length !== end.right.length) return bad("left and right need the same length");
+      } else if (end !== "notAKnot") return bad("invalid end condition");
+      const r = call("bspline_interpolate_end", pack([k, 0, 0, x.length, y.length, ends.length], x, y, ends), code);
+      const nk = code === 0 ? x.length + k + 1 : x.length + 2 * k;
+      return { t: r.slice(0, nk), c: r.slice(nk) };
+    },
+    /** @param {Numbers} t @param {Numbers} x @param {Numbers} y @param {number} k @returns {Float64Array} Coefficients. */
+    bsplineLeastSquares(t, x, y, k) {
+      return call("bspline_least_squares", pack([k, 0, 0, t.length, x.length, y.length], t, x, y));
+    },
+    /** @param {Numbers} x @param {Numbers} y @param {number} lambda @param {Numbers} [w] @returns {{lambda: number, edf: number, sse: number, fit: Float64Array, slopes: Float64Array}} */
+    smoothingSplineLambda(x, y, lambda, w = []) { return smoothing("smoothing_spline_lambda", x, y, w, lambda); },
+    /** @param {Numbers} x @param {Numbers} y @param {number} target @param {Numbers} [w] @returns {{lambda: number, edf: number, sse: number, fit: Float64Array, slopes: Float64Array}} */
+    smoothingSplineSse(x, y, target, w = []) { return smoothing("smoothing_spline_sse", x, y, w, target); },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} [w] @returns {{lambda: number, edf: number, sse: number, fit: Float64Array, slopes: Float64Array}} */
+    smoothingSplineGcv(x, y, w = []) { return smoothing("smoothing_spline_gcv", x, y, w, 0); },
   };
 }

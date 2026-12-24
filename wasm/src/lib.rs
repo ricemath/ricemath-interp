@@ -192,8 +192,8 @@ mod tests {
     #[test] fn names_and_version() {
         assert_eq!(status_name(100), c"bad_call");
         assert_eq!(version().to_str().unwrap(), ricemath_interp::VERSION);
-        assert_eq!(FUNCTION_NAMES.len(), 17); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
-        assert_eq!(rm_interp_wasm_function_count(), 17); assert_eq!(rm_interp_wasm_function_name(17), 0);
+        assert_eq!(FUNCTION_NAMES.len(), 30); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
+        assert_eq!(rm_interp_wasm_function_count(), 30); assert_eq!(rm_interp_wasm_function_name(30), 0);
     }
 }
 
