@@ -19,9 +19,9 @@ my %KINDS = (
     bspline_interpolate       => 'aazzazazaz',
     bspline_interpolate_end   => 'aazziaazazazaz',
     bspline_least_squares     => 'azaazzazaz',
-    smoothing_spline_lambda   => 'aaazTaaazaz',
-    smoothing_spline_sse      => 'aaazTaaazaz',
-    smoothing_spline_gcv      => 'aaazTaaazaz',
+    smoothing_spline_lambda   => 'aaazTaaaza',
+    smoothing_spline_sse      => 'aaazTaaaza',
+    smoothing_spline_gcv      => 'aaazTaaaza',
 );
 
 sub _pack { my ( $single, @v ) = @_; return pack( $single ? 'f*' : 'd*', @v ) }
