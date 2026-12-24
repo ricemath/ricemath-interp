@@ -1671,14 +1671,37 @@ macro_rules! spline_exports {
         ricemath_interp::smoothing::smoothing_spline_gcv($x, $y, $w, $f, $s, $k)
     }};
 }
-spline_exports!(f64, "", rm_interp_bspline_basis, rm_interp_bspline_basis_derivs, rm_interp_bspline_value,
-    rm_interp_bspline_derivative, rm_interp_bspline_integral, rm_interp_bspline_insert_knot,
-    rm_interp_bspline_interpolate_knots, rm_interp_bspline_interpolate, rm_interp_bspline_interpolate_end,
-    rm_interp_bspline_least_squares, rm_interp_smoothing_spline_lambda, rm_interp_smoothing_spline_sse,
-    rm_interp_smoothing_spline_gcv);
-spline_exports!(f32, "_f32", rm_interp_bspline_basis_f32, rm_interp_bspline_basis_derivs_f32,
-    rm_interp_bspline_value_f32, rm_interp_bspline_derivative_f32, rm_interp_bspline_integral_f32,
-    rm_interp_bspline_insert_knot_f32, rm_interp_bspline_interpolate_knots_f32,
-    rm_interp_bspline_interpolate_f32, rm_interp_bspline_interpolate_end_f32,
-    rm_interp_bspline_least_squares_f32, rm_interp_smoothing_spline_lambda_f32,
-    rm_interp_smoothing_spline_sse_f32, rm_interp_smoothing_spline_gcv_f32);
+spline_exports!(
+    f64,
+    "",
+    rm_interp_bspline_basis,
+    rm_interp_bspline_basis_derivs,
+    rm_interp_bspline_value,
+    rm_interp_bspline_derivative,
+    rm_interp_bspline_integral,
+    rm_interp_bspline_insert_knot,
+    rm_interp_bspline_interpolate_knots,
+    rm_interp_bspline_interpolate,
+    rm_interp_bspline_interpolate_end,
+    rm_interp_bspline_least_squares,
+    rm_interp_smoothing_spline_lambda,
+    rm_interp_smoothing_spline_sse,
+    rm_interp_smoothing_spline_gcv
+);
+spline_exports!(
+    f32,
+    "_f32",
+    rm_interp_bspline_basis_f32,
+    rm_interp_bspline_basis_derivs_f32,
+    rm_interp_bspline_value_f32,
+    rm_interp_bspline_derivative_f32,
+    rm_interp_bspline_integral_f32,
+    rm_interp_bspline_insert_knot_f32,
+    rm_interp_bspline_interpolate_knots_f32,
+    rm_interp_bspline_interpolate_f32,
+    rm_interp_bspline_interpolate_end_f32,
+    rm_interp_bspline_least_squares_f32,
+    rm_interp_smoothing_spline_lambda_f32,
+    rm_interp_smoothing_spline_sse_f32,
+    rm_interp_smoothing_spline_gcv_f32
+);
