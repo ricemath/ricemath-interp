@@ -313,7 +313,6 @@ fn given_invalid_arguments_when_called_then_each_gives_its_error() {
 fn given_invalid_point_or_gradient_when_called_then_each_gives_its_error() {
     let a = [0.0_f64, 1.0];
     let z4 = [0.0; 4];
-    let z8 = [0.0; 8];
     // p: length, not finite
     assert!(matches!(
         linear_nd(&[&a, &a], &z4, &[0.5], Outside::Error),
