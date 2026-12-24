@@ -116,6 +116,14 @@ fn check_dim(dim: usize) -> Result<(), Error> {
 /// - source: `Polynomial tail of a conditionally positive definite kernel (derived; no source read)`
 /// - locator: `missing`
 /// - read: `none`
+///
+/// # Examples
+///
+/// The example under Usage is run as a test.
+///
+/// # See also
+///
+/// - [`rbf_coef_len`]: the length of `coef`.
 #[must_use]
 pub fn rbf_tail_len(kernel: Kernel, dim: usize) -> usize {
     match kernel {
