@@ -295,16 +295,8 @@ struct Solved<T> {
     dof_res: T,
 }
 
-/// Solves the system at `lambda`. The work slice holds, in blocks of `m` values: the bands 0
-/// to 2 of `M` (then `D` and `L`), `gamma`, and the bands 0 to 2 of `M^-1`.
-fn solve<T: Float>(
-    x: &[T],
-    y: &[T],
-    w: Option<&[T]>,
-    lambda: T,
-    work: &mut [T],
-    m: usize,
-) -> Result<Solved<T>, Error> {
+/// Writes the bands 0 to 2 of `M` and the right side `Q^T y` into the work slice.
+fn assemble<T: Float>(x: &[T], y: &[T], w: Option<&[T]>, lambda: T, work: &mut [T], m: usize) {
     let g0 = 3 * m;
     for j in 0..m {
         let rd0 = (T::ONE / inv_h(x, j) + T::ONE / inv_h(x, j + 1)) / T::THREE;
@@ -329,7 +321,12 @@ fn solve<T: Float>(
         }
         wr(work, g0 + j, s);
     }
-    // L D L^T, in place: band 0 becomes D, bands 1 and 2 become the columns of L.
+}
+
+/// Factors `M = L D L^T` in place (band 0 becomes `D`, bands 1 and 2 the columns of `L`) and
+/// solves for `gamma`, which replaces the right side.
+fn factor<T: Float>(work: &mut [T], m: usize) -> Result<(), Error> {
+    let g0 = 3 * m;
     for j in 0..m {
         let d = rd(work, j);
         if !(d > T::ZERO && d.is_finite()) {
@@ -365,6 +362,22 @@ fn solve<T: Float>(
             - rd(work, 2 * m + j) * rd(work, g0 + j + 2);
         wr(work, g0 + j, v);
     }
+    Ok(())
+}
+
+/// Solves the system at `lambda`. The work slice holds, in blocks of `m` values: the bands 0
+/// to 2 of `M` (then `D` and `L`), `gamma`, and the bands 0 to 2 of `M^-1`.
+fn solve<T: Float>(
+    x: &[T],
+    y: &[T],
+    w: Option<&[T]>,
+    lambda: T,
+    work: &mut [T],
+    m: usize,
+) -> Result<Solved<T>, Error> {
+    assemble(x, y, w, lambda, work, m);
+    factor(work, m)?;
+    let g0 = 3 * m;
     // The bands of M^-1 (Z): z0 = diagonal, z1, z2 = the entries 1 and 2 above it.
     let z = 4 * m;
     for i in (0..m).rev() {

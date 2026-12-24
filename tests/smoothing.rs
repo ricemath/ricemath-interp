@@ -95,7 +95,7 @@ fn given_reference_rows_when_lambda_given_then_agree_within_tolerance() {
                 &mut worst[0],
             );
         }
-        let n = d.x.len() as f64;
+        let n = cnt(d.x.len());
         close(
             res.edf(),
             r[7].parse().unwrap(),
@@ -177,7 +177,7 @@ fn given_noisy_data_when_gcv_then_minimum_agrees_with_fine_scan() {
             }
         }
         // the score at the answer is never above the scanned minimum by more than rounding
-        let n = d.x.len() as f64;
+        let n = cnt(d.x.len());
         let w = d.w.clone().unwrap_or_else(|| vec![1.0; d.x.len()]);
         let sse: f64 = (0..d.x.len())
             .map(|i| w[i] * (d.y[i] - fit[i]).powi(2))
@@ -199,7 +199,7 @@ fn given_lambda_zero_when_fit_then_natural_interpolating_spline() {
         });
         assert_eq!(fit, d.y);
         assert_eq!(res.sse(), 0.0);
-        assert!((res.edf() - d.x.len() as f64).abs() < 1e-12);
+        assert!((res.edf() - cnt(d.x.len())).abs() < 1e-12);
         let mut nat = vec![0.0; d.x.len()];
         let mut work = vec![0.0; 2 * d.x.len()];
         cubic_spline_slopes(&d.x, &d.y, EndCondition::Natural, &mut work, &mut nat).unwrap();
@@ -259,8 +259,8 @@ fn given_f32_when_fit_then_close_to_reference() {
         .find(|r| r[1] == "9" && r[5] == "0.25" && r[4].is_empty())
         .unwrap();
     let d = data(&r);
-    let x: Vec<f32> = d.x.iter().map(|&v| v as f32).collect();
-    let y: Vec<f32> = d.y.iter().map(|&v| v as f32).collect();
+    let x: Vec<f32> = d.x.iter().map(|&v| <f32 as Float>::from_f64(v)).collect();
+    let y: Vec<f32> = d.y.iter().map(|&v| <f32 as Float>::from_f64(v)).collect();
     let (mut fit, mut slopes) = (vec![0.0_f32; 9], vec![0.0_f32; 9]);
     let mut work = vec![0.0_f32; smoothing_spline_work_len(9)];
     let res =
@@ -288,7 +288,7 @@ fn given_many_points_when_fit_then_time_is_linear() {
     let t = std::time::Instant::now();
     let res =
         smoothing_spline_lambda(&x, &y, None, 10.0, &mut fit, &mut slopes, &mut work).unwrap();
-    assert!(res.edf() > 2.0 && res.edf() < n as f64);
+    assert!(res.edf() > 2.0 && res.edf() < cnt(n));
     assert!(t.elapsed().as_secs() < 10);
     // the fit is smoother than the data: the squared error is positive and below the data scatter
     assert!(res.sse() > 0.0);
