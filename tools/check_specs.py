@@ -27,6 +27,7 @@ MODULES = [
     "bicubic",
     "bspline",
     "smoothing",
+    "ndgrid",
 ]
 KEYS = [
     "name",

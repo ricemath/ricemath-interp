@@ -1377,10 +1377,15 @@ mod audit {
             .expect("spec dir")
             .filter_map(|e| e.ok()?.file_name().into_string().ok())
             .filter_map(|n| n.strip_suffix(".yaml").map(str::to_string))
-            // The B-spline specs name their tests in their own route table (tests/bspline.rs).
+            // The B-spline, smoothing and N-dimensional grid specs name their tests in their own
+            // route table (tests/bspline.rs, tests/smoothing.rs, tests/ndgrid.rs).
             .filter(|n| {
                 !std::fs::read_to_string(root.join("spec").join(format!("{n}.yaml"))).is_ok_and(
-                    |t| t.contains("\nmodule: bspline\n") || t.contains("\nmodule: smoothing\n"),
+                    |t| {
+                        t.contains("\nmodule: bspline\n")
+                            || t.contains("\nmodule: smoothing\n")
+                            || t.contains("\nmodule: ndgrid\n")
+                    },
                 )
             })
             .collect();

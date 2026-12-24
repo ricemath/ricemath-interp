@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: tricubic
+kind: fn
+module: ndgrid
+status: implemented
+row: INTERP-GRIDS-IN-3-AND-MORE-DIMENSIONS-RS
+signature: "pub fn tricubic<T: Float>(x: &[T], y: &[T], w: &[T], z: &[T], slopes: &[T], p: [T; 3], outside: Outside) -> Result<[T; 4], Error>"
+summary: "Tricubic interpolation on a 3-D grid: value and the three partial derivatives."
+fixture: "all"
+formulas: "cubic Hermite along x on the 4 cell edges, then y, then w, with z, zx, zy, zxy, zw, zxw, zyw, zxyw at the corners; the gradient from the derivatives of the same steps"
+citations:
+  - source: "Tensor-product cubic Hermite interpolation (derived from the bicubic method of this crate by one more factor)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) by tools/oracle/gen_ndgrid.py, which shares no code with the crate: cubic3 rows of tests/ndgrid_data/ndgrid.tsv: a product of cubics, exact rational value and gradient"
+    test: tests/ndgrid.rs
+  - route: S
+    what: "no second route is needed: the exact rational route O has no rounding; scipy is not called"
+    test: tests/ndgrid.rs
+  - route: P
+    what: "invalid slopes length and p give their errors; the three outside modes; a constant has a zero gradient"
+    test: tests/ndgrid.rs
+types: [f32, f64]

@@ -7,6 +7,7 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 - New module `ricemath_interp::bspline`: B-splines of degree 0 to 7 (basis and derivatives, value, derivative, integral, knot insertion, interpolation with not-a-knot, natural and clamped ends, least squares). No present function changed.
 
 - New module `ricemath_interp::smoothing`: cubic smoothing splines for noisy data with weights, with lambda given, a squared-error target, or generalised cross-validation (`smoothing_spline_lambda`, `smoothing_spline_sse`, `smoothing_spline_gcv`); they report lambda, the effective degrees of freedom and the squared error. No present function changed.
+- New module `ricemath_interp::ndgrid`: linear interpolation on a rectilinear grid with 1 to 8 axes (`linear_nd`, `linear_nd_grad`, `linear3`), nearest-value lookup (`nearest_nd`) and tricubic interpolation in 3 dimensions (`tricubic_slopes`, `tricubic`), with the gradient and the choice `Outside` for points outside the grid. No present function changed.
 
 ## Go (unreleased)
 
