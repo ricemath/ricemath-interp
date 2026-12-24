@@ -149,7 +149,7 @@ fn given_linear_function_when_eight_axes_then_value_is_exact_within_rounding() {
     // Axis k has the knots 0 and k + 1; z = sum over k of (k + 1) * (coordinate k).
     let ends: [f64; 8] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
     let axes_data: Vec<[f64; 2]> = ends.iter().map(|&e| [0.0, e]).collect();
-    let axes: Vec<&[f64]> = axes_data.iter().map(|a| a.as_slice()).collect();
+    let axes: Vec<&[f64]> = axes_data.iter().map(<[f64; 2]>::as_slice).collect();
     let z: Vec<f64> = (0..256_usize)
         .map(|i| {
             ends.iter()
