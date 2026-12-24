@@ -123,7 +123,7 @@ func basisLocal[T Float](t []T, p, i int, x T) loc[T] {
 		var saved T
 		for r := 0; r < j; r++ {
 			temp := out[r] / (right[r+1] + left[j-r]) //nolint:gosec // indices are at most p, below bsplineLocal
-			out[r] = saved + T(right[r+1]*temp)
+			out[r] = saved + T(right[r+1]*temp)       //nolint:gosec // indices are at most p, below bsplineLocal
 			saved = T(left[j-r] * temp)
 		}
 		out[j] = saved
