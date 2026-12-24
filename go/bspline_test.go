@@ -86,83 +86,83 @@ func TestBsplineReplayReferenceRows(t *testing.T) {
 }
 
 func replayBasis(t *testing.T, r []string, k int) {
-		knots, x, want := tsvList(r[2]), tsvNum(r[4]), tsvList(r[6])
-		out := make([]float64, 8)
-		i, err := BsplineBasis(knots, k, x, out)
-		if err != nil {
-			t.Fatal(err)
-		}
-		full := make([]float64, len(want))
-		for m := 0; m <= k; m++ {
-			full[i-k+m] = out[m]
-		}
-		for j := range want {
-			within(t, full[j], want[j], 1, 16, "basis")
-		}
+	knots, x, want := tsvList(r[2]), tsvNum(r[4]), tsvList(r[6])
+	out := make([]float64, 8)
+	i, err := BsplineBasis(knots, k, x, out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	full := make([]float64, len(want))
+	for m := 0; m <= k; m++ {
+		full[i-k+m] = out[m]
+	}
+	for j := range want {
+		within(t, full[j], want[j], 1, 16, "basis")
+	}
 }
 
 func replayValue(t *testing.T, r []string, k int) {
-		knots, c := tsvList(r[2]), tsvList(r[3])
-		order := int(tsvNum(r[5]))
-		scale := maxAbs(c) * math.Pow(16, float64(order))
-		got, err := BsplineDerivative(knots, c, k, tsvNum(r[4]), order, ExtrapolateError)
-		if err != nil {
-			t.Fatal(err)
-		}
-		within(t, got, tsvNum(r[6]), scale, 256, "value")
+	knots, c := tsvList(r[2]), tsvList(r[3])
+	order := int(tsvNum(r[5]))
+	scale := maxAbs(c) * math.Pow(16, float64(order))
+	got, err := BsplineDerivative(knots, c, k, tsvNum(r[4]), order, ExtrapolateError)
+	if err != nil {
+		t.Fatal(err)
+	}
+	within(t, got, tsvNum(r[6]), scale, 256, "value")
 }
 
 func replayIntegral(t *testing.T, r []string, k int) {
-		knots, c, ab := tsvList(r[2]), tsvList(r[3]), tsvList(r[4])
-		got, err := BsplineIntegral(knots, c, k, ab[0], ab[1])
-		if err != nil {
-			t.Fatal(err)
-		}
-		within(t, got, tsvNum(r[6]), maxAbs(c), 256, "integral")
+	knots, c, ab := tsvList(r[2]), tsvList(r[3]), tsvList(r[4])
+	got, err := BsplineIntegral(knots, c, k, ab[0], ab[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	within(t, got, tsvNum(r[6]), maxAbs(c), 256, "integral")
 }
 
 func replayInterp(t *testing.T, r []string, k int) {
-		x, y := tsvList(r[3]), tsvList(r[4])
-		left, right := tsvPair(r[5])
-		q, want := tsvPair(r[6])
-		n, h := len(x), (max(k, 1)-1)/2
-		nt, nc := n+k+1, n
-		end := BsplineEnd[float64]{Kind: BsplineEndNotAKnot}
-		if r[2] != "nak" {
-			nt, nc = n+2*h+k+1, n+2*h
-			end = BsplineEnd[float64]{Kind: BsplineEndNatural}
-			if r[2] != "natural" {
-				end = BsplineEnd[float64]{Kind: BsplineEndClamped, Left: left, Right: right}
-			}
+	x, y := tsvList(r[3]), tsvList(r[4])
+	left, right := tsvPair(r[5])
+	q, want := tsvPair(r[6])
+	n, h := len(x), (max(k, 1)-1)/2
+	nt, nc := n+k+1, n
+	end := BsplineEnd[float64]{Kind: BsplineEndNotAKnot}
+	if r[2] != "nak" {
+		nt, nc = n+2*h+k+1, n+2*h
+		end = BsplineEnd[float64]{Kind: BsplineEndNatural}
+		if r[2] != "natural" {
+			end = BsplineEnd[float64]{Kind: BsplineEndClamped, Left: left, Right: right}
 		}
-		kn, c := make([]float64, nt), make([]float64, nc)
-		if err := BsplineInterpolateEnd(x, y, k, end, kn, c, make([]float64, BsplineWorkLen(nc, k))); err != nil {
+	}
+	kn, c := make([]float64, nt), make([]float64, nc)
+	if err := BsplineInterpolateEnd(x, y, k, end, kn, c, make([]float64, BsplineWorkLen(nc, k))); err != nil {
+		t.Fatal(err)
+	}
+	for j := range q {
+		got, err := BsplineValue(kn, c, k, q[j])
+		if err != nil {
 			t.Fatal(err)
 		}
-		for j := range q {
-			got, err := BsplineValue(kn, c, k, q[j])
-			if err != nil {
-				t.Fatal(err)
-			}
-			within(t, got, want[j], 9, 4096, "interp")
-		}
+		within(t, got, want[j], 9, 4096, "interp")
+	}
 }
 
 func replayLsq(t *testing.T, r []string, k int) {
-		knots, xs, ys := tsvList(r[2]), tsvList(r[3]), tsvList(r[4])
-		q, want := tsvPair(r[6])
-		n := len(knots) - k - 1
-		c := make([]float64, n)
-		if err := BsplineLeastSquares(knots, xs, ys, k, c, make([]float64, BsplineWorkLen(n, k))); err != nil {
+	knots, xs, ys := tsvList(r[2]), tsvList(r[3]), tsvList(r[4])
+	q, want := tsvPair(r[6])
+	n := len(knots) - k - 1
+	c := make([]float64, n)
+	if err := BsplineLeastSquares(knots, xs, ys, k, c, make([]float64, BsplineWorkLen(n, k))); err != nil {
+		t.Fatal(err)
+	}
+	for j := range q {
+		got, err := BsplineValue(knots, c, k, q[j])
+		if err != nil {
 			t.Fatal(err)
 		}
-		for j := range q {
-			got, err := BsplineValue(knots, c, k, q[j])
-			if err != nil {
-				t.Fatal(err)
-			}
-			within(t, got, want[j], 2, 1e6, "lsq")
-		}
+		within(t, got, want[j], 2, 1e6, "lsq")
+	}
 }
 
 func TestBsplineInsertKnotKeepsCurve(t *testing.T) {
