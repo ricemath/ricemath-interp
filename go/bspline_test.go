@@ -2,10 +2,8 @@ package interp
 
 import (
 	"errors"
-	"io/fs"
 	"math"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
