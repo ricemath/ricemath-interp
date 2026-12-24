@@ -90,7 +90,8 @@ is
             if V <= 0.0 then
                Result :=
                  (False,
-                  (Invalid_Input, To_Text ("w"),
+                  (Invalid_Input,
+                   To_Text ("w"),
                    To_Text ("weights must be greater than 0")));
                return;
             end if;
@@ -132,9 +133,12 @@ is
       S      : Real;
    begin
       for J in 0 .. M - 1 loop
-         Wr (Work, J,
-             (1.0 / Inv_H (X, J) + 1.0 / Inv_H (X, J + 1)) / 3.0
-             + Lambda * B_At (X, W, J, 0));
+         Wr
+           (Work,
+            J,
+            (1.0 / Inv_H (X, J) + 1.0 / Inv_H (X, J + 1))
+            / 3.0
+            + Lambda * B_At (X, W, J, 0));
          A1 := 0.0;
          A2 := 0.0;
          if J + 1 < M then
@@ -153,10 +157,11 @@ is
       end loop;
    end Assemble;
 
-   procedure Factor (Work : in out Vector; M : Natural; Result : out Check_Result)
+   procedure Factor
+     (Work : in out Vector; M : Natural; Result : out Check_Result)
    is
-      G0         : constant Integer := 3 * M;
-      D, C1, C2  : Real;
+      G0           : constant Integer := 3 * M;
+      D, C1, C2    : Real;
       L1, L2, U, V : Real;
    begin
       Result := (Ok => True);
@@ -184,8 +189,10 @@ is
          U := Rd (Work, G0 + J);
          Wr (Work, G0 + J + 1, Rd (Work, G0 + J + 1) - Rd (Work, M + J) * U);
          if J + 2 < M then
-            Wr (Work, G0 + J + 2,
-                Rd (Work, G0 + J + 2) - Rd (Work, 2 * M + J) * U);
+            Wr
+              (Work,
+               G0 + J + 2,
+               Rd (Work, G0 + J + 2) - Rd (Work, 2 * M + J) * U);
          end if;
       end loop;
       for J in reverse 0 .. M - 1 loop
@@ -204,13 +211,13 @@ is
       Result  : out Solved;
       Status  : out Check_Result)
    is
-      G0         : constant Integer := 3 * M;
-      Z          : constant Integer := 4 * M;
-      L1, L2, Z1, Z2 : Real;
-      N          : constant Integer := M + 2;
+      G0                     : constant Integer := 3 * M;
+      Z                      : constant Integer := 4 * M;
+      L1, L2, Z1, Z2         : Real;
+      N                      : constant Integer := M + 2;
       Tr, Ss, Quad, V, Qj, C : Real;
-      First, Last, Lo, Hi : Integer;
-      Sse, Dof_Res : Real;
+      First, Last, Lo, Hi    : Integer;
+      Sse, Dof_Res           : Real;
    begin
       Result := (others => 0.0);
       Assemble (X, Y, W, Lambda, Work, M);
@@ -241,7 +248,9 @@ is
                Lo := Integer'Min (J, K);
                Hi := Integer'Max (J, K);
                Quad :=
-                 Qj * Q_At (X, K, I - K) * Rd (Work, Z + (Hi - Lo) * M + Lo)
+                 Qj
+                 * Q_At (X, K, I - K)
+                 * Rd (Work, Z + (Hi - Lo) * M + Lo)
                  + Quad;
             end loop;
          end loop;
@@ -259,17 +268,17 @@ is
    end Solve;
 
    procedure Emit
-     (X, Y, W    : Vector;
-      S          : Solved;
-      Work       : Vector;
+     (X, Y, W     : Vector;
+      S           : Solved;
+      Work        : Vector;
       Fit, Slopes : in out Vector;
-      Result     : out Fit_Result;
-      Status     : out Check_Result)
+      Result      : out Fit_Result;
+      Status      : out Check_Result)
    is
-      N      : constant Integer := X'Length;
-      M      : constant Integer := N - 2;
-      G0     : constant Integer := 3 * M;
-      First, Last : Integer;
+      N                   : constant Integer := X'Length;
+      M                   : constant Integer := N - 2;
+      G0                  : constant Integer := 3 * M;
+      First, Last         : Integer;
       V, H, Secant, D, Dl : Real;
       function Gam (P : Integer) return Real
       is (if P = 0 or else P > M then 0.0 else Rd (Work, G0 + P - 1));
@@ -322,11 +331,11 @@ is
    is (Ops.Sqrt (A) * Ops.Sqrt (B));
 
    procedure Fit_Lambda
-     (X, Y, W            : Vector;
-      Lambda             : Real;
-      Fit, Slopes, Work  : in out Vector;
-      Result             : out Fit_Result;
-      Status             : out Check_Result)
+     (X, Y, W           : Vector;
+      Lambda            : Real;
+      Fit, Slopes, Work : in out Vector;
+      Result            : out Fit_Result;
+      Status            : out Check_Result)
    is
       XX : constant Vector := Zero_Based (X);
       YY : constant Vector := Zero_Based (Y);
@@ -342,7 +351,8 @@ is
       if not (Ops.Is_Finite (Lambda) and then Lambda >= 0.0) then
          Status :=
            (False,
-            (Invalid_Input, To_Text ("lambda"),
+            (Invalid_Input,
+             To_Text ("lambda"),
              To_Text ("must be finite and not negative")));
          return;
       end if;
@@ -354,17 +364,17 @@ is
    end Fit_Lambda;
 
    procedure Fit_Sse
-     (X, Y, W            : Vector;
-      Target             : Real;
-      Fit, Slopes, Work  : in out Vector;
-      Result             : out Fit_Result;
-      Status             : out Check_Result)
+     (X, Y, W           : Vector;
+      Target            : Real;
+      Fit, Slopes, Work : in out Vector;
+      Result            : out Fit_Result;
+      Status            : out Check_Result)
    is
-      XX : constant Vector := Zero_Based (X);
-      YY : constant Vector := Zero_Based (Y);
-      WW : constant Vector := Zero_Based (W);
-      M  : Natural;
-      S  : Solved;
+      XX                    : constant Vector := Zero_Based (X);
+      YY                    : constant Vector := Zero_Based (Y);
+      WW                    : constant Vector := Zero_Based (W);
+      M                     : Natural;
+      S                     : Solved;
       Span, L0, Lo, Hi, Mid : Real;
    begin
       Result := (others => 0.0);
@@ -375,7 +385,8 @@ is
       if not (Ops.Is_Finite (Target) and then Target > 0.0) then
          Status :=
            (False,
-            (Invalid_Input, To_Text ("target"),
+            (Invalid_Input,
+             To_Text ("target"),
              To_Text ("must be finite and greater than 0")));
          return;
       end if;
@@ -390,7 +401,8 @@ is
       if S.Sse >= Target then
          Status :=
            (False,
-            (Invalid_Input, To_Text ("target"),
+            (Invalid_Input,
+             To_Text ("target"),
              To_Text ("below the error at the smallest lambda")));
          return;
       end if;
@@ -401,7 +413,8 @@ is
       if S.Sse <= Target then
          Status :=
            (False,
-            (Invalid_Input, To_Text ("target"),
+            (Invalid_Input,
+             To_Text ("target"),
              To_Text ("not below the error of the least-squares line")));
          return;
       end if;
@@ -440,28 +453,27 @@ is
          return;
       end if;
       if S.Dof_Res > 0.0 then
-         Score :=
-           Ops.From_U32 (M + 2) * S.Sse / (S.Dof_Res * S.Dof_Res);
+         Score := Ops.From_U32 (M + 2) * S.Sse / (S.Dof_Res * S.Dof_Res);
       else
          Score := Real'Last;
       end if;
    end Gcv_Score;
 
    procedure Fit_Gcv
-     (X, Y, W            : Vector;
-      Fit, Slopes, Work  : in out Vector;
-      Result             : out Fit_Result;
-      Status             : out Check_Result)
+     (X, Y, W           : Vector;
+      Fit, Slopes, Work : in out Vector;
+      Result            : out Fit_Result;
+      Status            : out Check_Result)
    is
-      XX : constant Vector := Zero_Based (X);
-      YY : constant Vector := Zero_Based (Y);
-      WW : constant Vector := Zero_Based (W);
-      M  : Natural;
-      S  : Solved;
-      D  : constant Natural := Decades;
-      Step : constant Real := Ops.Sqrt (10.0);
+      XX                                 : constant Vector := Zero_Based (X);
+      YY                                 : constant Vector := Zero_Based (Y);
+      WW                                 : constant Vector := Zero_Based (W);
+      M                                  : Natural;
+      S                                  : Solved;
+      D                                  : constant Natural := Decades;
+      Step                               : constant Real := Ops.Sqrt (10.0);
       L0, Lo, Best, Best_V, Last, Lam, V : Real;
-      A, Cc, B, Vb, L, R, Vl, Vr : Real;
+      A, Cc, B, Vb, L, R, Vl, Vr         : Real;
    begin
       Result := (others => 0.0);
       Check_All (XX, YY, WW, Fit, Slopes, Work, M, Status);

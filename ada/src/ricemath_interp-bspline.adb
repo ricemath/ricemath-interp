@@ -29,8 +29,7 @@ is
 
    --  The knots are zero based here. N gets the number of coefficients.
    procedure Check_Knots
-     (T : Vector; K : Natural; N : out Natural; Result : out Check_Result)
-   is
+     (T : Vector; K : Natural; N : out Natural; Result : out Check_Result) is
    begin
       N := 0;
       Result := (Ok => True);
@@ -39,7 +38,8 @@ is
          return;
       end if;
       if T'Length < 2 * K + 2 then
-         Result := (False, (Too_Few_Points, To_Text ("t"), T'Length, 2 * K + 2));
+         Result :=
+           (False, (Too_Few_Points, To_Text ("t"), T'Length, 2 * K + 2));
          return;
       end if;
       for I in 0 .. T'Length - 2 loop
@@ -72,8 +72,8 @@ is
    end Check_Coef;
 
    function Span_Of (T : Vector; K, N : Natural; X : Real) return Natural is
-      Lo : Natural := K;
-      Hi : Natural := N;
+      Lo  : Natural := K;
+      Hi  : Natural := N;
       Mid : Natural;
    begin
       while Hi - Lo > 1 loop
@@ -103,8 +103,7 @@ is
       X      : Real;
       Rule   : Extrapolate;
       N, I   : out Natural;
-      Result : out Check_Result)
-   is
+      Result : out Check_Result) is
    begin
       I := 0;
       Check_Knots (T, K, N, Result);
@@ -140,8 +139,7 @@ is
    end Basis_Local;
 
    function Deriv_Local
-     (T : Vector; K, I : Natural; X : Real; R : Natural; C : Local)
-      return Real
+     (T : Vector; K, I : Natural; X : Real; R : Natural; C : Local) return Real
    is
       Cur    : Local := C;
       P, J   : Natural;
@@ -193,9 +191,9 @@ is
       Span   : out Natural;
       Result : out Check_Result)
    is
-      TT   : constant Vector := Zero_Based (T);
-      N    : Natural;
-      B    : Local;
+      TT : constant Vector := Zero_Based (T);
+      N  : Natural;
+      B  : Local;
    begin
       Span := 0;
       Locate_Span (TT, K, X, Error_Outside, N, Span, Result);
@@ -236,7 +234,9 @@ is
       if Values'Length < (Order + 1) * (K + 1) then
          Result :=
            (False,
-            (Buffer_Too_Short, To_Text ("out"), (Order + 1) * (K + 1),
+            (Buffer_Too_Short,
+             To_Text ("out"),
+             (Order + 1) * (K + 1),
              Values'Length));
          return;
       end if;
@@ -282,8 +282,7 @@ is
       K      : Natural;
       X      : Real;
       Value  : out Real;
-      Result : out Check_Result)
-   is
+      Result : out Check_Result) is
    begin
       Derivative (T, C, K, X, 0, Error_Outside, Value, Result);
    end Value_At;
@@ -333,7 +332,8 @@ is
             V : constant Real := (if Step = 1 then A else B);
          begin
             if not Ops.Is_Finite (V) then
-               Result := Bad ((if Step = 1 then "a" else "b"), "must be finite");
+               Result :=
+                 Bad ((if Step = 1 then "a" else "b"), "must be finite");
                return;
             end if;
             if V < TT (K) or else V > TT (N) then
@@ -411,9 +411,9 @@ is
    function Schoenberg_Whitney
      (T, X : Vector; K, N : Natural) return Check_Result
    is
-      M     : Natural := 0;
-      Found : Boolean;
-      V     : Real;
+      M      : Natural := 0;
+      Found  : Boolean;
+      V      : Real;
       Lo, Hi : Real;
       Above  : Boolean;
    begin
@@ -424,7 +424,8 @@ is
          while M < X'Length loop
             V := X (M);
             M := M + 1;
-            Above := V > Lo or else (V = Lo and then (J = 0 or else Lo = T (J + K)));
+            Above :=
+              V > Lo or else (V = Lo and then (J = 0 or else Lo = T (J + K)));
             if Above and then (V < Hi or else (J + 1 = N and then V = Hi)) then
                Found := True;
                exit;
@@ -447,15 +448,13 @@ is
    --  Gauss elimination with row pivoting on the band system in Work (the
    --  band, then the right side). The answer is in the right side.
    procedure Solve_Banded
-     (Work   : in out Vector;
-      N, K   : Natural;
-      Result : out Check_Result)
+     (Work : in out Vector; N, K : Natural; Result : out Check_Result)
    is
-      WF   : constant Natural := Work'First;
-      Rhs  : constant Natural := WF + N * (3 * K + 1);
+      WF                : constant Natural := Work'First;
+      Rhs               : constant Natural := WF + N * (3 * K + 1);
       Last, Last_Col, P : Natural;
       Best, F, Pivot, S : Real;
-      Swap : Real;
+      Swap              : Real;
       function At_Pos (R, Col : Natural) return Natural
       is (WF + Band_Pos (R, Col, K));
    begin
@@ -511,7 +510,9 @@ is
       if Work'Length < Work_Len (N, K) then
          return
            (False,
-            (Buffer_Too_Short, To_Text ("work"), Work_Len (N, K),
+            (Buffer_Too_Short,
+             To_Text ("work"),
+             Work_Len (N, K),
              Work'Length));
       end if;
       return (Ok => True);
@@ -527,8 +528,8 @@ is
       return (Ok => True);
    end All_Finite;
 
-   function Check_End (Name : String; V : Vector; H : Natural)
-      return Check_Result is
+   function Check_End
+     (Name : String; V : Vector; H : Natural) return Check_Result is
    begin
       if V'Length /= H then
          return (False, (Length_Mismatch, To_Text (Name), H, V'Length));
@@ -545,11 +546,11 @@ is
       C, Work     : in out Vector;
       Result      : out Check_Result)
    is
-      N      : Natural;
-      WF     : constant Natural := Work'First;
+      N                              : Natural;
+      WF                             : constant Natural := Work'First;
       H, Rhs0, Row, Order, I, P, Col : Natural;
-      Xe, Value : Real;
-      B      : Local;
+      Xe, Value                      : Real;
+      B                              : Local;
    begin
       Check_Knots (T, K, N, Result);
       if not Result.Ok then
@@ -578,7 +579,8 @@ is
             if Clamped then
                Order := Q + 1;
                Value :=
-                 (if Side = 0 then Left (Left'First + Q)
+                 (if Side = 0
+                  then Left (Left'First + Q)
                   else Right (Right'First + Q));
             end if;
             for M in 0 .. K loop
@@ -622,10 +624,10 @@ is
       C, Work : in out Vector;
       Result  : out Check_Result)
    is
-      TT : constant Vector := Zero_Based (T);
-      XX : constant Vector := Zero_Based (X);
-      YY : constant Vector := Zero_Based (Y);
-      N  : Natural;
+      TT   : constant Vector := Zero_Based (T);
+      XX   : constant Vector := Zero_Based (X);
+      YY   : constant Vector := Zero_Based (Y);
+      N    : Natural;
       None : constant Vector (1 .. 0) := [others => 0.0];
    begin
       Check_Knots (TT, K, N, Result);
@@ -663,15 +665,17 @@ is
       T, C, Work  : in out Vector;
       Result      : out Check_Result)
    is
-      XX      : constant Vector := Zero_Based (X);
-      YY      : constant Vector := Zero_Based (Y);
-      N       : constant Natural := X'Length;
-      Plain   : constant Boolean := Kind = Not_A_Knot_End;
-      Clamped : constant Boolean := Kind = Clamped_End;
+      XX                             : constant Vector := Zero_Based (X);
+      YY                             : constant Vector := Zero_Based (Y);
+      N                              : constant Natural := X'Length;
+      Plain                          : constant Boolean :=
+        Kind = Not_A_Knot_End;
+      Clamped                        : constant Boolean := Kind = Clamped_End;
       H, N_Coef, N_Knots, J, Min_Pts : Natural;
-      TF      : constant Natural := T'First;
-      First, Last : Real;
-      TT      : Vector (0 .. T'Length - 1) := [others => 0.0];
+      TF                             : constant Natural := T'First;
+      First, Last                    : Real;
+      TT                             : Vector (0 .. T'Length - 1) :=
+        [others => 0.0];
    begin
       if K > Max_Degree then
          Result := Bad ("k", "degree must be 0 to 7");
@@ -699,8 +703,7 @@ is
          return;
       end if;
       if C'Length /= N_Coef then
-         Result :=
-           (False, (Length_Mismatch, To_Text ("c"), N_Coef, C'Length));
+         Result := (False, (Length_Mismatch, To_Text ("c"), N_Coef, C'Length));
          return;
       end if;
       if Clamped then
@@ -743,7 +746,8 @@ is
    is
       None : constant Vector (1 .. 0) := [others => 0.0];
    begin
-      Interpolate_End (X, Y, K, Not_A_Knot_End, None, None, T, C, Work, Result);
+      Interpolate_End
+        (X, Y, K, Not_A_Knot_End, None, None, T, C, Work, Result);
    end Interpolate;
 
    procedure Least_Squares
@@ -752,12 +756,12 @@ is
       C, Work : in out Vector;
       Result  : out Check_Result)
    is
-      TT : constant Vector := Zero_Based (T);
-      XX : constant Vector := Zero_Based (X);
-      YY : constant Vector := Zero_Based (Y);
-      WF : constant Natural := Work'First;
+      TT              : constant Vector := Zero_Based (T);
+      XX              : constant Vector := Zero_Based (X);
+      YY              : constant Vector := Zero_Based (Y);
+      WF              : constant Natural := Work'First;
       N, I, Rhs0, Idx : Natural;
-      B  : Local;
+      B               : Local;
    begin
       Check_Knots (TT, K, N, Result);
       if not Result.Ok then

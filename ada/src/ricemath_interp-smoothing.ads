@@ -33,29 +33,29 @@ is
    --  (y, w, fit, slopes), Buffer_Too_Short "work", Invalid_Input (w, lambda),
    --  Out_Of_Range.
    procedure Fit_Lambda
-     (X, Y, W            : Vector;
-      Lambda             : Real;
-      Fit, Slopes, Work  : in out Vector;
-      Result             : out Fit_Result;
-      Status             : out Check_Result);
+     (X, Y, W           : Vector;
+      Lambda            : Real;
+      Fit, Slopes, Work : in out Vector;
+      Result            : out Fit_Result;
+      Status            : out Check_Result);
 
    --  Find Lambda so that the weighted squared error equals Target (Y
    --  squared times weight), then fit as Fit_Lambda. Target is finite and
    --  above 0 and lies between the error at the smallest and the largest
    --  Lambda of the search. Errors: those of Fit_Lambda, Invalid_Input "target".
    procedure Fit_Sse
-     (X, Y, W            : Vector;
-      Target             : Real;
-      Fit, Slopes, Work  : in out Vector;
-      Result             : out Fit_Result;
-      Status             : out Check_Result);
+     (X, Y, W           : Vector;
+      Target            : Real;
+      Fit, Slopes, Work : in out Vector;
+      Result            : out Fit_Result;
+      Status            : out Check_Result);
 
    --  Choose Lambda by generalised cross-validation, then fit as Fit_Lambda.
    --  Result carries the chosen Lambda. Errors: those of Fit_Lambda.
    procedure Fit_Gcv
-     (X, Y, W            : Vector;
-      Fit, Slopes, Work  : in out Vector;
-      Result             : out Fit_Result;
-      Status             : out Check_Result);
+     (X, Y, W           : Vector;
+      Fit, Slopes, Work : in out Vector;
+      Result            : out Fit_Result;
+      Status            : out Check_Result);
 
 end Ricemath_Interp.Smoothing;
