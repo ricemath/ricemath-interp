@@ -5,11 +5,11 @@
 //! `wasm/js/README.md`.
 use super::{Fault, count, outside_rule, take};
 use ricemath_interp::bspline::{self, BsplineEnd};
-use ricemath_interp::float::Float;
+use ricemath_interp::Float;
 use ricemath_interp::smoothing;
 
 /// Number of header values.
-pub const HEADER: usize = 6;
+pub(crate) const HEADER: usize = 6;
 
 fn small(v: f64, name: &'static str) -> Result<usize, Fault> {
     if (0.0..=64.0).contains(&v) && v.trunc() == v {
@@ -29,7 +29,7 @@ fn push<T: Float>(out: &mut Vec<f64>, v: &[T]) {
 }
 
 /// Run one spline function.
-pub fn call_spline<T: Float>(
+pub(crate) fn call_spline<T: Float>(
     function: u32,
     code: i32,
     args: &[f64],
