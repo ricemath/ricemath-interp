@@ -197,31 +197,36 @@ sub argument {
 }
 
 sub sorted_values {
-    my ( $row, $single, @values ) = @_;
-    my ( $name, $cname, $args ) = @{$row};
+    my ( $row,  $single, @values ) = @_;
+    my ( $name, $cname,  $args )   = @{$row};
     my @names = split /\s+/msx, $args;
     my %v;
     @v{@names} = @values;
     my $cubic = exists $v{d};
     my ( $pack, $real ) = $single ? ( 'f*', 'float' ) : ( 'd*', 'double' );
     my $n = ref $v{x} eq 'ARRAY' ? scalar @{ $v{x} } : 0;
-    length_check( $v{x}, 0, 'x', 0, 1 );
+    length_check( $v{x}, 0,  'x', 0, 1 );
     length_check( $v{y}, $n, 'y', 1, 0 );
     length_check( $v{d}, $n, 'd', 2, 0 ) if $cubic;
     my $tpos = $cubic ? 3 : 2;
     length_check( $v{t}, 0, 't', $tpos, 1 );
     my $m = scalar @{ $v{t} };
-    my @buffers = map { pack $pack, @{ $v{$_} } ? @{ $v{$_} } : 0 } ( 'x', 'y', $cubic ? 'd' : 'y', 't' );
-    my @pointers = map { ( scalar_to_buffer($_) )[0] } @buffers;
-    my $out = pack $pack, ( (0) x ( $m || 1 ) );
+    my @buffers
+        = map { pack $pack, @{ $v{$_} } ? @{ $v{$_} } : 0 } ( 'x', 'y', $cubic ? 'd' : 'y', 't' );
+    my @pointers      = map { ( scalar_to_buffer($_) )[0] } @buffers;
+    my $out           = pack $pack, ( (0) x ( $m || 1 ) );
     my ($out_pointer) = scalar_to_buffer($out);
-    my $curve = Math::RiceMath::Interp::FFI::Curve->new(
-        x => $pointers[0], y => $pointers[1], d => $pointers[2], n => $n,
+    my $curve         = Math::RiceMath::Interp::FFI::Curve->new(
+        x           => $pointers[0],
+        y           => $pointers[1],
+        d           => $pointers[2],
+        n           => $n,
         extrapolate => $v{extrapolate} // 0
     );
     my $detail = Math::RiceMath::Interp::FFI::Detail->new;
     my $symbol = $cname . ( $single ? '_f32' : q{} );
-    library()->function( $symbol, [ 'curve', 'opaque', 'size_t', 'opaque', 'detail' ], 'sint32' )
+    library()
+        ->function( $symbol, [ 'curve', 'opaque', 'size_t', 'opaque', 'detail' ], 'sint32' )
         ->call( $curve, $pointers[3], $m, $out_pointer, $detail );
     failure($detail);
     return [ unpack $pack, $out ] if $m;
