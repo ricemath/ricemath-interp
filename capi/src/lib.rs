@@ -1427,7 +1427,7 @@ pub extern "C" fn rm_interp_bspline_work_len(n_coef: usize, k: usize) -> usize {
 /// Length of the work array of the smoothing splines (`7 * n`; `usize::MAX` on overflow).
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_interp_smoothing_spline_work_len(n: usize) -> usize {
-    n.checked_mul(7).unwrap_or(usize::MAX)
+    n.saturating_mul(7)
 }
 
 #[rustfmt::skip]
@@ -1522,7 +1522,7 @@ macro_rules! spline_exports {
                 Ok(())
             }) }
         }
-        /// Insert the knot x: t_out has nt+1 and c_out has nc+1 values.
+        /// Insert the knot x: `t_out` has nt+1 and `c_out` has nc+1 values.
         /// # Safety
         /// Inputs are readable for their counts; outputs are writable, disjoint from every other array.
         #[unsafe(no_mangle)]
