@@ -352,7 +352,11 @@ fn solve<T: Float>(
         let u = rd(work, g0 + j);
         wr(work, g0 + j + 1, rd(work, g0 + j + 1) - rd(work, m + j) * u);
         if j + 2 < m {
-            wr(work, g0 + j + 2, rd(work, g0 + j + 2) - rd(work, 2 * m + j) * u);
+            wr(
+                work,
+                g0 + j + 2,
+                rd(work, g0 + j + 2) - rd(work, 2 * m + j) * u,
+            );
         }
     }
     for j in (0..m).rev() {
@@ -369,11 +373,7 @@ fn solve<T: Float>(
         let z2 = -(l1 * rd(work, z + m + i + 1) + l2 * rd(work, z + i + 2));
         wr(work, z + m + i, z1);
         wr(work, z + 2 * m + i, z2);
-        wr(
-            work,
-            z + i,
-            T::ONE / rd(work, i) - l1 * z1 - l2 * z2,
-        );
+        wr(work, z + i, T::ONE / rd(work, i) - l1 * z1 - l2 * z2);
     }
     // The trace and the squared error.
     let n = m + 2;

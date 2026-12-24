@@ -86,14 +86,38 @@ fn given_reference_rows_when_lambda_given_then_agree_within_tolerance() {
         });
         let sc = scale(&d);
         for (i, (g, e)) in fit.iter().zip(list(&r[6])).enumerate() {
-            close(*g, e, sc, 4096.0, &format!("fit {i} n {}", r[1]), &mut worst[0]);
+            close(
+                *g,
+                e,
+                sc,
+                4096.0,
+                &format!("fit {i} n {}", r[1]),
+                &mut worst[0],
+            );
         }
         let n = d.x.len() as f64;
-        close(res.edf(), r[7].parse().unwrap(), n, 4096.0, "edf", &mut worst[1]);
-        close(res.sse(), r[8].parse().unwrap(), sc * sc * n, 4096.0, "sse", &mut worst[2]);
+        close(
+            res.edf(),
+            r[7].parse().unwrap(),
+            n,
+            4096.0,
+            "edf",
+            &mut worst[1],
+        );
+        close(
+            res.sse(),
+            r[8].parse().unwrap(),
+            sc * sc * n,
+            4096.0,
+            "sse",
+            &mut worst[2],
+        );
         assert_eq!(res.lambda(), lambda);
     }
-    println!("worst error (eps, scaled): fit {} edf {} sse {}", worst[0], worst[1], worst[2]);
+    println!(
+        "worst error (eps, scaled): fit {} edf {} sse {}",
+        worst[0], worst[1], worst[2]
+    );
 }
 
 #[test]
@@ -109,7 +133,11 @@ fn given_squared_error_target_when_solved_then_lambda_and_fit_agree() {
         let rel = (res.lambda() - want_lambda).abs() / want_lambda;
         worst[0] = worst[0].max(rel);
         assert!(rel < 1e-7, "lambda {} want {want_lambda}", res.lambda());
-        assert!((res.sse() - target).abs() <= 1e-9 * target, "sse {} target {target}", res.sse());
+        assert!(
+            (res.sse() - target).abs() <= 1e-9 * target,
+            "sse {} target {target}",
+            res.sse()
+        );
         let sc = scale(&d);
         for (g, e) in fit.iter().zip(list(&r[7])) {
             worst[1] = worst[1].max((g - e).abs() / sc.max(1.0));
@@ -135,7 +163,14 @@ fn given_noisy_data_when_gcv_then_minimum_agrees_with_fine_scan() {
             let rel = (res.lambda() - want).abs() / want;
             worst = worst.max(rel);
             assert!(rel < 1e-4, "n {} lambda {} want {want}", r[1], res.lambda());
-            close(res.edf(), r[7].parse().unwrap(), 20.0, 1e12, "edf", &mut 0.0);
+            close(
+                res.edf(),
+                r[7].parse().unwrap(),
+                20.0,
+                1e12,
+                "edf",
+                &mut 0.0,
+            );
             let sc = scale(&d);
             for (g, e) in fit.iter().zip(list(&r[6])) {
                 assert!((g - e).abs() <= 1e-4 * sc.max(1.0), "fit {g} want {e}");
@@ -144,7 +179,9 @@ fn given_noisy_data_when_gcv_then_minimum_agrees_with_fine_scan() {
         // the score at the answer is never above the scanned minimum by more than rounding
         let n = d.x.len() as f64;
         let w = d.w.clone().unwrap_or_else(|| vec![1.0; d.x.len()]);
-        let sse: f64 = (0..d.x.len()).map(|i| w[i] * (d.y[i] - fit[i]).powi(2)).sum();
+        let sse: f64 = (0..d.x.len())
+            .map(|i| w[i] * (d.y[i] - fit[i]).powi(2))
+            .sum();
         let score = n * sse / (n - res.edf()).powi(2);
         let best: f64 = r[9].parse().unwrap();
         assert!(score <= best * (1.0 + 1e-6), "score {score} best {best}");
@@ -167,7 +204,10 @@ fn given_lambda_zero_when_fit_then_natural_interpolating_spline() {
         let mut work = vec![0.0; 2 * d.x.len()];
         cubic_spline_slopes(&d.x, &d.y, EndCondition::Natural, &mut work, &mut nat).unwrap();
         for (a, b) in slopes.iter().zip(&nat) {
-            assert!((a - b).abs() <= 1e-10 * (1.0 + b.abs()), "slope {a} natural {b}");
+            assert!(
+                (a - b).abs() <= 1e-10 * (1.0 + b.abs()),
+                "slope {a} natural {b}"
+            );
         }
     }
 }
@@ -185,7 +225,11 @@ fn given_very_large_lambda_when_fit_then_weighted_least_squares_line() {
         }
         assert!((res.edf() - 2.0).abs() < 1e-6, "edf {}", res.edf());
         let slope = (want[1] - want[0]) / (d.x[1] - d.x[0]);
-        assert!(slopes.iter().all(|s| (s - slope).abs() < 1e-5 * (1.0 + slope.abs())));
+        assert!(
+            slopes
+                .iter()
+                .all(|s| (s - slope).abs() < 1e-5 * (1.0 + slope.abs()))
+        );
         d.w = None;
     }
 }
@@ -210,13 +254,17 @@ fn given_fit_when_evaluated_as_piecewise_cubic_then_values_and_slopes_match() {
 
 #[test]
 fn given_f32_when_fit_then_close_to_reference() {
-    let r = rows("lam").into_iter().find(|r| r[1] == "9" && r[5] == "0.25" && r[4].is_empty()).unwrap();
+    let r = rows("lam")
+        .into_iter()
+        .find(|r| r[1] == "9" && r[5] == "0.25" && r[4].is_empty())
+        .unwrap();
     let d = data(&r);
     let x: Vec<f32> = d.x.iter().map(|&v| v as f32).collect();
     let y: Vec<f32> = d.y.iter().map(|&v| v as f32).collect();
     let (mut fit, mut slopes) = (vec![0.0_f32; 9], vec![0.0_f32; 9]);
     let mut work = vec![0.0_f32; smoothing_spline_work_len(9)];
-    let res = smoothing_spline_lambda(&x, &y, None, 0.25, &mut fit, &mut slopes, &mut work).unwrap();
+    let res =
+        smoothing_spline_lambda(&x, &y, None, 0.25, &mut fit, &mut slopes, &mut work).unwrap();
     for (g, e) in fit.iter().zip(list(&r[6])) {
         assert!((f64::from(*g) - e).abs() < 2e-3, "{g} {e}");
     }
@@ -231,11 +279,15 @@ fn given_f32_when_fit_then_close_to_reference() {
 fn given_many_points_when_fit_then_time_is_linear() {
     let n = 20_000;
     let x: Vec<f64> = (0..n).map(|i| i as f64 / 1000.0).collect();
-    let y: Vec<f64> = x.iter().map(|v| (v * 0.7).sin() + ((v * 1e3) % 7.0 - 3.0) * 0.01).collect();
+    let y: Vec<f64> = x
+        .iter()
+        .map(|v| (v * 0.7).sin() + ((v * 1e3) % 7.0 - 3.0) * 0.01)
+        .collect();
     let (mut fit, mut slopes) = (vec![0.0; n], vec![0.0; n]);
     let mut work = vec![0.0; smoothing_spline_work_len(n)];
     let t = std::time::Instant::now();
-    let res = smoothing_spline_lambda(&x, &y, None, 10.0, &mut fit, &mut slopes, &mut work).unwrap();
+    let res =
+        smoothing_spline_lambda(&x, &y, None, 10.0, &mut fit, &mut slopes, &mut work).unwrap();
     assert!(res.edf() > 2.0 && res.edf() < n as f64);
     assert!(t.elapsed().as_secs() < 10);
     // the fit is smoother than the data: the squared error is positive and below the data scatter
@@ -247,19 +299,54 @@ fn given_invalid_input_when_called_then_error_for_each_limited_argument() {
     let x = [0.0_f64, 1.0, 2.0, 3.0];
     let y = [0.0, 1.0, 0.0, 1.0];
     let (mut fit, mut slopes, mut work) = ([0.0; 4], [0.0; 4], [0.0; 28]);
-    let call = |x: &[f64], y: &[f64], w: Option<&[f64]>, l: f64, fit: &mut [f64], sl: &mut [f64], wk: &mut [f64]| {
-        smoothing_spline_lambda(x, y, w, l, fit, sl, wk)
-    };
+    let call = |x: &[f64],
+                y: &[f64],
+                w: Option<&[f64]>,
+                l: f64,
+                fit: &mut [f64],
+                sl: &mut [f64],
+                wk: &mut [f64]| { smoothing_spline_lambda(x, y, w, l, fit, sl, wk) };
     assert!(matches!(
-        call(&x[..2], &y[..2], None, 1.0, &mut fit[..2], &mut slopes[..2], &mut work),
-        Err(Error::TooFewPoints { name: "x", needed: 3, .. })
+        call(
+            &x[..2],
+            &y[..2],
+            None,
+            1.0,
+            &mut fit[..2],
+            &mut slopes[..2],
+            &mut work
+        ),
+        Err(Error::TooFewPoints {
+            name: "x",
+            needed: 3,
+            ..
+        })
     ));
     assert!(matches!(
-        call(&[0.0, 1.0, 1.0, 3.0], &y, None, 1.0, &mut fit, &mut slopes, &mut work),
-        Err(Error::NotIncreasing { name: "x", index: 2 })
+        call(
+            &[0.0, 1.0, 1.0, 3.0],
+            &y,
+            None,
+            1.0,
+            &mut fit,
+            &mut slopes,
+            &mut work
+        ),
+        Err(Error::NotIncreasing {
+            name: "x",
+            index: 2
+        })
     ));
     assert!(matches!(
-        call(&[0.0, 1.0, f64::NAN, 3.0], &y, None, 1.0, &mut fit, &mut slopes, &mut work),
+        call(
+            &[0.0, 1.0, f64::NAN, 3.0],
+            &y,
+            None,
+            1.0,
+            &mut fit,
+            &mut slopes,
+            &mut work
+        ),
         Err(Error::NotFinite { name: "x", .. })
     ));
     assert!(matches!(
@@ -267,16 +354,43 @@ fn given_invalid_input_when_called_then_error_for_each_limited_argument() {
         Err(Error::LengthMismatch { name: "y", .. })
     ));
     assert!(matches!(
-        call(&x, &[0.0, f64::INFINITY, 0.0, 1.0], None, 1.0, &mut fit, &mut slopes, &mut work),
-        Err(Error::NotFinite { name: "y", index: 1 })
+        call(
+            &x,
+            &[0.0, f64::INFINITY, 0.0, 1.0],
+            None,
+            1.0,
+            &mut fit,
+            &mut slopes,
+            &mut work
+        ),
+        Err(Error::NotFinite {
+            name: "y",
+            index: 1
+        })
     ));
     assert!(matches!(
-        call(&x, &y, Some(&[1.0; 3]), 1.0, &mut fit, &mut slopes, &mut work),
+        call(
+            &x,
+            &y,
+            Some(&[1.0; 3]),
+            1.0,
+            &mut fit,
+            &mut slopes,
+            &mut work
+        ),
         Err(Error::LengthMismatch { name: "w", .. })
     ));
     for bad_w in [0.0, -1.0] {
         assert!(matches!(
-            call(&x, &y, Some(&[1.0, bad_w, 1.0, 1.0]), 1.0, &mut fit, &mut slopes, &mut work),
+            call(
+                &x,
+                &y,
+                Some(&[1.0, bad_w, 1.0, 1.0]),
+                1.0,
+                &mut fit,
+                &mut slopes,
+                &mut work
+            ),
             Err(Error::InvalidInput { name: "w", .. })
         ));
     }
@@ -297,7 +411,11 @@ fn given_invalid_input_when_called_then_error_for_each_limited_argument() {
     ));
     assert!(matches!(
         call(&x, &y, None, 1.0, &mut fit, &mut slopes, &mut work[..27]),
-        Err(Error::BufferTooShort { name: "work", needed: 28, got: 27 })
+        Err(Error::BufferTooShort {
+            name: "work",
+            needed: 28,
+            got: 27
+        })
     ));
     assert!(matches!(
         call(&x, &y, None, f64::MAX, &mut fit, &mut slopes, &mut work),
@@ -320,7 +438,15 @@ fn given_invalid_target_when_sse_then_error() {
         );
     }
     assert!(matches!(
-        smoothing_spline_sse(&x[..2], &y[..2], None, 0.1, &mut fit[..2], &mut slopes[..2], &mut work),
+        smoothing_spline_sse(
+            &x[..2],
+            &y[..2],
+            None,
+            0.1,
+            &mut fit[..2],
+            &mut slopes[..2],
+            &mut work
+        ),
         Err(Error::TooFewPoints { .. })
     ));
 }
@@ -336,7 +462,14 @@ fn given_invalid_arguments_when_gcv_then_error() {
     ));
     let mut work = [0.0; 35];
     assert!(matches!(
-        smoothing_spline_gcv(&x, &y, Some(&[1.0, 1.0, 0.0, 1.0, 1.0]), &mut fit, &mut slopes, &mut work),
+        smoothing_spline_gcv(
+            &x,
+            &y,
+            Some(&[1.0, 1.0, 0.0, 1.0, 1.0]),
+            &mut fit,
+            &mut slopes,
+            &mut work
+        ),
         Err(Error::InvalidInput { name: "w", .. })
     ));
     assert!(matches!(
@@ -361,7 +494,8 @@ fn given_scaled_data_when_fit_then_results_scale() {
     }
     assert!((9.0 * r1.sse() - r2.sse()).abs() < 1e-12 && (r1.edf() - r2.edf()).abs() < 1e-12);
     let x2 = x.map(|v| 2.0 * v);
-    let r3 = smoothing_spline_lambda(&x2, &y, None, 0.5 * 8.0, &mut f2, &mut s2, &mut work).unwrap();
+    let r3 =
+        smoothing_spline_lambda(&x2, &y, None, 0.5 * 8.0, &mut f2, &mut s2, &mut work).unwrap();
     for (a, b) in f1.iter().zip(&f2) {
         assert!((a - b).abs() < 1e-13);
     }
