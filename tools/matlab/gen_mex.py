@@ -176,14 +176,11 @@ def split(found: dict) -> tuple:
         if base != name or base in skipped or base in bound:
             continue
         words = {p.split()[-1].lstrip("*") for p in params}
-        if base in SPLINES:
+        if base in SPLINES or base in SPEC:
             if base + "_f32" not in found:
                 sys.exit(f"gen_mex: the header lost rm_interp_{base}_f32")
-            continue
-        if base in SPEC:
-            if base + "_f32" not in found:
-                sys.exit(f"gen_mex: the header lost rm_interp_{base}_f32")
-            bound.append(base)
+            if base in SPEC:
+                bound.append(base)
         elif base in {"version", "error_kind", "error_kind_name", "status_name"}:
             # Metadata and decoding helpers are outside the computational wrapper list.
             continue
@@ -191,9 +188,9 @@ def split(found: dict) -> tuple:
             skipped[base] = "slice, buffer or struct argument (part 2)"
         else:
             skipped[base] = "decoding helper (part 3)"
-    for name in [*SPEC, *SPLINES]:
-        if name not in bound and name not in SPLINES:
-            sys.exit(f"gen_mex: the header lost rm_interp_{name}")
+    missing = [n for n in SPEC if n not in bound]
+    if missing:
+        sys.exit(f"gen_mex: the header lost rm_interp_{missing[0]}")
     return bound, skipped
 
 
