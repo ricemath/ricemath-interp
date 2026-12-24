@@ -26,12 +26,12 @@ Cuts of the plan row NUM-5, written here as the plan asks:
 
 - NUM-5 names B-splines and smoothing splines (Dierckx/FITPACK methods). They are later work. FITPACK and de
   Boor were not read (`read: none`).
-- NUM-5 names N-D regular grids. Release 0.1 has 2-D only (bilinear, bicubic); N-D grids above 2 are later.
+- NUM-5 names N-D regular grids. Release 0.1 has 2-D only (bilinear, bicubic). The Rust crate has linear and nearest lookup for 1 to 8 axes and tricubic for 3 axes (`docs/expansion/grids-in-3-and-more-dimensions-rs.md`); the other languages are later.
 - NUM-5 names scattered data (RBF, natural neighbour). Later.
 - Added (not in NUM-5): evaluation at many sorted points with one forward walk (the batch API that
   15-hardware-targets.md asks for, scalar only).
 
-Later, not in 0.1: periodic B-spline interpolation (B-splines of degree 0 to 7 are in the Rust crate: `docs/expansion/b-splines-rs.md`; the cubic smoothing splines are in the Rust crate too: `docs/expansion/smoothing-splines-rs.md`); N-D grids above 2; scattered data (RBF, natural neighbour); monotone 2-D
+Later, not in 0.1: periodic B-spline interpolation (B-splines of degree 0 to 7 are in the Rust crate: `docs/expansion/b-splines-rs.md`; the cubic smoothing splines are in the Rust crate too: `docs/expansion/smoothing-splines-rs.md`); scattered data (RBF, natural neighbour); monotone 2-D
 methods; the upstream families AAA, FloaterHormannInterpolator, barycentric, Krogh and Lagrange interpolators, approximate_taylor_polynomial and pade (rational and polynomial interpolation; classified later, not in 0.1, no function added); 2-D integrals; the inverse problem (the point for a given value); SIMD batch paths; the Python package
 (its own repository), other languages; the platform matrix of the owner decision of 2026-11-28 (a
 row of its own after 0.1).

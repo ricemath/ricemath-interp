@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: linear_nd
+kind: fn
+module: ndgrid
+status: implemented
+row: INTERP-GRIDS-IN-3-AND-MORE-DIMENSIONS-RS
+signature: "pub fn linear_nd<T: Float>(axes: &[&[T]], z: &[T], p: &[T], outside: Outside) -> Result<T, Error>"
+summary: "Linear interpolation on an N-dimensional grid (N from 1 to 8): value."
+fixture: "all"
+formulas: "cell of p; s_k = (p_k - lo_k)/h_k; fold the 2^N corner values one axis at a time, a + s_k (b - a), first axis first; z row-major, last axis fastest"
+citations:
+  - source: "Multilinear interpolation on a rectilinear grid (derived from the definition: linear in each axis, equal to z at the knots)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) by tools/oracle/gen_ndgrid.py, which shares no code with the crate: linear rows of tests/ndgrid_data/ndgrid.tsv (exact rational sum over the corners of the product of the weights); the same for 2 axes equals bilinear bit for bit"
+    test: tests/ndgrid.rs
+  - route: S
+    what: "no second route is needed: the exact rational route O has no rounding; scipy is not called"
+    test: tests/ndgrid.rs
+  - route: P
+    what: "a function linear in each axis is returned within rounding (8 axes); one axis equals Linear; one invalid input for each limited argument (axes count, axis, z, p) gives its error"
+    test: tests/ndgrid.rs
+types: [f32, f64]

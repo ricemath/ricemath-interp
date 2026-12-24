@@ -18,6 +18,7 @@ This library finds values *between* the points that you know. It checks your num
 - Fit a B-spline of any degree 0 to 7, with its derivative, integral and knot insertion: [bspline_interpolate](#bspline_interpolate), [bspline_least_squares](#bspline_least_squares), [bspline_value](#bspline_value).
 - Fit a smooth curve to noisy data: [smoothing_spline_gcv](#smoothing_spline_gcv) (the smoothing is chosen for you), [smoothing_spline_sse](#smoothing_spline_sse) (you give the error) or [smoothing_spline_lambda](#smoothing_spline_lambda) (you give the smoothing).
 - Read a value from a table on a rectangular grid: [bilinear](#bilinear), or the smooth [bicubic_slopes](#bicubic_slopes) with [bicubic](#bicubic).
+- Read a value from a table with 3 to 8 axes: [linear3](#linear3), [linear_nd](#linear_nd), [linear_nd_grad](#linear_nd_grad), [nearest_nd](#nearest_nd), or the smooth [tricubic_slopes](#tricubic_slopes) with [tricubic](#tricubic).
 - Check your data before you use it: [check_grid](#check_grid) and [check_values](#check_values).
 
 **Who uses it:**
@@ -1019,6 +1020,213 @@ These functions work with values on a rectangular grid, such as a table of heigh
 **It fails when:** a grid, `z` or `slopes` is wrong, `p` is not finite, `p` is outside the grid and the rule is `Extrapolate::Error`, or the result is too large for the number type.
 
 **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.
+
+
+## Grids in 3 and more dimensions
+
+These functions are in the module `ricemath_interp::ndgrid`. They work like the 2-D functions above, with any number of axes from 1 to 8 for linear and nearest lookup, and 3 axes for the smooth tricubic method. Use `use ricemath_interp::ndgrid::{...}`.
+
+#### linear_nd
+
+**In plain words:** Tells you the value of a table with 1 to 8 axes at one point, with straight-line steps.
+
+**More detail:** The grid may have uneven spacing. The point lies in one cell with `2^N` corner values. The function does [linear interpolation](https://en.wikipedia.org/wiki/Linear_interpolation) along the first axis, then the next, and so on. For 2 axes the result is the same as [bilinear](#bilinear), bit for bit.
+
+**How it fits:** Use [linear_nd_grad](#linear_nd_grad) when you also need the slopes, [linear3](#linear3) for 3 axes, and [nearest_nd](#nearest_nd) for codes that must not be mixed.
+
+**Inputs:**
+- `axes`: one list of knots for each axis (1 to 8 axes), each with at least 2 finite, increasing knots; any unit.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `p`: the point, one coordinate for each axis, finite.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell).
+
+**Result:** One number: the value, in the unit of `z`.
+
+**It fails when:** the number of axes is not 1 to 8, `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type.
+
+**Method:** It folds the corner values one axis at a time.
+
+**Example:**
+```rust
+use ricemath_interp::ndgrid::{Outside, linear_nd};
+let x = [0.0_f64, 1.0];
+let y = [0.0, 2.0];
+let w = [0.0, 4.0];
+let z = [1.0, 13.0, 5.0, 17.0, 2.0, 14.0, 6.0, 18.0]; // 1 + x + 2y + 3w
+assert_eq!(linear_nd(&[&x, &y, &w], &z, &[0.5, 1.0, 2.0], Outside::Error), Ok(9.5));
+```
+
+#### linear_nd_grad
+
+**In plain words:** The same as `linear_nd`, and it also gives the slope along each axis.
+
+**More detail:** The slope along an axis is the difference of the two folded values along that axis, divided by the cell width. The slope jumps at the cell faces. With `Outside::Edge` the slope of an axis that was moved to the edge is 0.
+
+**How it fits:** Call it instead of [linear_nd](#linear_nd) when you need the slopes. [linear3](#linear3) is the form for 3 axes.
+
+**Inputs:**
+- `axes`: one list of knots for each axis (1 to 8 axes), each with at least 2 finite, increasing knots; any unit.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `p`: the point, one coordinate for each axis, finite.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell).
+- `grad`: the output, one number for each axis.
+
+**Result:** The value. The slopes are in `grad`, in the unit of `z` per unit of the axis.
+
+**It fails when:** `grad` has the wrong length, or `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type.
+
+**Method:** It folds the corner values; on the axis of the slope it takes the difference over the cell width.
+
+**Example:**
+```rust
+use ricemath_interp::ndgrid::{Outside, linear_nd_grad};
+let x = [0.0_f64, 1.0];
+let y = [0.0, 2.0];
+let z = [1.0, 5.0, 2.0, 6.0]; // 1 + x + 2y
+let mut grad = [0.0; 2];
+let v = linear_nd_grad(&[&x, &y], &z, &[0.5, 1.0], Outside::Error, &mut grad).unwrap();
+assert_eq!((v, grad), (3.5, [1.0, 2.0]));
+```
+
+#### linear3
+
+**In plain words:** Tells you the value of a 3-D table at one point, with the three slopes.
+
+**More detail:** It is `linear_nd_grad` with 3 axes `x`, `y` and `w`. `z[(i * ny + j) * nw + k]` is the value at `(x[i], y[j], w[k])`.
+
+**How it fits:** For a smooth function on the same grid call [tricubic_slopes](#tricubic_slopes) and [tricubic](#tricubic).
+
+**Inputs:**
+- `x`, `y`, `w`: the knots of the three axes.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `p`: the point `[x, y, w]`.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell).
+
+**Result:** Four numbers: the value, then the slopes along `x`, `y` and `w`.
+
+**It fails when:** `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type.
+
+**Method:** Linear interpolation along each axis in turn.
+
+**Example:**
+```rust
+use ricemath_interp::ndgrid::{Outside, linear3};
+let a = [0.0_f64, 1.0];
+let z = [0.0, 3.0, 2.0, 5.0, 1.0, 4.0, 3.0, 6.0]; // x + 2y + 3w
+assert_eq!(linear3(&a, &a, &a, &z, [0.5, 0.5, 0.5], Outside::Error), Ok([3.0, 1.0, 2.0, 3.0]));
+```
+
+#### nearest_nd
+
+**In plain words:** Gives the value of the grid point that is nearest to your point.
+
+**More detail:** On each axis it takes the knot of least distance; at the middle of two knots it takes the lower one. It never makes a new value, so it is right for codes and classes.
+
+**How it fits:** For a value between the grid points use [linear_nd](#linear_nd).
+
+**Inputs:**
+- `axes`: one list of knots for each axis (1 to 8 axes), each with at least 2 finite, increasing knots; any unit.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `p`: the point, one coordinate for each axis, finite.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell). With `Edge` and `Extend` the edge knot is used.
+
+**Result:** One number: a value of `z`.
+
+**It fails when:** the number of axes is not 1 to 8, `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type.
+
+**Method:** It picks the nearest knot on each axis.
+
+**Example:**
+```rust
+use ricemath_interp::ndgrid::{Outside, nearest_nd};
+let x = [0.0_f64, 1.0, 4.0];
+let y = [0.0, 1.0];
+let z = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+assert_eq!(nearest_nd(&[&x, &y], &z, &[3.0, 0.2], Outside::Error), Ok(5.0));
+```
+
+#### tricubic_slopes_len
+
+**In plain words:** Tells you how long the `slopes` buffer of `tricubic_slopes` must be.
+
+**More detail:** The length is `7 * nx * ny * nw`.
+
+**How it fits:** Use it to size the buffer before you call [tricubic_slopes](#tricubic_slopes).
+
+**Inputs:**
+- `nx`, `ny`, `nw`: the number of knots on each axis.
+
+**Result:** The length.
+
+**It fails when:** It does not fail.
+
+**Method:** It multiplies.
+
+**Example:**
+```rust
+assert_eq!(ricemath_interp::ndgrid::tricubic_slopes_len(2, 3, 4), 168);
+```
+
+#### tricubic_slopes
+
+**In plain words:** Makes the slopes that `tricubic` needs. Call it once for each grid.
+
+**More detail:** A smooth 3-D function needs 7 numbers at each grid point: the slopes `zx`, `zy`, `zxy`, `zw`, `zxw`, `zyw` and `zxyw`. Each is a not-a-knot [cubic spline](https://en.wikipedia.org/wiki/Spline_(mathematics)) slope along one axis, the same as in [bicubic_slopes](#bicubic_slopes).
+
+**How it fits:** Call it once, then call [tricubic](#tricubic) for each point with the same `slopes`.
+
+**Inputs:**
+- `x`, `y`, `w`: the knots of the three axes, at least 2 each.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `work`: a buffer, at least 3 times the longest axis.
+- `slopes`: the output, exactly `tricubic_slopes_len(nx, ny, nw)` numbers, 7 blocks in the order above.
+
+**Result:** Nothing (`Ok`); the slopes are in `slopes`.
+
+**It fails when:** an axis or `z` is wrong, `work` is too short, `slopes` has the wrong length, or a slope is too large for the number type.
+
+**Method:** It fits a not-a-knot spline along each line of each block.
+
+**Example:**
+```rust
+use ricemath_interp::ndgrid::tricubic_slopes;
+let a = [0.0_f64, 1.0];
+let z = [0.0, 3.0, 2.0, 5.0, 1.0, 4.0, 3.0, 6.0];
+let mut slopes = [0.0; 56];
+tricubic_slopes(&a, &a, &a, &z, &mut [0.0; 6], &mut slopes).unwrap();
+```
+
+#### tricubic
+
+**In plain words:** Tells you the value of a smooth 3-D function at one point, with the three slopes.
+
+**More detail:** In the cell of the point the function does cubic [Hermite](https://en.wikipedia.org/wiki/Cubic_Hermite_spline) interpolation along `x` on the four edges of the cell, then along `y`, then along `w`. It is the tensor form of [bicubic](#bicubic). A function that is a cubic in each variable is returned within rounding when each axis has at least 4 knots.
+
+**How it fits:** Call [tricubic_slopes](#tricubic_slopes) first. If a function with creases is good enough, [linear3](#linear3) is cheaper and never overshoots.
+
+**Inputs:**
+- `x`, `y`, `w`: the knots of the three axes.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `slopes`: the numbers made by `tricubic_slopes` for the same grid.
+- `p`: the point `[x, y, w]`.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell).
+
+**Result:** Four numbers: the value, then the slopes along `x`, `y` and `w`.
+
+**It fails when:** `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type. It also fails when `slopes` has the wrong length.
+
+**Method:** It evaluates a cubic block built from the 8 numbers at each of the 8 corners of the cell.
+
+**Example:**
+```rust
+use ricemath_interp::ndgrid::{Outside, tricubic, tricubic_slopes};
+let a = [0.0_f64, 1.0, 2.0, 3.0];
+let z: Vec<f64> = (0..64).map(|i| (i / 16) as f64 + 2.0 * ((i / 4) % 4) as f64).collect();
+let mut slopes = [0.0; 448];
+tricubic_slopes(&a, &a, &a, &z, &mut [0.0; 12], &mut slopes).unwrap();
+let r = tricubic(&a, &a, &a, &z, &slopes, [1.5, 0.5, 2.5], Outside::Error).unwrap();
+assert!((r[0] - 2.5).abs() < 1e-12);
+```
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

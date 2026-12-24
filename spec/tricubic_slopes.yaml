@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: tricubic_slopes
+kind: fn
+module: ndgrid
+status: implemented
+row: INTERP-GRIDS-IN-3-AND-MORE-DIMENSIONS-RS
+signature: "pub fn tricubic_slopes<T: Float>(x: &[T], y: &[T], w: &[T], z: &[T], work: &mut [T], slopes: &mut [T]) -> Result<(), Error>"
+summary: "The slopes that tricubic needs: not-a-knot spline slopes in the tensor order."
+fixture: "all"
+formulas: "blocks zx, zy, zxy, zw, zxw, zyw, zxyw; each is the not-a-knot cubic spline slope along the axis of the lowest letter of the block without that letter"
+citations:
+  - source: "Tensor-product cubic Hermite interpolation (derived from the bicubic method of this crate by one more factor)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction) by tools/oracle/gen_ndgrid.py, which shares no code with the crate: cubic3 rows of tests/ndgrid_data/ndgrid.tsv: products of cubics need exact slopes, which the not-a-knot spline gives"
+    test: tests/ndgrid.rs
+  - route: S
+    what: "no second route is needed: the exact rational route O has no rounding; scipy is not called"
+    test: tests/ndgrid.rs
+  - route: P
+    what: "work shorter than 3 times the longest axis gives BufferTooShort; slopes of the wrong length gives LengthMismatch"
+    test: tests/ndgrid.rs
+types: [f32, f64]
