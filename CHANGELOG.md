@@ -2,6 +2,10 @@
 
 This file lists what is new in each release for a user of `ricemath-interp`.
 
+## Perl and Excel (unreleased)
+
+- New in Perl: `linear_values_sorted` and `cubic_values_sorted` (and `_f32`). New in Excel: `INTERP.LINEAR_VALUES_SORTED` and `INTERP.CUBIC_VALUES_SORTED`. They evaluate many sorted points in one call. R has a user page now.
+
 ## Rust (unreleased)
 
 - New module `ricemath_interp::bspline`: B-splines of degree 0 to 7 (basis and derivatives, value, derivative, integral, knot insertion, interpolation with not-a-knot, natural and clamped ends, least squares). No present function changed.

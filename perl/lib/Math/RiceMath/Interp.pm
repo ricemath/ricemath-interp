@@ -273,6 +273,37 @@ Same contract as L</bicubic>, with inputs and calculations in single precision.
     my $v = bicubic_f32( [ 0, 1, 2 ], [ 0, 1, 2 ],
         [ 0, 0, 0, 0, 1, 2, 0, 2, 4 ], \@slopes, [ 0.5, 1.5 ], 0 );
 
+=head2 linear_values_sorted
+
+C<linear_values_sorted($x, $y, $t, $extrapolate)>: Evaluates the broken line through C<$x>, C<$y>
+at every point of C<$t> in one call. C<$t> is an array reference of finite numbers in ascending
+order, in the unit of C<$x>. C<$extrapolate> is 0 to reject outside points, or 1 to extend the end
+piece. Returns an array reference with one value per point, in the unit of C<$y>.
+Errors: C<TooFewPoints>, C<NotIncreasing>, C<NotFinite>, C<LengthMismatch>, C<OutsideGrid>,
+C<InvalidInput>.
+
+    my $v = linear_values_sorted( [ 0, 1, 2 ], [ 0, 1, 4 ], [ 0.5, 1.5 ], 0 );    # [0.5, 2.5]
+
+=head2 linear_values_sorted_f32
+
+Same contract as L</linear_values_sorted>, with inputs and calculations in single precision.
+
+    my $v = linear_values_sorted_f32( [ 0, 1, 2 ], [ 0, 1, 4 ], [ 0.5, 1.5 ], 0 );
+
+=head2 cubic_values_sorted
+
+C<cubic_values_sorted($x, $y, $d, $t, $extrapolate)>: Same as L</linear_values_sorted> for the
+cubic curve with the slope C<$d> at each knot (y unit per x unit; C<$d> has the length of C<$x>,
+for example from L</pchip_slopes>). Same errors.
+
+    my $v = cubic_values_sorted( [ 0, 1, 2 ], [ 0, 1, 4 ], [ 0, 2, 4 ], [ 0.5, 1.5 ], 0 );    # [0.25, 2.25]
+
+=head2 cubic_values_sorted_f32
+
+Same contract as L</cubic_values_sorted>, with inputs and calculations in single precision.
+
+    my $v = cubic_values_sorted_f32( [ 0, 1, 2 ], [ 0, 1, 4 ], [ 0, 2, 4 ], [ 0.5, 1.5 ], 0 );
+
 =head1 ERRORS
 
 A nonzero C status throws a subclass of L<Math::RiceMath::Interp::Error>.
