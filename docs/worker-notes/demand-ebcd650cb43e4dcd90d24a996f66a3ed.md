@@ -14,3 +14,4 @@ check_pages ok? R page generated at r/README.md; next gate + functions.md note +
 - 2026-12-24T20:20:30Z launcher: no commit for 60 s; 944 s elapsed. Files changed so far: CHANGELOG.md, README.md, cobol/README.md, csharp/README.md, docs/ada.md, docs/c-api.md, docs/excel-xll.md, docs/excel.md, docs/matlab.md, docs/pages/functions.md, docs/pages/under-construction.md, docs/perl.md.
 gate running; commits made
 - 2026-12-24T20:22:01Z launcher: no commit for 60 s; 1035 s elapsed. Files changed so far: CHANGELOG.md, README.md, cobol/README.md, csharp/README.md, docs/ada.md, docs/c-api.md, docs/excel-xll.md, docs/excel.md, docs/matlab.md, docs/pages/functions.md, docs/pages/under-construction.md, docs/perl.md.
+final: pages, fixtures, lint, XLL wine harness, R tests pass; Perl tests not runnable here (no FFI::Platypus); full gate not confirmed (shared /tmp log)
