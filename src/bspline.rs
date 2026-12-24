@@ -7,8 +7,9 @@
 //! `c` and `y` share another; a derivative of order `r` is in `y` per `x^r`.
 //!
 //! The basis `B_(j,k)` follows the Cox-de Boor recurrence: `B_(j,0)` is 1 on
-//! `[t_j, t_(j+1))` and 0 elsewhere, and `B_(j,p) = (x - t_j)/(t_(j+p) - t_j) B_(j,p-1)
-//! + (t_(j+p+1) - x)/(t_(j+p+1) - t_(j+1)) B_(j+1,p-1)`, where a term with a zero
+//! `[t_j, t_(j+1))` and 0 elsewhere, and
+//! `B_(j,p) = (x - t_j)/(t_(j+p) - t_j) B_(j,p-1) + (t_(j+p+1) - x)/(t_(j+p+1) - t_(j+1)) B_(j+1,p-1)`,
+//! where a term with a zero
 //! denominator is 0. The last interval of the domain is closed on the right.
 //!
 //! The solver for interpolation and least squares is a banded Gauss elimination with row
@@ -49,6 +50,24 @@ pub enum BsplineEnd<'a, T> {
     },
 }
 
+/// A short array of the local values; an index out of range reads 0 and writes nothing.
+#[derive(Clone, Copy)]
+struct Loc<T>([T; LOCAL]);
+
+impl<T: Float> Loc<T> {
+    fn zero() -> Self {
+        Self([T::ZERO; LOCAL])
+    }
+    fn g(&self, i: usize) -> T {
+        self.0.get(i).copied().unwrap_or(T::ZERO)
+    }
+    fn set(&mut self, i: usize, v: T) {
+        if let Some(slot) = self.0.get_mut(i) {
+            *slot = v;
+        }
+    }
+}
+
 fn bad(name: &'static str, reason: &'static str) -> Error {
     Error::InvalidInput { name, reason }
 }
@@ -87,7 +106,7 @@ fn check_knots<T: Float>(t: &[T], k: usize) -> Result<usize, Error> {
     }
     all_finite("t", t)?;
     let n = t.len() - k - 1;
-    if !(at(t, k)? < at(t, n)?) {
+    if at(t, k)? >= at(t, n)? {
         return Err(bad("t", "the domain t_k to t_n is empty"));
     }
     Ok(n)
@@ -148,21 +167,21 @@ fn locate<T: Float>(t: &[T], k: usize, x: T, ext: Extrapolate) -> Result<(usize,
 
 /// The `p + 1` basis values of degree `p` that are not 0 on span `i`: entry `m` is
 /// `B_(i-p+m, p)(x)`.
-fn basis_local<T: Float>(t: &[T], p: usize, i: usize, x: T) -> Result<[T; LOCAL], Error> {
-    let mut out = [T::ZERO; LOCAL];
-    let mut left = [T::ZERO; LOCAL];
-    let mut right = [T::ZERO; LOCAL];
-    out[0] = T::ONE;
+fn basis_local<T: Float>(t: &[T], p: usize, i: usize, x: T) -> Result<Loc<T>, Error> {
+    let mut out = Loc::zero();
+    let mut left = Loc::zero();
+    let mut right = Loc::zero();
+    out.set(0, T::ONE);
     for j in 1..=p {
-        left[j] = x - at(t, i + 1 - j)?;
-        right[j] = at(t, i + j)? - x;
+        left.set(j, x - at(t, i + 1 - j)?);
+        right.set(j, at(t, i + j)? - x);
         let mut saved = T::ZERO;
         for r in 0..j {
-            let temp = out[r] / (right[r + 1] + left[j - r]);
-            out[r] = saved + right[r + 1] * temp;
-            saved = left[j - r] * temp;
+            let temp = out.g(r) / (right.g(r + 1) + left.g(j - r));
+            out.set(r, saved + right.g(r + 1) * temp);
+            saved = left.g(j - r) * temp;
         }
-        out[j] = saved;
+        out.set(j, saved);
     }
     Ok(out)
 }
@@ -175,7 +194,7 @@ fn deriv_local<T: Float>(
     i: usize,
     x: T,
     r: usize,
-    c: [T; LOCAL],
+    c: Loc<T>,
 ) -> Result<T, Error> {
     if r > k {
         return Ok(T::ZERO);
@@ -187,13 +206,13 @@ fn deriv_local<T: Float>(
         for q in (s..=k).rev() {
             let j = i - k + q;
             let den = at(t, j + p)? - at(t, j)?;
-            cur[q] = factor * (cur[q] - cur[q - 1]) / den;
+            cur.set(q, factor * (cur.g(q) - cur.g(q - 1)) / den);
         }
     }
     let basis = basis_local(t, k - r, i, x)?;
     let mut sum = T::ZERO;
     for m in 0..=(k - r) {
-        sum += basis[m] * cur[r + m];
+        sum += basis.g(m) * cur.g(r + m);
     }
     Ok(sum)
 }
@@ -278,7 +297,7 @@ pub fn bspline_basis<T: Float>(t: &[T], k: usize, x: T, out: &mut [T]) -> Result
     }
     let b = basis_local(t, k, i, x)?;
     for m in 0..=k {
-        put(out, m, b[m])?;
+        put(out, m, b.g(m))?;
     }
     Ok(i)
 }
@@ -340,18 +359,18 @@ pub fn bspline_basis_derivs<T: Float>(
     }
     for r in 0..=order {
         for m in 0..=k {
-            let mut unit = [T::ZERO; LOCAL];
-            unit[m] = T::ONE;
+            let mut unit = Loc::zero();
+            unit.set(m, T::ONE);
             put(out, r * (k + 1) + m, deriv_local(t, k, i, x, r, unit)?)?;
         }
     }
     Ok(i)
 }
 
-fn local_coef<T: Float>(c: &[T], k: usize, i: usize) -> Result<[T; LOCAL], Error> {
-    let mut local = [T::ZERO; LOCAL];
+fn local_coef<T: Float>(c: &[T], k: usize, i: usize) -> Result<Loc<T>, Error> {
+    let mut local = Loc::zero();
     for q in 0..=k {
-        local[q] = at(c, i - k + q)?;
+        local.set(q, at(c, i - k + q)?);
     }
     Ok(local)
 }
@@ -457,7 +476,7 @@ fn antiderivative<T: Float>(t: &[T], c: &[T], k: usize, n: usize, x: T) -> Resul
     let mut suffix = T::ZERO;
     for j in (0..n).rev() {
         if j <= i && j + p >= i {
-            suffix += basis[j + p - i];
+            suffix += basis.g(j + p - i);
         }
         let w = (at(t, j + k + 1)? - at(t, j)?) / denom;
         total += at(c, j)? * w * if j + p < i { T::ONE } else { suffix };
@@ -617,7 +636,7 @@ fn schoenberg_whitney<T: Float>(t: &[T], x: &[T], k: usize, n: usize) -> Result<
         while m < x.len() {
             let v = at(x, m)?;
             m += 1;
-            let above = v > lo || (v == lo && j == 0) || (v == lo && lo == at(t, j + k)?);
+            let above = v > lo || (v == lo && (j == 0 || lo == at(t, j + k)?));
             if above && (v < hi || (j + 1 == n && v == hi)) {
                 found = true;
                 break;
@@ -742,13 +761,13 @@ fn interpolate_core<T: Float>(
                 }
                 _ => (
                     if side == 0 { q } else { n - h + q },
-                    (k + 1) / 2 + q,
+                    (k + 1).div_ceil(2) + q,
                     T::ZERO,
                 ),
             };
             for m in 0..=k {
-                let mut unit = [T::ZERO; LOCAL];
-                unit[m] = T::ONE;
+                let mut unit = Loc::zero();
+                unit.set(m, T::ONE);
                 let v = deriv_local(t, k, i, xe, order, unit)?;
                 put(work, pos(row, i - k + m, k)?, v)?;
             }
@@ -759,7 +778,7 @@ fn interpolate_core<T: Float>(
         let i = span(t, k, n, xj)?;
         let b = basis_local(t, k, i, xj)?;
         for m in 0..=k {
-            put(work, pos(h + j, i - k + m, k)?, b[m])?;
+            put(work, pos(h + j, i - k + m, k)?, b.g(m))?;
         }
         put(work, rhs0 + h + j, yj)?;
     }
@@ -974,7 +993,7 @@ pub fn bspline_interpolate_end<T: Float>(
         } else if m >= n_coef {
             last
         } else if plain && k % 2 == 1 {
-            at(x, (k + 1) / 2 + m - k - 1)?
+            at(x, (k + 1).div_ceil(2) + m - k - 1)?
         } else if plain {
             let j = k / 2 + m - k - 1;
             (at(x, j)? + at(x, j + 1)?) * T::HALF
@@ -1072,10 +1091,10 @@ pub fn bspline_least_squares<T: Float>(
         for p in 0..=k {
             for q in 0..=k {
                 let idx = pos(i - k + p, i - k + q, k)?;
-                let v = at(work, idx)? + b[p] * b[q];
+                let v = at(work, idx)? + b.g(p) * b.g(q);
                 put(work, idx, v)?;
             }
-            let v = at(work, rhs0 + i - k + p)? + b[p] * ym;
+            let v = at(work, rhs0 + i - k + p)? + b.g(p) * ym;
             put(work, rhs0 + i - k + p, v)?;
         }
     }
