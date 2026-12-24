@@ -14,7 +14,8 @@ from itertools import pairwise
 
 import mpmath as mp
 
-setattr(mp.mp, "dps", 50)
+mp.mp.dps = 50
+DIGITS = mp.mp.dps
 OUT = pathlib.Path(__file__).resolve().parent.parent.parent / "tests" / "bspline_data" / "bspline.tsv"
 
 
