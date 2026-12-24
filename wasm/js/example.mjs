@@ -16,6 +16,10 @@ console.log(`f32 pchip slopes: ${list(m.f32.pchipSlopes(x, y), 6)}`);
 console.log(`linear values: ${list(m.f64.linearValuesSorted(x, y, [0.5, 1.5, 3]), 15)}`);
 const g = m.f64.bilinear([0, 1], [0, 2], [2, 8, 1, 7], 0.5, 1);
 console.log(`bilinear (value, dx, dy): ${list([g.value, g.dx, g.dy], 15)}`);
+const sp = m.f64.bsplineInterpolate([0, 1, 2, 3], [0, 1, 0, 1], 3);
+console.log(`b-spline value at 1.5: ${list([m.f64.bsplineValue(sp.t, sp.c, 3, 1.5)], 15)}`);
+const sm = m.f64.smoothingSplineLambda([0, 1, 2, 3, 4], [0, 1, 0, 1, 0], 0.5);
+console.log(`smoothing spline fit: ${list(sm.fit, 6)}`);
 try {
   m.f64.cubicEval(x, y, d, 5, "error");
   process.exitCode = 1;

@@ -98,6 +98,24 @@ A wasm panic traps rather than returning status 10.
 | 14 | bilinear | px, py, nx, ny, x..., y..., z... | value, dz/dx, dz/dy | outside rule |
 | 15 | bicubic_slopes | nx, ny, x..., y..., z... | 3 nx ny slopes | not read |
 | 16 | bicubic | px, py, nx, ny, x..., y..., z..., slopes... | value, dz/dx, dz/dy | outside rule |
+| 17 | bspline_basis | k, x, 0, nt, 0, 0, t... | index, k + 1 values | not read |
+| 18 | bspline_basis_derivs | k, x, order, nt, 0, 0, t... | index, (order + 1)(k + 1) values | not read |
+| 19 | bspline_value | k, x, 0, nt, nc, 0, t..., c... | value | not read |
+| 20 | bspline_derivative | k, x, order, nt, nc, 0, t..., c... | derivative | outside rule |
+| 21 | bspline_integral | k, a, b, nt, nc, 0, t..., c... | integral | not read |
+| 22 | bspline_insert_knot | k, x, 0, nt, nc, 0, t..., c... | nt + 1 knots, nc + 1 coefficients | not read |
+| 23 | bspline_interpolate_knots | k, 0, 0, nt, nx, ny, t..., x..., y... | coefficients | not read |
+| 24 | bspline_interpolate | k, 0, 0, nx, ny, 0, x..., y... | nx + k + 1 knots, nx coefficients | not read |
+| 25 | bspline_interpolate_end | k, 0, 0, nx, ny, ne, x..., y..., left..., right... | knots, coefficients | end kind |
+| 26 | bspline_least_squares | k, 0, 0, nt, nx, ny, t..., x..., y... | coefficients | not read |
+| 27 | smoothing_spline_lambda | lambda, 0, 0, nx, ny, nw, x..., y..., w... | lambda, edf, sse, n fit, n slopes | not read |
+| 28 | smoothing_spline_sse | target, 0, 0, nx, ny, nw, x..., y..., w... | lambda, edf, sse, n fit, n slopes | not read |
+| 29 | smoothing_spline_gcv | 0, 0, 0, nx, ny, nw, x..., y..., w... | lambda, edf, sse, n fit, n slopes | not read |
+
+Functions 17 to 29 have six header values, then the lists in the order shown; the header gives the
+length of each list, and the lists must have exactly these lengths. For function 25 the end kind is
+0 for not-a-knot, 1 for natural or 2 for clamped (`left` then `right`, each ne / 2 values). For 27
+to 29, `nw` is 0 for unit weights.
 
 The outside rule is 0 to reject points outside the grid or 1 to extend the end piece.
 The end kind is 0 for not-a-knot, 1 for natural, 2 for clamped first derivatives,
@@ -152,6 +170,19 @@ are independent copies, valid after later calls and memory growth.
 | `bilinear` | x, y, z, px, py, extrapolate | { value, dx, dy } |
 | `bicubicSlopes` | x, y, z | Float64Array |
 | `bicubic` | x, y, z, slopes, px, py, extrapolate | { value, dx, dy } |
+| `bsplineBasis` | t, k, x | { index, values } |
+| `bsplineBasisDerivs` | t, k, x, order | { index, values } |
+| `bsplineValue` | t, c, k, x | number |
+| `bsplineDerivative` | t, c, k, x, order, extrapolate | number |
+| `bsplineIntegral` | t, c, k, a, b | number |
+| `bsplineInsertKnot` | t, c, k, x | { t, c } |
+| `bsplineInterpolateKnots` | t, x, y, k | Float64Array |
+| `bsplineInterpolate` | x, y, k | { t, c } |
+| `bsplineInterpolateEnd` | x, y, k, end | { t, c } |
+| `bsplineLeastSquares` | t, x, y, k | Float64Array |
+| `smoothingSplineLambda` | x, y, lambda, w | { lambda, edf, sse, fit, slopes } |
+| `smoothingSplineSse` | x, y, target, w | { lambda, edf, sse, fit, slopes } |
+| `smoothingSplineGcv` | x, y, w | { lambda, edf, sse, fit, slopes } |
 
 `extrapolate` is `"error"` (default) or `0`, or `"endPiece"` or `1`.
 `end` is `"notAKnot"` (default), `"natural"`, `{ kind: "clamped", left, right }`,
@@ -225,6 +256,8 @@ Errors have no results. The final line is `END <number of C lines>`.
 the loaded instance members, and checks the package metadata (no `private` key).
 `wasm/tests/package.mjs` (`node --test`) runs `wasm/build-npm.sh`, `npm pack`, installs the tarball
 offline and checks `load()` and `load(bytes)` against a recorded result.
+`wasm/tests/splines.mjs` replays the B-spline and smoothing spline reference files of `tests/bspline_data` and
+`tests/smoothing_data` with the tolerances of the Rust tests, and tests invalid input.
 `wasm/tests/replay.mjs` verifies that the module has no imports, replays every native call,
 compares status, result count, result bits and error input names, and checks all 15 ABI
 names other than the two validation helpers in both precisions. It also checks wrapper
@@ -253,5 +286,7 @@ cubic integral from 0 to 4: 9.33333333333333
 f32 pchip slopes: 3.50000 0.00000 0.00000 3.16667
 linear values: 2.00000000000000 2.50000000000000 3.50000000000000
 bilinear (value, dx, dy): 4.50000000000000 -1.00000000000000 3.00000000000000
+b-spline value at 1.5: 0.500000000000000
+smoothing spline fit: 0.214286 0.512987 0.545455 0.512987 0.214286
 error: status=7 code=outside_grid input="" reason=""
 ```
