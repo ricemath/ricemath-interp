@@ -1228,6 +1228,152 @@ let r = tricubic(&a, &a, &a, &z, &slopes, [1.5, 0.5, 2.5], Outside::Error).unwra
 assert!((r[0] - 2.5).abs() < 1e-12);
 ```
 
+## Scattered points
+
+These functions are in the module `ricemath_interp::scattered`. They give a smooth surface through points that do not lie on a grid, in 1, 2 or 3 dimensions. Use `use ricemath_interp::scattered::{...}`. Fit once with `rbf_fit`, then call `rbf_value` for each point. `idw_value` needs no fit. The choice `Kernel` is `ThinPlate`, `Cubic`, `Gaussian` or `Multiquadric`.
+
+#### rbf_tail_len
+
+**In plain words:** Tells you how many extra terms (a flat or tilted plane) the kernel adds after the point weights.
+
+**You give it:**
+- `kernel`: the kernel.
+- `dim`: the number of dimensions, 1, 2 or 3.
+
+**Result:** A count: `dim + 1` for `ThinPlate` and `Cubic`, 1 for `Multiquadric`, 0 for `Gaussian`.
+
+**It fails when:** It never fails; `rbf_fit` rejects a bad `dim`.
+
+**Method:** It counts the terms of the polynomial tail that the kernel needs.
+
+**Example:**
+```rust
+use ricemath_interp::scattered::{Kernel, rbf_tail_len};
+assert_eq!(rbf_tail_len(Kernel::ThinPlate, 2), 3);
+```
+
+#### rbf_coef_len
+
+**In plain words:** Tells you how long the `coef` slice must be for `n` points.
+
+**You give it:**
+- `kernel`, `dim`: as above.
+- `n`: the number of points.
+
+**Result:** A count of numbers: `n` plus the tail length.
+
+**It fails when:** It never fails.
+
+**Method:** It adds `n` and `rbf_tail_len`.
+
+**Example:**
+```rust
+use ricemath_interp::scattered::{Kernel, rbf_coef_len};
+assert_eq!(rbf_coef_len(Kernel::Cubic, 3, 10), 14);
+```
+
+#### rbf_work_len
+
+**In plain words:** Tells you how long the `work` slice must be for the fit.
+
+**You give it:**
+- `kernel`, `dim`, `n`: as above.
+
+**Result:** A count of numbers: the square of `rbf_coef_len`. It stops at the largest `usize` for a huge `n`.
+
+**It fails when:** It never fails.
+
+**Method:** It squares the size of the system. For `n` points the fit needs about `8 N^2` bytes in `f64`; about 1000 points is a sensible largest size.
+
+**Example:**
+```rust
+use ricemath_interp::scattered::{Kernel, rbf_work_len};
+assert_eq!(rbf_work_len(Kernel::Gaussian, 2, 5), 25);
+```
+
+#### rbf_fit
+
+**In plain words:** Fits a smooth surface to scattered points and stores its numbers in `coef`.
+
+**You give it:**
+- `kernel`: the kernel.
+- `dim`: 1, 2 or 3.
+- `pts`: the coordinates, `n * dim` numbers, one point after the other.
+- `y`: the `n` values.
+- `shape`: for `Gaussian` and `Multiquadric`, a number above 0 (1 / length). The other kernels ignore it.
+- `smoothing`: 0 or more. 0 makes the surface pass through every point; a larger number smooths it.
+- `work`: scratch memory of `rbf_work_len` numbers.
+- `coef`: the output, `rbf_coef_len` numbers.
+
+**Result:** An estimate of the condition number. A large number means the result is less exact.
+
+**It fails when:** `dim`, `shape` or `smoothing` is out of range, a number is not finite, a slice has the wrong length, two points are equal (the error names both), or the system is too badly conditioned for a safe answer.
+
+**Method:** It solves the linear system of the radial basis function model with Gaussian elimination.
+
+**Example:**
+```rust
+use ricemath_interp::scattered::{Kernel, rbf_coef_len, rbf_fit, rbf_value, rbf_work_len};
+let pts = [0.0_f64, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+let y = [1.0, 3.0, 4.0, 6.0];
+let mut work = vec![0.0; rbf_work_len(Kernel::ThinPlate, 2, 4)];
+let mut coef = vec![0.0; rbf_coef_len(Kernel::ThinPlate, 2, 4)];
+rbf_fit(Kernel::ThinPlate, 2, &pts, &y, 1.0, 0.0, &mut work, &mut coef).unwrap();
+let v = rbf_value(Kernel::ThinPlate, 2, &pts, &coef, 1.0, &[0.5, 0.5]).unwrap();
+assert!((v - 3.5).abs() < 1e-12);
+```
+
+#### rbf_value
+
+**In plain words:** Tells you the value of a fitted surface at one point.
+
+**You give it:**
+- `kernel`, `dim`, `pts`, `shape`: the same as for `rbf_fit`.
+- `coef`: the numbers that `rbf_fit` made.
+- `p`: the point, `dim` numbers.
+
+**Result:** One number, in the unit of `y`. Outside the points the surface is extended and can be far from the truth.
+
+**It fails when:** `dim`, `shape`, `p` or `coef` is wrong, a number is not finite, or the result is too large for the number type.
+
+**Method:** It adds the weighted kernel values and the tail. The work grows with the number of points.
+
+**Example:**
+```rust
+use ricemath_interp::scattered::{Kernel, rbf_fit, rbf_value};
+let pts = [0.0_f64, 1.0, 2.0, 3.0];
+let y = [0.0, 1.0, 4.0, 9.0];
+let mut work = [0.0; 36];
+let mut coef = [0.0; 6];
+rbf_fit(Kernel::Cubic, 1, &pts, &y, 1.0, 0.0, &mut work, &mut coef).unwrap();
+let v = rbf_value(Kernel::Cubic, 1, &pts, &coef, 1.0, &[2.0]).unwrap();
+assert!((v - 4.0).abs() < 1e-12);
+```
+
+#### idw_value
+
+**In plain words:** Tells you a value between scattered points by averaging them, near points counting more.
+
+**You give it:**
+- `dim`: 1, 2 or 3.
+- `pts`, `y`: the points and values.
+- `power`: a whole number of 1 or more; 2 is usual.
+- `p`: the point.
+
+**Result:** One number between the smallest and the largest `y`. At a data point it is that value.
+
+**It fails when:** `dim`, `power` or `p` is wrong, there is no point, a number is not finite, or a slice has the wrong length.
+
+**Method:** It weights each value by one over the distance to the power `power`.
+
+**Example:**
+```rust
+use ricemath_interp::scattered::idw_value;
+let pts = [0.0_f64, 1.0];
+let y = [10.0, 20.0];
+assert_eq!(idw_value(1, &pts, &y, 2, &[0.5]).unwrap(), 15.0);
+```
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
