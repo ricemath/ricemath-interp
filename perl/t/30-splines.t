@@ -11,6 +11,8 @@ use Math::RiceMath::Interp::Splines
 
 my $eps  = 2.220446049250313e-16;
 my $root = "$Bin/../../tests";
+plan( skip_all => 'repository checkout required' )
+    if !-e "$root/bspline_data/bspline.tsv";
 
 sub rows {
     my ( $file, $kind ) = @_;
