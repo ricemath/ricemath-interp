@@ -113,7 +113,7 @@ fn check_dim(dim: usize) -> Result<(), Error> {
 /// ```
 ///
 /// # Citation
-/// - source: `Polynomial tail of a conditionally positive definite kernel (derived; no source read)`
+/// - source: `Radial basis function interpolation and inverse-distance weighting (derived from the definition; no source or paper was read)`
 /// - locator: `missing`
 /// - read: `none`
 ///
@@ -144,7 +144,7 @@ pub fn rbf_tail_len(kernel: Kernel, dim: usize) -> usize {
 /// ```
 ///
 /// # Citation
-/// - source: `Polynomial tail of a conditionally positive definite kernel (derived; no source read)`
+/// - source: `Radial basis function interpolation and inverse-distance weighting (derived from the definition; no source or paper was read)`
 /// - locator: `missing`
 /// - read: `none`
 ///
@@ -171,7 +171,7 @@ pub fn rbf_coef_len(kernel: Kernel, dim: usize, n: usize) -> usize {
 /// ```
 ///
 /// # Citation
-/// - source: `Gaussian elimination on the N x N saddle-point system (derived; no source read)`
+/// - source: `Radial basis function interpolation and inverse-distance weighting (derived from the definition; no source or paper was read)`
 /// - locator: `missing`
 /// - read: `none`
 ///
@@ -410,7 +410,7 @@ fn solve<T: Float>(a: &mut [T], rhs: &mut [T], nn: usize) -> Result<T, Error> {
 /// [`Error::OutOfRange`] (`coef`: a result is not finite).
 ///
 /// # Citation
-/// - source: `Radial basis function interpolation with a polynomial tail (derived from the definition; no source read)`
+/// - source: `Radial basis function interpolation and inverse-distance weighting (derived from the definition; no source or paper was read)`
 /// - locator: `missing`
 /// - read: `none`
 ///
@@ -510,7 +510,7 @@ pub fn rbf_fit<T: Float>(
 /// [`Error::NotFinite`] (`pts`), [`Error::OutOfRange`] (`value`).
 ///
 /// # Citation
-/// - source: `Radial basis function interpolation with a polynomial tail (derived from the definition; no source read)`
+/// - source: `Radial basis function interpolation and inverse-distance weighting (derived from the definition; no source or paper was read)`
 /// - locator: `missing`
 /// - read: `none`
 ///
@@ -591,7 +591,7 @@ pub fn rbf_value<T: Float>(
 /// (`pts`, `p`), [`Error::NotFinite`] (`pts`, `y`), [`Error::OutOfRange`] (`value`).
 ///
 /// # Citation
-/// - source: `Inverse-distance weighting (Shepard), derived from the definition; no source read`
+/// - source: `Radial basis function interpolation and inverse-distance weighting (derived from the definition; no source or paper was read)`
 /// - locator: `missing`
 /// - read: `none`
 ///
