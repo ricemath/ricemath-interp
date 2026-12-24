@@ -1,3 +1,4 @@
+package main;
 use strict;
 use warnings;
 use Carp qw(croak);
@@ -78,3 +79,4 @@ isa_ok( $e, ['Math::RiceMath::Interp::Error::InvalidInput'], 'negative lambda' )
 $e = dies { bspline_value( [ 0, 0, 1, 1 ], [ 0, 1 ], 9, 0.5 ) };
 isa_ok( $e, ['Math::RiceMath::Interp::Error::InvalidInput'], 'degree above 7' );
 done_testing;
+1;
