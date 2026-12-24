@@ -34,7 +34,7 @@ sub _buf {    # an array reference, or a zero-filled buffer of a length
 sub _call {
     my ( $name, $single, @args ) = @_;
     my $ffi    = Math::RiceMath::Interp::FFI::library();
-    my $suffix = $single ? '_f32' : q{};
+    my $suffix = $single ? '_f32'  : q{};
     my $type   = $single ? 'float' : 'double';
     my %map    = ( a => 'opaque', z => 'size_t', T => $type, i => 'sint32', S => 'opaque' );
     my @types  = ( ( map { $map{$_} } split //msx, $KINDS{$name} ), 'detail' );
@@ -43,12 +43,6 @@ sub _call {
     my $status = $fn->call( @args, $detail );
     Math::RiceMath::Interp::FFI::failure($detail) if $status;
     return;
-}
-
-sub _ptr {    # pointer of a packed buffer; the buffer stays alive in the caller
-    my ($buf) = @_;
-    my ($p) = scalar_to_buffer($$buf);
-    return $p;
 }
 
 sub _work_len {
@@ -66,14 +60,19 @@ sub _smooth_work_len {
 }
 
 # A set of buffers: each is a scalar holding packed numbers, with its pointer.
+sub _owned {    # a packed buffer, with its pointer
+    my ($b) = @_;
+    return [ \$b, scalar_to_buffer($b) ];
+}
+
 sub _bufs {
     my ( $single, @items ) = @_;
-    return map { my $b = _buf( $single, $_ ); [ \$b, scalar_to_buffer($b) ] } @items;
+    return map { _owned( _buf( $single, $_ ) ) } @items;
 }
 
 sub _impl {
     my ( $single, $name ) = @_;
-    my $w = $single ? 'f*' : 'd*';
+    my $w    = $single ? 'f*' : 'd*';
     my $subs = {
         bspline_basis => sub {
             my ( $t, $k, $x ) = @_;
@@ -95,30 +94,38 @@ sub _impl {
         bspline_value => sub {
             my ( $t, $c, $k, $x ) = @_;
             my ( $tb, $cb, $ob ) = _bufs( $single, $t, $c, 1 );
-            _call( $name, $single, $tb->[1], scalar @{$t}, $cb->[1], scalar @{$c}, $k, $x,
-                $ob->[1] );
+            _call(
+                $name,        $single, $tb->[1], scalar @{$t}, $cb->[1],
+                scalar @{$c}, $k,      $x,       $ob->[1]
+            );
             return ( unpack $w, ${ $ob->[0] } )[0];
         },
         bspline_derivative => sub {
             my ( $t, $c, $k, $x, $order, $ext ) = @_;
             my ( $tb, $cb, $ob ) = _bufs( $single, $t, $c, 1 );
-            _call( $name, $single, $tb->[1], scalar @{$t}, $cb->[1], scalar @{$c}, $k, $x,
-                $order, $ext // 0, $ob->[1] );
+            _call(
+                $name, $single, $tb->[1], scalar @{$t}, $cb->[1], scalar @{$c},
+                $k,    $x,      $order,   $ext // 0,    $ob->[1]
+            );
             return ( unpack $w, ${ $ob->[0] } )[0];
         },
         bspline_integral => sub {
             my ( $t, $c, $k, $a, $b ) = @_;
             my ( $tb, $cb, $ob ) = _bufs( $single, $t, $c, 1 );
-            _call( $name, $single, $tb->[1], scalar @{$t}, $cb->[1], scalar @{$c}, $k, $a, $b,
-                $ob->[1] );
+            _call(
+                $name,        $single, $tb->[1], scalar @{$t}, $cb->[1],
+                scalar @{$c}, $k,      $a,       $b,           $ob->[1]
+            );
             return ( unpack $w, ${ $ob->[0] } )[0];
         },
         bspline_insert_knot => sub {
-            my ( $t, $c, $k, $x ) = @_;
-            my ( $nt, $nc ) = ( scalar @{$t}, scalar @{$c} );
+            my ( $t, $c, $k, $x )     = @_;
+            my ( $nt, $nc )           = ( scalar @{$t}, scalar @{$c} );
             my ( $tb, $cb, $to, $co ) = _bufs( $single, $t, $c, $nt + 1, $nc + 1 );
-            _call( $name, $single, $tb->[1], $nt, $cb->[1], $nc, $k, $x, $to->[1], $nt + 1,
-                $co->[1], $nc + 1 );
+            _call(
+                $name, $single, $tb->[1], $nt,     $cb->[1], $nc,
+                $k,    $x,      $to->[1], $nt + 1, $co->[1], $nc + 1
+            );
             return ( [ unpack $w, ${ $to->[0] } ], [ unpack $w, ${ $co->[0] } ] );
         },
         bspline_interpolate_knots => sub {
@@ -127,8 +134,11 @@ sub _impl {
             $nc = 0 if $nc < 0;
             my $nw = _work_len( $nc, $k );
             my ( $tb, $xb, $yb, $cb, $wb ) = _bufs( $single, $t, $x, $y, $nc, $nw );
-            _call( $name, $single, $tb->[1], scalar @{$t}, $xb->[1], $yb->[1], scalar @{$x}, $k,
-                $cb->[1], $nc, $wb->[1], $nw );
+            _call(
+                $name,    $single,  $tb->[1],     scalar @{$t},
+                $xb->[1], $yb->[1], scalar @{$x}, $k,
+                $cb->[1], $nc,      $wb->[1],     $nw
+            );
             return [ unpack $w, ${ $cb->[0] } ];
         },
         bspline_interpolate => sub {
@@ -136,25 +146,30 @@ sub _impl {
             my $n  = @{$x};
             my $nw = _work_len( $n, $k );
             my ( $xb, $yb, $tb, $cb, $wb ) = _bufs( $single, $x, $y, $n + $k + 1, $n, $nw );
-            _call( $name, $single, $xb->[1], $yb->[1], $n, $k, $tb->[1], $n + $k + 1, $cb->[1],
-                $n, $wb->[1], $nw );
+            _call(
+                $name,    $single,     $xb->[1], $yb->[1], $n,       $k,
+                $tb->[1], $n + $k + 1, $cb->[1], $n,       $wb->[1], $nw
+            );
             return ( [ unpack $w, ${ $tb->[0] } ], [ unpack $w, ${ $cb->[0] } ] );
         },
         bspline_interpolate_end => sub {
-            my ( $x, $y, $k, $end, $left, $right ) = @_;
+            my ( $x, $y, $k, $end, $lo_ends, $hi_ends ) = @_;
             $end //= 0;
-            $left  ||= [];
-            $right ||= [];
+            $lo_ends ||= [];
+            $hi_ends ||= [];
             my $n = @{$x};
             my ( $nc, $nt ) = $end == 0 ? ( $n, $n + $k + 1 ) : ( $n + $k - 1, $n + 2 * $k );
             ( $nc, $nt ) = map { $_ < 0 ? 0 : $_ } ( $nc, $nt );
             my $nw = _work_len( $nc, $k );
             my ( $xb, $yb, $lb, $rb, $tb, $cb, $wb )
-                = _bufs( $single, $x, $y, $left, $right, $nt, $nc, $nw );
-            my $nl = @{$left};
-            _call( $name, $single, $xb->[1], $yb->[1], $n, $k, $end,
-                ( $nl ? $lb->[1] : undef ), ( $nl ? $rb->[1] : undef ), $nl, $tb->[1], $nt,
-                $cb->[1], $nc, $wb->[1], $nw );
+                = _bufs( $single, $x, $y, $lo_ends, $hi_ends, $nt, $nc, $nw );
+            my $nl = @{$lo_ends};
+            _call(
+                $name, $single, $xb->[1], $yb->[1], $n, $k, $end,
+                ( $nl ? $lb->[1] : undef ),
+                ( $nl ? $rb->[1] : undef ),
+                $nl, $tb->[1], $nt, $cb->[1], $nc, $wb->[1], $nw
+            );
             return ( [ unpack $w, ${ $tb->[0] } ], [ unpack $w, ${ $cb->[0] } ] );
         },
         bspline_least_squares => sub {
@@ -163,8 +178,11 @@ sub _impl {
             $nc = 0 if $nc < 0;
             my $nw = _work_len( $nc, $k );
             my ( $tb, $xb, $yb, $cb, $wb ) = _bufs( $single, $t, $x, $y, $nc, $nw );
-            _call( $name, $single, $tb->[1], scalar @{$t}, $xb->[1], $yb->[1], scalar @{$x}, $k,
-                $cb->[1], $nc, $wb->[1], $nw );
+            _call(
+                $name,    $single,  $tb->[1],     scalar @{$t},
+                $xb->[1], $yb->[1], scalar @{$x}, $k,
+                $cb->[1], $nc,      $wb->[1],     $nw
+            );
             return [ unpack $w, ${ $cb->[0] } ];
         },
     };
@@ -175,8 +193,11 @@ sub _impl {
             my $nw = _smooth_work_len($n);
             my ( $xb, $yb, $wtb, $fb, $sb, $kb, $ib )
                 = _bufs( $single, $x, $y, $weights || [], $n, $n, $nw, 3 );
-            _call( $name, $single, $xb->[1], $yb->[1], ( $weights ? $wtb->[1] : undef ), $n,
-                $param // 0, $fb->[1], $sb->[1], $kb->[1], $nw, $ib->[1] );
+            _call(
+                $name,    $single, $xb->[1], $yb->[1], ( $weights ? $wtb->[1] : undef ),
+                $n,       $param // 0,
+                $fb->[1], $sb->[1], $kb->[1], $nw, $ib->[1]
+            );
             my ( $lambda, $edf, $sse ) = unpack $w, ${ $ib->[0] };
             return {
                 fit    => [ unpack $w, ${ $fb->[0] } ],

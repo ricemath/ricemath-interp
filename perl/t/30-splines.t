@@ -1,11 +1,11 @@
-package main;
-
 use strict;
 use warnings;
+use Carp qw(croak);
 use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/../lib";
-use Math::RiceMath::Interp::Splines qw(bspline_value bspline_value_f32 bspline_derivative bspline_integral
+use Math::RiceMath::Interp::Splines
+    qw(bspline_value bspline_value_f32 bspline_derivative bspline_integral
     bspline_interpolate smoothing_spline_lambda smoothing_spline_gcv);
 
 my $eps  = 2.220446049250313e-16;
@@ -13,24 +13,38 @@ my $root = "$Bin/../../tests";
 
 sub rows {
     my ( $file, $kind ) = @_;
-    open my $fh, '<', "$root/$file" or die "open $file: $!";
-    my @rows = map { [ split /\t/msx, $_, -1 ] } grep { !/\A\#/msx } map { chomp; $_ } <$fh>;
-    close $fh or die;
+    open my $fh, '<', "$root/$file" or croak "open $file: $!";
+    chomp( my @text = <$fh> );
+    close $fh or croak "close $file: $!";
+    my @rows = map { [ split /\t/msx, $_, -1 ] } grep { !/\A\#/msx } @text;
     return grep { $_->[0] eq $kind } @rows;
 }
-sub list { return [ length $_[0] ? map { $_ + 0 } split /;/msx, $_[0] : () ] }
+
+sub list {
+    my ($text) = @_;
+    return [ length $text ? map { $_ + 0 } split /;/msx, $text : () ];
+}
+
 sub near {
     my ( $got, $want, $scale, $k ) = @_;
     $scale = 1 if $scale < 1;
     return abs( $got - $want ) <= $k * $eps * $scale;
 }
-sub maxabs { my $m = 0; for (@_) { $m = abs if abs > $m } return $m }
+
+sub maxabs {
+    my @v = @_;
+    my $m = 0;
+    for (@v) { $m = abs if abs > $m }
+    return $m;
+}
 
 my $bad = 0;
 for my $r ( rows( 'bspline_data/bspline.tsv', 'value' ) ) {
     my ( $t, $c ) = ( list( $r->[2] ), list( $r->[3] ) );
     my $scale = maxabs( @{$c} ) * 16**$r->[5];
-    $bad++ if !near( bspline_derivative( $t, $c, $r->[1], $r->[4], $r->[5], 0 ), $r->[6], $scale, 256 );
+    $bad++
+        if !near( bspline_derivative( $t, $c, $r->[1], $r->[4], $r->[5], 0 ), $r->[6], $scale,
+        256 );
 }
 is( $bad, 0, 'value rows' );
 $bad = 0;
