@@ -182,8 +182,24 @@ fn narrow_f64(value: f64) -> f32 {
     f32::from_bits(sign | magnitude)
 }
 
-impl_float!(f32, u32, libm::sqrtf, libm::fmaf, libm::expf, libm::logf, narrow_f64);
-impl_float!(f64, u64, libm::sqrt, libm::fma, libm::exp, libm::log, core::convert::identity);
+impl_float!(
+    f32,
+    u32,
+    libm::sqrtf,
+    libm::fmaf,
+    libm::expf,
+    libm::logf,
+    narrow_f64
+);
+impl_float!(
+    f64,
+    u64,
+    libm::sqrt,
+    libm::fma,
+    libm::exp,
+    libm::log,
+    core::convert::identity
+);
 
 #[cfg(test)]
 mod tests {

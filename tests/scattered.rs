@@ -2,10 +2,10 @@
 //! `tools/oracle/gen_scattered.py`: a dense mpmath solve at 60 digits) and the properties of the methods.
 mod common;
 
+use ricemath_interp::Error;
 use ricemath_interp::scattered::{
     Kernel, idw_value, rbf_coef_len, rbf_fit, rbf_tail_len, rbf_value, rbf_work_len,
 };
-use ricemath_interp::Error;
 
 fn list(s: &str) -> Vec<f64> {
     s.split(';').map(|v| v.parse().unwrap()).collect()
@@ -56,7 +56,14 @@ fn rows() -> Vec<Row> {
         .collect()
 }
 
-fn fit(kernel: Kernel, dim: usize, pts: &[f64], y: &[f64], shape: f64, smooth: f64) -> Result<Vec<f64>, Error> {
+fn fit(
+    kernel: Kernel,
+    dim: usize,
+    pts: &[f64],
+    y: &[f64],
+    shape: f64,
+    smooth: f64,
+) -> Result<Vec<f64>, Error> {
     let mut work = vec![0.0; rbf_work_len(kernel, dim, y.len())];
     let mut coef = vec![0.0; rbf_coef_len(kernel, dim, y.len())];
     rbf_fit(kernel, dim, pts, y, shape, smooth, &mut work, &mut coef)?;
@@ -85,7 +92,11 @@ fn given_mpmath_rows_when_idw_value_then_within_1e_13() {
     let mut count = 0;
     for r in rows().iter().filter(|r| r.kind == "idw") {
         let v = idw_value(r.dim, &r.pts, &r.y, r.smooth as u32, &r.q).unwrap();
-        assert!((v - r.expect).abs() <= 1e-13 * (1.0 + r.expect.abs()), "{v} {}", r.expect);
+        assert!(
+            (v - r.expect).abs() <= 1e-13 * (1.0 + r.expect.abs()),
+            "{v} {}",
+            r.expect
+        );
         count += 1;
     }
     assert_eq!(count, 27);
@@ -108,13 +119,26 @@ fn given_a_linear_function_when_thin_plate_or_cubic_then_it_is_returned_exactly_
     let rows = rows();
     for k in [Kernel::ThinPlate, Kernel::Cubic] {
         for dim in 1..=3 {
-            let r = rows.iter().find(|r| r.kind == "rbf" && r.dim == dim).unwrap();
-            let f = |p: &[f64]| 1.5 + p.iter().enumerate().map(|(i, v)| (i as f64 + 1.0) * v).sum::<f64>();
+            let r = rows
+                .iter()
+                .find(|r| r.kind == "rbf" && r.dim == dim)
+                .unwrap();
+            let f = |p: &[f64]| {
+                1.5 + p
+                    .iter()
+                    .enumerate()
+                    .map(|(i, v)| (i as f64 + 1.0) * v)
+                    .sum::<f64>()
+            };
             let y: Vec<f64> = r.pts.chunks(dim).map(f).collect();
             let coef = fit(k, dim, &r.pts, &y, 1.0, 0.0).unwrap();
             let q: Vec<f64> = (0..dim).map(|i| 0.3 + 0.2 * i as f64).collect();
             let v = rbf_value(k, dim, &r.pts, &coef, 1.0, &q).unwrap();
-            assert!((v - f(&q)).abs() < 1e-11, "{k:?} dim {dim}: {v} vs {}", f(&q));
+            assert!(
+                (v - f(&q)).abs() < 1e-11,
+                "{k:?} dim {dim}: {v} vs {}",
+                f(&q)
+            );
         }
     }
 }
@@ -125,7 +149,10 @@ fn given_two_equal_points_when_fit_then_the_error_names_both() {
     let y = [1.0; 4];
     assert_eq!(
         fit(Kernel::Cubic, 2, &pts, &y, 1.0, 0.0),
-        Err(Error::DuplicatePoints { first: 1, second: 3 })
+        Err(Error::DuplicatePoints {
+            first: 1,
+            second: 3
+        })
     );
 }
 
@@ -135,22 +162,110 @@ fn given_one_invalid_input_per_limited_argument_when_fit_then_an_error() {
     let y = [0.0, 1.0, 4.0, 9.0];
     let mut work = [0.0; 100];
     let mut coef = [0.0; 6];
-    let mut run = |k, dim, p: &[f64], yy: &[f64], shape, smooth, w: &mut [f64], c: &mut [f64]| {
+    let run = |k, dim, p: &[f64], yy: &[f64], shape, smooth, w: &mut [f64], c: &mut [f64]| {
         rbf_fit(k, dim, p, yy, shape, smooth, w, c)
     };
     let c = Kernel::Cubic;
-    assert!(matches!(run(c, 4, &pts, &y, 1.0, 0.0, &mut work, &mut coef), Err(Error::InvalidInput { name: "dim", .. })));
-    assert!(matches!(run(c, 0, &pts, &y, 1.0, 0.0, &mut work, &mut coef), Err(Error::InvalidInput { name: "dim", .. })));
-    assert!(matches!(run(Kernel::Gaussian, 1, &pts, &y, 0.0, 0.0, &mut work, &mut coef), Err(Error::InvalidInput { name: "shape", .. })));
-    assert!(matches!(run(Kernel::Multiquadric, 1, &pts, &y, f64::NAN, 0.0, &mut work, &mut coef), Err(Error::InvalidInput { name: "shape", .. })));
-    assert!(matches!(run(c, 1, &pts, &y, 1.0, -1.0, &mut work, &mut coef), Err(Error::InvalidInput { name: "smoothing", .. })));
-    assert!(matches!(run(c, 1, &pts, &y, 1.0, f64::INFINITY, &mut work, &mut coef), Err(Error::InvalidInput { name: "smoothing", .. })));
-    assert!(matches!(run(c, 1, &pts, &[], 1.0, 0.0, &mut work, &mut coef), Err(Error::TooFewPoints { .. })));
-    assert!(matches!(run(c, 2, &pts, &y, 1.0, 0.0, &mut work, &mut coef), Err(Error::LengthMismatch { name: "pts", .. })));
-    assert!(matches!(run(c, 1, &[0.0, 1.0, f64::NAN, 3.0], &y, 1.0, 0.0, &mut work, &mut coef), Err(Error::NotFinite { name: "pts", index: 2 })));
-    assert!(matches!(run(c, 1, &pts, &[0.0, f64::INFINITY, 1.0, 1.0], 1.0, 0.0, &mut work, &mut coef), Err(Error::NotFinite { name: "y", index: 1 })));
-    assert!(matches!(run(c, 1, &pts, &y, 1.0, 0.0, &mut work[..35], &mut coef), Err(Error::BufferTooShort { name: "work", needed: 36, got: 35 })));
-    assert!(matches!(run(c, 1, &pts, &y, 1.0, 0.0, &mut work, &mut coef[..5]), Err(Error::LengthMismatch { name: "coef", .. })));
+    assert!(matches!(
+        run(c, 4, &pts, &y, 1.0, 0.0, &mut work, &mut coef),
+        Err(Error::InvalidInput { name: "dim", .. })
+    ));
+    assert!(matches!(
+        run(c, 0, &pts, &y, 1.0, 0.0, &mut work, &mut coef),
+        Err(Error::InvalidInput { name: "dim", .. })
+    ));
+    assert!(matches!(
+        run(
+            Kernel::Gaussian,
+            1,
+            &pts,
+            &y,
+            0.0,
+            0.0,
+            &mut work,
+            &mut coef
+        ),
+        Err(Error::InvalidInput { name: "shape", .. })
+    ));
+    assert!(matches!(
+        run(
+            Kernel::Multiquadric,
+            1,
+            &pts,
+            &y,
+            f64::NAN,
+            0.0,
+            &mut work,
+            &mut coef
+        ),
+        Err(Error::InvalidInput { name: "shape", .. })
+    ));
+    assert!(matches!(
+        run(c, 1, &pts, &y, 1.0, -1.0, &mut work, &mut coef),
+        Err(Error::InvalidInput {
+            name: "smoothing",
+            ..
+        })
+    ));
+    assert!(matches!(
+        run(c, 1, &pts, &y, 1.0, f64::INFINITY, &mut work, &mut coef),
+        Err(Error::InvalidInput {
+            name: "smoothing",
+            ..
+        })
+    ));
+    assert!(matches!(
+        run(c, 1, &pts, &[], 1.0, 0.0, &mut work, &mut coef),
+        Err(Error::TooFewPoints { .. })
+    ));
+    assert!(matches!(
+        run(c, 2, &pts, &y, 1.0, 0.0, &mut work, &mut coef),
+        Err(Error::LengthMismatch { name: "pts", .. })
+    ));
+    assert!(matches!(
+        run(
+            c,
+            1,
+            &[0.0, 1.0, f64::NAN, 3.0],
+            &y,
+            1.0,
+            0.0,
+            &mut work,
+            &mut coef
+        ),
+        Err(Error::NotFinite {
+            name: "pts",
+            index: 2
+        })
+    ));
+    assert!(matches!(
+        run(
+            c,
+            1,
+            &pts,
+            &[0.0, f64::INFINITY, 1.0, 1.0],
+            1.0,
+            0.0,
+            &mut work,
+            &mut coef
+        ),
+        Err(Error::NotFinite {
+            name: "y",
+            index: 1
+        })
+    ));
+    assert!(matches!(
+        run(c, 1, &pts, &y, 1.0, 0.0, &mut work[..35], &mut coef),
+        Err(Error::BufferTooShort {
+            name: "work",
+            needed: 36,
+            got: 35
+        })
+    ));
+    assert!(matches!(
+        run(c, 1, &pts, &y, 1.0, 0.0, &mut work, &mut coef[..5]),
+        Err(Error::LengthMismatch { name: "coef", .. })
+    ));
     assert!(run(c, 1, &pts, &y, 1.0, 0.0, &mut work, &mut coef).is_ok());
 }
 
@@ -167,12 +282,24 @@ fn given_a_bad_condition_when_fit_then_ill_conditioned_not_a_wrong_result() {
     let line = [0.0, 0.0, 1.0, 1.0, 2.0, 2.0, 3.0, 3.0];
     assert!(matches!(
         fit(Kernel::ThinPlate, 2, &line, &[1.0, 2.0, 3.0, 5.0], 1.0, 0.0),
-        Err(Error::IllConditioned { log10_estimate: u32::MAX })
+        Err(Error::IllConditioned {
+            log10_estimate: u32::MAX
+        })
     ));
     // A well-conditioned fit returns its estimate.
     let mut work = [0.0; 25];
     let mut coef = [0.0; 5];
-    let est = rbf_fit(Kernel::Gaussian, 1, &[0.0, 1.0, 2.0, 3.0, 4.0], &[1.0, 2.0, 0.0, 1.0, 3.0], 1.0, 0.0, &mut work, &mut coef[..5]).unwrap();
+    let est = rbf_fit(
+        Kernel::Gaussian,
+        1,
+        &[0.0, 1.0, 2.0, 3.0, 4.0],
+        &[1.0, 2.0, 0.0, 1.0, 3.0],
+        1.0,
+        0.0,
+        &mut work,
+        &mut coef[..5],
+    )
+    .unwrap();
     assert!((1.0..1e6).contains(&est));
 }
 
@@ -193,13 +320,34 @@ fn given_bad_evaluation_inputs_when_rbf_value_then_errors() {
     let pts = [0.0, 1.0, 2.0, 3.0];
     let coef = fit(Kernel::Cubic, 1, &pts, &[0.0, 1.0, 4.0, 9.0], 1.0, 0.0).unwrap();
     let c = Kernel::Cubic;
-    assert!(matches!(rbf_value(c, 1, &pts, &coef, 1.0, &[1.0, 2.0]), Err(Error::LengthMismatch { name: "p", .. })));
-    assert!(matches!(rbf_value(c, 1, &pts, &coef, 1.0, &[f64::NAN]), Err(Error::InvalidInput { name: "p", .. })));
-    assert!(matches!(rbf_value(c, 4, &pts, &coef, 1.0, &[1.0]), Err(Error::InvalidInput { name: "dim", .. })));
-    assert!(matches!(rbf_value(c, 1, &pts, &coef[..2], 1.0, &[1.0]), Err(Error::InvalidInput { name: "coef", .. })));
-    assert!(matches!(rbf_value(c, 1, &pts[..3], &coef, 1.0, &[1.0]), Err(Error::LengthMismatch { name: "pts", .. })));
-    assert!(matches!(rbf_value(Kernel::Gaussian, 1, &pts, &coef, -1.0, &[1.0]), Err(Error::InvalidInput { name: "shape", .. })));
-    assert!(matches!(rbf_value(c, 1, &pts, &[f64::MAX; 6], 1.0, &[1e100]), Err(Error::OutOfRange { name: "value" })));
+    assert!(matches!(
+        rbf_value(c, 1, &pts, &coef, 1.0, &[1.0, 2.0]),
+        Err(Error::LengthMismatch { name: "p", .. })
+    ));
+    assert!(matches!(
+        rbf_value(c, 1, &pts, &coef, 1.0, &[f64::NAN]),
+        Err(Error::InvalidInput { name: "p", .. })
+    ));
+    assert!(matches!(
+        rbf_value(c, 4, &pts, &coef, 1.0, &[1.0]),
+        Err(Error::InvalidInput { name: "dim", .. })
+    ));
+    assert!(matches!(
+        rbf_value(c, 1, &pts, &coef[..2], 1.0, &[1.0]),
+        Err(Error::InvalidInput { name: "coef", .. })
+    ));
+    assert!(matches!(
+        rbf_value(c, 1, &pts[..3], &coef, 1.0, &[1.0]),
+        Err(Error::LengthMismatch { name: "pts", .. })
+    ));
+    assert!(matches!(
+        rbf_value(Kernel::Gaussian, 1, &pts, &coef, -1.0, &[1.0]),
+        Err(Error::InvalidInput { name: "shape", .. })
+    ));
+    assert!(matches!(
+        rbf_value(c, 1, &pts, &[f64::MAX; 6], 1.0, &[1e100]),
+        Err(Error::OutOfRange { name: "value" })
+    ));
 }
 
 #[test]
@@ -223,12 +371,33 @@ fn given_idw_when_properties_then_exact_at_data_and_inside_the_range() {
     // A far point does not overflow.
     let far = idw_value(2, &pts, &y, 8, &[1e30, 1e30]).unwrap();
     assert!((1.0..=5.0).contains(&far));
-    assert!(matches!(idw_value(2, &pts, &y, 0, &[0.0, 0.0]), Err(Error::InvalidInput { name: "power", .. })));
-    assert!(matches!(idw_value(5, &pts, &y, 2, &[0.0, 0.0]), Err(Error::InvalidInput { name: "dim", .. })));
-    assert!(matches!(idw_value(2, &pts, &y, 2, &[0.0]), Err(Error::LengthMismatch { name: "p", .. })));
-    assert!(matches!(idw_value(2, &pts, &y, 2, &[0.0, f64::NAN]), Err(Error::InvalidInput { name: "p", .. })));
-    assert!(matches!(idw_value(2, &pts[..4], &y, 2, &[0.0, 0.0]), Err(Error::LengthMismatch { name: "pts", .. })));
-    assert!(matches!(idw_value(2, &pts, &[1.0, f64::NAN, 3.0], 2, &[0.5, 0.5]), Err(Error::NotFinite { name: "y", index: 1 })));
+    assert!(matches!(
+        idw_value(2, &pts, &y, 0, &[0.0, 0.0]),
+        Err(Error::InvalidInput { name: "power", .. })
+    ));
+    assert!(matches!(
+        idw_value(5, &pts, &y, 2, &[0.0, 0.0]),
+        Err(Error::InvalidInput { name: "dim", .. })
+    ));
+    assert!(matches!(
+        idw_value(2, &pts, &y, 2, &[0.0]),
+        Err(Error::LengthMismatch { name: "p", .. })
+    ));
+    assert!(matches!(
+        idw_value(2, &pts, &y, 2, &[0.0, f64::NAN]),
+        Err(Error::InvalidInput { name: "p", .. })
+    ));
+    assert!(matches!(
+        idw_value(2, &pts[..4], &y, 2, &[0.0, 0.0]),
+        Err(Error::LengthMismatch { name: "pts", .. })
+    ));
+    assert!(matches!(
+        idw_value(2, &pts, &[1.0, f64::NAN, 3.0], 2, &[0.5, 0.5]),
+        Err(Error::NotFinite {
+            name: "y",
+            index: 1
+        })
+    ));
 }
 
 #[test]
@@ -247,7 +416,14 @@ fn given_f32_when_fit_and_value_then_single_precision_accuracy() {
 #[test]
 fn given_500_points_when_fit_then_it_runs_in_seconds() {
     let n = 400;
-    let pts: Vec<f64> = (0..n).flat_map(|i| [f64::from(i % 20) + 0.01 * f64::from(i), f64::from(i / 20) + 0.003 * f64::from(i * i % 7)]).collect();
+    let pts: Vec<f64> = (0..n)
+        .flat_map(|i| {
+            [
+                f64::from(i % 20) + 0.01 * f64::from(i),
+                f64::from(i / 20) + 0.003 * f64::from(i * i % 7),
+            ]
+        })
+        .collect();
     let y: Vec<f64> = pts.chunks(2).map(|p| p[0] - 2.0 * p[1]).collect();
     let coef = fit(Kernel::ThinPlate, 2, &pts, &y, 1.0, 0.0).unwrap();
     let v = rbf_value(Kernel::ThinPlate, 2, &pts, &coef, 1.0, &[5.5, 5.5]).unwrap();

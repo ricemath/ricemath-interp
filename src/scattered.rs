@@ -317,7 +317,9 @@ fn solve<T: Float>(a: &mut [T], rhs: &mut [T], nn: usize) -> Result<T, Error> {
             small = best_abs;
         }
         let (head, tail) = a.split_at_mut((col + 1) * nn);
-        let prow = head.get(col * nn..).ok_or(Error::OutOfRange { name: "work" })?;
+        let prow = head
+            .get(col * nn..)
+            .ok_or(Error::OutOfRange { name: "work" })?;
         let (rh, rt) = rhs.split_at_mut(col + 1);
         let prhs = *rh.last().ok_or(Error::OutOfRange { name: "work" })?;
         let pivot = *get(prow, col)?;
@@ -394,7 +396,10 @@ fn solve<T: Float>(a: &mut [T], rhs: &mut [T], nn: usize) -> Result<T, Error> {
 /// - source: `Radial basis function interpolation with a polynomial tail (derived from the definition; no source read)`
 /// - locator: `missing`
 /// - read: `none`
-#[allow(clippy::too_many_arguments, reason = "the fit has one argument for each input of the model")]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the fit has one argument for each input of the model"
+)]
 pub fn rbf_fit<T: Float>(
     kernel: Kernel,
     dim: usize,
@@ -437,9 +442,14 @@ pub fn rbf_fit<T: Float>(
         });
     }
     check_no_duplicates(dim, pts)?;
-    let a = work.get_mut(..need).ok_or(Error::OutOfRange { name: "work" })?;
+    let a = work
+        .get_mut(..need)
+        .ok_or(Error::OutOfRange { name: "work" })?;
     build(kernel, dim, pts, shape, smoothing, a)?;
-    for (c, v) in coef.iter_mut().zip(y.iter().copied().chain(core::iter::repeat(T::ZERO))) {
+    for (c, v) in coef
+        .iter_mut()
+        .zip(y.iter().copied().chain(core::iter::repeat(T::ZERO)))
+    {
         *c = v;
     }
     let ratio = solve(a, coef, nn)?;
