@@ -85,7 +85,7 @@ impl<T: Float> SmoothingFit<T> {
     /// - [`sse`](Self::sse): the squared error.
     ///
     /// # Citation
-    /// - source: `no formula: field accessor`
+    /// - source: `Smoothing spline: penalised least squares with the integral of the squared second derivative (derived from the definition; for example Reinsch 1967, Green and Silverman 1994)`
     /// - locator: `missing`
     /// - read: `none`
     #[must_use]
@@ -118,7 +118,7 @@ impl<T: Float> SmoothingFit<T> {
     /// - [`sse`](Self::sse): the squared error.
     ///
     /// # Citation
-    /// - source: `no formula: field accessor`
+    /// - source: `Smoothing spline: penalised least squares with the integral of the squared second derivative (derived from the definition; for example Reinsch 1967, Green and Silverman 1994)`
     /// - locator: `missing`
     /// - read: `none`
     #[must_use]
@@ -149,7 +149,7 @@ impl<T: Float> SmoothingFit<T> {
     /// - [`edf`](Self::edf): the effective degrees of freedom.
     ///
     /// # Citation
-    /// - source: `no formula: field accessor`
+    /// - source: `Smoothing spline: penalised least squares with the integral of the squared second derivative (derived from the definition; for example Reinsch 1967, Green and Silverman 1994)`
     /// - locator: `missing`
     /// - read: `none`
     #[must_use]
@@ -193,7 +193,7 @@ fn bad(name: &'static str, reason: &'static str) -> Error {
 /// - [`smoothing_spline_gcv`]: the fit with cross-validation.
 ///
 /// # Citation
-/// - source: `no formula: size of the banded work storage (7 bands and vectors of n - 2 values)`
+/// - source: `no formula: size of the banded work storage`
 /// - locator: `missing`
 /// - read: `none`
 #[must_use]
