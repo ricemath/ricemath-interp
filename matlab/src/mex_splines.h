@@ -2,7 +2,7 @@
  * This file is included twice by mex_core.c: once with SP_T double and once with SP_T float.
  * Each inclusion defines the function SP_RUN(name, a, na, res, d) for one precision. */
 
-static SP_T *SP_VEC(const mxArray *a, size_t *len)
+static const SP_T *SP_VEC(const mxArray *a, size_t *len)
 {
     size_t n = 0;
     const double *src = real_array(a, &n);
@@ -36,7 +36,7 @@ static int32_t SP_RUN(const char *name, const mxArray *const *a, mxArray **res,
     int32_t st = 0;
     if (strcmp(name, "bspline_basis") == 0 || strcmp(name, "bspline_basis_derivs") == 0) {
         const int derivs = strcmp(name, "bspline_basis_derivs") == 0;
-        SP_T *t = SP_VEC(a[0], &n[0]);
+        const SP_T *t = SP_VEC(a[0], &n[0]);
         const size_t k = sp_size(a[1]), order = derivs ? sp_size(a[3]) : 0U;
         const size_t len = derivs ? (order + 1U) * (k + 1U) : k + 1U;
         SP_T *o = (SP_T *)mxCalloc(len + 1U, sizeof(SP_T));
@@ -48,8 +48,8 @@ static int32_t SP_RUN(const char *name, const mxArray *const *a, mxArray **res,
                           mxCreateDoubleScalar((double)span));
     } else if (strcmp(name, "bspline_value") == 0 || strcmp(name, "bspline_derivative") == 0 ||
                strcmp(name, "bspline_integral") == 0) {
-        SP_T *t = SP_VEC(a[0], &n[0]);
-        SP_T *c = SP_VEC(a[1], &n[1]);
+        const SP_T *t = SP_VEC(a[0], &n[0]);
+        const SP_T *c = SP_VEC(a[1], &n[1]);
         const size_t k = sp_size(a[2]);
         const SP_T x = (SP_T)mxGetScalar(a[3]);
         SP_T o = 0;
@@ -63,8 +63,8 @@ static int32_t SP_RUN(const char *name, const mxArray *const *a, mxArray **res,
         }
         *res = mxCreateDoubleScalar((double)o);
     } else if (strcmp(name, "bspline_insert_knot") == 0) {
-        SP_T *t = SP_VEC(a[0], &n[0]);
-        SP_T *c = SP_VEC(a[1], &n[1]);
+        const SP_T *t = SP_VEC(a[0], &n[0]);
+        const SP_T *c = SP_VEC(a[1], &n[1]);
         SP_T *to = (SP_T *)mxCalloc(n[0] + 2U, sizeof(SP_T));
         SP_T *co = (SP_T *)mxCalloc(n[1] + 2U, sizeof(SP_T));
         st = SP_FN(bspline_insert_knot)(t, n[0], c, n[1], sp_size(a[2]), (SP_T)mxGetScalar(a[3]), to,
@@ -72,9 +72,9 @@ static int32_t SP_RUN(const char *name, const mxArray *const *a, mxArray **res,
         *res = SP_STRUCT2("t", SP_OUT(to, n[0] + 1U, n[0] + 1U), "c", SP_OUT(co, n[1] + 1U, n[1] + 1U));
     } else if (strcmp(name, "bspline_interpolate_knots") == 0 ||
                strcmp(name, "bspline_least_squares") == 0) {
-        SP_T *t = SP_VEC(a[0], &n[0]);
-        SP_T *x = SP_VEC(a[1], &n[1]);
-        SP_T *y = SP_VEC(a[2], &n[2]);
+        const SP_T *t = SP_VEC(a[0], &n[0]);
+        const SP_T *x = SP_VEC(a[1], &n[1]);
+        const SP_T *y = SP_VEC(a[2], &n[2]);
         const size_t k = sp_size(a[3]);
         const size_t nc = n[0] > k + 1U ? n[0] - k - 1U : 0U;
         const size_t nw = rm_interp_bspline_work_len(nc, k);
@@ -86,12 +86,12 @@ static int32_t SP_RUN(const char *name, const mxArray *const *a, mxArray **res,
     } else if (strcmp(name, "bspline_interpolate") == 0 ||
                strcmp(name, "bspline_interpolate_end") == 0) {
         const int with_end = strcmp(name, "bspline_interpolate_end") == 0;
-        SP_T *x = SP_VEC(a[0], &n[0]);
-        SP_T *y = SP_VEC(a[1], &n[1]);
+        const SP_T *x = SP_VEC(a[0], &n[0]);
+        const SP_T *y = SP_VEC(a[1], &n[1]);
         const size_t k = sp_size(a[2]);
         const int32_t end = with_end ? (int32_t)mxGetScalar(a[3]) : 0;
-        SP_T *l = with_end ? SP_VEC(a[4], &n[2]) : NULL;
-        SP_T *r = with_end ? SP_VEC(a[5], &n[3]) : NULL;
+        const SP_T *l = with_end ? SP_VEC(a[4], &n[2]) : NULL;
+        const SP_T *r = with_end ? SP_VEC(a[5], &n[3]) : NULL;
         const size_t nt = end == 0 ? n[0] + k + 1U : n[0] + 2U * k;
         const size_t nc = end == 0 ? n[0] : (n[0] + k > 1U ? n[0] + k - 1U : 0U);
         const size_t nw = rm_interp_bspline_work_len(nc, k);
@@ -103,9 +103,9 @@ static int32_t SP_RUN(const char *name, const mxArray *const *a, mxArray **res,
                       : SP_FN(bspline_interpolate)(x, y, n[0], k, t, nt, c, nc, w, nw, d);
         *res = SP_STRUCT2("t", SP_OUT(t, nt, nt), "c", SP_OUT(c, nc, nc));
     } else {
-        SP_T *x = SP_VEC(a[0], &n[0]);
-        SP_T *y = SP_VEC(a[1], &n[1]);
-        SP_T *wt = SP_VEC(a[2], &n[2]);
+        const SP_T *x = SP_VEC(a[0], &n[0]);
+        const SP_T *y = SP_VEC(a[1], &n[1]);
+        const SP_T *wt = SP_VEC(a[2], &n[2]);
         const size_t nw = rm_interp_smoothing_spline_work_len(n[0]);
         SP_T *fit = (SP_T *)mxCalloc(n[0] + 1U, sizeof(SP_T));
         SP_T *slopes = (SP_T *)mxCalloc(n[0] + 1U, sizeof(SP_T));
