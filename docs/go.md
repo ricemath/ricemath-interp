@@ -42,6 +42,23 @@ Slices and results are in the units of the caller: x in one unit, y in another, 
 | `bilinear` | `Bilinear` |
 | `bicubic_slopes` | `BicubicSlopes` |
 | `bicubic` | `Bicubic` |
+| `bspline_work_len` | `BsplineWorkLen` |
+| `bspline_basis` | `BsplineBasis` |
+| `bspline_basis_derivs` | `BsplineBasisDerivs` |
+| `bspline_value` | `BsplineValue` |
+| `bspline_derivative` | `BsplineDerivative` |
+| `bspline_integral` | `BsplineIntegral` |
+| `bspline_insert_knot` | `BsplineInsertKnot` |
+| `bspline_interpolate_knots` | `BsplineInterpolateKnots` |
+| `bspline_interpolate` | `BsplineInterpolate` |
+| `bspline_interpolate_end` | `BsplineInterpolateEnd` |
+| `bspline_least_squares` | `BsplineLeastSquares` |
+| `BsplineEnd` | `BsplineEnd` with kind `BsplineEndNotAKnot`, `BsplineEndNatural`, `BsplineEndClamped` |
+| `smoothing_spline_work_len` | `SmoothingSplineWorkLen` |
+| `smoothing_spline_lambda` | `SmoothingSplineLambda` |
+| `smoothing_spline_sse` | `SmoothingSplineSse` |
+| `smoothing_spline_gcv` | `SmoothingSplineGcv` |
+| `SmoothingFit` | `SmoothingFit` with fields `Lambda`, `Edf`, `Sse` |
 | `Linear` | `Linear` and `NewLinear` |
 | `PiecewiseCubic` | `PiecewiseCubic` and `NewPiecewiseCubic` |
 | `EndCondition` | `EndCondition` with `NotAKnot`, `Natural`, `Clamped`, `SecondDerivative` |
@@ -49,6 +66,37 @@ Slices and results are in the units of the caller: x in one unit, y in another, 
 | `Error` | the 8 error types in the next section |
 
 The batch and SIMD forms of `src/batch.rs` are not ported. Loop over the scalar functions.
+
+## B-splines and smoothing splines
+
+A B-spline has degree `k` from 0 to 7, knots `t` and `n = len(t) - k - 1` coefficients `c`.
+`BsplineInterpolate` finds the knots and coefficients for your points, and `BsplineValue` then gives the curve at a point.
+You give every output slice and a work slice of `BsplineWorkLen(n, k)` values; nothing is allocated inside.
+For natural or clamped ends use `BsplineInterpolateEnd` (odd `k` only); for knots of your own use `BsplineInterpolateKnots` or `BsplineLeastSquares`.
+`SmoothingSplineGcv` fits a smooth curve to noisy data and picks the smoothing for you; `SmoothingSplineSse` takes the squared error you accept, and `SmoothingSplineLambda` takes the smoothing itself.
+Each returns a `SmoothingFit` with the smoothing `Lambda`, the effective degrees of freedom `Edf` and the squared error `Sse`. `x` is strictly increasing with at least 3 points, and the weights `w` are `nil` or above 0.
+Errors are the pointer types of the Errors section. Every function of the Rust notes has a Go function; none is left out.
+
+```go
+x := []float64{0, 1, 2, 3, 4}
+y := []float64{0, 1, 4, 9, 16}
+t, c := make([]float64, 9), make([]float64, 5)
+work := make([]float64, interp.BsplineWorkLen(5, 3))
+if err := interp.BsplineInterpolate(x, y, 3, t, c, work); err != nil {
+	fmt.Println(err)
+	return
+}
+v, _ := interp.BsplineValue(t, c, 3, 2.5)
+fmt.Printf("value at 2.5: %.4f\n", v)
+fit, slopes := make([]float64, 5), make([]float64, 5)
+res, _ := interp.SmoothingSplineLambda(x, y, nil, 0, fit, slopes, make([]float64, interp.SmoothingSplineWorkLen(5)))
+fmt.Printf("degrees of freedom: %.3f\n", res.Edf)
+```
+
+```text
+value at 2.5: 6.2500
+degrees of freedom: 5.000
+```
 
 ## Errors
 

@@ -29,6 +29,33 @@ require_target thumbv7em-none-eabihf
 require_target wasm32-unknown-unknown
 perl -MFFI::Platypus -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Platypus is missing"
 perl -MFFI::Platypus::Record -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Platypus::Record is missing"
+
+# Scratch and build files must never be tracked. A git checkout lists its files with git ls-files;
+# a copy without git walks its own files with bash alone and leaves out .git/ and build output
+# (target/, obj/, __pycache__/), which git ignores and which a source copy does not carry.
+scratch_pattern='(^|/)(\.scratch[^/]*/|obj/|python/build/|perl/blib/|perl/pm_to_blib$|perl/MYMETA\.[^/]*$)|\.(orig|tmp|o|so|a|dll|exe|class|pyc)$|(^|/)\.grok-write-[^/]*$'
+step "no scratch or build files tracked"
+scratch_hits=()
+scratch_list=()
+if command -v git >/dev/null 2>&1 && git rev-parse --git-dir >/dev/null 2>&1; then
+  mapfile -t scratch_list < <(git ls-files)
+else
+  shopt -s globstar dotglob nullglob
+  for scratch_f in ./**; do
+    [ -f "$scratch_f" ] || continue
+    scratch_f=${scratch_f#./}
+    case $scratch_f in .git/*|target/*|*/target/*|__pycache__/*|*/__pycache__/*|obj/*|*/obj/*) continue ;; esac
+    scratch_list+=("$scratch_f")
+  done
+  shopt -u globstar dotglob nullglob
+fi
+for scratch_f in "${scratch_list[@]}"; do
+  if [[ $scratch_f =~ $scratch_pattern ]]; then scratch_hits+=("$scratch_f"); fi
+done
+if [ "${#scratch_hits[@]}" -gt 0 ]; then
+  printf '%s\n' "${scratch_hits[@]}" >&2
+  fail "scratch or build files are tracked; remove them with git rm and add a .gitignore pattern"
+fi
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
 cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is not installed"
 cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is not installed"
@@ -584,8 +611,10 @@ require_tool R
 require_tool Rscript
 Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
 cargo build --offline --locked $J --release -p ricemath-interp-capi
-mkdir -p target/r/lib
-RICEMATH_INTERP_LIBDIR="$PWD/target/release" R CMD INSTALL --no-docs --library="$PWD/target/r/lib" r
+mkdir -p target/r/lib target/r/pkg
+# Build from a copy: R CMD INSTALL writes interp.o and the .so next to the sources.
+cp -R r/. target/r/pkg/
+RICEMATH_INTERP_INCLUDE="$PWD/capi/include" RICEMATH_INTERP_LIBDIR="$PWD/target/release" R CMD INSTALL --no-docs --library="$PWD/target/r/lib" target/r/pkg
 R_LIBS="$PWD/target/r/lib" RICEMATH_INTERP_RESULTS="$PWD/target/perl/fixture_results.tsv" \
   Rscript -e 'library(testthat); library(ricemathinterp); test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
 step "Fortran: module builds against the C library; tests of fortran/test replay the fixture results"
