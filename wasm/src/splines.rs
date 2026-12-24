@@ -11,16 +11,17 @@ use ricemath_interp::smoothing;
 /// Number of header values.
 pub(crate) const HEADER: usize = 6;
 
-#[expect(
-    clippy::float_cmp,
-    reason = "exact test that a double is a whole number"
-)]
 fn small(v: f64, name: &'static str) -> Result<usize, Fault> {
-    if (0.0..=64.0).contains(&v) && v.trunc() == v {
+    if (0.0..=64.0).contains(&v) && (v.trunc() - v).abs() < f64::EPSILON {
         count(v)
     } else {
         Err(Fault::BadCall(name))
     }
+}
+fn index(i: usize) -> Result<f64, Fault> {
+    u32::try_from(i)
+        .map(f64::from)
+        .map_err(|_| Fault::BadCall("index too large"))
 }
 fn z<T: Float>(n: usize) -> Result<Vec<T>, Fault> {
     if n > 16_777_216 {
@@ -33,11 +34,6 @@ fn push<T: Float>(out: &mut Vec<f64>, v: &[T]) {
 }
 
 /// Run one spline function.
-#[expect(
-    clippy::too_many_lines,
-    clippy::cast_precision_loss,
-    reason = "one switch over the functions; indices are below 2^24"
-)]
 pub(crate) fn call_spline<T: Float>(
     function: u32,
     code: i32,
@@ -67,14 +63,14 @@ pub(crate) fn call_spline<T: Float>(
         17 => {
             let mut o = z::<T>(k + 1)?;
             let i = bspline::bspline_basis(a, k, v1, &mut o)?;
-            out.push(i as f64);
+            out.push(index(i)?);
             push(out, &o);
         }
         18 => {
             let order = small(p(2), "order must be an integer from 0 to 64")?;
             let mut o = z::<T>((order + 1) * (k + 1))?;
             let i = bspline::bspline_basis_derivs(a, k, v1, order, &mut o)?;
-            out.push(i as f64);
+            out.push(index(i)?);
             push(out, &o);
         }
         19 => out.push(bspline::bspline_value(a, b, k, v1)?.to_f64()),
@@ -101,33 +97,44 @@ pub(crate) fn call_spline<T: Float>(
             }
             push(out, &co);
         }
-        24 | 25 => {
-            let (nc, nk) = match (function, code) {
-                (24, _) | (25, 0) => (n1, n1 + k + 1),
-                (25, 1 | 2) => (n1 + k.saturating_sub(1), n1 + 2 * k),
-                _ => return Err(Fault::BadCall("end kind must be 0, 1 or 2")),
-            };
-            let mut t = z::<T>(nk)?;
-            let mut co = z::<T>(nc)?;
-            let mut work = z::<T>(bspline::bspline_work_len(nc, k))?;
-            if function == 24 {
-                bspline::bspline_interpolate(a, b, k, &mut t, &mut co, &mut work)?;
-            } else {
-                let end = match code {
-                    0 => BsplineEnd::NotAKnot,
-                    1 => BsplineEnd::Natural,
-                    _ => {
-                        let (l, r) = take(c, n3 / 2);
-                        BsplineEnd::Clamped { left: l, right: r }
-                    }
-                };
-                bspline::bspline_interpolate_end(a, b, k, end, &mut t, &mut co, &mut work)?;
-            }
-            push(out, &t);
-            push(out, &co);
-        }
+        24 | 25 => interpolate(function, code, k, (a, b, c), out)?,
         _ => return Err(Fault::BadCall("unsupported function")),
     }
+    Ok(())
+}
+
+/// Functions 24 and 25: interpolation with a chosen end kind.
+fn interpolate<T: Float>(
+    function: u32,
+    code: i32,
+    k: usize,
+    (a, b, c): (&[T], &[T], &[T]),
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    let (n1, n3) = (a.len(), c.len());
+    let (nc, nk) = match (function, code) {
+        (24, _) | (25, 0) => (n1, n1 + k + 1),
+        (25, 1 | 2) => (n1 + k.saturating_sub(1), n1 + 2 * k),
+        _ => return Err(Fault::BadCall("end kind must be 0, 1 or 2")),
+    };
+    let mut t = z::<T>(nk)?;
+    let mut co = z::<T>(nc)?;
+    let mut work = z::<T>(bspline::bspline_work_len(nc, k))?;
+    if function == 24 {
+        bspline::bspline_interpolate(a, b, k, &mut t, &mut co, &mut work)?;
+    } else {
+        let end = match code {
+            0 => BsplineEnd::NotAKnot,
+            1 => BsplineEnd::Natural,
+            _ => {
+                let (l, r) = take(c, n3 / 2);
+                BsplineEnd::Clamped { left: l, right: r }
+            }
+        };
+        bspline::bspline_interpolate_end(a, b, k, end, &mut t, &mut co, &mut work)?;
+    }
+    push(out, &t);
+    push(out, &co);
     Ok(())
 }
 
