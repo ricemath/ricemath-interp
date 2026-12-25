@@ -4,6 +4,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Unreleased
 
+### More functions in Excel XLL (unreleased)
+
+- New in the Excel XLL add-in: 50 worksheet functions (B-splines, smoothing splines, AAA, finite-difference weights, uncertainty forms, grids in 3 and more dimensions, scattered points, curve values and integrals). A test reads the C header and fails when a function is not there.
+
 ### More functions in MATLAB (unreleased)
 
 - New in MATLAB and Octave: 33 functions of the C header (uncertainty forms, finite-difference weights, AAA, n-dimensional grids, scattered points). A test reads the C header and fails when a function is not there.
