@@ -10,7 +10,7 @@ fixture: "all"
 formulas: "n + n D + 2 D^2 + D with D = max_degree, saturating"
 citations:
   - source: "Y. Nakatsukasa, O. Sete, L. N. Trefethen, The AAA algorithm for rational approximation, https://arxiv.org/abs/1612.00337 (copy: docs/sources/aaa-1612.00337.pdf)"
-    locator: "missing"
+    locator: "Section 3 (Core AAA algorithm)"
     read: via
     via: "INTERP-AAA-RATIONAL-APPROXIMATION-RS task text (the equations given there)"
 validation:
