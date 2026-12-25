@@ -110,7 +110,7 @@ func phi[T Float](kernel Kernel, r2, shape T) T {
 	case KernelCubic:
 		return r2 * sqrt(r2)
 	case KernelGaussian:
-		return T(math.Exp(float64(-(T(shape * shape)) * r2)))
+		return T(math.Exp(float64(-T(shape*shape) * r2)))
 	}
 	return sqrt(mulAdd(T(shape*shape), r2, 1))
 }
