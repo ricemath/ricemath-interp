@@ -1,12 +1,5 @@
 //! Grid and scattered-point exports through the C boundary: replay of the reference files with the
 //! tolerance of the Rust tests, f32 smoke, and one invalid input for each group.
-#![expect(
-    clippy::too_many_lines,
-    clippy::multiple_unsafe_ops_per_block,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    reason = "test file: long replay bodies, fixed-size fixtures and direct indexing"
-)]
 use core::ptr::null_mut;
 use ricemath_interp_capi::*;
 
