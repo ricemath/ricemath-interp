@@ -2608,7 +2608,6 @@ uq_export!(
     akima_u_xq
 );
 
-
 // ---- Floater-Hormann rational interpolation ------------------------------------------------
 // Each array has n elements; w is n weights (output of the weights call or the work array).
 unsafe fn fh_ext(code: i32, names: &[&str]) -> Result<Extrapolate, Fault> {
