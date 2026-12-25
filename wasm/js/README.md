@@ -85,6 +85,9 @@ The `end` argument is `"notAKnot"` (default), `"natural"` (no bend at the ends),
 | [`linearValuesSorted`](#linearvaluessorted), [`cubicValuesSorted`](#cubicvaluessorted) | Values at many sorted points. |
 | [`bilinear`](#bilinear) | Bilinear value and partial derivatives on a grid. |
 | [`bicubicSlopes`](#bicubicslopes), [`bicubic`](#bicubic) | Bicubic slopes and value on a grid. |
+| [`bsplineBasis`](#bsplinebasis), [`bsplineBasisDerivs`](#bsplinebasisderivs), [`bsplineValue`](#bsplinevalue), [`bsplineDerivative`](#bsplinederivative), [`bsplineIntegral`](#bsplineintegral), [`bsplineInsertKnot`](#bsplineinsertknot) | B-spline basis, value, derivative, integral and knot insertion. |
+| [`bsplineInterpolateKnots`](#bsplineinterpolateknots), [`bsplineInterpolate`](#bsplineinterpolate), [`bsplineInterpolateEnd`](#bsplineinterpolateend), [`bsplineLeastSquares`](#bsplineleastsquares) | Fit a B-spline of degree 0 to 7 to points. |
+| [`smoothingSplineLambda`](#smoothingsplinelambda), [`smoothingSplineSse`](#smoothingsplinesse), [`smoothingSplineGcv`](#smoothingsplinegcv) | Fit a smooth curve to noisy points. |
 | [`call`](#call) | Call a module function by its ABI name. |
 
 In JavaScript, `linearEval` and `cubicEval` take the arrays in each call and give the value and the derivatives together. So there is no curve object and no separate value or derivative call.
@@ -515,6 +518,314 @@ console.log(show([b.value, b.dx, b.dy])); // 4.5 -1 3
 ```
 
 - **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.
+
+B-splines and smoothing splines (every function of the Rust modules `bspline` and `smoothing`, in the same order). These examples share this set-up. Knots `kn` and coefficients `co` give a cubic curve (degree 3) on the interval 0 to 1.
+
+```js
+const kn = [0, 0, 0, 0, 1, 1, 1, 1];
+const co = [1, 2, 3, 4];
+const px = [0, 1, 2, 3, 4];
+const py = [0, 1, 4, 9, 16];
+const sx = [0, 1, 2, 3, 4, 5];
+const sy = [0, 1.2, 1.9, 3.2, 3.9, 5.1];
+```
+
+### `bsplineBasis`
+
+- **In plain words:** Gives the B-spline basis functions that are not zero at a point. They are the weights of the coefficients. They add up to 1.
+
+- **Call:** `m.f64.bsplineBasis(t, k, x)`. Returns `{ span, values }`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `t` | `ArrayLike<number>` | any | The knots. | Finite, not decreasing, at least `k + 2`. |
+| `k` | `number` | none | The degree. | A whole number from 0 to 7. |
+| `x` | `number` | same as `t` | The point. | Finite, inside the knots. |
+
+- **Result:** An object. `span` is the index of the knot interval that holds `x`. `values` has the `k + 1` basis values of that interval.
+- **Errors:** `outside_grid` (the point is outside the knots), `invalid_input` (the degree is not 0 to 7, or the point is `NaN`), `length_mismatch` or `too_few_points` (too few knots).
+- **Example:**
+
+```js
+const basis = m.f64.bsplineBasis(kn, 3, 0.5);
+console.log(show([basis.span, ...basis.values])); // 3 0.125 0.375 0.375 0.125
+```
+
+- **Method:** It uses the Cox-de Boor recurrence, which builds the values of degree `k` from those of degree `k - 1`.
+
+### `bsplineBasisDerivs`
+
+- **In plain words:** Gives the basis functions and their derivatives at a point. Use it to build your own fits.
+
+- **Call:** `m.f64.bsplineBasisDerivs(t, k, x, order)`. Returns `{ span, values }`.
+- **Inputs:** The inputs of `bsplineBasis`, and:
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `order` | `number` | none | The highest derivative order. | A whole number, 0 to `k`. |
+
+- **Result:** An object. `span` is as for `bsplineBasis`. `values` has `(order + 1) * (k + 1)` numbers: one row of `k + 1` numbers for each derivative order, from 0 up.
+- **Errors:** The errors of `bsplineBasis`. `invalid_input` also covers an order above `k`.
+- **Example:**
+
+```js
+const bd = m.f64.bsplineBasisDerivs(kn, 3, 0.5, 1);
+console.log(show([bd.span, ...bd.values])); // 3 0.125 0.375 0.375 0.125 -0.75 -0.75 0.75 0.75
+```
+
+- **Method:** It differentiates the recurrence of the basis, so each row costs about as much as the basis itself.
+
+### `bsplineValue`
+
+- **In plain words:** Gives the height of a B-spline curve at a point, from its knots and coefficients.
+
+- **Call:** `m.f64.bsplineValue(t, c, k, x)`. Returns a `number`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `t` | `ArrayLike<number>` | any | The knots. | Finite, not decreasing. |
+| `c` | `ArrayLike<number>` | any | The coefficients. | `t.length - k - 1` numbers, finite. |
+| `k` | `number` | none | The degree. | A whole number from 0 to 7. |
+| `x` | `number` | same as `t` | The point. | Finite, inside the knots. |
+
+- **Result:** The value, in the unit of `c`.
+- **Errors:** `outside_grid` (the point is outside the knots), `invalid_input` (bad degree or `NaN`), `length_mismatch` (wrong number of coefficients).
+- **Example:**
+
+```js
+console.log(show([m.f64.bsplineValue(kn, co, 3, 0.5)])); // 2.5
+```
+
+- **Method:** It finds the knot interval and adds the `k + 1` basis values times their coefficients.
+
+### `bsplineDerivative`
+
+- **In plain words:** Gives the slope (or a higher derivative) of a B-spline curve at a point.
+
+- **Call:** `m.f64.bsplineDerivative(t, c, k, x, order?, extrapolate?)`. Returns a `number`.
+- **Inputs:** The inputs of `bsplineValue`, and:
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `order` | `number` | none | The derivative order. | A whole number, 0 to `k`. Default 1. |
+| `extrapolate` | `"error"` or `"endPiece"` | none | What to do outside the knots. | Default `"error"`. |
+
+- **Result:** The derivative, in the unit of `c` per unit of `t`, to the power `order`.
+- **Errors:** The errors of `bsplineValue`.
+- **Example:**
+
+```js
+console.log(show([m.f64.bsplineDerivative(kn, co, 3, 0.5), m.f64.bsplineDerivative(kn, co, 3, 0.5, 2)])); // 3 0
+```
+
+- **Method:** It takes differences of the coefficients, which gives a spline of lower degree, then evaluates that spline.
+
+### `bsplineIntegral`
+
+- **In plain words:** Gives the area under a B-spline curve between two points.
+
+- **Call:** `m.f64.bsplineIntegral(t, c, k, a, b)`. Returns a `number`.
+- **Inputs:** The inputs `t`, `c` and `k` of `bsplineValue`, and:
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `number` | same as `t` | The lower bound. | Finite, inside the knots. |
+| `b` | `number` | same as `t` | The upper bound. | Finite, inside the knots. |
+
+- **Result:** The integral, in the unit of `c` times the unit of `t`. It is negative when `b` is below `a`.
+- **Errors:** `outside_grid` (a bound is outside the knots), `invalid_input`, `length_mismatch`.
+- **Example:**
+
+```js
+console.log(show([m.f64.bsplineIntegral(kn, co, 3, 0, 1)])); // 2.5
+```
+
+- **Method:** The integral of each basis function is a sum of basis functions of degree `k + 1`, so it adds those up between the bounds.
+
+### `bsplineInsertKnot`
+
+- **In plain words:** Adds one knot to a B-spline. The curve does not change. Use it to give a curve more freedom, or to split it.
+
+- **Call:** `m.f64.bsplineInsertKnot(t, c, k, x)`. Returns `{ t, c }`.
+- **Inputs:** The inputs of `bsplineValue`. `x` is the new knot.
+- **Result:** An object. `t` has the knots with `x` added. `c` has the coefficients of the same curve for those knots.
+- **Errors:** `outside_grid` (the new knot is outside the knots), `invalid_input`, `length_mismatch`.
+- **Example:**
+
+```js
+const ins = m.f64.bsplineInsertKnot(kn, co, 3, 0.5);
+console.log(show(ins.t)); // 0 0 0 0 0.5 1 1 1 1
+console.log(show(ins.c)); // 1 1.5 2.5 3.5 4
+```
+
+- **Method:** It blends each affected pair of old coefficients with a weight from the knots (Boehm's rule).
+
+### `bsplineInterpolateKnots`
+
+- **In plain words:** Finds the coefficients of a B-spline that passes through your points, for knots that you choose.
+
+- **Call:** `m.f64.bsplineInterpolateKnots(t, x, y, k)`. Returns a `Float64Array`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `t` | `ArrayLike<number>` | any | The knots. | Finite, not decreasing. |
+| `x` | `ArrayLike<number>` | same as `t` | The data points. | Increasing; as many as coefficients (`t.length - k - 1`). |
+| `y` | `ArrayLike<number>` | any | The data values. | Same count as `x`. |
+| `k` | `number` | none | The degree. | A whole number from 0 to 7. |
+
+- **Result:** The coefficients, in the unit of `y`. `t.length - k - 1` numbers.
+- **Errors:** `invalid_input` (the knots and points do not fit each other, so the fit is not unique), `not_increasing`, `length_mismatch`, `not_finite`.
+- **Example:**
+
+```js
+console.log(show(m.f64.bsplineInterpolateKnots([0, 0, 0, 0, 3, 3, 3, 3], [0, 1, 2, 3], [0, 1, 8, 27], 3))); // 0 0 0 27
+```
+
+- **Method:** It solves a banded linear system (a system with non-zero numbers only near the diagonal) with row pivoting.
+
+### `bsplineInterpolate`
+
+- **In plain words:** Fits a smooth curve of degree 0 to 7 through your points. It picks the knots for you (not-a-knot ends).
+
+- **Call:** `m.f64.bsplineInterpolate(x, y, k)`. Returns `{ t, c }`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `ArrayLike<number>` | any | The data points. | Finite, increasing, at least `k + 1`. |
+| `y` | `ArrayLike<number>` | any | The data values. | Same count as `x`. |
+| `k` | `number` | none | The degree. | A whole number from 0 to 7. |
+
+- **Result:** An object. `t` has `x.length + k + 1` knots. `c` has `x.length` coefficients. Use them with `bsplineValue`.
+- **Errors:** `not_increasing`, `not_finite`, `too_few_points`, `length_mismatch`, `invalid_input` (bad degree).
+- **Example:**
+
+```js
+const sp = m.f64.bsplineInterpolate(px, py, 3);
+console.log(show([sp.t.length, sp.c.length, m.f64.bsplineValue(sp.t, sp.c, 3, 2.5)])); // 9 5 6.25
+```
+
+- **Method:** It builds the knots from the data points and solves a banded system. For degree 3 the curve is the same as the cubic spline of `cubicSplineSlopes`.
+
+### `bsplineInterpolateEnd`
+
+- **In plain words:** Like `bsplineInterpolate`, with the end rule of your choice: not-a-knot, natural or clamped.
+
+- **Call:** `m.f64.bsplineInterpolateEnd(x, y, k, end?)`. Returns `{ t, c }`.
+- **Inputs:** `x`, `y` and `k` as for `bsplineInterpolate`, and:
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `end` | `"notAKnot"`, `"natural"` or `{ kind: "clamped", left, right }` | none | The end rule. | Default `"notAKnot"`. `"natural"` and `"clamped"` need an odd degree. For `"clamped"`, `left` and `right` hold the derivatives of order 1 to `(k - 1) / 2` at the first and last point. |
+
+- **Result:** An object `{ t, c }`. With `"notAKnot"` the sizes are as for `bsplineInterpolate`. With `"natural"` or `"clamped"`, `c` has `x.length + k - 1` numbers and `t` has `x.length + 2 * k` numbers.
+- **Errors:** The errors of `bsplineInterpolate`. `invalid_input` also covers an even degree with `"natural"` or `"clamped"`. `bad_call` means that `end` is not one of the three forms.
+- **Example:**
+
+```js
+const nat = m.f64.bsplineInterpolateEnd(px, py, 3, "natural");
+console.log(show([nat.t.length, nat.c.length, m.f64.bsplineValue(nat.t, nat.c, 3, 2.5)])); // 11 7 6.2321
+const clamped = m.f64.bsplineInterpolateEnd(px, py, 3, { kind: "clamped", left: [0], right: [8] });
+console.log(show([m.f64.bsplineValue(clamped.t, clamped.c, 3, 2.5)])); // 6.25
+```
+
+- **Method:** It adds one row to the banded system for each end condition.
+
+### `bsplineLeastSquares`
+
+- **In plain words:** Fits a B-spline with knots that you choose to many noisy points. The curve does not pass through the points. It is the closest one in the least squares sense.
+
+- **Call:** `m.f64.bsplineLeastSquares(t, x, y, k)`. Returns a `Float64Array`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `t` | `ArrayLike<number>` | any | The knots. | Finite, not decreasing. |
+| `x` | `ArrayLike<number>` | same as `t` | The data points. | Finite, not decreasing, inside the knots, at least one for each coefficient. |
+| `y` | `ArrayLike<number>` | any | The data values. | Same count as `x`. |
+| `k` | `number` | none | The degree. | A whole number from 0 to 7. |
+
+- **Result:** The coefficients, in the unit of `y`. `t.length - k - 1` numbers.
+- **Errors:** `invalid_input` (too few points, or the points leave a part of the knots without data), `not_finite`, `length_mismatch`.
+- **Example:**
+
+```js
+console.log(show(m.f64.bsplineLeastSquares(kn, [0, 0.25, 0.5, 0.75, 1], [1, 1.75, 2.5, 3.25, 4], 3))); // 1 2 3 4
+```
+
+- **Method:** It solves the normal equations (the usual least squares system) as a banded system.
+
+### `smoothingSplineLambda`
+
+- **In plain words:** Fits a smooth curve to noisy points. You give the smoothing number `lambda`: 0 gives a curve through every point, a very large number gives a straight line.
+
+- **Call:** `m.f64.smoothingSplineLambda(x, y, lambda, w?)`. Returns `{ fit, slopes, lambda, edf, sse }`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `ArrayLike<number>` | any | The points. | Finite, increasing, at least 3. |
+| `y` | `ArrayLike<number>` | any | The noisy values. | Same count as `x`. |
+| `lambda` | `number` | none | The smoothing number. | Finite, 0 or more. |
+| `w` | `ArrayLike<number>` | none | The weight of each point. | Optional. One number above 0 for each point. |
+
+- **Result:** An object. `fit` has the fitted values at the points and `slopes` the slopes there. The curve between the points is the cubic from `cubicEval` with `x`, `fit` and `slopes`. `lambda` is the number used. `edf` is the effective number of free parameters (between 2 and the number of points). `sse` is the weighted sum of the squared differences between `y` and `fit`.
+- **Errors:** `invalid_input` (`lambda` below 0 or `NaN`, or a weight not above 0), `too_few_points`, `not_increasing`, `not_finite`, `length_mismatch`.
+- **Example:**
+
+```js
+const r1 = m.f64.smoothingSplineLambda(sx, sy, 1);
+console.log(show(r1.fit)); // 0.0504 1.0653 2.0522 3.0478 4.0347 5.0496
+console.log(show([r1.lambda, r1.edf, r1.sse])); // 1 3.0285 0.0877
+```
+
+- **Method:** The best curve is a natural cubic spline. It solves one banded system, in time in proportion to the number of points.
+
+### `smoothingSplineSse`
+
+- **In plain words:** Fits a smooth curve to noisy points so that the squared error is the value that you give. Use it when you know how large the noise is.
+
+- **Call:** `m.f64.smoothingSplineSse(x, y, target, w?)`. Returns `{ fit, slopes, lambda, edf, sse }`.
+- **Inputs:** `x`, `y` and `w` as for `smoothingSplineLambda`, and:
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `target` | `number` | unit of `y` squared | The sum of squared errors that you want. | Above 0 and below the error of the best straight line. |
+
+- **Result:** As for `smoothingSplineLambda`. `lambda` is the number that was found, and `sse` is `target`.
+- **Errors:** The errors of `smoothingSplineLambda`. `invalid_input` also covers a `target` that no curve can reach.
+- **Example:**
+
+```js
+const r2 = m.f64.smoothingSplineSse(sx, sy, 0.05);
+console.log(show(r2.fit)); // 0.0292 1.1093 2.0262 3.0738 3.9907 5.0708
+console.log(show([r2.lambda, r2.edf, r2.sse])); // 0.0863 4.4562 0.05
+```
+
+- **Method:** It halves the interval of `log(lambda)` 100 times, because the error grows with `lambda`.
+
+### `smoothingSplineGcv`
+
+- **In plain words:** Fits a smooth curve to noisy points and chooses the smoothing number for you. Use it when you do not know how large the noise is.
+
+- **Call:** `m.f64.smoothingSplineGcv(x, y, w?)`. Returns `{ fit, slopes, lambda, edf, sse }`.
+- **Inputs:** `x`, `y` and `w` as for `smoothingSplineLambda`.
+- **Result:** As for `smoothingSplineLambda`. `lambda` is the number that was chosen.
+- **Errors:** The errors of `smoothingSplineLambda` (except for `lambda`).
+- **Example:**
+
+```js
+const gx = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const gy = [0.3, 1.1, 0.5, -0.2, 1.0, 0.1, -1.2, -0.4, -0.1, -1.3, -0.6];
+const r3 = m.f64.smoothingSplineGcv(gx, gy);
+console.log(show(r3.fit.slice(0, 3))); // 0.7682 0.6 0.4318
+console.log(show([r3.edf])); // 2
+```
+
+- **Method:** It scores the smoothing numbers by cross-validation (how well the curve predicts a point that it did not see), scans 2 values per power of 10, then refines the best interval 30 times.
 
 ### `call`
 
