@@ -1,0 +1,26 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: aaa_fit
+kind: fn
+module: aaa
+status: implemented
+row: INTERP-AAA-RATIONAL-APPROXIMATION-RS
+signature: "pub fn aaa_fit<T: Float>(z: &[T], f: &[T], tolerance: T, max_degree: usize, out: &mut [T], work: &mut [T]) -> Result<usize, Error>"
+summary: "Fits a barycentric rational approximation to real samples with the AAA method and returns the number of support points."
+fixture: "all"
+formulas: "r(x) = sum_j w_j f_j/(x - z_j) / sum_j w_j/(x - z_j); w = right singular vector of the smallest singular value of A_ij = (f_i - f_j)/(z_i - z_j) (Householder QR, one-sided Jacobi)"
+citations:
+  - source: "Y. Nakatsukasa, O. Sete, L. N. Trefethen, The AAA algorithm for rational approximation, https://arxiv.org/abs/1612.00337 (copy: docs/sources/aaa-1612.00337.pdf)"
+    locator: "missing"
+    read: via
+    via: "INTERP-AAA-RATIONAL-APPROXIMATION-RS task text (the equations given there)"
+validation:
+  - route: O
+    what: "no exact route: mpmath at 60 digits evaluates the exact test function at the query points (tools/oracle/gen_aaa.py): tests/aaa_data/aaa.tsv"
+    test: tests/aaa.rs
+  - route: S
+    what: "mpmath at 60 digits evaluates the exact test function at the query points (tools/oracle/gen_aaa.py): tests/aaa_data/aaa.tsv"
+    test: tests/aaa.rs
+  - route: P
+    what: "type (3, 3) is met with 4 support points; exp on 1000 points; error at the samples within tolerance; one invalid-input test for each limited argument"
+    test: tests/aaa.rs
+types: [f32, f64]

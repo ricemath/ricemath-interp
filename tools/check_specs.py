@@ -29,6 +29,7 @@ MODULES = [
     "smoothing",
     "ndgrid",
     "scattered",
+    "aaa",
 ]
 KEYS = [
     "name",

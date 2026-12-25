@@ -80,7 +80,7 @@ fn exp_on_1000_points_to_1e_13() {
 #[test]
 fn tan_near_its_pole() {
     let c = case("tan_half_pi");
-    let (m, out) = fit(&c);
+    let (_, out) = fit(&c);
         assert!(worst(&c, &out) < 1e-8);
 }
 
