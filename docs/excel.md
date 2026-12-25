@@ -103,6 +103,8 @@ A second derivative is the change in slope per unit distance.
 An integral is the area under a curve. A cubic uses the third power of distance.
 A spline joins cubic pieces smoothly. A secant is the straight line between two points.
 
+The add-in has two functions for derivatives and uncertainty: FD_WEIGHTS and INTERPOLATE_U. A worksheet cell holds one value, and a function that returns a table of unknown size does not fit a cell well. So these functions of the library are not in the add-in: `fd_weights_all_orders`, `fd_stencil_uniform`, `derivative_sampled`, `derivative_at`, `derivative_sampled_u`, `derivative_at_u`, `noise_gain`, `influence_weights_linear`, `influence_weights_cubic`, `linear_u_cov`, `linear_u_xq`, `covariance_between_linear`, `cubic_u_cov`, `cubic_u_xq`, `covariance_between_cubic`, `pchip_u_xq` and `akima_u_xq`. The wasm module and the JavaScript page have all of them. INTERPOLATE_U covers `linear_u`, `cubic_u`, `pchip_u` and `akima_u` (method 0 to 3); the rule-switch flag of PCHIP and Akima is not returned.
+
 Use numeric cells or rectangular ranges. Ranges are read row by row.
 Leave spill cells empty. Slopes and batches spill down a column in Office; XLL slopes spill across a row.
 Evaluation results spill across a row. Integral results occupy one cell.
