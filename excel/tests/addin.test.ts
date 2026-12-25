@@ -34,7 +34,7 @@ await test("Given JSDoc, when checked, then metadata matches every exported func
   ) as {
     functions: { id: string; parameters: { type: string; dimensionality: string }[] }[];
   };
-  assert.equal(metadata.functions.length, 39);
+  assert.equal(metadata.functions.length, 43);
   assert.deepEqual(
     metadata.functions[0]?.parameters.map((p) => [p.type, p.dimensionality]),
     [

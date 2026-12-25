@@ -80,7 +80,7 @@ await test("Given each worksheet example, when replayed through the Office bindi
   const blocks = [
     ...document.matchAll(/<!-- replay-example -->\n```excel\n([^`]+)```\n\n```text\n([^`]+)```/g),
   ];
-  assert.equal(blocks.length, 41, "two quick starts and thirty-nine function examples");
+  assert.equal(blocks.length, 45, "two quick starts and forty-three function examples");
   for (const block of blocks) {
     assert.equal(printedFormula(block[1] ?? ""), block[2]?.trimEnd(), block[1]);
   }
