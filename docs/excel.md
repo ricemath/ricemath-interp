@@ -1669,6 +1669,76 @@ Office only. The XLL file does not have this function.
 
 **Method:** FLOATER_HORMANN_WEIGHTS followed by BARYCENTRIC_RATIONAL_EVAL.
 
+### FD_WEIGHTS
+
+**In plain words:** Finds the weights of a finite-difference stencil. Multiply the weights by the function values at the nodes and add them: the sum is the derivative at the point `x0`.
+
+**Call:** `=INTERP.FD_WEIGHTS(x0, nodes, order)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x0` | number | U | The point where you want the derivative. |
+| `nodes` | numeric range; vector | U | Finite, different nodes in any order; 1 to 32 values. |
+| `order` | integer | none | Derivative order, from 0 to the node count minus 1. A weight of order m is in 1/U^m. |
+
+**Result:** A row of one weight for each node, in the order of the nodes.
+
+**Errors:**
+
+`#NUM!`: No nodes, more than 32 nodes, two equal nodes, a value that is not finite, or `order` not below the node count.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.FD_WEIGHTS(0,{-1,0,1},1)
+```
+
+```text
+-0.500000000000, 0.00000000000, 0.500000000000
+```
+
+**Method:** The weights are the derivatives at `x0` of the Lagrange polynomials of the nodes. The derivative of data on a grid is in the other languages (`derivative_sampled`); the sheet needs only the weights.
+
+### INTERPOLATE_U
+
+**In plain words:** Interpolates a table and gives the uncertainty of the result from the uncertainty of each table value. The errors of the table values must be independent.
+
+**Call:** `=INTERP.INTERPOLATE_U(x, y, u, xq, method)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes. |
+| `y` | numeric range; vector | V | One table value for each node. |
+| `u` | numeric range; vector | V | Standard uncertainty of each `y`; finite and not negative. |
+| `xq` | number | U | Query point, from the first node to the last node. |
+| `method` | integer | none | 0 linear, 1 cubic spline (not-a-knot ends), 2 PCHIP, 3 Akima. |
+
+**Result:** A row of two cells: the interpolated value, then its standard uncertainty, both in V.
+
+**Errors:**
+
+`#NUM!`: Fewer than 2 nodes, nodes not increasing, a value that is not finite, a negative uncertainty, `xq` outside the nodes, or lists of different length.
+
+`#VALUE!`: `method` is not 0, 1, 2 or 3.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.INTERPOLATE_U({0,1,2,3},{1,3,5,7},{0.1,0.1,0.1,0.1},1.5,0)
+```
+
+```text
+4.00000000000, 0.0707106781187
+```
+
+**Method:** The result is a sum of the table values times influence weights, so its uncertainty is the square root of the sum of weight squared times uncertainty squared. The other functions of the library (covariance, uncertain query point, the weights) are in the other languages.
+
 ## Errors
 
 | Failure | Worksheet error |
