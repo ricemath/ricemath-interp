@@ -1,4 +1,1 @@
 extend = "ruff.toml"
-
-[lint.extend-per-file-ignores]
-"tools/check_c_exports.py" = ["S603"]
