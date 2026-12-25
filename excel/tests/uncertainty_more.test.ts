@@ -66,7 +66,9 @@ await test("Given the reference weights, when INFLUENCE_WEIGHTS_LINEAR and INFLU
     if (got === undefined) continue;
     rows += 1;
     assert.equal(got[0]?.length, want.length);
-    want.forEach((w, i): void => near(got[0]?.[i], w, 1e-9 * (1 + Math.abs(w)), `${name} ${String(i)}`));
+    want.forEach((w, i): void => {
+      near(got[0]?.[i], w, 1e-9 * (1 + Math.abs(w)), `${name} ${String(i)}`);
+    });
   }
   assert.ok(rows >= 30, `rows ${String(rows)}`);
 });
