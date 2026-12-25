@@ -1,5 +1,6 @@
 //! Floater-Hormann exports through the C boundary: the exact cubic of the Rust tests
 //! (tolerance 1e-11 for values, 1e-9 for derivatives), the f32 path, and invalid inputs.
+#![allow(clippy::borrow_as_ptr)]
 use core::ptr::null_mut;
 use ricemath_interp_capi::*;
 
