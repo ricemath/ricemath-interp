@@ -5,9 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
-import pytest
-
 import pyrmathinterp as rm
+import pytest
 
 DATA = Path(__file__).resolve().parents[2] / "tests"
 
