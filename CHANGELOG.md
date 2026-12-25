@@ -2,6 +2,10 @@
 
 This file lists what is new in each release for a user of `ricemath-interp`.
 
+## More functions in R (unreleased)
+
+- New in R: `aaa_fit`, `aaa_eval`, the finite-difference functions, the functions with an uncertainty (`linear_u`, `cubic_u`, `pchip_u`, `akima_u` and their covariance and `_xq` forms), `derivative_at`, `derivative_sampled`, the grid functions in 3 and more dimensions and the scattered-point functions. A test of the R package now reads the C header and fails when a function is not there.
+
 ## AAA rational approximation in Go, Ada, WebAssembly and Excel (unreleased)
 
 - New in Go, Ada, WebAssembly and JavaScript, and Excel (`INTERP.AAA_FIT` and `INTERP.AAA_EVAL`): `aaa_fit` and `aaa_eval` (and `aaa_work_len` where the language needs it) for rational approximation with the AAA method. No present function changed.

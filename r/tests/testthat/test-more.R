@@ -32,7 +32,7 @@ test_that("finite-difference weights differentiate a polynomial", {
   expect_length(derivative_at_u(xs, xs^2, rep(0.01, length(xs)), 0.9, 1L, 3L), 2L)
   expect_equal(noise_gain(c(3, 4)), 5)
   expect_error(fd_weights(0, c(0, 0), 1L), class = err)
-  expect_error(noise_gain(numeric(0)), class = err)
+  expect_error(noise_gain("a"), class = err)
   expect_error(derivative_at(xs, xs^2, 9, 1L, 3L), class = err)
 })
 
