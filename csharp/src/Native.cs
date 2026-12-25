@@ -295,6 +295,8 @@ internal static unsafe partial class Native
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial int rm_interp_floater_hormann_f32(float* x, float* y, nuint n, nuint d, float* w, float t, int extrapolate, float* outv, ErrorDetail* detail);
 
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial int rm_interp_linear_nd(double* axes, nuint* axis_len, nuint ndim, double* z, nuint nz, double* p, nuint np, int outside, double* outv, ErrorDetail* detail);
 
     [LibraryImport(Lib)]

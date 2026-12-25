@@ -1063,7 +1063,6 @@ public final class Interp {
     }
 
     /**
-
      * The multilinear value at p on a grid of 1 to 8 axes.
      *
      * @param axes one array of rising knots for each axis
