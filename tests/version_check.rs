@@ -8,6 +8,7 @@ use std::fs;
 use std::io::Write as _;
 use std::path::Path;
 use std::process::{Command, Stdio};
+mod tool_present;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -97,6 +98,9 @@ fn gate_check_passes(dir: &Path) -> bool {
 fn gate_check_fails_when_the_python_version_differs() {
     // Given a python/pyproject.toml with another version, when the check of the gate runs, then it fails.
     if !in_repository() {
+        return;
+    }
+    if !tool_present::tool_present("python3", "--version") {
         return;
     }
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("version_check");

@@ -4,6 +4,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Unreleased
 
+### Tests need only Rust
+
+- `cargo test` now passes on a computer that has only Rust: a test that needs `python3`, `cc` or `git` prints a SKIP line and returns when the program is missing. The gate sets `RICEMATH_REPO_TESTS=1`, so there a missing program is an error.
+
 ### More functions in Perl, Java and C# (unreleased)
 
 - New in Perl (module `Math::RiceMath::Interp::Extra`): the AAA, finite-difference, uncertainty, grid and scattered-point functions of the C header. New in Java and C#: `aaaFit` and `aaaEval`. Each language has a test that reads the C header.
