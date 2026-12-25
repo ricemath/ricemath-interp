@@ -340,7 +340,16 @@ SEXP rm_r_rational(SEXP op, SEXP x, SEXP y, SEXP w, SEXP d, SEXP t, SEXP ext)
 
 SEXP rm_r_version(void) { return mkString(rm_interp_version()); }
 
+SEXP rm_r_aaa(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP rm_r_fd(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP rm_r_unc(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP rm_r_nd(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+
 static const R_CallMethodDef calls[] = {
+    {"rm_r_aaa", (DL_FUNC)&rm_r_aaa, 6},
+    {"rm_r_fd", (DL_FUNC)&rm_r_fd, 8},
+    {"rm_r_unc", (DL_FUNC)&rm_r_unc, 6},
+    {"rm_r_nd", (DL_FUNC)&rm_r_nd, 8},
     {"rm_r_slopes", (DL_FUNC)&rm_r_slopes, 6},
     {"rm_r_check", (DL_FUNC)&rm_r_check, 3},
     {"rm_r_curve", (DL_FUNC)&rm_r_curve, 7},
@@ -357,8 +366,6 @@ static const R_CallMethodDef calls[] = {
 
 void R_init_ricemathinterp(DllInfo *dll)
 {
-    extern void rm_r_register2(DllInfo *);
     R_registerRoutines(dll, NULL, calls, NULL, NULL);
-    rm_r_register2(dll);
     R_useDynamicSymbols(dll, FALSE);
 }

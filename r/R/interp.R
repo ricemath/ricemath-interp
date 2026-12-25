@@ -363,3 +363,309 @@ barycentric_rational_derivative <- function(x, y, w, t, extrapolate = "error") {
 #' @return the value at `t`.
 #' @export
 floater_hormann <- function(x, y, d, t, extrapolate = "error") .rat(3L, x, y, d = d, t = t, extrapolate = extrapolate)
+
+# ---- AAA rational approximation ----
+
+#' Fit an AAA rational approximation.
+#' @param z,f samples; `z` has all different values.
+#' @param tolerance relative tolerance.
+#' @param max_degree largest number of support points, 1 to 60.
+#' @return a numeric vector `fit` (support points, their values and the weights) to give to `aaa_eval`.
+#' @export
+aaa_fit <- function(z, f, tolerance = 1e-13, max_degree = 20L) {
+  z <- .num(z, "z"); f <- .num(f, "f"); .same_length(z, f)
+  .unpack(.Call(rm_r_aaa, 0L, z, f, as.double(tolerance), as.integer(max_degree), NULL))
+}
+
+#' Value of an AAA approximation.
+#' @param fit the result of `aaa_fit`.
+#' @param x the point.
+#' @export
+aaa_eval <- function(fit, x) .unpack(.Call(rm_r_aaa, 1L, as.double(x), NULL, 0, 1L, .num(fit, "fit")))
+
+# ---- Finite-difference weights ----
+
+.fd <- function(op, x = numeric(0), y = NULL, u = NULL, a = 0, i1 = 0L, i2 = 0L, i3 = 0L) {
+  .unpack(.Call(rm_r_fd, op, .num(x, "x"), if (is.null(y)) NULL else .num(y, "y"),
+                if (is.null(u)) NULL else .num(u, "u"), as.double(a), as.integer(i1), as.integer(i2), as.integer(i3)))
+}
+
+#' Weights of the derivative of one order at a point, for given nodes.
+#' @param x0 the point.
+#' @param nodes the nodes.
+#' @param order derivative order.
+#' @return one weight for each node.
+#' @export
+fd_weights <- function(x0, nodes, order) .fd(0L, nodes, a = x0, i1 = order)
+
+#' Weights of all orders from 0 to `max_order`.
+#' @inheritParams fd_weights
+#' @param max_order highest order.
+#' @return a matrix with `max_order + 1` rows (one for each order) and one column for each node.
+#' @export
+fd_weights_all_orders <- function(x0, nodes, max_order) {
+  v <- .fd(1L, nodes, a = x0, i1 = max_order)
+  matrix(v, nrow = as.integer(max_order) + 1L, byrow = TRUE)
+}
+
+#' Weights of a standard stencil on spacing 1.
+#' @param order derivative order.
+#' @param accuracy accuracy order.
+#' @param kind "central", "forward" or "backward".
+#' @export
+fd_stencil_uniform <- function(order, accuracy, kind = "central") {
+  kinds <- c("central", "forward", "backward")
+  .fd(2L, i1 = order, i2 = accuracy, i3 = match(match.arg(kind, kinds), kinds) - 1L)
+}
+
+#' Derivative of sampled data at every sample.
+#' @param x,y samples.
+#' @param order derivative order.
+#' @param points number of points of each stencil.
+#' @export
+derivative_sampled <- function(x, y, order = 1L, points = 3L) {
+  x <- .num(x, "x"); y <- .num(y, "y"); .same_length(x, y)
+  .fd(3L, x, y, i1 = order, i2 = points)
+}
+
+#' Derivative of sampled data at one point.
+#' @inheritParams derivative_sampled
+#' @param xq the point, inside the data.
+#' @export
+derivative_at <- function(x, y, xq, order = 1L, points = 3L) {
+  x <- .num(x, "x"); y <- .num(y, "y"); .same_length(x, y)
+  .fd(4L, x, y, a = xq, i1 = order, i2 = points)
+}
+
+#' Derivative of sampled data with uncertainty at every sample.
+#' @inheritParams derivative_sampled
+#' @param u_y uncertainty of each value of `y`.
+#' @return a list with `value` and `uncertainty`.
+#' @export
+derivative_sampled_u <- function(x, y, u_y, order = 1L, points = 3L) {
+  x <- .num(x, "x"); y <- .num(y, "y"); .same_length(x, y)
+  .fd(5L, x, y, u_y, i1 = order, i2 = points)
+}
+
+#' Derivative of sampled data with uncertainty at one point.
+#' @inheritParams derivative_at
+#' @param u_y uncertainty of each value of `y`.
+#' @return `c(value, uncertainty)`.
+#' @export
+derivative_at_u <- function(x, y, u_y, xq, order = 1L, points = 3L) {
+  x <- .num(x, "x"); y <- .num(y, "y"); .same_length(x, y)
+  .fd(6L, x, y, u_y, a = xq, i1 = order, i2 = points)
+}
+
+#' Noise gain `sqrt(sum(w^2))` of a table of weights.
+#' @param weights the weights.
+#' @export
+noise_gain <- function(weights) .fd(7L, weights)
+
+# ---- Values with uncertainty, covariance and influence weights ----
+
+.unc <- function(op, x, y = NULL, u = NULL, q = 0, end = "not_a_knot", left = 0, right = 0) {
+  x <- .num(x, "x")
+  if (!is.null(y)) { y <- .num(y, "y"); .same_length(x, y) }
+  if (!is.null(u)) u <- .num(u, "u")
+  ends <- c("not_a_knot", "natural", "clamped", "second_derivative")
+  e <- c(match(match.arg(end, ends), ends) - 1, as.double(left), as.double(right))
+  .unpack(.Call(rm_r_unc, as.integer(op), x, y, u, as.double(q), e))
+}
+
+#' Linear interpolation with uncertainty.
+#' @param x,y knots and values.
+#' @param u_y uncertainty of each value (independent).
+#' @param xq the point.
+#' @return `c(value, uncertainty)`.
+#' @export
+linear_u <- function(x, y, u_y, xq) .unc(0L, x, y, u_y, xq)
+
+#' @rdname linear_u
+#' @param cov covariance matrix of `y`, `length(x)` by `length(x)`.
+#' @export
+linear_u_cov <- function(x, y, cov, xq) .unc(1L, x, y, as.double(t(cov)), xq)
+
+#' @rdname linear_u
+#' @param u_xq uncertainty of the point.
+#' @export
+linear_u_xq <- function(x, y, u_y, xq, u_xq) .unc(2L, x, y, u_y, c(xq, u_xq))
+
+#' Covariance of two linear values.
+#' @param x knots.
+#' @param u_y uncertainty of each value.
+#' @param xq1,xq2 the two points.
+#' @export
+covariance_between_linear <- function(x, u_y, xq1, xq2) .unc(3L, x, NULL, u_y, c(xq1, xq2))
+
+#' Cubic spline value with uncertainty.
+#' @inheritParams linear_u
+#' @param end end rule: "not_a_knot", "natural", "clamped" or "second_derivative".
+#' @param left,right numbers for the last two end rules.
+#' @return `c(value, uncertainty)`.
+#' @export
+cubic_u <- function(x, y, u_y, xq, end = "not_a_knot", left = 0, right = 0) .unc(4L, x, y, u_y, xq, end, left, right)
+
+#' @rdname cubic_u
+#' @param cov covariance matrix of `y`.
+#' @export
+cubic_u_cov <- function(x, y, cov, xq, end = "not_a_knot", left = 0, right = 0) {
+  .unc(5L, x, y, as.double(t(cov)), xq, end, left, right)
+}
+
+#' @rdname cubic_u
+#' @param u_xq uncertainty of the point.
+#' @export
+cubic_u_xq <- function(x, y, u_y, xq, u_xq, end = "not_a_knot", left = 0, right = 0) {
+  .unc(6L, x, y, u_y, c(xq, u_xq), end, left, right)
+}
+
+#' Covariance of two cubic spline values.
+#' @inheritParams covariance_between_linear
+#' @inheritParams cubic_u
+#' @export
+covariance_between_cubic <- function(x, u_y, xq1, xq2, end = "not_a_knot", left = 0, right = 0) {
+  .unc(7L, x, NULL, u_y, c(xq1, xq2), end, left, right)
+}
+
+#' PCHIP value with uncertainty.
+#' @inheritParams linear_u
+#' @return `c(value, uncertainty)`; the attribute `rule_switch` is 1 when the slope rule switches.
+#' @export
+pchip_u <- function(x, y, u_y, xq) .unc(8L, x, y, u_y, xq)
+
+#' @rdname pchip_u
+#' @param u_xq uncertainty of the point.
+#' @export
+pchip_u_xq <- function(x, y, u_y, xq, u_xq) .unc(9L, x, y, u_y, c(xq, u_xq))
+
+#' Akima value with uncertainty.
+#' @inheritParams pchip_u
+#' @export
+akima_u <- function(x, y, u_y, xq) .unc(10L, x, y, u_y, xq)
+
+#' @rdname akima_u
+#' @param u_xq uncertainty of the point.
+#' @export
+akima_u_xq <- function(x, y, u_y, xq, u_xq) .unc(11L, x, y, u_y, c(xq, u_xq))
+
+#' Weights of the table values for linear interpolation at a point.
+#' @param x knots.
+#' @param xq the point.
+#' @export
+influence_weights_linear <- function(x, xq) .unc(12L, x, q = xq)
+
+#' Weights of the table values for the cubic spline at a point.
+#' @inheritParams influence_weights_linear
+#' @inheritParams cubic_u
+#' @export
+influence_weights_cubic <- function(x, xq, end = "not_a_knot", left = 0, right = 0) {
+  .unc(13L, x, q = xq, end = end, left = left, right = right)
+}
+
+# ---- Grids in 3 and more dimensions, and scattered points ----
+
+.outside <- function(outside) match(match.arg(outside, c("error", "edge", "extend")), c("error", "edge", "extend")) - 1L
+
+# axes: list of numeric vectors; z: array with one dimension for each axis (R order); passed row-major.
+.nd <- function(op, axes, z = NULL, p = NULL, s = NULL, outside = "error") {
+  if (!is.list(axes)) axes <- list(axes)
+  axes <- lapply(axes, .num, what = "axes")
+  zz <- numeric(0)
+  if (!is.null(z)) {
+    z <- .num(z, "z")
+    d <- if (is.null(dim(z))) length(z) else dim(z)
+    if (!identical(as.integer(d), as.integer(lengths(axes)))) {
+      stop(structure(class = c("ricemath_interp_length_mismatch", "ricemath_interp_error", "error", "condition"),
+                     list(message = "length_mismatch (z): z must have one dimension for each axis", call = NULL,
+                          code = 4L, kind = 4L, name = "length_mismatch", field = "z",
+                          reason = "z must have one dimension for each axis")))
+    }
+    zz <- as.double(if (length(d) > 1L) aperm(z, rev(seq_along(d))) else z)
+  }
+  .unpack(.Call(rm_r_nd, as.integer(op), unlist(axes), as.double(lengths(axes)), zz,
+                if (is.null(p)) numeric(0) else .num(p, "p"), if (is.null(s)) NULL else .num(s, "s"),
+                .outside(outside), c(0, 0)))
+}
+
+#' Linear interpolation on a grid in any number of dimensions (1 to 8).
+#' @param axes list of the knots of each axis.
+#' @param z array with one dimension for each axis.
+#' @param p the point: one number for each axis.
+#' @param outside "error", "edge" or "extend".
+#' @export
+linear_nd <- function(axes, z, p, outside = "error") .nd(0L, axes, z, p, outside = outside)
+
+#' Linear interpolation with the gradient.
+#' @inheritParams linear_nd
+#' @return a numeric vector: the value, then the partial derivative for each axis.
+#' @export
+linear_nd_grad <- function(axes, z, p, outside = "error") .nd(1L, axes, z, p, outside = outside)
+
+#' Nearest value on a grid.
+#' @inheritParams linear_nd
+#' @export
+nearest_nd <- function(axes, z, p, outside = "error") .nd(2L, axes, z, p, outside = outside)
+
+#' Trilinear value on a grid with 3 axes.
+#' @param x,y,w the three axes.
+#' @param z array with `length(x)`, `length(y)` and `length(w)` as dimensions.
+#' @param p the point: 3 numbers.
+#' @param outside "error", "edge" or "extend".
+#' @export
+linear3 <- function(x, y, w, z, p, outside = "error") .nd(3L, list(x, y, w), z, p, outside = outside)
+
+#' Slopes of a tricubic grid.
+#' @inheritParams linear3
+#' @return a numeric vector to give to `tricubic`.
+#' @export
+tricubic_slopes <- function(x, y, w, z) .nd(4L, list(x, y, w), z)
+
+#' Tricubic value on a grid with 3 axes.
+#' @inheritParams linear3
+#' @param slopes the result of `tricubic_slopes`.
+#' @return a numeric vector: the value and the partial derivatives for x, y and w.
+#' @export
+tricubic <- function(x, y, w, z, slopes, p, outside = "error") .nd(5L, list(x, y, w), z, p, slopes, outside)
+
+.kernels <- c("thin_plate", "cubic", "gaussian", "multiquadric")
+
+.sc <- function(op, first, dim, pts, s, p = numeric(0), shape = 1, smoothing = 0) {
+  .unpack(.Call(rm_r_nd, as.integer(op), NULL, numeric(0), .num(pts, "pts"), .num(p, "p"), .num(s, "s"),
+                as.integer(c(first, dim)), c(as.double(shape), as.double(smoothing))))
+}
+
+.kernel <- function(kernel) match(match.arg(kernel, .kernels), .kernels) - 1L
+
+#' Fit a radial basis function interpolant.
+#' @param pts points, a matrix with one row for each point and `dim` columns (1 to 3).
+#' @param y the value at each point.
+#' @param kernel "thin_plate", "cubic", "gaussian" or "multiquadric".
+#' @param shape shape number of the kernel.
+#' @param smoothing smoothing number, at least 0.
+#' @return the coefficients to give to `rbf_value`.
+#' @export
+rbf_fit <- function(pts, y, kernel = "cubic", shape = 1, smoothing = 0) {
+  pts <- as.matrix(pts)
+  .sc(6L, .kernel(kernel), ncol(pts), as.double(t(pts)), y, shape = shape, smoothing = smoothing)
+}
+
+#' Value of a radial basis function interpolant.
+#' @inheritParams rbf_fit
+#' @param coef the result of `rbf_fit`.
+#' @param p the point: `ncol(pts)` numbers.
+#' @export
+rbf_value <- function(pts, coef, p, kernel = "cubic", shape = 1) {
+  pts <- as.matrix(pts)
+  .sc(7L, .kernel(kernel), ncol(pts), as.double(t(pts)), coef, p, shape)
+}
+
+#' Inverse-distance weighting.
+#' @inheritParams rbf_fit
+#' @param p the point.
+#' @param power 1 or more.
+#' @export
+idw_value <- function(pts, y, p, power = 2L) {
+  pts <- as.matrix(pts)
+  .sc(8L, power, ncol(pts), as.double(t(pts)), y, p)
+}

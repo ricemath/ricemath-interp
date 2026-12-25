@@ -250,12 +250,3 @@ SEXP rm_r_nd(SEXP op, SEXP axes, SEXP alen, SEXP z, SEXP p, SEXP s, SEXP iv, SEX
         return rm_r_result(st, &det, ScalarReal(one));
     }
 }
-
-static const R_CallMethodDef calls2[] = {
-    {"rm_r_aaa", (DL_FUNC)&rm_r_aaa, 6},
-    {"rm_r_fd", (DL_FUNC)&rm_r_fd, 8},
-    {"rm_r_unc", (DL_FUNC)&rm_r_unc, 6},
-    {"rm_r_nd", (DL_FUNC)&rm_r_nd, 8},
-    {NULL, NULL, 0}};
-
-void rm_r_register2(DllInfo *dll) { R_registerRoutines(dll, NULL, calls2, NULL, NULL); }
