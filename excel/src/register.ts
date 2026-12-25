@@ -1,5 +1,6 @@
 import { load } from "../../wasm/js/interp.js";
 import * as functions from "./functions.ts";
+import * as rational from "./rational.ts";
 import * as splines from "./splines.ts";
 import { setEngine, setErrorFactory } from "./engine.ts";
 
@@ -49,6 +50,10 @@ const registrations = {
   SMOOTHING_SPLINE_LAMBDA: splines.smoothing_spline_lambda,
   SMOOTHING_SPLINE_SSE: splines.smoothing_spline_sse,
   SMOOTHING_SPLINE_GCV: splines.smoothing_spline_gcv,
+  FLOATER_HORMANN_WEIGHTS: rational.floater_hormann_weights,
+  BARYCENTRIC_RATIONAL_EVAL: rational.barycentric_rational_eval,
+  BARYCENTRIC_RATIONAL_DERIVATIVE: rational.barycentric_rational_derivative,
+  FLOATER_HORMANN: rational.floater_hormann,
 };
 Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("./ricemath_interp_wasm.wasm", import.meta.url));
