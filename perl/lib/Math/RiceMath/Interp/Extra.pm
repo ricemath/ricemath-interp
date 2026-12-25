@@ -97,7 +97,8 @@ sub _go {
     my $detail = Math::RiceMath::Interp::FFI::Detail->new;
     my $symbol = "rm_interp_$cname" . ( $single ? '_f32' : q{} );
     my $status = Math::RiceMath::Interp::FFI::library()
-        ->function( $symbol => [ @types, 'detail' ] => 'sint32' )->call( @args, $detail );
+        ->function( $symbol => [ @types, 'detail' ] => 'sint32' )
+        ->call( @args, $detail );
     Math::RiceMath::Interp::FFI::failure($detail) if $status;
     return map {
         $_->[0] eq $f->{pack}
@@ -109,7 +110,8 @@ sub _go {
 sub _lib_size {
     my ( $name, @args ) = @_;
     return Math::RiceMath::Interp::FFI::library()
-        ->function( "rm_interp_$name" => [ ('size_t') x @args ] => 'size_t' )->call(@args);
+        ->function( "rm_interp_$name" => [ ('size_t') x @args ] => 'size_t' )
+        ->call(@args);
 }
 
 sub _array {    # a checked array: its pointer and its length
