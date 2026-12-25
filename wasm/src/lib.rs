@@ -489,7 +489,11 @@ fn call_splines<T: Float>(
     let nt = |i: usize| count(arg(i));
     match function {
         17 | 18 => {
-            let order = if function == 18 { count(arg(2))?.min(8) } else { 0 };
+            let order = if function == 18 {
+                count(arg(2))?.min(8)
+            } else {
+                0
+            };
             let (t, _) = take(&values, nt(fixed - 1)?);
             let mut row = vec![T::ZERO; length((order + 1).checked_mul(ksize + 1))?];
             let span = if function == 17 {
@@ -502,10 +506,16 @@ fn call_splines<T: Float>(
         }
         19..=22 => {
             let (t, c) = take(&values, nt(fixed - 1)?);
-            let ext = if function == 20 { outside_rule(code)? } else { grid::Extrapolate::Error };
+            let ext = if function == 20 {
+                outside_rule(code)?
+            } else {
+                grid::Extrapolate::Error
+            };
             match function {
                 19 => out.push(b::bspline_value(t, c, k, real(1))?.to_f64()),
-                20 => out.push(b::bspline_derivative(t, c, k, real(1), count(arg(2))?, ext)?.to_f64()),
+                20 => {
+                    out.push(b::bspline_derivative(t, c, k, real(1), count(arg(2))?, ext)?.to_f64());
+                }
                 21 => out.push(b::bspline_integral(t, c, k, real(1), real(2))?.to_f64()),
                 _ => {
                     let mut t_out = vec![T::ZERO; length(t.len().checked_add(1))?];
@@ -558,7 +568,11 @@ fn call_interpolate<T: Float>(
         2 => b::BsplineEnd::Clamped { left, right },
         _ => return Err(Fault::BadCall("end kind must be from 0 to 2")),
     };
-    let n_coef = if code == 0 { nx } else { length(nx.checked_add(ksize.max(1) - 1))? };
+    let n_coef = if code == 0 {
+        nx
+    } else {
+        length(nx.checked_add(ksize.max(1) - 1))?
+    };
     let mut t = vec![T::ZERO; length(n_coef.checked_add(ksize + 1))?];
     let mut c = vec![T::ZERO; n_coef];
     let mut work = vec![T::ZERO; length(n_coef.checked_mul(3 * ksize + 2))?];
@@ -575,7 +589,11 @@ fn call_smoothing<T: Float>(
 ) -> Result<(), Fault> {
     use ricemath_interp::smoothing as s;
     let arg = |i: usize| args.get(i).copied().unwrap_or(0.0);
-    let (lead, n, nw) = if function == 29 { (0.0, arg(0), arg(1)) } else { (arg(0), arg(1), arg(2)) };
+    let (lead, n, nw) = if function == 29 {
+        (0.0, arg(0), arg(1))
+    } else {
+        (arg(0), arg(1), arg(2))
+    };
     let (n, nw) = (count(n)?, count(nw)?);
     let (x, rest) = take(values, n);
     let (y, rest) = take(rest, n);
