@@ -6,8 +6,7 @@
 use std::fs;
 
 /// The reason that a function that takes `rm_interp_end` by value cannot be called from COBOL.
-const BY_VALUE: &str =
-    "takes the struct rm_interp_end BY VALUE; COBOL cannot pass a struct BY VALUE (see ricemath-structs.cpy)";
+const BY_VALUE: &str = "takes the struct rm_interp_end BY VALUE; COBOL cannot pass a struct BY VALUE (see ricemath-structs.cpy)";
 /// The reason for a function that only gives the length of a work space.
 const LENGTH: &str = "gives only a buffer length; the COBOL program sets a fixed table size itself";
 
@@ -58,7 +57,10 @@ fn is_called(source: &str, name: &str) -> bool {
 
 /// The text of every `.cob` file under `dir`.
 fn cobol_text(dir: &std::path::Path, text: &mut String) {
-    let mut entries: Vec<_> = fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).collect();
+    let mut entries: Vec<_> = fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
     entries.sort();
     for p in entries {
         if p.is_dir() {
@@ -81,7 +83,10 @@ fn missing(header: &str, source: &str) -> Vec<String> {
 fn read_all() -> (String, String) {
     let header = fs::read_to_string(format!("{}/capi/include/ricemath_interp.h", root())).unwrap();
     let mut source = String::new();
-    cobol_text(std::path::Path::new(&format!("{}/cobol", root())), &mut source);
+    cobol_text(
+        std::path::Path::new(&format!("{}/cobol", root())),
+        &mut source,
+    );
     (header, source)
 }
 
