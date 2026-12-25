@@ -2,6 +2,10 @@
 
 This file lists what is new in each release for a user of `ricemath-interp`.
 
+## Rational interpolation in the C library and other languages (unreleased)
+
+- New in C, C#, Java, Python, Perl, R, Fortran, COBOL, MATLAB and Octave, and Excel (`INTERP.FLOATER_HORMANN` and three more): `floater_hormann_weights`, `barycentric_rational_eval`, `barycentric_rational_derivative` and `floater_hormann` for rational interpolation without poles.
+
 ## Perl and Excel (unreleased)
 
 - New in Perl: `linear_values_sorted` and `cubic_values_sorted` (and `_f32`). New in Excel: `INTERP.LINEAR_VALUES_SORTED` and `INTERP.CUBIC_VALUES_SORTED`. They evaluate many sorted points in one call. R has a user page now.
