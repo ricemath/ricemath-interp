@@ -1060,6 +1060,9 @@ public final class Interp {
      */
     public static double floaterHormann(float[] x, float[] y, int d, float t, Extrapolate ext) {
         return RationalImpl.eval(2, x, y, null, d, t, ext);
+    }
+
+    /**
 
      * The multilinear value at p on a grid of 1 to 8 axes.
      *
