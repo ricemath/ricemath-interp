@@ -37,6 +37,8 @@ func place[T Float](x []T, t T, mode Outside) (T, bool, error) {
 	switch mode {
 	case OutsideExtend:
 		return t, false, nil
+	case OutsideError:
+		return 0, false, &OutsideGridError{}
 	case OutsideEdge:
 		if t < first {
 			return first, true, nil
@@ -83,7 +85,69 @@ func finiteValue[T Float](v T) (T, error) {
 	return v, nil
 }
 
-// linearCore is the multilinear interpolation; grad may be nil.
+// cellInfo holds the cell of a point: the fraction s and the width h on each
+// axis, whether the axis was moved to the edge, the strides and the first corner.
+type cellInfo[T Float] struct {
+	s, h   [maxAxes]T
+	moved  [maxAxes]bool
+	stride [maxAxes]int
+	base   int
+}
+
+func locateCell[T Float](axes [][]T, p []T, outside Outside) (cellInfo[T], error) {
+	var c cellInfo[T]
+	acc := 1
+	for k := len(axes) - 1; k >= 0; k-- {
+		c.stride[k] = acc
+		acc *= len(axes[k])
+	}
+	for k, x := range axes {
+		t, edge, err := place(x, p[k], outside)
+		if err != nil {
+			return c, err
+		}
+		i := FindInterval(x, t)
+		c.h[k] = x[i+1] - x[i]
+		c.s[k], c.moved[k] = (t-x[i])/c.h[k], edge
+		c.base += i * c.stride[k]
+	}
+	return c, nil
+}
+
+// foldAxes folds the 2^dims values of buf one axis at a time, first axis first.
+func foldAxes[T Float](buf *[1 << maxAxes]T, s *[maxAxes]T, dims int) T {
+	size := 1 << dims
+	for k := range dims {
+		size /= 2
+		for c := range size {
+			a, b := buf[c], buf[c+size]
+			buf[c] = a + T(s[k]*(b-a))
+		}
+	}
+	return buf[0]
+}
+
+// partial is the slope along axis want: the difference along it, the other axes folded.
+func partial[T Float](buf [1 << maxAxes]T, c *cellInfo[T], dims, want int) T {
+	size := 1 << dims
+	for k := range dims {
+		size /= 2
+		for j := range size {
+			a, b := buf[j], buf[j+size]
+			switch {
+			case k != want:
+				buf[j] = a + T(c.s[k]*(b-a))
+			case c.moved[k]:
+				buf[j] = 0
+			default:
+				buf[j] = (b - a) / c.h[k]
+			}
+		}
+	}
+	return buf[0]
+}
+
+// linearCore is the multilinear interpolation; grad is used when wantGrad is set.
 func linearCore[T Float](axes [][]T, z, p []T, outside Outside, grad []T, wantGrad bool) (T, error) {
 	if _, err := checkAxes(axes, z); err != nil {
 		return 0, err
@@ -95,72 +159,31 @@ func linearCore[T Float](axes [][]T, z, p []T, outside Outside, grad []T, wantGr
 	if wantGrad && len(grad) != dims {
 		return 0, &LengthMismatchError{"grad", dims, len(grad)}
 	}
-	var s, h [maxAxes]T
-	var moved [maxAxes]bool
-	var stride [maxAxes]int
-	acc := 1
-	for k := dims - 1; k >= 0; k-- {
-		stride[k] = acc
-		acc *= len(axes[k])
+	c, err := locateCell(axes, p, outside)
+	if err != nil {
+		return 0, err
 	}
-	base := 0
-	for k := range dims {
-		x := axes[k]
-		t, edge, err := place(x, p[k], outside)
-		if err != nil {
-			return 0, err
-		}
-		i := FindInterval(x, t)
-		hk := x[i+1] - x[i]
-		h[k], s[k], moved[k] = hk, (t-x[i])/hk, edge
-		base += i * stride[k]
-	}
-	corners := 1 << dims
-	var buf, work [1 << maxAxes]T
-	// Corner c has bit (dims-1-k) set when it is the upper knot of axis k.
-	for c := range corners {
-		off := base
+	var buf [1 << maxAxes]T
+	// Corner j has bit (dims-1-k) set when it is the upper knot of axis k.
+	for j := range 1 << dims {
+		off := c.base
 		for k := range dims {
-			if (c>>(dims-1-k))&1 == 1 {
-				off += stride[k]
+			if (j>>(dims-1-k))&1 == 1 {
+				off += c.stride[k]
 			}
 		}
-		buf[c] = z[off]
+		buf[j] = z[off]
 	}
 	if wantGrad {
 		for want := range dims {
-			copy(work[:corners], buf[:corners])
-			size := corners
-			for k := range dims {
-				size /= 2
-				for c := range size {
-					a, b := work[c], work[c+size]
-					switch {
-					case k != want:
-						work[c] = a + T(s[k]*(b-a))
-					case moved[k]:
-						work[c] = 0
-					default:
-						work[c] = (b - a) / h[k]
-					}
-				}
-			}
-			v, err := finiteValue(work[0])
+			v, err := finiteValue(partial(buf, &c, dims, want))
 			if err != nil {
 				return 0, err
 			}
 			grad[want] = v
 		}
 	}
-	size := corners
-	for k := range dims {
-		size /= 2
-		for c := range size {
-			a, b := buf[c], buf[c+size]
-			buf[c] = a + T(s[k]*(b-a))
-		}
-	}
-	return finiteValue(buf[0])
+	return finiteValue(foldAxes(&buf, &c.s, dims))
 }
 
 // LinearND returns the multilinear interpolation of z at p on N axes (1 to 8),
@@ -318,45 +341,11 @@ func Tricubic[T Float](x, y, w, z, slopes []T, p [3]T, outside Outside) ([4]T, e
 		}
 		t[k], moved[k], cell[k] = v, e, FindInterval(axes[k], v)
 	}
-	i, j, k := cell[0], cell[1], cell[2]
-	ny, nw := len(y), len(w)
-	xs := [2]T{x[i], x[i+1]}
-	ys := [2]T{y[j], y[j+1]}
-	ws := [2]T{w[k], w[k+1]}
-	at := func(ix, iy, iw int) int { return ((i+ix)*ny+(j+iy))*nw + (k + iw) }
-	hv := func(s, a, b [2]T, q T) [2]T {
-		r := hermiteLocal(s, a, b, q)
-		return [2]T{r[0], r[1]}
-	}
-	var fw [2][6]T
-	for iw := range 2 {
-		var ex [2][4][2]T
-		for iy := range 2 {
-			a, b := at(0, iy, iw), at(1, iy, iw)
-			// value field and its x slope: z/zx, zy/zxy, zw/zxw, zyw/zxyw.
-			vblk := [4]int{-1, 1, 3, 5}
-			dblk := [4]int{0, 2, 4, 6}
-			for q := range 4 {
-				va, vb := z[a], z[b]
-				if vblk[q] >= 0 {
-					va, vb = slopes[vblk[q]*n+a], slopes[vblk[q]*n+b]
-				}
-				da, db := slopes[dblk[q]*n+a], slopes[dblk[q]*n+b]
-				ex[iy][q] = hv(xs, [2]T{va, vb}, [2]T{da, db}, t[0])
-			}
-		}
-		r0 := hv(ys, [2]T{ex[0][0][0], ex[1][0][0]}, [2]T{ex[0][1][0], ex[1][1][0]}, t[1])
-		r1 := hv(ys, [2]T{ex[0][0][1], ex[1][0][1]}, [2]T{ex[0][1][1], ex[1][1][1]}, t[1])
-		r2 := hv(ys, [2]T{ex[0][2][0], ex[1][2][0]}, [2]T{ex[0][3][0], ex[1][3][0]}, t[1])
-		r3 := hv(ys, [2]T{ex[0][2][1], ex[1][2][1]}, [2]T{ex[0][3][1], ex[1][3][1]}, t[1])
-		fw[iw] = [6]T{r0[0], r0[1], r1[0], r2[0], r2[1], r3[0]}
-	}
-	f0, fy0, fx0, g0, _, gx0 := fw[0][0], fw[0][1], fw[0][2], fw[0][3], fw[0][4], fw[0][5]
-	f1, fy1, fx1, g1, _, gx1 := fw[1][0], fw[1][1], fw[1][2], fw[1][3], fw[1][4], fw[1][5]
-	gy0, gy1 := fw[0][4], fw[1][4]
-	vw := hv(ws, [2]T{f0, f1}, [2]T{g0, g1}, t[2])
-	dx := hv(ws, [2]T{fx0, fx1}, [2]T{gx0, gx1}, t[2])
-	dy := hv(ws, [2]T{fy0, fy1}, [2]T{gy0, gy1}, t[2])
+	fw := tricubicFold(x, y, z, slopes, cell, t, len(y), len(w))
+	ws := [2]T{w[cell[2]], w[cell[2]+1]}
+	vw := hermiteVD(ws, [2]T{fw[0][0], fw[1][0]}, [2]T{fw[0][3], fw[1][3]}, t[2])
+	dx := hermiteVD(ws, [2]T{fw[0][2], fw[1][2]}, [2]T{fw[0][5], fw[1][5]}, t[2])
+	dy := hermiteVD(ws, [2]T{fw[0][1], fw[1][1]}, [2]T{fw[0][4], fw[1][4]}, t[2])
 	out := [4]T{vw[0], dx[0], dy[0], vw[1]}
 	for q := range 3 {
 		if moved[q] {
@@ -369,4 +358,43 @@ func Tricubic[T Float](x, y, w, z, slopes []T, p [3]T, outside Outside) ([4]T, e
 		}
 	}
 	return out, nil
+}
+
+// hermiteVD returns the value and the first derivative of a cubic Hermite piece.
+func hermiteVD[T Float](s, a, b [2]T, q T) [2]T {
+	r := hermiteLocal(s, a, b, q)
+	return [2]T{r[0], r[1]}
+}
+
+// tricubicFold does the Hermite steps along x and y on both w edges of the cell.
+// For each w edge it returns [F, Fy, Fx, G, Gy, Gx]: the value field, the field
+// of the y slope, and their x derivatives, as the w step needs them.
+func tricubicFold[T Float](x, y, z, slopes []T, cell [3]int, t [3]T, ny, nw int) [2][6]T {
+	n := len(z)
+	i, j, k := cell[0], cell[1], cell[2]
+	xs := [2]T{x[i], x[i+1]}
+	ys := [2]T{y[j], y[j+1]}
+	vblk := [4]int{-1, 1, 3, 5} // block of the value field; -1 is z
+	dblk := [4]int{0, 2, 4, 6}  // block of its x slope; 0 is zx
+	var fw [2][6]T
+	for iw := range 2 {
+		var ex [2][4][2]T
+		for iy := range 2 {
+			a := (i*ny+(j+iy))*nw + (k + iw)
+			b := ((i+1)*ny+(j+iy))*nw + (k + iw)
+			for q := range 4 {
+				va, vb := z[a], z[b]
+				if vblk[q] >= 0 {
+					va, vb = slopes[vblk[q]*n+a], slopes[vblk[q]*n+b]
+				}
+				ex[iy][q] = hermiteVD(xs, [2]T{va, vb}, [2]T{slopes[dblk[q]*n+a], slopes[dblk[q]*n+b]}, t[0])
+			}
+		}
+		along := func(f, d, m int) [2]T {
+			return hermiteVD(ys, [2]T{ex[0][f][m], ex[1][f][m]}, [2]T{ex[0][d][m], ex[1][d][m]}, t[1])
+		}
+		r0, r1, r2, r3 := along(0, 1, 0), along(0, 1, 1), along(2, 3, 0), along(2, 3, 1)
+		fw[iw] = [6]T{r0[0], r0[1], r1[0], r2[0], r2[1], r3[0]}
+	}
+	return fw
 }
