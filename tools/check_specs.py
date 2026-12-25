@@ -21,6 +21,7 @@ MODULES = [
     "spline",
     "periodic",
     "pchip",
+    "rational",
     "akima",
     "batch",
     "bilinear",
