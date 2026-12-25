@@ -1,6 +1,6 @@
 # Math::RiceMath::Interp, for Perl
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-interp/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-interp/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-interp/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-interp/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-interp/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-interp/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-interp/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-interp/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-interp/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-interp/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-interp/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-interp/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-interp/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-interp/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-interp/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-interp/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-interp/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-interp/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-interp/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-interp/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-interp/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-interp/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-interp/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-interp/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-interp/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-interp/blob/main/docs/pages/under-construction.md#vb)
 
 Sometimes you know a value at only a few places. For example, you measure the temperature at 8:00, 12:00 and 16:00. You want to know the temperature at 10:30. This library works out that missing value. This is called interpolation. It also tells you how fast the value changes, and the total amount that builds up over a range. Engineers, scientists and programmers use it for sensor data, tables and curves. Example: you have the speed of a car at every 10 seconds. You ask the library for the speed at 25 seconds, and for the distance that the car drove in the first minute. The library checks your numbers and gives you an error, not a wrong answer, when they are bad.
 
@@ -107,8 +107,10 @@ Each name links to its section. Every function also has a single precision twin 
 | [`bilinear`](#bilinear) | Tells you the height of a surface at one point when you know the heights on a grid. |
 | [`bicubic_slopes`](#bicubicslopes) | Makes the slopes that `bicubic` needs. |
 | [`bicubic`](#bicubic) | Tells you the height of a smooth surface at one point when you know the heights on a grid. |
+| [`linear_values_sorted`](#linearvaluessorted) | Tells you the broken-line values at many sorted points in one call. |
+| [`cubic_values_sorted`](#cubicvaluessorted) | Tells you the cubic curve values at many sorted points in one call. |
 
-Not in this language: Linear::new, Linear::eval, Linear::value, Linear::derivative, Linear::integral, PiecewiseCubic::new, PiecewiseCubic::eval, PiecewiseCubic::value, PiecewiseCubic::derivative, PiecewiseCubic::second_derivative, PiecewiseCubic::integral, linear_values_sorted, cubic_values_sorted
+Not in this language: Linear::new, Linear::eval, Linear::value, Linear::derivative, Linear::integral, PiecewiseCubic::new, PiecewiseCubic::eval, PiecewiseCubic::value, PiecewiseCubic::derivative, PiecewiseCubic::second_derivative, PiecewiseCubic::integral
 
 Each example is a complete program. Run it with `perl -Iperl/lib`. The text block after it is its printed result.
 
@@ -587,6 +589,87 @@ printf "[%s]\n", join q{ }, map { sprintf '%.4f', $_ } @{$v}{qw(value dx dy)};
 ```
 
 - **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.
+
+### `linear_values_sorted`
+
+- **In plain words:** Gives you the values of a `Linear` curve at many points that are already in order.
+
+- **Call:** `linear_values_sorted($x, $y, $t, $extrapolate)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | array reference of numbers | any unit | the knots | at least 2, finite, increasing |
+| `y` | array reference of numbers | any unit | the value at each knot | same length as `x`, finite |
+| `t` | array reference of numbers | same unit as `x` | the points to evaluate | sorted, ascending |
+| `extrapolate` | integer (0 or 1) | none | what to do for a point outside the knots | 0 rejects it, 1 continues the end piece |
+
+- **Result:** An array reference with one value for each point, in the unit of `y`.
+- **Errors:**
+  - `Math::RiceMath::Interp::Error::TooFewPoints`: There are fewer than 2 knots. Give more knots.
+  - `Math::RiceMath::Interp::Error::NotIncreasing`: A knot is not larger than the knot before it. Sort the knots and remove repeated knots.
+  - `Math::RiceMath::Interp::Error::NotFinite`: A number is NaN (not a number) or infinite. Replace or remove the number at the index that the error shows.
+  - `Math::RiceMath::Interp::Error::LengthMismatch`: A list has the wrong length. Give each list the length that the error shows.
+  - `Math::RiceMath::Interp::Error::OutsideGrid`: A point is outside the knots and the rule is the error rule. Move the point inside the knots, or use the end piece rule.
+  - `Math::RiceMath::Interp::Error::InvalidInput`: The points are not in ascending order, or a point is NaN. Sort the points.
+- **Single precision:** `linear_values_sorted_f32` takes the same arguments and computes in single precision.
+- **Example:**
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Interp qw(linear_values_sorted);
+
+my $v = linear_values_sorted( [ 0, 1, 2 ], [ 0, 1, 4 ], [ 0.5, 1.5 ], 0 );
+printf "[%s]\n", join q{ }, map { sprintf '%.4f', $_ } @{$v};
+```
+
+```text
+[0.5000 2.5000]
+```
+
+- **Method:** It joins the points with straight lines and evaluates all points in one pass.
+
+### `cubic_values_sorted`
+
+- **In plain words:** Gives you the values of a `PiecewiseCubic` curve at many points that are already in order.
+
+- **Call:** `cubic_values_sorted($x, $y, $d, $t, $extrapolate)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | array reference of numbers | any unit | the knots | at least 2, finite, increasing |
+| `y` | array reference of numbers | any unit | the value at each knot | same length as `x`, finite |
+| `d` | array reference of numbers | y unit per x unit | the slope at each knot, for example from `pchip_slopes` | same length as `x`, finite |
+| `t` | array reference of numbers | same unit as `x` | the points to evaluate | sorted, ascending |
+| `extrapolate` | integer (0 or 1) | none | what to do for a point outside the knots | 0 rejects it, 1 continues the end piece |
+
+- **Result:** An array reference with one value for each point, in the unit of `y`.
+- **Errors:**
+  - `Math::RiceMath::Interp::Error::TooFewPoints`: There are fewer than 2 knots. Give more knots.
+  - `Math::RiceMath::Interp::Error::NotIncreasing`: A knot is not larger than the knot before it. Sort the knots and remove repeated knots.
+  - `Math::RiceMath::Interp::Error::NotFinite`: A number is NaN (not a number) or infinite. Replace or remove the number at the index that the error shows.
+  - `Math::RiceMath::Interp::Error::LengthMismatch`: A list has the wrong length. Give each list the length that the error shows.
+  - `Math::RiceMath::Interp::Error::OutsideGrid`: A point is outside the knots and the rule is the error rule. Move the point inside the knots, or use the end piece rule.
+  - `Math::RiceMath::Interp::Error::InvalidInput`: The points are not in ascending order, or a point is NaN. Sort the points.
+- **Single precision:** `cubic_values_sorted_f32` takes the same arguments and computes in single precision.
+- **Example:**
+
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Interp qw(cubic_values_sorted);
+
+my $v = cubic_values_sorted( [ 0, 1, 2 ], [ 0, 1, 4 ], [ 0, 2, 4 ], [ 0.5, 1.5 ], 0 );
+printf "[%s]\n", join q{ }, map { sprintf '%.4f', $_ } @{$v};
+```
+
+```text
+[0.2500 2.2500]
+```
+
+- **Method:** It evaluates the cubic piece (Hermite form) from the values and slopes at the knots, in one pass.
 
 ## Errors
 

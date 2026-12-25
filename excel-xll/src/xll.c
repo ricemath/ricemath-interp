@@ -44,7 +44,8 @@ static int32_t numbers(XLOPER12 *input, double **data, size_t *n) {
     return status;
 }
 enum Operation { check_grid, check_values, find_interval, akima_slopes, makima_slopes,
-    bilinear, pchip_slopes, periodic_spline_slopes, cubic_spline_slopes, bicubic_slopes, bicubic };
+    bilinear, pchip_slopes, periodic_spline_slopes, cubic_spline_slopes, bicubic_slopes, bicubic,
+    linear_values_sorted, cubic_values_sorted };
 static XLOPER12 *evaluate(enum Operation operation, XLOPER12 *input, double arg) {
     double *data = NULL; double number = 1; size_t n = 0; size_t count = 0; size_t index = 0;
     int32_t status = numbers(input, &data, &n);
@@ -87,7 +88,24 @@ static int32_t grid_call(enum Operation op, double **a, const size_t *n, double 
     if (op == bilinear) { return rm_interp_bilinear(&grid, a[3][0], a[3][1], (int32_t)ext, d, NULL); }
     return rm_interp_bicubic(&grid, a[3], a[4][0], a[4][1], (int32_t)ext, d, NULL);
 }
+static int is_sorted_batch(enum Operation op) { return op == linear_values_sorted || op == cubic_values_sorted; }
+/* The batch operands are x, y, [d,] t; the query vector t is the last one. */
+static int32_t sorted_lengths(enum Operation op, const size_t *n, size_t *out) {
+    size_t last = op == cubic_values_sorted ? 3 : 2; *out = n[last];
+    return n[1] != n[0] || (op == cubic_values_sorted && n[2] != n[0]) ? RM_INTERP_LENGTH_MISMATCH : 0;
+}
+/* A callback status never crosses the C call: the status is turned into an Excel error by vector_result. */
+static int32_t sorted_call(enum Operation op, double **a, const size_t *n, double rule, double *d) {
+    size_t ext = 0; if (!count_value(rule, &ext) || ext > 1) { return RM_INTERP_INVALID_INPUT; }
+    if (op == linear_values_sorted) {
+        rm_interp_curve curve = {a[0], a[1], NULL, n[0], (int32_t)ext};
+        return rm_interp_linear_values_sorted(&curve, a[2], n[2], d, NULL);
+    }
+    rm_interp_curve curve = {a[0], a[1], a[2], n[0], (int32_t)ext};
+    return rm_interp_cubic_values_sorted(&curve, a[3], n[3], d, NULL);
+}
 static int32_t lengths(enum Operation op, const size_t *n, size_t *out, size_t *work) {
+    if (is_sorted_batch(op)) { *work = 1; return sorted_lengths(op, n, out); }
     int grid = op == bilinear || op == bicubic || op == bicubic_slopes;
     if (!grid) {
         *out = n[0]; *work = 2 * n[0];
@@ -109,7 +127,8 @@ static XLOPER12 *calculate(enum Operation op, XLOPER12 **inputs, size_t count, d
         if (d == NULL || work == NULL) { status = RM_INTERP_UNKNOWN_ERROR; }
     }
     if (status == 0) {
-        status = op == bilinear || op == bicubic || op == bicubic_slopes ? grid_call(op, a, n, rule, work, d) : slope_call(op, a, n[0], work, d);
+        if (is_sorted_batch(op)) { status = sorted_call(op, a, n, rule, d); }
+        else { status = op == bilinear || op == bicubic || op == bicubic_slopes ? grid_call(op, a, n, rule, work, d) : slope_call(op, a, n[0], work, d); }
     }
     XLOPER12 *answer = vector_result(status, d, out);
     free(d); free(work); for (size_t i = 0; i < count; ++i) { free(a[i]); } return answer;
@@ -122,6 +141,10 @@ static XLOPER12 *calculate(enum Operation op, XLOPER12 **inputs, size_t count, d
     XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y, XLOPER12 *z) { XLOPER12 *a[] = {x, y, z}; return calculate(fn, a, 3, 0); }
 #define GRID(fn) __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y, XLOPER12 *z, XLOPER12 *p, double ext); \
     XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y, XLOPER12 *z, XLOPER12 *p, double ext) { XLOPER12 *a[] = {x, y, z, p}; return calculate(fn, a, 4, ext); }
+#define LINEAR_SORTED(fn) __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y, XLOPER12 *t, double ext); \
+    XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y, XLOPER12 *t, double ext) { XLOPER12 *a[] = {x, y, t}; return calculate(fn, a, 3, ext); }
+#define CUBIC_SORTED(fn) __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y, XLOPER12 *d, XLOPER12 *t, double ext); \
+    XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y, XLOPER12 *d, XLOPER12 *t, double ext) { XLOPER12 *a[] = {x, y, d, t}; return calculate(fn, a, 4, ext); }
 #define BICUBIC(fn) __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y, XLOPER12 *z, XLOPER12 *d, XLOPER12 *p, double ext); \
     XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y, XLOPER12 *z, XLOPER12 *d, XLOPER12 *p, double ext) { XLOPER12 *a[] = {x, y, z, d, p}; return calculate(fn, a, 5, ext); }
 #define CHECK(fn) __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(const XCHAR *name, XLOPER12 *input, double arg); \
@@ -139,11 +162,15 @@ struct Registration { const char *procedure, *types, *name, *args, *help; };
 #define TYPES_GRID_SLOPE "QQQQ$"
 #define TYPES_GRID "QQQQQB$"
 #define TYPES_BICUBIC "QQQQQQB$"
+#define TYPES_LINEAR_SORTED "QQQQB$"
+#define TYPES_CUBIC_SORTED "QQQQQB$"
 #define ARGS_SLOPE "x,y"
 #define ARGS_SPLINE "x,y,end"
 #define ARGS_GRID_SLOPE "x,y,z"
 #define ARGS_GRID "x,y,z,p,extrapolate"
 #define ARGS_BICUBIC "x,y,z,slopes,p,extrapolate"
+#define ARGS_LINEAR_SORTED "x,y,t,extrapolate"
+#define ARGS_CUBIC_SORTED "x,y,d,t,extrapolate"
 #define ARGS_CHECK "name,values,count"
 #define ARGS_INTERVAL "x,t"
 #define UDF(fn, id, shape, help) {"xll_" #fn, TYPES_##shape, "INTERP." #id, ARGS_##shape, help},

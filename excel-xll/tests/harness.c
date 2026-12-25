@@ -14,10 +14,10 @@
 #include <stdlib.h>
 #include <string.h>
 static unsigned failures, registrations, frees;
-static const char *const ids[] = {"CHECK_GRID", "CHECK_VALUES", "FIND_INTERVAL", "AKIMA_SLOPES", "MAKIMA_SLOPES", "BILINEAR", "PCHIP_SLOPES", "PERIODIC_SPLINE_SLOPES", "CUBIC_SPLINE_SLOPES", "BICUBIC_SLOPES", "BICUBIC"};
-static const char *const types[] = {"QC%QB$", "QC%QB$", "QQB$", "QQQ$", "QQQ$", "QQQQQB$", "QQQ$", "QQQ$", "QQQQ$", "QQQQ$", "QQQQQQB$"};
-static const char *const procedures[] = {"xll_check_grid", "xll_check_values", "xll_find_interval", "xll_akima_slopes", "xll_makima_slopes", "xll_bilinear", "xll_pchip_slopes", "xll_periodic_spline_slopes", "xll_cubic_spline_slopes", "xll_bicubic_slopes", "xll_bicubic"};
-static unsigned seen[11];
+static const char *const ids[] = {"CHECK_GRID", "CHECK_VALUES", "FIND_INTERVAL", "AKIMA_SLOPES", "MAKIMA_SLOPES", "BILINEAR", "PCHIP_SLOPES", "PERIODIC_SPLINE_SLOPES", "CUBIC_SPLINE_SLOPES", "BICUBIC_SLOPES", "BICUBIC", "LINEAR_VALUES_SORTED", "CUBIC_VALUES_SORTED"};
+static const char *const types[] = {"QC%QB$", "QC%QB$", "QQB$", "QQQ$", "QQQ$", "QQQQQB$", "QQQ$", "QQQ$", "QQQQ$", "QQQQ$", "QQQQQQB$", "QQQQB$", "QQQQQB$"};
+static const char *const procedures[] = {"xll_check_grid", "xll_check_values", "xll_find_interval", "xll_akima_slopes", "xll_makima_slopes", "xll_bilinear", "xll_pchip_slopes", "xll_periodic_spline_slopes", "xll_cubic_spline_slopes", "xll_bicubic_slopes", "xll_bicubic", "xll_linear_values_sorted", "xll_cubic_values_sorted"};
+static unsigned seen[13];
 static void check(int ok) { if (!ok) { ++failures; (void)fprintf(stderr, "check failed\n"); } }
 static int text_is(const XLOPER12 *v, const char *s) {
     size_t n = strlen(s);
@@ -33,7 +33,7 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *out) {
     if (fn == xlCoerce && count == 2) { *out = *args[0]; return xlretSuccess; }
     if (fn != xlfRegister || count < 12) { return 1; }
     ++registrations;
-    for (size_t i = 0; i < 11; ++i) {
+    for (size_t i = 0; i < 13; ++i) {
         char name[64];
         (void)snprintf(name, sizeof(name), "INTERP.%s", ids[i]);
         if (text_is(args[3], name)) {
@@ -114,7 +114,21 @@ static XLOPER12 take_operand(const double *a, size_t count, size_t *offset, size
     size_t n = count - *offset; if (n > wanted) { n = wanted; }
     XLOPER12 v = operand(a + *offset, n, cells); *offset += n; return v;
 }
+typedef XLOPER12 *(WINAPI *LinearBatch)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *CubicBatch)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double);
+/* Trace line of a batch call: n, x (n), y (n), [d (n),] one query point; the rule is the extrapolate code. */
+static XLOPER12 *invoke_batch(HMODULE module, const char *name, const double *a, size_t count, int rule) {
+    int cubic = strcmp(name, "cubic_values_sorted") == 0; size_t offset = 0; size_t n = 0;
+    char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", name);
+    if (!take_count(a, count, &offset, &n) || n > 1000 || count != offset + (cubic ? 3 : 2) * n + 1) { check(0); return NULL; }
+    static _Thread_local XLOPER12 cells[4003]; XLOPER12 v[4];
+    for (size_t i = 0; i < (cubic ? 3u : 2u); ++i) { v[i] = take_operand(a, count, &offset, n, cells + i * n); }
+    v[cubic ? 3 : 2] = operand(a + offset, 1, cells + 3 * n);
+    if (cubic) { CubicBatch fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1], &v[2], &v[3], (double)rule); }
+    LinearBatch fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1], &v[2], (double)rule);
+}
 static XLOPER12 *invoke(HMODULE module, const char *name, const double *a, size_t count, int rule) {
+    if (strstr(name, "_values_sorted") != NULL) { return invoke_batch(module, name, a, count, rule); }
     if (strncmp(name, "check_", 6) == 0) { return invoke_check(module, name, a, count); }
     if (strcmp(name, "find_interval") == 0) { return invoke_interval(module, a, count); }
     XLOPER12 cells[8192]; XLOPER12 v[5]; size_t n = 0; size_t ny = 0;
@@ -235,11 +249,11 @@ static void docs_check(HMODULE module) {
     char expected[4][512] = {{0}}; docs_examples(module, expected);
     FILE *file = fopen("docs/excel-xll.md", "r");
     if (file == NULL) { (void)fprintf(stderr, "docs/excel-xll.md: cannot open document\n"); check(0); return; }
-    unsigned documented[11] = {0}; unsigned marker = 0; unsigned line_number = 0;
+    unsigned documented[13] = {0}; unsigned marker = 0; unsigned line_number = 0;
     char line[1024];
     while (docs_line(file, line, sizeof(line))) {
         ++line_number;
-        for (size_t i = 0; i < 11; ++i) {
+        for (size_t i = 0; i < 13; ++i) {
             char name[80]; (void)snprintf(name, sizeof(name), "| `INTERP.%s` |", ids[i]);
             if (strncmp(line, name, strlen(name)) == 0) { ++documented[i]; }
         }
@@ -248,7 +262,7 @@ static void docs_check(HMODULE module) {
         }
     }
     check(ferror(file) == 0); check(fclose(file) == 0); check(marker == 1);
-    for (size_t i = 0; i < 11; ++i) {
+    for (size_t i = 0; i < 13; ++i) {
         if (seen[i] != 1 || documented[i] != 1) {
             (void)fprintf(stderr, "docs/excel-xll.md: INTERP.%s registered %u times, documented %u times\n",
                           ids[i], seen[i], documented[i]); check(0);
@@ -300,6 +314,33 @@ static void new_udfs(HMODULE module) {
     SlopeCall pchip_fn = NULL; LOAD(pchip_fn, module, "xll_pchip_slopes");
     if (pchip_fn != NULL) { result(pchip_fn(&a, NULL), 0, xlerrNum); }
 }
+/* Given x, y, d and sorted t, when the batch UDFs run, then each value equals the C export bit for bit, and bad input gives #NUM!. */
+static void sorted_udfs(HMODULE module) {
+    const double x[] = {0, 1, 2, 3}; const double y[] = {1, 3, 2, 5}; const double d[] = {2, 0.5, 0.5, 3};
+    const double t[] = {0, 0.25, 1, 1.5, 2.75, 3}; const double late[] = {0.5, 3.5}; const double bad_t[] = {1, 0.5};
+    double expected[6]; double out[6];
+    rm_interp_curve line = {x, y, NULL, 4, 0}; rm_interp_curve cubic = {x, y, d, 4, 0};
+    XLOPER12 cx[4]; XLOPER12 cy[4]; XLOPER12 cd[4]; XLOPER12 ct[6]; XLOPER12 cl[2]; XLOPER12 cb[2];
+    XLOPER12 vx = operand(x, 4, cx); XLOPER12 vy = operand(y, 4, cy); XLOPER12 vd = operand(d, 4, cd);
+    XLOPER12 vt = operand(t, 6, ct); XLOPER12 vl = operand(late, 2, cl); XLOPER12 vb = operand(bad_t, 2, cb);
+    LinearBatch linear_fn = NULL; CubicBatch cubic_fn = NULL;
+    LOAD(linear_fn, module, "xll_linear_values_sorted"); LOAD(cubic_fn, module, "xll_cubic_values_sorted");
+    if (linear_fn == NULL || cubic_fn == NULL) { return; }
+    check(rm_interp_linear_values_sorted(&line, t, 6, expected, NULL) == 0);
+    check(equal_output(linear_fn(&vx, &vy, &vt, 0), 0, expected, 6));
+    check(rm_interp_cubic_values_sorted(&cubic, t, 6, out, NULL) == 0);
+    check(equal_output(cubic_fn(&vx, &vy, &vd, &vt, 0), 0, out, 6));
+    line.extrapolate = 1; cubic.extrapolate = 1;
+    check(rm_interp_linear_values_sorted(&line, late, 2, expected, NULL) == 0);
+    check(equal_output(linear_fn(&vx, &vy, &vl, 1), 0, expected, 2));
+    check(rm_interp_cubic_values_sorted(&cubic, late, 2, out, NULL) == 0);
+    check(equal_output(cubic_fn(&vx, &vy, &vd, &vl, 1), 0, out, 2));
+    result(linear_fn(&vx, &vy, &vl, 0), 0, xlerrNum);
+    result(linear_fn(&vx, &vy, &vb, 0), 0, xlerrNum);
+    result(linear_fn(&vx, &vy, &vt, 2), 0, xlerrNum);
+    result(cubic_fn(&vx, &vy, &vy, &vb, 0), 0, xlerrNum);
+    result(cubic_fn(&vx, &vy, &vt, &vt, 0), 0, xlerrNum);
+}
 int main(int argc, char **argv) {
     if (argc < 3) { return 1; }
     WCHAR path[1024];
@@ -312,12 +353,13 @@ int main(int argc, char **argv) {
     LOAD(grid, module, "xll_check_grid"); LOAD(values, module, "xll_check_values");
     LOAD(interval, module, "xll_find_interval");
     if (open == NULL || close == NULL || grid == NULL || values == NULL || interval == NULL) { return 1; }
-    check(open() == 1); check(registrations == 11);
-    for (size_t i = 0; i < 11; ++i) {
+    check(open() == 1); check(registrations == 13);
+    for (size_t i = 0; i < 13; ++i) {
         if (seen[i] != 1 || GetProcAddress(module, procedures[i]) == NULL) { (void)fprintf(stderr, "missing UDF row: rm_interp_%s\n", procedures[i] + 4); check(0); }
     }
     docs_check(module);
     new_udfs(module);
+    sorted_udfs(module);
     XLOPER12 cells[4] = {0}; XLOPER12 array = {0}; const double x[] = {0, 1, 2, 3};
     for (size_t i = 0; i < 4; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = x[i]; }
     array.xltype = xltypeMulti; array.val.array.lparray = cells;
