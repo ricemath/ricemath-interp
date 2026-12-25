@@ -10,3 +10,5 @@ UDF(periodic_spline_slopes, PERIODIC_SPLINE_SLOPES, SLOPE, "Periodic slopes in y
 UDF(cubic_spline_slopes, CUBIC_SPLINE_SLOPES, SPLINE, "Slopes in y/x units; end=[kind,left,right], kind integer 0..3; left/right use y/x for kind 2, y/x^2 for 3.")
 UDF(bicubic_slopes, BICUBIC_SLOPES, GRID_SLOPE, "Row-major zx, zy, zxy blocks in z/x, z/y, z/(xy) units; z is row-major.")
 UDF(bicubic, BICUBIC, BICUBIC, "Value, dx, dy in z, z/x, z/y units; slopes=[zx,zy,zxy]; p=[px,py]; extrapolate integer 0 or 1.")
+UDF(linear_values_sorted, LINEAR_VALUES_SORTED, LINEAR_SORTED, "Values at sorted points in y units; x knots and t points share one unit; extrapolate integer 0 or 1.")
+UDF(cubic_values_sorted, CUBIC_VALUES_SORTED, CUBIC_SORTED, "Values at sorted points in y units; d slopes in y/x units; extrapolate integer 0 or 1.")

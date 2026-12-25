@@ -1,6 +1,7 @@
 Revision history for Math-RiceMath-Interp
 
 v0.1.2
+    - Add linear_values_sorted and cubic_values_sorted (and _f32): many sorted points in one call.
     - New pages in the repository. No change to the functions or their results.
 
 v0.1.1

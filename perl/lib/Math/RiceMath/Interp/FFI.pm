@@ -21,6 +21,10 @@ package Math::RiceMath::Interp::FFI::Grid;      ## no critic (Modules::ProhibitM
 use FFI::Platypus::Record;
 record_layout_1(qw(opaque x size_t nx opaque y size_t ny opaque z));
 
+package Math::RiceMath::Interp::FFI::Curve;     ## no critic (Modules::ProhibitMultiplePackages) -- ABI records require separate layout classes.
+use FFI::Platypus::Record;
+record_layout_1(qw(opaque x opaque y opaque d size_t n sint32 extrapolate));
+
 package Math::RiceMath::Interp::FFI;            ## no critic (Modules::ProhibitMultiplePackages) -- Public internal package follows ABI records.
 use strict;
 use warnings;
@@ -95,6 +99,7 @@ sub library {
     $ffi = FFI::Platypus->new( api => 2, lib => $path );
     $ffi->type( 'record(Math::RiceMath::Interp::FFI::Detail)*' => 'detail' );
     $ffi->type( 'record(Math::RiceMath::Interp::FFI::Grid)*'   => 'grid' );
+    $ffi->type( 'record(Math::RiceMath::Interp::FFI::Curve)*'  => 'curve' );
     $ffi->type( 'record(Math::RiceMath::Interp::FFI::End)'     => 'end' );
     $ffi->type( 'record(Math::RiceMath::Interp::FFI::End32)'   => 'end32' );
     return $ffi;
@@ -191,8 +196,46 @@ sub argument {
     return;
 }
 
+sub sorted_values {
+    my ( $row,  $single, @values ) = @_;
+    my ( $name, $cname,  $args )   = @{$row};
+    my @names = split /\s+/msx, $args;
+    my %v;
+    @v{@names} = @values;
+    my $cubic = exists $v{d};
+    my ( $pack, $real ) = $single ? ( 'f*', 'float' ) : ( 'd*', 'double' );
+    my $n = ref $v{x} eq 'ARRAY' ? scalar @{ $v{x} } : 0;
+    length_check( $v{x}, 0,  'x', 0, 1 );
+    length_check( $v{y}, $n, 'y', 1, 0 );
+    length_check( $v{d}, $n, 'd', 2, 0 ) if $cubic;
+    my $tpos = $cubic ? 3 : 2;
+    length_check( $v{t}, 0, 't', $tpos, 1 );
+    my $m = scalar @{ $v{t} };
+    my @buffers
+        = map { pack $pack, @{ $v{$_} } ? @{ $v{$_} } : 0 } ( 'x', 'y', $cubic ? 'd' : 'y', 't' );
+    my @pointers      = map { ( scalar_to_buffer($_) )[0] } @buffers;
+    my $out           = pack $pack, ( (0) x ( $m || 1 ) );
+    my ($out_pointer) = scalar_to_buffer($out);
+    my $curve         = Math::RiceMath::Interp::FFI::Curve->new(
+        x           => $pointers[0],
+        y           => $pointers[1],
+        d           => $pointers[2],
+        n           => $n,
+        extrapolate => $v{extrapolate} // 0
+    );
+    my $detail = Math::RiceMath::Interp::FFI::Detail->new;
+    my $symbol = $cname . ( $single ? '_f32' : q{} );
+    library()
+        ->function( $symbol, [ 'curve', 'opaque', 'size_t', 'opaque', 'detail' ], 'sint32' )
+        ->call( $curve, $pointers[3], $m, $out_pointer, $detail );
+    failure($detail);
+    return [ unpack $pack, $out ] if $m;
+    return [];
+}
+
 sub invoke {
     my ( $row, $single, @values ) = @_;
+    return sorted_values( $row, $single, @values ) if $row->[0] =~ /_values_sorted\z/msx;
     my $f = library();
     my ( $name, $cname, $args ) = @{$row};
     my @names = split /\s+/msx, $args;
