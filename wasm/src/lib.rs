@@ -349,8 +349,9 @@ pub fn call<T: Float>(
     if (7..=16).contains(&function) {
         return call_extra::<T>(function, code, args, out);
     }
-    if (17..=29).contains(&function) {
-        return call_splines::<T>(function, code, args, out);
+    if (26..=38).contains(&function) {
+        // The spline functions are numbered 26 to 38 in the call table; the code below counts them from 17.
+        return call_splines::<T>(function - 9, code, args, out);
     }
     let fixed = match function {
         0 | 2 => 1,
