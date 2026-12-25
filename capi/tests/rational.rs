@@ -22,15 +22,30 @@ fn given_a_cubic_when_called_through_c_then_value_and_derivative_are_exact() {
     let mut d = detail();
     // SAFETY: arrays have 7 elements; detail is a live struct.
     unsafe {
-        assert_eq!(rm_interp_floater_hormann_weights(X.as_ptr(), 7, 3, w.as_mut_ptr(), &mut d), 0);
+        assert_eq!(
+            rm_interp_floater_hormann_weights(X.as_ptr(), 7, 3, w.as_mut_ptr(), &mut d),
+            0
+        );
         for t in [0.1, 0.77, 1.25, 1.9, 2.4] {
             let (mut v, mut dv, mut v2) = (0.0, 0.0, 0.0);
             let (px, py, pw) = (X.as_ptr(), y.as_ptr(), w.as_ptr());
-            assert_eq!(rm_interp_barycentric_rational_eval(px, py, pw, 7, t, 0, &mut v, &mut d), 0);
-            assert_eq!(rm_interp_barycentric_rational_derivative(px, py, pw, 7, t, 0, &mut dv, &mut d), 0);
+            assert_eq!(
+                rm_interp_barycentric_rational_eval(px, py, pw, 7, t, 0, &mut v, &mut d),
+                0
+            );
+            assert_eq!(
+                rm_interp_barycentric_rational_derivative(px, py, pw, 7, t, 0, &mut dv, &mut d),
+                0
+            );
             let mut w2 = [0.0; 7];
-            assert_eq!(rm_interp_floater_hormann(px, py, 7, 3, w2.as_mut_ptr(), t, 0, &mut v2, &mut d), 0);
-            assert!((v - p(t)).abs() < 1e-11 && (v2 - p(t)).abs() < 1e-11, "t = {t}");
+            assert_eq!(
+                rm_interp_floater_hormann(px, py, 7, 3, w2.as_mut_ptr(), t, 0, &mut v2, &mut d),
+                0
+            );
+            assert!(
+                (v - p(t)).abs() < 1e-11 && (v2 - p(t)).abs() < 1e-11,
+                "t = {t}"
+            );
             assert!((dv - dp(t)).abs() < 1e-9, "t = {t}");
         }
     }
@@ -45,8 +60,33 @@ fn given_a_cubic_when_called_in_f32_then_value_is_close() {
     let mut d = detail();
     // SAFETY: arrays have 7 elements; detail is a live struct.
     unsafe {
-        assert_eq!(rm_interp_floater_hormann_f32(x.as_ptr(), y.as_ptr(), 7, 3, w.as_mut_ptr(), 1.25, 0, &mut v, &mut d), 0);
-        assert_eq!(rm_interp_barycentric_rational_derivative_f32(x.as_ptr(), y.as_ptr(), w.as_ptr(), 7, 1.25, 0, &mut dv, &mut d), 0);
+        assert_eq!(
+            rm_interp_floater_hormann_f32(
+                x.as_ptr(),
+                y.as_ptr(),
+                7,
+                3,
+                w.as_mut_ptr(),
+                1.25,
+                0,
+                &mut v,
+                &mut d
+            ),
+            0
+        );
+        assert_eq!(
+            rm_interp_barycentric_rational_derivative_f32(
+                x.as_ptr(),
+                y.as_ptr(),
+                w.as_ptr(),
+                7,
+                1.25,
+                0,
+                &mut dv,
+                &mut d
+            ),
+            0
+        );
     }
     assert!((f64::from(v) - p(1.25)).abs() < 1e-3);
     assert!((f64::from(dv) - dp(1.25)).abs() < 1e-2);
@@ -61,18 +101,52 @@ fn given_invalid_input_when_called_then_status_and_position_are_reported() {
     // SAFETY: arrays have 7 elements; null pointers are the case under test.
     unsafe {
         // t outside the grid with extrapolate 0
-        let c = rm_interp_floater_hormann(X.as_ptr(), y.as_ptr(), 7, 3, w.as_mut_ptr(), 9.0, 0, &mut v, &mut d);
+        let c = rm_interp_floater_hormann(
+            X.as_ptr(),
+            y.as_ptr(),
+            7,
+            3,
+            w.as_mut_ptr(),
+            9.0,
+            0,
+            &mut v,
+            &mut d,
+        );
         assert_eq!(rm_interp_error_kind(c), RM_INTERP_OUTSIDE_GRID);
         // the same t with the formula past the ends is fine
-        assert_eq!(rm_interp_floater_hormann(X.as_ptr(), y.as_ptr(), 7, 3, w.as_mut_ptr(), 9.0, 1, &mut v, &mut d), 0);
+        assert_eq!(
+            rm_interp_floater_hormann(
+                X.as_ptr(),
+                y.as_ptr(),
+                7,
+                3,
+                w.as_mut_ptr(),
+                9.0,
+                1,
+                &mut v,
+                &mut d
+            ),
+            0
+        );
         // d too large
         let c = rm_interp_floater_hormann_weights(X.as_ptr(), 7, 7, w.as_mut_ptr(), &mut d);
         assert_ne!(c, 0);
         // bad extrapolate code
-        let c = rm_interp_floater_hormann(X.as_ptr(), y.as_ptr(), 7, 3, w.as_mut_ptr(), 1.0, 5, &mut v, &mut d);
+        let c = rm_interp_floater_hormann(
+            X.as_ptr(),
+            y.as_ptr(),
+            7,
+            3,
+            w.as_mut_ptr(),
+            1.0,
+            5,
+            &mut v,
+            &mut d,
+        );
         assert_eq!(rm_interp_error_kind(c), RM_INTERP_INVALID_INPUT);
         // null pointer, with detail omitted
-        let c = rm_interp_floater_hormann_weights(core::ptr::null(), 7, 3, w.as_mut_ptr(), null_mut());
+        let c =
+            rm_interp_floater_hormann_weights(core::ptr::null(), 7, 3, w.as_mut_ptr(), null_mut());
         assert_eq!(rm_interp_error_kind(c), RM_INTERP_NULL_POINTER);
     }
 }
