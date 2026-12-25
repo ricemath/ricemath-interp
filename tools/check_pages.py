@@ -62,6 +62,14 @@ PAGES = [
     "fortran/README.md",
     "cobol/README.md",
 ]
+# Pages that must have a section, or a "Not in this language" name, for each function that
+# functions.md documents under a #### header too.
+DEEP_PAGES = (
+    "python/README.md",
+    "wasm/js/README.md",
+    "docs/c-api.md",
+    "r/README.md",
+)
 NO_NOTES = ("functions.md", "under-construction.md")
 
 
@@ -79,9 +87,10 @@ def crate_functions(lib: str) -> list[str]:
     return names
 
 
-def sections(text: str) -> dict[str, str]:
-    """Map the normal form of each ### header to its text."""
-    parts = re.split(r"^### +(.+?) *$", text, flags=re.MULTILINE)
+def sections(text: str, *, deep: bool = False) -> dict[str, str]:
+    """Map the normal form of each ### header (and #### header when deep) to its text."""
+    head = r"^#{3,4}" if deep else r"^###"
+    parts = re.split(head + r" +(.+?) *$", text, flags=re.MULTILINE)
     return {norm(parts[i]): parts[i + 1] for i in range(1, len(parts) - 1, 2)}
 
 
@@ -117,7 +126,9 @@ def outside_notes(text: str) -> str:
     return text
 
 
-def check_page(path: str, text: str, fsecs: dict[str, str]) -> list[str]:
+def check_page(
+    path: str, text: str, fsecs: dict[str, str], deep: dict[str, str] | None = None
+) -> list[str]:
     """Check one page; a page without the marker has no fault."""
     errs = []
     if MARKER not in text:
@@ -132,16 +143,18 @@ def check_page(path: str, text: str, fsecs: dict[str, str]) -> list[str]:
     errs += [f"{path}: banned text '{w}'" for w in BANNED if w in outside_notes(text)]
     if base in NO_NOTES:
         return errs
+    if deep is not None and path in DEEP_PAGES:
+        return errs + check_plain(path, text, deep, deep=True)
     return errs + check_plain(path, text, fsecs)
 
 
-def check_plain(path: str, text: str, fsecs: dict[str, str]) -> list[str]:
+def check_plain(path: str, text: str, fsecs: dict[str, str], *, deep: bool = False) -> list[str]:
     """Check that the page keeps the In plain words text of each function it documents."""
     errs = []
     left = set()
     for m in re.finditer(r"^Not in this language: *(.+)$", text, re.MULTILINE):
         left |= {strip_new(norm(n)) for n in m.group(1).split(",")}
-    psecs = {strip_new(k): v for k, v in sections(text).items()}
+    psecs = {strip_new(k): v for k, v in sections(text, deep=deep).items()}
     for key, fs in fsecs.items():
         got = psecs.get(strip_new(key))
         if got is None and strip_new(key) not in left:
@@ -158,12 +171,13 @@ def run(root: str) -> list[str]:
     names = crate_functions((top / "src/lib.rs").read_text())
     errs = check_functions(ftext, names)
     fsecs = {k: v for k, v in sections(ftext).items() if plain(v)}
+    deep = {k: v for k, v in sections(ftext, deep=True).items() if plain(v)}
     files = PAGES + sorted(
         str(p.relative_to(top)) for pat in ("docs/*.md", "docs/pages/*.md") for p in top.glob(pat)
     )
     for f in dict.fromkeys(files):
         if (top / f).is_file():
-            errs += check_page(f, (top / f).read_text(), fsecs)
+            errs += check_page(f, (top / f).read_text(), fsecs, deep)
     return errs
 
 
@@ -199,6 +213,16 @@ def self_test() -> None:
     assert check_page("p.md", ok.replace("## Technical notes", "## Other"), fs)
     left = good.replace("### Zed", "").replace("### NewQux", "Not in this language: Qux::new\n")
     assert not check_page("p.md", left, fs)
+    dfun = f"### G\n\n#### foo_bar\n\n{para} a thing.\n"
+    ds = {k: v for k, v in sections(dfun, deep=True).items() if plain(v)}
+    assert "foobar" in ds
+    deep_ok = good.replace("### FooBar", "#### FooBar").replace(
+        "### NewQux", "Not in this language: foo_bar\n"
+    )
+    dpage = good.replace("### NewQux\n\n" + para + " b.\n", "")
+    assert not check_plain("p.md", dpage, ds, deep=True)
+    assert check_plain("p.md", dpage.replace("### FooBar", "### Zed"), ds, deep=True)
+    assert deep_ok
     print("self-test ok")
 
 
