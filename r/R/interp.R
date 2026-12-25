@@ -324,3 +324,42 @@ smoothing_spline_sse <- function(x, y, target, w = NULL) .smooth(1L, x, y, w, ta
 #' @return as `smoothing_spline_lambda`.
 #' @export
 smoothing_spline_gcv <- function(x, y, w = NULL) .smooth(2L, x, y, w, 0)
+
+# ---- Floater-Hormann rational interpolation (double precision only: R numbers are doubles) ----
+
+.rat <- function(op, x, y = 0, w = 0, d = 0L, t = 0, extrapolate = "error") {
+  .unpack(.Call(rm_r_rational, as.integer(op), .num(x, "x"), .num(y, "y"), .num(w, "w"), as.integer(d),
+                as.double(t), as.integer(.ext(extrapolate))))
+}
+
+#' Weights of the Floater-Hormann rational interpolant.
+#' @param x nodes, strictly increasing.
+#' @param d blending degree, 0 to `length(x) - 1`; 3 is a good start.
+#' @return one weight for each node.
+#' @export
+floater_hormann_weights <- function(x, d) .rat(0L, x, d = d)
+
+#' Value of the rational interpolant with given weights.
+#' @inheritParams floater_hormann_weights
+#' @param y values at the nodes.
+#' @param w the weights of `floater_hormann_weights`.
+#' @param t the point.
+#' @param extrapolate "error" or "end_piece".
+#' @return the value at `t`.
+#' @export
+barycentric_rational_eval <- function(x, y, w, t, extrapolate = "error") .rat(1L, x, y, w, t = t, extrapolate = extrapolate)
+
+#' First derivative of the rational interpolant with given weights.
+#' @inheritParams barycentric_rational_eval
+#' @return the derivative at `t`.
+#' @export
+barycentric_rational_derivative <- function(x, y, w, t, extrapolate = "error") {
+  .rat(2L, x, y, w, t = t, extrapolate = extrapolate)
+}
+
+#' Floater-Hormann rational interpolant: weights and value in one call.
+#' @inheritParams barycentric_rational_eval
+#' @param d blending degree, 0 to `length(x) - 1`.
+#' @return the value at `t`.
+#' @export
+floater_hormann <- function(x, y, d, t, extrapolate = "error") .rat(3L, x, y, d = d, t = t, extrapolate = extrapolate)
