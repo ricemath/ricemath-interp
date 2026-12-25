@@ -49,8 +49,8 @@ package body Coverage_Check is
       ('R', N ("error_kind_name"), N (""), N ("Error_Kind'Image gives the name")),
       ('R', N ("linear_eval"), N (""), N ("no 1-D linear package; Bilinear and Grid.Locate give the method")),
       ('R', N ("linear_integral"), N (""), N ("no 1-D linear package; Bilinear and Grid.Locate give the method")),
-      ('R', N ("linear_values_sorted"), N (""), N ("no 1-D linear package; Bilinear and Grid.Locate give the method")),
-      ('R', N ("cubic_values_sorted"), N (""), N ("a loop over Cubic.Eval gives it"))];
+      ('M', N ("linear_values_sorted"), N ("batch"), N ("linear_values_sorted")),
+      ('M', N ("cubic_values_sorted"), N ("batch"), N ("cubic_values_sorted"))];
 
    function Lower (S : String) return String
    is (Ada.Characters.Handling.To_Lower (S));

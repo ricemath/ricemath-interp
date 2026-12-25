@@ -92,6 +92,17 @@ Not callable from COBOL: `rm_interp_cubic_spline_slopes`, `rm_interp_influence_w
 
 Types: a `const double *` or `double *` argument is a `COMP-2` table passed `BY REFERENCE` (the first item). A `size_t` is `BINARY-DOUBLE UNSIGNED BY VALUE`. An `int32_t` is `BINARY-LONG BY VALUE`. The `_f32` functions use `COMP-1` tables. For a scalar `float` by value, see "How to pass values".
 
+`rm_interp_aaa_work_len`, `rm_interp_bspline_work_len` and `rm_interp_smoothing_spline_work_len` only give a buffer length; a COBOL program sets a fixed table size, as the test programs do.
+
+All other functions of the C header can be called with `CALL` and no wrapper. A test (`tests/cobol_coverage.rs`) reads the C header and fails when a function has no `CALL` in `cobol/` and no reason in its list of exceptions. These test programs call the functions with a checked result and one invalid input each:
+
+- `cobol/test/fd.cob`: `fd_weights`, `fd_weights_all_orders`, `fd_stencil_uniform`, `derivative_sampled`, `noise_gain`, `influence_weights_linear`.
+- `cobol/test/unc.cob`: `linear_u`, `linear_u_xq`, `linear_u_cov`, `covariance_between_linear`, `pchip_u`, `pchip_u_xq`, `akima_u`, `akima_u_xq`, `derivative_at`, `derivative_at_u`, `derivative_sampled_u`.
+- `cobol/test/spl.cob`: the B-spline functions (`bspline_basis`, `bspline_basis_derivs`, `bspline_insert_knot`, `bspline_interpolate`, `bspline_interpolate_knots`, `bspline_interpolate_end`, `bspline_least_squares`, `bspline_value`, `bspline_derivative`, `bspline_integral`), the smoothing-spline functions (`smoothing_spline_lambda`, `smoothing_spline_sse`, `smoothing_spline_gcv`) and `aaa_fit`, `aaa_eval`.
+- `cobol/test/nd.cob`: `linear3`, `linear_nd`, `linear_nd_grad`, `nearest_nd`, `tricubic_slopes`, `tricubic`, `idw_value`, `rbf_fit`, `rbf_value`, `rbf_tail_len`.
+
+Pass an array as `BY REFERENCE name(1)`, a number as `BY VALUE`, and a `NULL` pointer as `BY VALUE` of a `USAGE POINTER` item with the value `NULL`. Pass `RM-INTERP-ERROR-DETAIL` as the last argument or `NULL`.
+
 ### check_grid
 
 **In plain words:** Tells you if a list of knots is good to use. Use it when the list comes from a file or a user.

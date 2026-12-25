@@ -17,8 +17,16 @@ cobc "${flags[@]}" -o "$out/replay" "$here/test/replay.cob" 2>&1 | quiet
 cobc "${flags[@]}" -o "$out/rational" "$here/test/rational.cob" 2>&1 | quiet
 cobc "${flags[@]}" -o "$out/example" "$here/example/example.cob" 2>&1 | quiet
 cobc "${flags[@]}" -o "$out/groups" "$here/example/groups.cob" 2>&1 | quiet
-test -x "$out/replay" && test -x "$out/rational" && test -x "$out/example" && test -x "$out/groups" || { echo "cobol: build failed" >&2; exit 1; }
+cobc "${flags[@]}" -o "$out/fd" "$here/test/fd.cob" 2>&1 | quiet
+cobc "${flags[@]}" -o "$out/unc" "$here/test/unc.cob" 2>&1 | quiet
+cobc "${flags[@]}" -o "$out/spl" "$here/test/spl.cob" 2>&1 | quiet
+cobc "${flags[@]}" -o "$out/nd" "$here/test/nd.cob" 2>&1 | quiet
+test -x "$out/replay" && test -x "$out/rational" && test -x "$out/example" && test -x "$out/groups" && test -x "$out/fd" && test -x "$out/unc" && test -x "$out/spl" && test -x "$out/nd" || { echo "cobol: build failed" >&2; exit 1; }
 "$out/replay" "$out/cases.bin"
 "$out/rational"
+"$out/fd"
+"$out/unc"
+"$out/spl"
+"$out/nd"
 "$out/example"
 "$out/groups" | diff - "$here/example/groups.out"

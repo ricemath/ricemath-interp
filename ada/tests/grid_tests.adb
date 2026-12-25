@@ -267,6 +267,7 @@ package body Grid_Tests is
    procedure Check_Splines is separate;
    procedure Check_Rational is separate;
    procedure Check_Aaa is separate;
+   procedure Check_Batch is separate;
    procedure Check_Ndgrid is separate;
    procedure Check_Uncertain is separate;
 
