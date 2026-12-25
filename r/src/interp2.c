@@ -210,10 +210,9 @@ SEXP rm_r_nd(SEXP op, SEXP axes, SEXP alen, SEXP z, SEXP p, SEXP s, SEXP iv, SEX
             a3[0] = a3[1] = a3[2] = 0;
         }
         if (k == 3) {
-            res = PROTECT(rv(1));
-            st = rm_interp_linear3(x, a3[0], y, a3[1], w, a3[2], dp(z), nz, dp(p), o, REAL(res), &det);
-            UNPROTECT(1);
-            return rm_r_result(st, &det, res);
+            double o4[4] = {0, 0, 0, 0};   /* the core writes 4 values: the value and 3 derivatives */
+            st = rm_interp_linear3(x, a3[0], y, a3[1], w, a3[2], dp(z), nz, dp(p), o, o4, &det);
+            return rm_r_result(st, &det, ScalarReal(o4[0]));
         } else if (k == 4) {
             size_t ns = cap(rm_interp_tricubic_slopes_len(a3[0], a3[1], a3[2])), m = a3[0] > a3[1] ? a3[0] : a3[1];
             double *work;
