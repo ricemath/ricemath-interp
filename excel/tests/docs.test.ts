@@ -132,7 +132,7 @@ await test("Given the user pages, when read, then install and complete function 
     assert.ok(document.includes("<!-- user-page -->"));
     const functions = document.split("\n## Functions\n")[1]?.split("\n## Errors\n")[0] ?? "";
     const sections = functions.split(/^### /m).slice(1);
-    assert.equal(sections.length, name === "matlab" ? 18 : 17);
+    assert.equal(sections.length, name === "matlab" ? 18 : 30);
     for (const section of sections) {
       for (const label of [
         "In plain words",
