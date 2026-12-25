@@ -216,3 +216,30 @@ export function pchip_u_xq(x: Range, y: Range, u: Range, xq: number, u_xq: numbe
 export function akima_u_xq(x: Range, y: Range, u: Range, xq: number, u_xq: number): Range {
   return call(() => pair(engine().f64.akimaUXq(x.flat(), y.flat(), u.flat(), xq, u_xq)));
 }
+/** Find the derivative of sampled data at one query point.
+ * @customfunction DERIVATIVE_AT
+ * @param x Finite strictly increasing nodes in x units, read row by row.
+ * @param y Sampled values in y units, same count as x.
+ * @param xq Query point in x units, from the first to the last node.
+ * @param order Derivative order, integer at least 1 (dimensionless).
+ * @param points Stencil size, integer from order+1 to 32 and not more than the node count (dimensionless).
+ * @returns The derivative at xq, in y per x^order. */
+export function derivative_at(x: Range, y: Range, xq: number, order: number, points: number): number {
+  return call(() =>
+    engine().f64.derivativeAt(x.flat(), y.flat(), xq, whole("order", order), whole("points", points)),
+  );
+}
+/** Find the derivative of sampled data at one query point, with its uncertainty.
+ * @customfunction DERIVATIVE_AT_U
+ * @param x Finite strictly increasing nodes in x units, read row by row.
+ * @param y Sampled values in y units, same count as x.
+ * @param u Standard uncertainty of each y in y units, finite and not negative, same count as x.
+ * @param xq Query point in x units, from the first to the last node.
+ * @param order Derivative order, integer at least 1 (dimensionless).
+ * @param points Stencil size, integer from order+1 to 32 and not more than the node count (dimensionless).
+ * @returns One row of two cells: the derivative at xq, then its standard uncertainty, in y per x^order. */
+export function derivative_at_u(x: Range, y: Range, u: Range, xq: number, order: number, points: number): Range {
+  return call(() =>
+    pair(engine().f64.derivativeAtU(x.flat(), y.flat(), u.flat(), xq, whole("order", order), whole("points", points))),
+  );
+}

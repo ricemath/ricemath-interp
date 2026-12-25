@@ -64,6 +64,8 @@ const registrations = {
   FD_STENCIL_UNIFORM: derivatives.fd_stencil_uniform,
   DERIVATIVE_SAMPLED: derivatives.derivative_sampled,
   DERIVATIVE_SAMPLED_U: derivatives.derivative_sampled_u,
+  DERIVATIVE_AT: derivatives.derivative_at,
+  DERIVATIVE_AT_U: derivatives.derivative_at_u,
   NOISE_GAIN: derivatives.noise_gain,
   INFLUENCE_WEIGHTS_LINEAR: derivatives.influence_weights_linear,
   INFLUENCE_WEIGHTS_CUBIC: derivatives.influence_weights_cubic,

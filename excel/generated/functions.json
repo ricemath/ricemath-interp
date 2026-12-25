@@ -2258,6 +2258,94 @@
         "type": "number",
         "dimensionality": "matrix"
       }
+    },
+    {
+      "id": "DERIVATIVE_AT",
+      "name": "DERIVATIVE_AT",
+      "description": "Find the derivative of sampled data at one query point.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Sampled values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "xq",
+          "description": "Query point in x units, from the first to the last node.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "order",
+          "description": "Derivative order, integer at least 1 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "points",
+          "description": "Stencil size, integer from order+1 to 32 and not more than the node count (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DERIVATIVE_AT_U",
+      "name": "DERIVATIVE_AT_U",
+      "description": "Find the derivative of sampled data at one query point, with its uncertainty.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Sampled values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u",
+          "description": "Standard uncertainty of each y in y units, finite and not negative, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "xq",
+          "description": "Query point in x units, from the first to the last node.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "order",
+          "description": "Derivative order, integer at least 1 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "points",
+          "description": "Stencil size, integer from order+1 to 32 and not more than the node count (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }

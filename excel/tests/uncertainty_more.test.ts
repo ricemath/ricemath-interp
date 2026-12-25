@@ -9,6 +9,8 @@ import {
   covariance_between_linear,
   cubic_u_cov,
   cubic_u_xq,
+  derivative_at,
+  derivative_at_u,
   derivative_sampled,
   derivative_sampled_u,
   fd_stencil_uniform,
@@ -115,6 +117,17 @@ await test("Given samples of a quadratic, when DERIVATIVE_SAMPLED runs, then eac
   assert.equal(r.length, 2);
   assert.deepEqual(r[0], d[0]);
   assert.ok(r[1]?.every((v): boolean => v > 0 && v < 1));
+});
+
+await test("Given samples of a quadratic, when DERIVATIVE_AT and DERIVATIVE_AT_U run, then the derivative is exact", (): void => {
+  const xs = [[0, 1, 2, 3, 4, 5]];
+  const ys = [xs[0]?.map((v): number => v * v) ?? []];
+  near(derivative_at(xs, ys, 2.5, 1, 3), 5, 1e-12, "derivative");
+  const r = derivative_at_u(xs, ys, [[0.1, 0.1, 0.1, 0.1, 0.1, 0.1]], 2.5, 1, 3);
+  near(r[0]?.[0], 5, 1e-12, "value");
+  assert.ok((r[0]?.[1] ?? 0) > 0);
+  assert.throws((): number => derivative_at(xs, ys, 9, 1, 3), /#NUM!/);
+  assert.throws((): number[][] => derivative_at_u(xs, ys, [[0.1]], 2.5, 1, 3), /#NUM!/);
 });
 
 await test("Given weights, when NOISE_GAIN runs, then it is the square root of the sum of squares", (): void => {
