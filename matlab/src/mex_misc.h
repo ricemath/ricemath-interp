@@ -330,7 +330,7 @@ static int32_t MSN(scatter_group)(const char *name, const mxArray *const *a, mxA
     const size_t dim = sp_size(a[1]);
     const SP_T *pts = SP_VEC(a[2], &n[0]);
     if (dim == 0U) { fail("invalid_input", "dim must be 1 to 3"); }
-    const size_t np = n[0] / dim;
+    const size_t np = (dim == 0U) ? 0U : n[0] / dim;
     const size_t nc = ms_len(rm_interp_rbf_coef_len(kernel, dim, np), 1U);
     SP_T o = 0;
     if (strcmp(name, "rbf_value") == 0) {
