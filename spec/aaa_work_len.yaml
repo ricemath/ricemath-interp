@@ -1,0 +1,26 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: aaa_work_len
+kind: fn
+module: aaa
+status: implemented
+row: INTERP-AAA-RATIONAL-APPROXIMATION-RS
+signature: "pub fn aaa_work_len(n: usize, max_degree: usize) -> usize"
+summary: "The length of the work slice that aaa_fit needs."
+fixture: "all"
+formulas: "n + n D + 2 D^2 + D with D = max_degree, saturating"
+citations:
+  - source: "Y. Nakatsukasa, O. Sete, L. N. Trefethen, The AAA algorithm for rational approximation, https://arxiv.org/abs/1612.00337 (copy: docs/sources/aaa-1612.00337.pdf)"
+    locator: "Section 3 (Core AAA algorithm)"
+    read: via
+    via: "INTERP-AAA-RATIONAL-APPROXIMATION-RS task text (the equations given there)"
+validation:
+  - route: O
+    what: "no exact route: the rule of the definition (a count, no rounding)"
+    test: tests/aaa.rs
+  - route: S
+    what: "the rule of the definition (a count, no rounding)"
+    test: tests/aaa.rs
+  - route: P
+    what: "the length for a sample case and the saturation are asserted"
+    test: tests/aaa.rs
+types: [f32, f64]
