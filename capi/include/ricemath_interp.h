@@ -261,6 +261,14 @@ int32_t rm_interp_smoothing_spline_lambda_f32(const float *x, const float *y, co
 int32_t rm_interp_smoothing_spline_sse_f32(const float *x, const float *y, const float *w, size_t n, float target, float *fit, float *slopes, float *work, size_t nwork, float *info, rm_interp_error_detail *detail);
 /* The argument ignored is unused: lambda is chosen by generalized cross-validation. */
 int32_t rm_interp_smoothing_spline_gcv_f32(const float *x, const float *y, const float *w, size_t n, float ignored, float *fit, float *slopes, float *work, size_t nwork, float *info, rm_interp_error_detail *detail);
+/* AAA rational approximation. z/f: n real samples (z all different); out: nout >= 3*max_degree (1 to 60);
+ * work: nwork >= rm_interp_aaa_work_len(n, max_degree); *m gets the support point count. out[0..3m] holds
+ * the support points, their values and the weights; pass it with nfit = 3*m to the eval function. */
+size_t rm_interp_aaa_work_len(size_t n, size_t max_degree);
+int32_t rm_interp_aaa_fit(const double *z, const double *f, size_t n, double tolerance, size_t max_degree, double *out, size_t nout, double *work, size_t nwork, size_t *m, rm_interp_error_detail *detail);
+int32_t rm_interp_aaa_eval(const double *fit, size_t nfit, double x, double *out, rm_interp_error_detail *detail);
+int32_t rm_interp_aaa_fit_f32(const float *z, const float *f, size_t n, float tolerance, size_t max_degree, float *out, size_t nout, float *work, size_t nwork, size_t *m, rm_interp_error_detail *detail);
+int32_t rm_interp_aaa_eval_f32(const float *fit, size_t nfit, float x, float *out, rm_interp_error_detail *detail);
 
 #ifdef __cplusplus
 }
