@@ -84,7 +84,7 @@ mod tests {
         let (status, out, record) = invoke::<f64>(3, 0, &[0.5, 3., 0., 1., 3., 1., 2.]);
         assert_eq!((status, first_name_byte(&record), record.expected, record.found), (4, b'y', 3, 2));
         assert_eq!(out, Vec::<f64>::new());
-        for (f, code, a) in [(17, 0, &[][..]), (17, 0, &[]), (3, 2, &[0.5, 3.]),
+        for (f, code, a) in [(26, 0, &[][..]), (26, 0, &[]), (3, 2, &[0.5, 3.]),
             (3, 0, &[0.5, 1.5]), (5, 0, &[]), (0, 0, &[-1.]), (0, 0, &[f64::from(MAX_COUNT + 1)]),
             (0, 0, &[f64::NAN]), (0, 0, &[f64::INFINITY])] {
             let (status, out, record) = invoke::<f64>(f, code, a);
@@ -192,8 +192,8 @@ mod tests {
     #[test] fn names_and_version() {
         assert_eq!(status_name(100), c"bad_call");
         assert_eq!(version().to_str().unwrap(), ricemath_interp::VERSION);
-        assert_eq!(FUNCTION_NAMES.len(), 30); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
-        assert_eq!(rm_interp_wasm_function_count(), 30); assert_eq!(rm_interp_wasm_function_name(30), 0);
+        assert_eq!(FUNCTION_NAMES.len(), 39); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
+        assert_eq!(rm_interp_wasm_function_count(), 39); assert_eq!(rm_interp_wasm_function_name(39), 0);
     }
 }
 
@@ -201,6 +201,7 @@ use core::{
     cell::RefCell,
     ffi::{CStr, c_char},
 };
+mod grids;
 use ricemath_interp::{Error, Float, cubic::PiecewiseCubic, grid, linear::Linear};
 use ricemath_interp_capi::{error_status, extrapolate_from_code};
 
@@ -245,7 +246,7 @@ pub fn error_record(e: &Error) -> RmInterpError { let mut r = RmInterpError { st
     text(&mut r.name, name); r }
 
 /// Function numbers for the interpolation core.
-pub const FUNCTION_NAMES: [&CStr; 30] = [
+pub const FUNCTION_NAMES: [&CStr; 39] = [
     c"check_grid",
     c"check_values",
     c"find_interval",
@@ -263,6 +264,15 @@ pub const FUNCTION_NAMES: [&CStr; 30] = [
     c"bilinear",
     c"bicubic_slopes",
     c"bicubic",
+    c"linear_nd",
+    c"linear_nd_grad",
+    c"linear3",
+    c"nearest_nd",
+    c"tricubic_slopes",
+    c"tricubic",
+    c"rbf_fit",
+    c"rbf_value",
+    c"idw_value",
     c"bspline_basis",
     c"bspline_basis_derivs",
     c"bspline_value",
@@ -333,11 +343,15 @@ pub fn call<T: Float>(
     out: &mut Vec<f64>,
 ) -> Result<(), Fault> {
     out.clear();
+    if (17..=25).contains(&function) {
+        return grids::call::<T>(function, code, args, out);
+    }
     if (7..=16).contains(&function) {
         return call_extra::<T>(function, code, args, out);
     }
-    if (17..=29).contains(&function) {
-        return call_splines::<T>(function, code, args, out);
+    if (26..=38).contains(&function) {
+        // The spline functions are numbered 26 to 38 in the call table; the code below counts them from 17.
+        return call_splines::<T>(function - 9, code, args, out);
     }
     let fixed = match function {
         0 | 2 => 1,

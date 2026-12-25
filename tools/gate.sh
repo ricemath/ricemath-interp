@@ -404,6 +404,7 @@ node wasm/tests/check-types.mjs target/wasm/ricemath_interp_wasm.wasm
 cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/wasm/fixture_results.tsv
 cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results -- --fresh > target/wasm/fresh_results.tsv
 node wasm/tests/replay.mjs target/wasm/ricemath_interp_wasm.wasm < target/wasm/fresh_results.tsv
+node wasm/tests/grids.mjs target/wasm/ricemath_interp_wasm.wasm
 node wasm/tests/splines.mjs target/wasm/ricemath_interp_wasm.wasm
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"

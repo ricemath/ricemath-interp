@@ -30,7 +30,9 @@ is
       Buffer_Too_Short,
       Invalid_Input,
       Outside_Grid,
-      Out_Of_Range);
+      Out_Of_Range,
+      Duplicate_Points,
+      Ill_Conditioned);
 
    --  One variant for each variant of the Rust Error enum.
    type Error (Kind : Error_Kind := Outside_Grid) is record
@@ -60,6 +62,13 @@ is
 
          when Outside_Grid =>
             null;
+
+         when Duplicate_Points =>
+            DP_First  : Natural;
+            DP_Second : Natural;
+
+         when Ill_Conditioned =>
+            IC_Log10 : Long_Long_Integer;
 
          when Out_Of_Range =>
             OR_Name : Text;

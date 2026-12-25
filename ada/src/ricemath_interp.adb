@@ -76,6 +76,20 @@ is
          when Outside_Grid     =>
             return "the point is outside the grid";
 
+         when Duplicate_Points =>
+            return
+              "points "
+              & Count_Image (E.DP_First)
+              & " and "
+              & Count_Image (E.DP_Second)
+              & " are equal";
+
+         when Ill_Conditioned  =>
+            return
+              "the system is ill-conditioned (condition estimate about 1e"
+              & Long_Long_Integer'Image (E.IC_Log10)
+              & ")";
+
          when Out_Of_Range     =>
             return
               Image (E.OR_Name) & " is out of the range of the float type";
