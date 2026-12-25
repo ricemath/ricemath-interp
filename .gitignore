@@ -27,3 +27,4 @@ obj/
 r/src/*.o
 r/src/*.so
 fortran/build/
+/excel/node_modules/
