@@ -98,7 +98,7 @@ def header_names(text: str) -> set[str]:
 def exported_names(library: str, *, darwin: bool) -> set[str] | None:
     """Return the PREFIX names the library exports, or None when nm fails."""
     try:
-        result = subprocess.run(  # noqa: S603 - fixed argv, no shell
+        result = subprocess.run(
             [shutil.which("nm") or "nm", "-g", "--defined-only", library],
             check=True,
             capture_output=True,
