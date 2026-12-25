@@ -1,6 +1,6 @@
 //! Grid and scattered-point exports through the C boundary: replay of the reference files with the
 //! tolerance of the Rust tests, f32 smoke, and one invalid input for each group.
-#![allow(
+#![expect(
     clippy::too_many_lines,
     clippy::multiple_unsafe_ops_per_block,
     clippy::cast_possible_truncation,
