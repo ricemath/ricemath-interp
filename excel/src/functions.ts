@@ -450,14 +450,7 @@ export function rbf_fit(
   smoothing = 0,
 ): Range {
   return call(() => {
-    const r = engine().f64.rbfFit(
-      kernelCode(kernel),
-      dim,
-      pts.flat(),
-      y.flat(),
-      shape,
-      smoothing,
-    );
+    const r = engine().f64.rbfFit(kernelCode(kernel), dim, pts.flat(), y.flat(), shape, smoothing);
     return column(Float64Array.from([r.condition, ...r.coef]));
   });
 }

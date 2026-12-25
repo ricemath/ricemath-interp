@@ -57,9 +57,17 @@ await test("Given the common grid file, when replayed through the Excel function
 await test("Given the common scattered file, when replayed, then values match", async (): Promise<void> => {
   const kernels: Record<string, number> = { thin_plate: 0, cubic: 1, gaussian: 2, multiquadric: 3 };
   let n = 0;
-  for (const [kind = "", name = "", dimText = "", shapeText = "", extra = "", ptsText = "", yText = "", qText = "", wantText = ""] of await rows(
-    "scattered_data/scattered.tsv",
-  )) {
+  for (const [
+    kind = "",
+    name = "",
+    dimText = "",
+    shapeText = "",
+    extra = "",
+    ptsText = "",
+    yText = "",
+    qText = "",
+    wantText = "",
+  ] of await rows("scattered_data/scattered.tsv")) {
     const dim = Number(dimText);
     const pts = ptsText.split("|").map(list);
     const y = list(yText).map((v): number[] => [v]);
@@ -72,7 +80,12 @@ await test("Given the common scattered file, when replayed, then values match", 
       const v = f.rbf_value(k, dim, pts, fit.slice(1), cell(list(qText)), shape);
       assert.ok(Math.abs(v - want) / (1 + Math.abs(want)) < tol, `rbf ${name}`);
     } else {
-      near(f.idw_value(dim, pts, y, cell(list(qText)), Number(extra)), want, 1e-13 * (1 + Math.abs(want)), "idw");
+      near(
+        f.idw_value(dim, pts, y, cell(list(qText)), Number(extra)),
+        want,
+        1e-13 * (1 + Math.abs(want)),
+        "idw",
+      );
     }
     n++;
   }
@@ -83,10 +96,27 @@ await test("Given invalid input, when called, then the worksheet error names the
   const a = [[0, 1]];
   const z = [[0, 3, 2, 5, 1, 4, 3, 6]];
   const p = [[0.5, 0.5, 0.5]];
-  assert.throws((): number => f.linear_nd([[2, 2, 2]], [[0, 1, 0, 1, 0, 1]], z, [[2, 0.5, 0.5]]), /#NUM!/);
+  assert.throws(
+    (): number => f.linear_nd([[2, 2, 2]], [[0, 1, 0, 1, 0, 1]], z, [[2, 0.5, 0.5]]),
+    /#NUM!/,
+  );
   assert.throws((): number => f.linear_nd([[2, 2, 2]], [[0, 1, 0, 1, 0, 1]], z, p, 3), /#VALUE!/);
   assert.throws((): number => f.linear_nd([[2, 2]], [[0, 1, 0, 1, 0, 1]], z, p), /#NUM!.*knots/);
   assert.throws((): number[][] => f.linear3(a, a, a, z, [[0.5, 0.5]]), /#NUM!.*p/);
-  assert.throws((): number[][] => f.rbf_fit(0, 2, [[0, 0], [1, 0], [0, 1], [0, 0]], [[1], [2], [3], [4]]), /#VALUE!/);
+  assert.throws(
+    (): number[][] =>
+      f.rbf_fit(
+        0,
+        2,
+        [
+          [0, 0],
+          [1, 0],
+          [0, 1],
+          [0, 0],
+        ],
+        [[1], [2], [3], [4]],
+      ),
+    /#VALUE!/,
+  );
   assert.throws((): number => f.idw_value(1, [[0], [1]], [[1], [2]], [[0.5]], 0), /#NUM!.*power/);
 });
