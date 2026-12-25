@@ -93,7 +93,9 @@ def _out_len(name: str, n: int, args: dict[str, Any]) -> int:
     return n
 
 
-def _pack(scalar: type[ctypes.c_double] | type[ctypes.c_float], values: Sequence[float]) -> tuple[object, int, object]:
+def _pack(
+    scalar: type[ctypes.c_double | ctypes.c_float], values: Sequence[float]
+) -> tuple[object, int, object]:
     """Return (pointer, length, keep-alive) for an input array without a copy when possible."""
     ptr = ctypes.POINTER(scalar)
     if np is not None and isinstance(values, np.ndarray):
