@@ -135,26 +135,31 @@ static XLOPER12 *calculate(enum Operation op, XLOPER12 **inputs, size_t count, d
     free(d); free(work); for (size_t i = 0; i < count; ++i) { free(a[i]); } return answer;
 }
 /* Floater-Hormann functions: x (and y, w) are ranges; d, t and ext are numbers. A bad count or length gives #NUM!. */
+static int32_t rational_check(enum Operation op, const size_t *n, size_t *degree, size_t *ext, double d, double rule) {
+    int weights = op == floater_hormann_weights;
+    if (!count_value(d, degree) || (!weights && (!count_value(rule, ext) || *ext > 1))) { return RM_INTERP_INVALID_INPUT; }
+    if (!weights && n[1] != n[0]) { return RM_INTERP_LENGTH_MISMATCH; }
+    if (op != floater_hormann && !weights && n[2] != n[0]) { return RM_INTERP_LENGTH_MISMATCH; }
+    return n[0] > 16384 ? RM_INTERP_INVALID_INPUT : 0;
+}
+static int32_t rational_call(enum Operation op, double **a, const size_t *n, size_t degree, size_t ext, double t, double *w, double *number) {
+    switch (op) {
+    case floater_hormann_weights: return rm_interp_floater_hormann_weights(a[0], n[0], degree, w, NULL);
+    case barycentric_rational_eval: return rm_interp_barycentric_rational_eval(a[0], a[1], a[2], n[0], t, (int32_t)ext, number, NULL);
+    case barycentric_rational_derivative: return rm_interp_barycentric_rational_derivative(a[0], a[1], a[2], n[0], t, (int32_t)ext, number, NULL);
+    case floater_hormann: return rm_interp_floater_hormann(a[0], a[1], n[0], degree, w, t, (int32_t)ext, number, NULL);
+    default: return RM_INTERP_INVALID_INPUT;
+    }
+}
 static XLOPER12 *rational(enum Operation op, XLOPER12 **inputs, size_t count, double d, double t, double rule) {
     double *a[3] = {NULL}; size_t n[3] = {0}; size_t degree = 0; size_t ext = 0; int32_t status = 0; double number = 0;
     for (size_t i = 0; i < count && status == 0; ++i) { status = numbers(inputs[i], &a[i], &n[i]); }
-    if (status == 0 && (!count_value(d, &degree) || (op != floater_hormann_weights && (!count_value(rule, &ext) || ext > 1)))) { status = RM_INTERP_INVALID_INPUT; }
-    if (status == 0 && op != floater_hormann_weights && op != floater_hormann && (n[1] != n[0] || n[2] != n[0])) { status = RM_INTERP_LENGTH_MISMATCH; }
-    if (status == 0 && op == floater_hormann && n[1] != n[0]) { status = RM_INTERP_LENGTH_MISMATCH; }
-    if (status == 0 && n[0] > 16384) { status = RM_INTERP_INVALID_INPUT; }
+    if (status == 0) { status = rational_check(op, n, &degree, &ext, d, rule); }
     double *w = NULL;
     if (status == 0 && (op == floater_hormann_weights || op == floater_hormann)) {
         w = calloc(n[0], sizeof(*w)); if (w == NULL) { status = RM_INTERP_UNKNOWN_ERROR; }
     }
-    if (status == 0) {
-        switch (op) {
-        case floater_hormann_weights: status = rm_interp_floater_hormann_weights(a[0], n[0], degree, w, NULL); break;
-        case barycentric_rational_eval: status = rm_interp_barycentric_rational_eval(a[0], a[1], a[2], n[0], t, (int32_t)ext, &number, NULL); break;
-        case barycentric_rational_derivative: status = rm_interp_barycentric_rational_derivative(a[0], a[1], a[2], n[0], t, (int32_t)ext, &number, NULL); break;
-        case floater_hormann: status = rm_interp_floater_hormann(a[0], a[1], n[0], degree, w, t, (int32_t)ext, &number, NULL); break;
-        default: status = RM_INTERP_INVALID_INPUT; break;
-        }
-    }
+    if (status == 0) { status = rational_call(op, a, n, degree, ext, t, w, &number); }
     XLOPER12 *answer = op == floater_hormann_weights ? vector_result(status, w, n[0]) : result(status, number);
     free(w); for (size_t i = 0; i < count; ++i) { free(a[i]); } return answer;
 }
