@@ -6,3 +6,4 @@ wrote xll_more.h (50 ops); next: udf_list entries, xll.c includes/types, harness
 harness: more_udfs added; next build+run under wine, coverage test, docs
 docs table + invoke_curve added; running wine harness; then coverage test, CHANGELOG, functions.md
 harness green under wine (67 regs, 0 failures). Now coverage test, CHANGELOG, functions.md
+final: all done, harness green under wine, coverage test passes
