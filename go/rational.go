@@ -32,7 +32,7 @@ func FloaterHormannWeights[T Float](x []T, d int, w []T) error {
 			p := T(1)
 			for j := i; j <= i+d; j++ {
 				if j != k {
-					p = p * (h / (x[k] - x[j]))
+					p *= h / (x[k] - x[j])
 				}
 			}
 			if i%2 == 0 {
