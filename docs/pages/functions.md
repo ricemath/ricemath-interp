@@ -1324,7 +1324,7 @@ let mut work = vec![0.0; rbf_work_len(Kernel::ThinPlate, 2, 4)];
 let mut coef = vec![0.0; rbf_coef_len(Kernel::ThinPlate, 2, 4)];
 rbf_fit(Kernel::ThinPlate, 2, &pts, &y, 1.0, 0.0, &mut work, &mut coef).unwrap();
 let v = rbf_value(Kernel::ThinPlate, 2, &pts, &coef, 1.0, &[0.5, 0.5]).unwrap();
-assert!((v - 3.5).abs() < 1e-12);
+assert!((v - 3.5_f64).abs() < 1e-12);
 ```
 
 #### rbf_value
@@ -1351,7 +1351,7 @@ let mut work = [0.0; 36];
 let mut coef = [0.0; 6];
 rbf_fit(Kernel::Cubic, 1, &pts, &y, 1.0, 0.0, &mut work, &mut coef).unwrap();
 let v = rbf_value(Kernel::Cubic, 1, &pts, &coef, 1.0, &[2.0]).unwrap();
-assert!((v - 4.0).abs() < 1e-12);
+assert!((v - 4.0_f64).abs() < 1e-12);
 ```
 
 #### idw_value
@@ -1419,7 +1419,7 @@ assert_eq!(w, [0.75, 0.25]);
 ```rust
 use ricemath_interp::EndCondition;
 use ricemath_interp::uncertain::influence_weights_cubic;
-let (mut w, mut work) = ([0.0; 3], [0.0; 9]);
+let (mut w, mut work) = ([0.0_f64; 3], [0.0; 9]);
 influence_weights_cubic(&[0.0, 1.0, 2.0], EndCondition::NotAKnot, 1.0, &mut w, &mut work)?;
 assert!((w[1] - 1.0).abs() < 1e-13 && w[0].abs() < 1e-13);
 # Ok::<(), ricemath_interp::Error>(())
@@ -1464,7 +1464,7 @@ use ricemath_interp::uncertain::linear_u_cov;
 let cov = [0.04, 0.04, 0.04, 0.04];
 let (v, u) = linear_u_cov(&[0.0, 1.0], &[10.0, 20.0], &cov, 0.5)?;
 assert_eq!(v, 15.0);
-assert!((u - 0.2).abs() < 1e-15);
+assert!((u - 0.2_f64).abs() < 1e-15);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
@@ -1504,7 +1504,7 @@ assert_eq!((v, u), (15.0, 1.0));
 ```rust
 use ricemath_interp::uncertain::covariance_between_linear;
 let c = covariance_between_linear(&[0.0, 1.0], &[0.2, 0.2], 0.25, 0.75)?;
-assert!((c - 0.015).abs() < 1e-15);
+assert!((c - 0.015_f64).abs() < 1e-15);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
@@ -1526,7 +1526,7 @@ use ricemath_interp::EndCondition;
 use ricemath_interp::uncertain::cubic_u;
 let mut work = [0.0; 12];
 let (v, u) = cubic_u(&[0.0, 1.0, 2.0], &[0.0, 1.0, 2.0], &[0.1; 3], EndCondition::NotAKnot, 1.0, &mut work)?;
-assert!((v - 1.0).abs() < 1e-13 && (u - 0.1).abs() < 1e-13);
+assert!((v - 1.0_f64).abs() < 1e-13 && (u - 0.1_f64).abs() < 1e-13);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
@@ -1550,7 +1550,7 @@ let mut cov = [0.0; 9];
 for k in [0, 4, 8] { cov[k] = 0.01; }
 let mut work = [0.0; 12];
 let (_, u) = cubic_u_cov(&[0.0, 1.0, 2.0], &[0.0, 1.0, 2.0], &cov, EndCondition::NotAKnot, 1.0, &mut work)?;
-assert!((u - 0.1).abs() < 1e-13);
+assert!((u - 0.1_f64).abs() < 1e-13);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
@@ -1572,7 +1572,7 @@ use ricemath_interp::EndCondition;
 use ricemath_interp::uncertain::cubic_u_xq;
 let mut work = [0.0; 12];
 let (_, u) = cubic_u_xq(&[0.0, 1.0, 2.0], &[0.0, 2.0, 4.0], &[0.0; 3], EndCondition::NotAKnot, 1.0, 0.1, &mut work)?;
-assert!((u - 0.2).abs() < 1e-13);
+assert!((u - 0.2_f64).abs() < 1e-13);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
@@ -1594,7 +1594,7 @@ use ricemath_interp::EndCondition;
 use ricemath_interp::uncertain::covariance_between_cubic;
 let mut work = [0.0; 15];
 let c = covariance_between_cubic(&[0.0, 1.0, 2.0], &[0.1; 3], EndCondition::NotAKnot, 1.0, 1.0, &mut work)?;
-assert!((c - 0.01).abs() < 1e-13);
+assert!((c - 0.01_f64).abs() < 1e-13);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
@@ -1615,7 +1615,7 @@ assert!((c - 0.01).abs() < 1e-13);
 use ricemath_interp::uncertain::pchip_u;
 let mut work = [0.0; 9];
 let (v, u, switch) = pchip_u(&[0.0, 1.0, 2.0], &[0.0, 1.0, 2.0], &[0.01; 3], 0.5, &mut work)?;
-assert!((v - 0.5).abs() < 1e-13 && u > 0.0 && !switch);
+assert!((v - 0.5_f64).abs() < 1e-13 && u > 0.0 && !switch);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
@@ -1636,7 +1636,7 @@ assert!((v - 0.5).abs() < 1e-13 && u > 0.0 && !switch);
 use ricemath_interp::uncertain::pchip_u_xq;
 let mut work = [0.0; 9];
 let (_, u, _) = pchip_u_xq(&[0.0, 1.0, 2.0], &[0.0, 2.0, 4.0], &[0.0; 3], 0.5, 0.1, &mut work)?;
-assert!((u - 0.2).abs() < 1e-13);
+assert!((u - 0.2_f64).abs() < 1e-13);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
@@ -1658,7 +1658,7 @@ use ricemath_interp::uncertain::akima_u;
 let mut work = [0.0; 18];
 let x = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0];
 let (v, u, _) = akima_u(&x, &x, &[0.01; 6], 2.5, &mut work)?;
-assert!((v - 2.5).abs() < 1e-13 && u > 0.0);
+assert!((v - 2.5_f64).abs() < 1e-13 && u > 0.0);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
@@ -1680,7 +1680,7 @@ use ricemath_interp::uncertain::akima_u_xq;
 let mut work = [0.0; 18];
 let x = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0];
 let (_, u, _) = akima_u_xq(&x, &x, &[0.0; 6], 2.5, 0.1, &mut work)?;
-assert!((u - 0.1).abs() < 1e-13);
+assert!((u - 0.1_f64).abs() < 1e-13);
 # Ok::<(), ricemath_interp::Error>(())
 ```
 
@@ -1863,7 +1863,7 @@ use ricemath_interp::fd_weights::derivative_at;
 let x = [0.0_f64, 1.0, 2.0, 4.0];
 let y = [0.0, 1.0, 8.0, 64.0];
 let d = derivative_at(&x, &y, 1.5, 1, 4)?;
-assert!((d - 6.75).abs() < 1e-12);
+assert!((d - 6.75_f64).abs() < 1e-12);
 ```
 
 #### derivative_at_u

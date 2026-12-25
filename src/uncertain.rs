@@ -230,7 +230,7 @@ pub fn influence_weights_linear<T: Float>(x: &[T], xq: T, out: &mut [T]) -> Resu
 /// ```
 /// use ricemath_interp::EndCondition;
 /// use ricemath_interp::uncertain::influence_weights_cubic;
-/// let (mut w, mut work) = ([0.0; 3], [0.0; 9]);
+/// let (mut w, mut work) = ([0.0_f64; 3], [0.0; 9]);
 /// influence_weights_cubic(&[0.0, 1.0, 2.0], EndCondition::NotAKnot, 1.0, &mut w, &mut work)?;
 /// assert!((w[1] - 1.0).abs() < 1e-13 && w[0].abs() < 1e-13);
 /// # Ok::<(), ricemath_interp::Error>(())
@@ -314,7 +314,7 @@ pub fn linear_u<T: Float>(x: &[T], y: &[T], u_y: &[T], xq: T) -> Result<(T, T), 
 /// let cov = [0.04, 0.04, 0.04, 0.04];
 /// let (v, u) = linear_u_cov(&[0.0, 1.0], &[10.0, 20.0], &cov, 0.5)?;
 /// assert_eq!(v, 15.0);
-/// assert!((u - 0.2).abs() < 1e-15);
+/// assert!((u - 0.2_f64).abs() < 1e-15);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
@@ -425,7 +425,7 @@ pub fn linear_u_xq<T: Float>(x: &[T], y: &[T], u_y: &[T], xq: T, u_xq: T) -> Res
 /// ```
 /// use ricemath_interp::uncertain::covariance_between_linear;
 /// let c = covariance_between_linear(&[0.0, 1.0], &[0.2, 0.2], 0.25, 0.75)?;
-/// assert!((c - 0.015).abs() < 1e-15);
+/// assert!((c - 0.015_f64).abs() < 1e-15);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
@@ -500,7 +500,7 @@ pub fn covariance_between_linear<T: Float>(x: &[T], u_y: &[T], xq1: T, xq2: T) -
 /// use ricemath_interp::uncertain::cubic_u;
 /// let mut work = [0.0; 12];
 /// let (v, u) = cubic_u(&[0.0, 1.0, 2.0], &[0.0, 1.0, 2.0], &[0.1; 3], EndCondition::NotAKnot, 1.0, &mut work)?;
-/// assert!((v - 1.0).abs() < 1e-13 && (u - 0.1).abs() < 1e-13);
+/// assert!((v - 1.0_f64).abs() < 1e-13 && (u - 0.1_f64).abs() < 1e-13);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
@@ -544,7 +544,7 @@ pub fn cubic_u<T: Float>(
 /// for k in [0, 4, 8] { cov[k] = 0.01; }
 /// let mut work = [0.0; 12];
 /// let (_, u) = cubic_u_cov(&[0.0, 1.0, 2.0], &[0.0, 1.0, 2.0], &cov, EndCondition::NotAKnot, 1.0, &mut work)?;
-/// assert!((u - 0.1).abs() < 1e-13);
+/// assert!((u - 0.1_f64).abs() < 1e-13);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
@@ -612,7 +612,7 @@ fn cubic_value<T: Float>(
 /// use ricemath_interp::uncertain::cubic_u_xq;
 /// let mut work = [0.0; 12];
 /// let (_, u) = cubic_u_xq(&[0.0, 1.0, 2.0], &[0.0, 2.0, 4.0], &[0.0; 3], EndCondition::NotAKnot, 1.0, 0.1, &mut work)?;
-/// assert!((u - 0.2).abs() < 1e-13);
+/// assert!((u - 0.2_f64).abs() < 1e-13);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
@@ -666,7 +666,7 @@ pub fn cubic_u_xq<T: Float>(
 /// use ricemath_interp::uncertain::covariance_between_cubic;
 /// let mut work = [0.0; 15];
 /// let c = covariance_between_cubic(&[0.0, 1.0, 2.0], &[0.1; 3], EndCondition::NotAKnot, 1.0, 1.0, &mut work)?;
-/// assert!((c - 0.01).abs() < 1e-13);
+/// assert!((c - 0.01_f64).abs() < 1e-13);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
@@ -808,7 +808,7 @@ fn rule_u<T: Float>(
 /// use ricemath_interp::uncertain::pchip_u;
 /// let mut work = [0.0; 9];
 /// let (v, u, switch) = pchip_u(&[0.0, 1.0, 2.0], &[0.0, 1.0, 2.0], &[0.01; 3], 0.5, &mut work)?;
-/// assert!((v - 0.5).abs() < 1e-13 && u > 0.0 && !switch);
+/// assert!((v - 0.5_f64).abs() < 1e-13 && u > 0.0 && !switch);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
@@ -848,7 +848,7 @@ pub fn pchip_u<T: Float>(
 /// use ricemath_interp::uncertain::pchip_u_xq;
 /// let mut work = [0.0; 9];
 /// let (_, u, _) = pchip_u_xq(&[0.0, 1.0, 2.0], &[0.0, 2.0, 4.0], &[0.0; 3], 0.5, 0.1, &mut work)?;
-/// assert!((u - 0.2).abs() < 1e-13);
+/// assert!((u - 0.2_f64).abs() < 1e-13);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
@@ -891,7 +891,7 @@ pub fn pchip_u_xq<T: Float>(
 /// let mut work = [0.0; 18];
 /// let x = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0];
 /// let (v, u, _) = akima_u(&x, &x, &[0.01; 6], 2.5, &mut work)?;
-/// assert!((v - 2.5).abs() < 1e-13 && u > 0.0);
+/// assert!((v - 2.5_f64).abs() < 1e-13 && u > 0.0);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
@@ -932,7 +932,7 @@ pub fn akima_u<T: Float>(
 /// let mut work = [0.0; 18];
 /// let x = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0];
 /// let (_, u, _) = akima_u_xq(&x, &x, &[0.0; 6], 2.5, 0.1, &mut work)?;
-/// assert!((u - 0.1).abs() < 1e-13);
+/// assert!((u - 0.1_f64).abs() < 1e-13);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
