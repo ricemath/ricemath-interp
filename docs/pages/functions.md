@@ -1743,6 +1743,8 @@ These functions are in the module `ricemath_interp::aaa`. They fit a rational fu
 
 **In Fortran:** the module `ricemath_interp_more` has `rm_aaa_fit` and `rm_aaa_eval` (double precision). Fortran has no work-length function, because `rm_aaa_fit` makes its own work space. The Fortran page also lists the finite-difference, uncertainty, grid and scattered-point functions of the C header.
 
+**In COBOL:** `CALL "rm_interp_aaa_fit"` and `CALL "rm_interp_aaa_eval"` call the C function directly. `cobol/test/spl.cob` shows both calls. The COBOL page lists the other functions that a program can call, and the functions that it cannot call.
+
 **In MATLAB and Octave:** `ricemath.interp.aaa_fit` and `ricemath.interp.aaa_eval` give the fit as one vector of 3*m values. The other functions of the C header that are new in MATLAB are in the table in [the MATLAB and Octave page](../matlab.md).
 
 **In Excel (XLL):** `INTERP.AAA_FIT` and `INTERP.AAA_EVAL` give the fit as one row of 3*m values. The same add-in has a worksheet function for each double-precision function of the C header that is new in this release, for example `INTERP.BSPLINE_BASIS`, `INTERP.FD_WEIGHTS`, `INTERP.LINEAR_U`, `INTERP.LINEAR3` and `INTERP.RBF_FIT`. The table in [the Excel XLL page](../excel-xll.md) lists them all. The work-length functions are not worksheet functions, because the add-in makes its own work space.

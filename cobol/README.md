@@ -86,9 +86,16 @@ A function returns 0 when it works. Other values are errors. The code is `kind +
 
 ## Functions
 
-Not callable from COBOL: `rm_interp_cubic_spline_slopes` and `rm_interp_cubic_spline_slopes_f32` (they take a struct by value). All other functions of the C header can be called.
+Not callable from COBOL: `rm_interp_cubic_spline_slopes` and `rm_interp_cubic_spline_slopes_f32`, and the double-precision functions `rm_interp_cubic_u`, `rm_interp_cubic_u_cov`, `rm_interp_cubic_u_xq`, `rm_interp_covariance_between_cubic` and `rm_interp_influence_weights_cubic`. Each takes the struct `rm_interp_end` by value, and COBOL cannot pass a struct by value. The plain function `rm_interp_cubic_eval` and the linear, PCHIP and Akima uncertainty functions can be called. `rm_interp_aaa_work_len`, `rm_interp_bspline_work_len` and `rm_interp_smoothing_spline_work_len` only give a buffer length; a COBOL program sets a fixed table size, as the test programs do.
 
-Not offered here: the B-spline functions (`rm_interp_bspline_*`) and the smoothing-spline functions (`rm_interp_smoothing_spline_*`). They use work buffers and many array arguments, and the COBOL replay test does not cover them yet. Use the C library, or another language page, for them.
+All other functions of the C header can be called with `CALL` and no wrapper. A test (`tests/cobol_coverage.rs`) reads the C header and fails when a function has no `CALL` in `cobol/` and no reason in its list of exceptions. These test programs call the functions with a checked result and one invalid input each:
+
+- `cobol/test/fd.cob`: `fd_weights`, `fd_weights_all_orders`, `fd_stencil_uniform`, `derivative_sampled`, `noise_gain`, `influence_weights_linear`.
+- `cobol/test/unc.cob`: `linear_u`, `linear_u_xq`, `linear_u_cov`, `covariance_between_linear`, `pchip_u`, `pchip_u_xq`, `akima_u`, `akima_u_xq`, `derivative_at`, `derivative_at_u`, `derivative_sampled_u`.
+- `cobol/test/spl.cob`: the B-spline functions (`bspline_basis`, `bspline_basis_derivs`, `bspline_insert_knot`, `bspline_interpolate`, `bspline_interpolate_knots`, `bspline_interpolate_end`, `bspline_least_squares`, `bspline_value`, `bspline_derivative`, `bspline_integral`), the smoothing-spline functions (`smoothing_spline_lambda`, `smoothing_spline_sse`, `smoothing_spline_gcv`) and `aaa_fit`, `aaa_eval`.
+- `cobol/test/nd.cob`: `linear3`, `linear_nd`, `linear_nd_grad`, `nearest_nd`, `tricubic_slopes`, `tricubic`, `idw_value`, `rbf_fit`, `rbf_value`, `rbf_tail_len`.
+
+Pass an array as `BY REFERENCE name(1)`, a number as `BY VALUE`, and a `NULL` pointer as `BY VALUE` of a `USAGE POINTER` item with the value `NULL`. Pass `RM-INTERP-ERROR-DETAIL` as the last argument or `NULL`.
 
 ### check_grid
 
