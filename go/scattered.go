@@ -157,10 +157,11 @@ func checkShape[T Float](kernel Kernel, shape T) error {
 }
 
 func maxValue[T Float]() T {
+	big := math.MaxFloat64
 	if is32[T]() {
-		return T(math.MaxFloat32)
+		big = math.MaxFloat32
 	}
-	return T(math.MaxFloat64)
+	return T(big)
 }
 
 // solve solves a x = rhs in place by Gaussian elimination with row pivoting and
