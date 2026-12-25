@@ -3,13 +3,15 @@
 Run: python3 -I tools/test_check_c_exports.py
 """
 
+import importlib.util
 import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-import check_c_exports  # noqa: E402
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_SPEC = importlib.util.spec_from_file_location(
+    "check_c_exports", os.path.join(_HERE, "check_c_exports.py"))
+check_c_exports = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(check_c_exports)
 
 
 class HeaderNamesTest(unittest.TestCase):
@@ -26,7 +28,9 @@ class HeaderNamesTest(unittest.TestCase):
         self.assertEqual(self.names(text), {"rm_run"})
 
     def test_declaration_spread_over_three_lines(self):
-        text = "int32_t rm_wide(const double *x,\n                size_t n,\n                double *out);\n"
+        text = ("int32_t rm_wide(const double *x,\n"
+                "                size_t n,\n"
+                "                double *out);\n")
         self.assertEqual(self.names(text), {"rm_wide"})
 
     def test_macro_and_typedef_are_ignored(self):

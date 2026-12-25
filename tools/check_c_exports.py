@@ -80,7 +80,8 @@ def top_level_text(statement):
 
 def header_names(text):
     names = set()
-    for statement in split_statements(strip_linkage_blocks(strip_preprocessor(strip_comments(text)))):
+    cleaned = strip_linkage_blocks(strip_preprocessor(strip_comments(text)))
+    for statement in split_statements(cleaned):
         words = re.findall(r"\w+", statement)
         if not words or words[0] == "typedef" or "static" in words or "inline" in words:
             continue
@@ -96,7 +97,7 @@ def exported_names(library, darwin):
             check=True, capture_output=True, text=True,
         )
     except (OSError, subprocess.CalledProcessError) as error:
-        sys.stderr.write("check_c_exports: nm failed: %s\n" % error)
+        sys.stderr.write(f"check_c_exports: nm failed: {error}\n")
         return None
     names = set()
     for line in result.stdout.splitlines():
@@ -124,15 +125,16 @@ def main(argv):
         with open(header, encoding="utf-8") as handle:
             declared |= header_names(handle.read())
     if not exported or not declared:
-        sys.stderr.write("check_c_exports: empty list: %d exported, %d declared\n"
-                         % (len(exported), len(declared)))
+        sys.stderr.write(
+            f"check_c_exports: empty list: {len(exported)} exported, {len(declared)} declared\n"
+        )
         return 1
     status = 0
     for name in sorted(exported - declared):
-        print("%s: exported, not in the header" % name)
+        print(f"{name}: exported, not in the header")
         status = 1
     for name in sorted(declared - exported):
-        print("%s: in the header, not exported" % name)
+        print(f"{name}: in the header, not exported")
         status = 1
     return status
 
