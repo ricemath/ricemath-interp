@@ -59,7 +59,11 @@ try:
 except LibraryNotFoundError:
     SPLINE_FUNCTIONS = {}
     SmoothingFit = None  # type: ignore[assignment,misc]
-FUNCTIONS = {**FUNCTIONS, **SPLINE_FUNCTIONS}
+try:
+    from ._derivs import DERIVATIVE_FUNCTIONS
+except LibraryNotFoundError:
+    DERIVATIVE_FUNCTIONS = {}
+FUNCTIONS = {**FUNCTIONS, **SPLINE_FUNCTIONS, **DERIVATIVE_FUNCTIONS}
 
 globals().update(FUNCTIONS)
 
