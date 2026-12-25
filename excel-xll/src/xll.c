@@ -68,6 +68,7 @@ static XLOPER12 *vector_result(int32_t status, const double *data, size_t n) {
     output.xltype = xltypeMulti; output.val.array.rows = 1; output.val.array.columns = (int32_t)n;
     output.val.array.lparray = result_cells; return &output;
 }
+#include "xll_more.h"
 static int32_t slope_call(enum Operation op, double **a, size_t n, double *work, double *d) {
     switch (op) {
     case akima_slopes: return rm_interp_akima_slopes(a[0], a[1], n, d, NULL);
@@ -191,6 +192,20 @@ static XLOPER12 *rational(enum Operation op, XLOPER12 **inputs, size_t count, do
 #include "udf_list.h"
 #undef UDF
 struct Registration { const char *procedure, *types, *name, *args, *help; };
+#define TYPES_ANY1 "QQ$"
+#define ARGS_ANY1 "a"
+#define TYPES_ANY2 "QQQ$"
+#define ARGS_ANY2 "a,b"
+#define TYPES_ANY3 "QQQQ$"
+#define ARGS_ANY3 "a,b,c"
+#define TYPES_ANY4 "QQQQQ$"
+#define ARGS_ANY4 "a,b,c,d"
+#define TYPES_ANY5 "QQQQQQ$"
+#define ARGS_ANY5 "a,b,c,d,e"
+#define TYPES_ANY6 "QQQQQQQ$"
+#define ARGS_ANY6 "a,b,c,d,e,f"
+#define TYPES_ANY7 "QQQQQQQQ$"
+#define ARGS_ANY7 "a,b,c,d,e,f,g"
 #define TYPES_CHECK "QC%QB$"
 #define TYPES_INTERVAL "QQB$"
 #define TYPES_SLOPE "QQQ$"
