@@ -222,9 +222,9 @@ fn second_calculation_from_the_defining_sums_agrees() {
         let hi = k.min(n - d);
         for i in lo..=hi {
             let mut prod = 1.0;
-            for j in i..=i + d {
+            for (j, xj) in UNEVEN.iter().enumerate().skip(i).take(d + 1) {
                 if j != k {
-                    prod /= UNEVEN[k] - UNEVEN[j];
+                    prod /= UNEVEN[k] - xj;
                 }
             }
             let sign = if i % 2 == 0 { 1.0 } else { -1.0 };
