@@ -264,7 +264,11 @@ A rational curve through your points that has no poles for any real `t`. Use it 
 
 ### `BarycentricRationalEval`
 
-`BarycentricRationalEval(x, y, w, t, extrapolate)`. Reads the curve with the weights `w` of `FloaterHormannWeights`. Result: the value at `t`. `BarycentricRationalDerivative(x, y, w, t, extrapolate)` gives the slope at `t`, in the unit of `y` per unit of `x`.
+`BarycentricRationalEval(x, y, w, t, extrapolate)`. Reads the curve with the weights `w` of `FloaterHormannWeights`. Result: the value at `t`.
+
+### `BarycentricRationalDerivative`
+
+`BarycentricRationalDerivative(x, y, w, t, extrapolate)`. Like `BarycentricRationalEval`. Result: the slope at `t`, in the unit of `y` per unit of `x`.
 
 ### `SmoothingSplineLambda`
 
