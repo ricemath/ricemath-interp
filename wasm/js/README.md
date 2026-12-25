@@ -91,6 +91,10 @@ The `end` argument is `"notAKnot"` (default), `"natural"` (no bend at the ends),
 | [`bsplineBasis`](#bsplinebasis), [`bsplineBasisDerivs`](#bsplinebasisderivs), [`bsplineValue`](#bsplinevalue), [`bsplineDerivative`](#bsplinederivative), [`bsplineIntegral`](#bsplineintegral), [`bsplineInsertKnot`](#bsplineinsertknot) | B-spline basis, value, derivative, integral and knot insertion. |
 | [`bsplineInterpolateKnots`](#bsplineinterpolateknots), [`bsplineInterpolate`](#bsplineinterpolate), [`bsplineInterpolateEnd`](#bsplineinterpolateend), [`bsplineLeastSquares`](#bsplineleastsquares) | Fit a B-spline of degree 0 to 7 to points. |
 | [`smoothingSplineLambda`](#smoothingsplinelambda), [`smoothingSplineSse`](#smoothingsplinesse), [`smoothingSplineGcv`](#smoothingsplinegcv) | Fit a smooth curve to noisy points. |
+| [`aaaWorkLen`](#aaaworklen), [`aaaFit`](#aaafit), [`aaaEval`](#aaaeval) | Rational fit by the AAA method. |
+| [`floaterHormannWeights`](#floaterhormannweights), [`barycentricRationalEval`](#barycentricrationaleval), [`barycentricRationalDerivative`](#barycentricrationalderivative), [`floaterHormann`](#floaterhormann) | Rational curve with no pole. |
+| [`fdWeights`](#fdweights), [`fdWeightsAllOrders`](#fdweightsallorders), [`fdStencilUniform`](#fdstenciluniform), [`derivativeSampled`](#derivativesampled), [`derivativeSampledU`](#derivativesampledu), [`derivativeAt`](#derivativeat), [`derivativeAtU`](#derivativeatu), [`noiseGain`](#noisegain) | Finite-difference weights and derivatives of sampled data. |
+| [`influenceWeightsLinear`](#influenceweightslinear), [`influenceWeightsCubic`](#influenceweightscubic), [`linearU`](#linearu), [`linearUCov`](#linearucov), [`linearUXq`](#linearuxq), [`covarianceBetweenLinear`](#covariancebetweenlinear), [`cubicU`](#cubicu), [`cubicUCov`](#cubicucov), [`cubicUXq`](#cubicuxq), [`covarianceBetweenCubic`](#covariancebetweencubic), [`pchipU`](#pchipu), [`pchipUXq`](#pchipuxq), [`akimaU`](#akimau), [`akimaUXq`](#akimauxq) | Values with an uncertainty, covariance and influence weights. |
 | [`call`](#call) | Call a module function by its ABI name. |
 
 In JavaScript, `linearEval` and `cubicEval` take the arrays in each call and give the value and the derivatives together. So there is no curve object and no separate value or derivative call.
@@ -1087,222 +1091,222 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 ### `influenceWeightsLinear`
 
-**In plain words:** Tells you how much each table point counts in a linearly interpolated value.
+- **In plain words:** Tells you how much each table point counts in a linearly interpolated value.
 
-**Call:** `m.f64.influenceWeightsLinear(x: ArrayLike<number>, xq: number): Float64Array`
+- **Call:** `m.f64.influenceWeightsLinear(x: ArrayLike<number>, xq: number): Float64Array`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `Float64Array`.
+- **Result:** Returns `Float64Array`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
 ### `influenceWeightsCubic`
 
-**In plain words:** Tells you how much each table point counts in a cubic spline value.
+- **In plain words:** Tells you how much each table point counts in a cubic spline value.
 
-**Call:** `m.f64.influenceWeightsCubic(x: ArrayLike<number>, xq: number, end?: End): Float64Array`
+- **Call:** `m.f64.influenceWeightsCubic(x: ArrayLike<number>, xq: number, end?: End): Float64Array`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `Float64Array`.
+- **Result:** Returns `Float64Array`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
 ### `linearU`
 
-**In plain words:** Gives the linearly interpolated value and its uncertainty from the uncertainty of each table point.
+- **In plain words:** Gives the linearly interpolated value and its uncertainty from the uncertainty of each table point.
 
-**Call:** `m.f64.linearU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number): Uncertain`
+- **Call:** `m.f64.linearU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number): Uncertain`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
+- **Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
 ### `linearUCov`
 
-**In plain words:** The same as `linear_u`, for table points whose errors are correlated.
+- **In plain words:** The same as `linear_u`, for table points whose errors are correlated.
 
-**Call:** `m.f64.linearUCov(x: ArrayLike<number>, y: ArrayLike<number>, cov: ArrayLike<number>, xq: number): Uncertain`
+- **Call:** `m.f64.linearUCov(x: ArrayLike<number>, y: ArrayLike<number>, cov: ArrayLike<number>, xq: number): Uncertain`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
+- **Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
 ### `linearUXq`
 
-**In plain words:** The same as `linear_u`, when the query point has an uncertainty too.
+- **In plain words:** The same as `linear_u`, when the query point has an uncertainty too.
 
-**Call:** `m.f64.linearUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number): Uncertain`
+- **Call:** `m.f64.linearUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number): Uncertain`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
+- **Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
 ### `covarianceBetweenLinear`
 
-**In plain words:** Gives the covariance of two linearly interpolated values from one table.
+- **In plain words:** Gives the covariance of two linearly interpolated values from one table.
 
-**Call:** `m.f64.covarianceBetweenLinear(x: ArrayLike<number>, u: ArrayLike<number>, xq1: number, xq2: number): number`
+- **Call:** `m.f64.covarianceBetweenLinear(x: ArrayLike<number>, u: ArrayLike<number>, xq1: number, xq2: number): number`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `number`. One number: the covariance (unit of `y` squared).
+- **Result:** Returns `number`. One number: the covariance (unit of `y` squared).
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
 ### `cubicU`
 
-**In plain words:** Gives the cubic spline value and its uncertainty from the uncertainty of each table point.
+- **In plain words:** Gives the cubic spline value and its uncertainty from the uncertainty of each table point.
 
-**Call:** `m.f64.cubicU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, end?: End): Uncertain`
+- **Call:** `m.f64.cubicU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, end?: End): Uncertain`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
+- **Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
 ### `cubicUCov`
 
-**In plain words:** The same as `cubic_u`, for correlated table points.
+- **In plain words:** The same as `cubic_u`, for correlated table points.
 
-**Call:** `m.f64.cubicUCov(x: ArrayLike<number>, y: ArrayLike<number>, cov: ArrayLike<number>, xq: number, end?: End): Uncertain`
+- **Call:** `m.f64.cubicUCov(x: ArrayLike<number>, y: ArrayLike<number>, cov: ArrayLike<number>, xq: number, end?: End): Uncertain`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
+- **Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
 ### `cubicUXq`
 
-**In plain words:** The same as `cubic_u`, when the query point has an uncertainty too.
+- **In plain words:** The same as `cubic_u`, when the query point has an uncertainty too.
 
-**Call:** `m.f64.cubicUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number, end?: End): Uncertain`
+- **Call:** `m.f64.cubicUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number, end?: End): Uncertain`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
+- **Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
 ### `covarianceBetweenCubic`
 
-**In plain words:** Gives the covariance of two cubic spline values from one table.
+- **In plain words:** Gives the covariance of two cubic spline values from one table.
 
-**Call:** `m.f64.covarianceBetweenCubic(x: ArrayLike<number>, u: ArrayLike<number>, xq1: number, xq2: number, end?: End): number`
+- **Call:** `m.f64.covarianceBetweenCubic(x: ArrayLike<number>, u: ArrayLike<number>, xq1: number, xq2: number, end?: End): number`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `number`. One number: the covariance (unit of `y` squared).
+- **Result:** Returns `number`. One number: the covariance (unit of `y` squared).
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
 ### `pchipU`
 
-**In plain words:** Gives the PCHIP value, its uncertainty and a flag that tells when the result is not reliable.
+- **In plain words:** Gives the PCHIP value, its uncertainty and a flag that tells when the result is not reliable.
 
-**Call:** `m.f64.pchipU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number): Uncertain`
+- **Call:** `m.f64.pchipU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number): Uncertain`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
+- **Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
 ### `pchipUXq`
 
-**In plain words:** The same as `pchip_u`, when the query point has an uncertainty too.
+- **In plain words:** The same as `pchip_u`, when the query point has an uncertainty too.
 
-**Call:** `m.f64.pchipUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number): Uncertain`
+- **Call:** `m.f64.pchipUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number): Uncertain`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
+- **Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
 ### `akimaU`
 
-**In plain words:** Gives the Akima value, its uncertainty and a flag that tells when the result is not reliable.
+- **In plain words:** Gives the Akima value, its uncertainty and a flag that tells when the result is not reliable.
 
-**Call:** `m.f64.akimaU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number): Uncertain`
+- **Call:** `m.f64.akimaU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number): Uncertain`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
+- **Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
 ### `akimaUXq`
 
-**In plain words:** The same as `akima_u`, when the query point has an uncertainty too.
+- **In plain words:** The same as `akima_u`, when the query point has an uncertainty too.
 
-**Call:** `m.f64.akimaUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number): Uncertain`
+- **Call:** `m.f64.akimaUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number): Uncertain`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
+- **Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
 ### `aaaWorkLen`
 
-**In plain words:** Tells you how long the `work` slice must be for the fit.
+- **In plain words:** Tells you how long the `work` slice must be for the fit.
 
-**Call:** `m.f64.aaaWorkLen(n: number, maxDegree: number): number`
+- **Call:** `m.f64.aaaWorkLen(n: number, maxDegree: number): number`
 
-**Inputs:**
+- **Inputs:**
 
 - `n`: the number of samples.
 - `max_degree`: the largest number of support points, 1 to 60.
 
-**Result:** Returns `number`. A count of numbers. It stops at the largest `usize` for a huge `n`.
+- **Result:** Returns `number`. A count of numbers. It stops at the largest `usize` for a huge `n`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when it never fails.
+- **Errors:** The call fails, with the error of the Errors section of this page, when it never fails.
 
 ### `aaaFit`
 
-**In plain words:** Fits a rational function to your samples and stores its numbers in `out`.
+- **In plain words:** Fits a rational function to your samples and stores its numbers in `out`.
 
-**Call:** `m.f64.aaaFit(z: ArrayLike<number>, f: ArrayLike<number>, tolerance: number, maxDegree: number): Float64Array`
+- **Call:** `m.f64.aaaFit(z: ArrayLike<number>, f: ArrayLike<number>, tolerance: number, maxDegree: number): Float64Array`
 
-**Inputs:**
+- **Inputs:**
 
 - `z`: the sample points, all different, at least 2 (same unit as your x values).
 - `f`: the values at the points, same length as `z`.
@@ -1310,78 +1314,78 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 - `max_degree`: 1 to 60. The largest number of support points.
 - `out`: the output, at least `3 * max_degree` numbers.
 
-**Result:** Returns `Float64Array`.
+- **Result:** Returns `Float64Array`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when `f` has the wrong length, there are fewer than 2 samples, a number is not finite, two sample points are equal, `tolerance` is below 0, `max_degree` is 0 or above 60, `out` or `work` is too short, or a fitted value is not finite.
+- **Errors:** The call fails, with the error of the Errors section of this page, when `f` has the wrong length, there are fewer than 2 samples, a number is not finite, two sample points are equal, `tolerance` is below 0, `max_degree` is 0 or above 60, `out` or `work` is too short, or a fitted value is not finite.
 
 ### `aaaEval`
 
-**In plain words:** Tells you the value of the fitted rational function at one point.
+- **In plain words:** Tells you the value of the fitted rational function at one point.
 
-**Call:** `m.f64.aaaEval(fit: ArrayLike<number>, x: number): number`
+- **Call:** `m.f64.aaaEval(fit: ArrayLike<number>, x: number): number`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `number`. The value. At a support point it is the stored value.
+- **Result:** Returns `number`. The value. At a support point it is the stored value.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when `out` is empty or its length is not a multiple of 3, `x` is not finite, or `x` is at a pole so that the value is not finite.
+- **Errors:** The call fails, with the error of the Errors section of this page, when `out` is empty or its length is not a multiple of 3, `x` is not finite, or `x` is at a pole so that the value is not finite.
 
 ### `floaterHormannWeights`
 
-**In plain words:** Computes the weights that make a smooth rational curve pass through your points without any pole on the real line.
+- **In plain words:** Computes the weights that make a smooth rational curve pass through your points without any pole on the real line.
 
-**Call:** `m.f64.floaterHormannWeights(x: ArrayLike<number>, d: number): Float64Array`
+- **Call:** `m.f64.floaterHormannWeights(x: ArrayLike<number>, d: number): Float64Array`
 
-**Inputs:**
+- **Inputs:**
 
 - `x`: strictly increasing points (any unit), at least 2.
 - `d`: the degree, from 0 to `x.len() - 1`. 3 is a good first choice; a large `d` with equal steps is dangerous.
 - `w`: a slice of at least `x.len()` entries, which receives the weights.
 
-**Result:** Returns `Float64Array`.
+- **Result:** Returns `Float64Array`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when `x` is not finite or not increasing, `d` is above `x.len() - 1`, or `w` is too short.
+- **Errors:** The call fails, with the error of the Errors section of this page, when `x` is not finite or not increasing, `d` is above `x.len() - 1`, or `w` is too short.
 
 ### `barycentricRationalEval`
 
-**In plain words:** Gives the value of the rational interpolant at one point.
+- **In plain words:** Gives the value of the rational interpolant at one point.
 
-**Call:** `m.f64.barycentricRationalEval(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, t: number, extrapolate?: Extrapolate): number`
+- **Call:** `m.f64.barycentricRationalEval(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, t: number, extrapolate?: Extrapolate): number`
 
-**Inputs:**
+- **Inputs:**
 
 - `x`, `y`: the points and the values (same length).
 - `w`: the weights from `floater_hormann_weights`.
 - `t`: the point, finite.
 - `extrapolate`: `Extrapolate::Error` or `Extrapolate::EndPiece`.
 
-**Result:** Returns `number`. The value in the unit of `y`. At a point `t = x_k` the result is `y_k` exactly.
+- **Result:** Returns `number`. The value in the unit of `y`. At a point `t = x_k` the result is `y_k` exactly.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when `x` is not valid, `y` or `w` has the wrong length, `t` is not finite, `t` is outside `[x_0, x_n]` with `Extrapolate::Error` (`OutsideGrid`), or the weights sum to zero at `t`.
+- **Errors:** The call fails, with the error of the Errors section of this page, when `x` is not valid, `y` or `w` has the wrong length, `t` is not finite, `t` is outside `[x_0, x_n]` with `Extrapolate::Error` (`OutsideGrid`), or the weights sum to zero at `t`.
 
 ### `barycentricRationalDerivative`
 
-**In plain words:** Gives the slope of the rational interpolant at one point.
+- **In plain words:** Gives the slope of the rational interpolant at one point.
 
-**Call:** `m.f64.barycentricRationalDerivative(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, t: number, extrapolate?: Extrapolate): number`
+- **Call:** `m.f64.barycentricRationalDerivative(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, t: number, extrapolate?: Extrapolate): number`
 
-**Inputs:**
+- **Inputs:**
 
 - The same arguments as `barycentric_rational_eval`.
 
-**Result:** Returns `number`. The slope in the unit of `y` divided by the unit of `x`.
+- **Result:** Returns `number`. The slope in the unit of `y` divided by the unit of `x`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the same cases as `barycentric_rational_eval`, and when `t` is a knot whose weight is zero (`InvalidInput`).
+- **Errors:** The call fails, with the error of the Errors section of this page, when the same cases as `barycentric_rational_eval`, and when `t` is a knot whose weight is zero (`InvalidInput`).
 
 ### `floaterHormann`
 
-**In plain words:** Gives the value of the rational interpolant at one point, computing the weights for you.
+- **In plain words:** Gives the value of the rational interpolant at one point, computing the weights for you.
 
-**Call:** `m.f64.floaterHormann(x: ArrayLike<number>, y: ArrayLike<number>, d: number, t: number, extrapolate?: Extrapolate): number`
+- **Call:** `m.f64.floaterHormann(x: ArrayLike<number>, y: ArrayLike<number>, d: number, t: number, extrapolate?: Extrapolate): number`
 
-**Inputs:**
+- **Inputs:**
 
 - `x`, `y`: the points and the values.
 - `d`: the degree, from 0 to `x.len() - 1`; 3 is a good first choice.
@@ -1389,124 +1393,124 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 - `t`: the point.
 - `extrapolate`: `Extrapolate::Error` or `Extrapolate::EndPiece`.
 
-**Result:** Returns `number`. The value in the unit of `y`.
+- **Result:** Returns `number`. The value in the unit of `y`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when any of the cases of `floater_hormann_weights` and `barycentric_rational_eval`.
+- **Errors:** The call fails, with the error of the Errors section of this page, when any of the cases of `floater_hormann_weights` and `barycentric_rational_eval`.
 
 ### `fdWeights`
 
-**In plain words:** Gives the weights that turn values at your points into a slope (or a higher derivative) at a place that you choose.
+- **In plain words:** Gives the weights that turn values at your points into a slope (or a higher derivative) at a place that you choose.
 
-**Call:** `m.f64.fdWeights(x0: number, nodes: ArrayLike<number>, order: number): Float64Array`
+- **Call:** `m.f64.fdWeights(x0: number, nodes: ArrayLike<number>, order: number): Float64Array`
 
-**Inputs:**
+- **Inputs:**
 
 - `x0`: the place, finite, in the unit of `nodes`.
 - `nodes`: 1 to 32 different points, in any order.
 - `derivative_order`: 0 for the value, 1 for the slope; the unit is 1 over the unit of `nodes` to the power `derivative_order`.
 
-**Result:** Returns `Float64Array`.
+- **Result:** Returns `Float64Array`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when there are no points or more than 32, two points are equal, a value is not finite, `derivative_order` is too large, a slice has the wrong length, or a weight is too large for the number type.
+- **Errors:** The call fails, with the error of the Errors section of this page, when there are no points or more than 32, two points are equal, a value is not finite, `derivative_order` is too large, a slice has the wrong length, or a weight is too large for the number type.
 
 ### `fdWeightsAllOrders`
 
-**In plain words:** Gives the weights for every order from 0 up to the order that you choose, in one table.
+- **In plain words:** Gives the weights for every order from 0 up to the order that you choose, in one table.
 
-**Call:** `m.f64.fdWeightsAllOrders(x0: number, nodes: ArrayLike<number>, maxOrder: number): Float64Array`
+- **Call:** `m.f64.fdWeightsAllOrders(x0: number, nodes: ArrayLike<number>, maxOrder: number): Float64Array`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `Float64Array`.
+- **Result:** Returns `Float64Array`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the points are wrong as for [fd_weights](#fd_weights), `max_order` is too large, or `out` has the wrong length.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the points are wrong as for [fd_weights](#fd_weights), `max_order` is too large, or `out` has the wrong length.
 
 ### `fdStencilUniform`
 
-**In plain words:** Gives the standard weights for equally spaced points, centred, or looking forward or backward.
+- **In plain words:** Gives the standard weights for equally spaced points, centred, or looking forward or backward.
 
-**Call:** `m.f64.fdStencilUniform(order: number, accuracy: number, kind?: "central" | "forward" | "backward"): Float64Array`
+- **Call:** `m.f64.fdStencilUniform(order: number, accuracy: number, kind?: "central" | "forward" | "backward"): Float64Array`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `Float64Array`.
+- **Result:** Returns `Float64Array`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when an order is 0, the stencil needs more than 32 points, or `out` is too short.
+- **Errors:** The call fails, with the error of the Errors section of this page, when an order is 0, the stencil needs more than 32 points, or `out` is too short.
 
 ### `derivativeSampled`
 
-**In plain words:** Gives the slope of your data at every sample, for example the speed from measured positions.
+- **In plain words:** Gives the slope of your data at every sample, for example the speed from measured positions.
 
-**Call:** `m.f64.derivativeSampled(x: ArrayLike<number>, y: ArrayLike<number>, order: number, points: number): Float64Array`
+- **Call:** `m.f64.derivativeSampled(x: ArrayLike<number>, y: ArrayLike<number>, order: number, points: number): Float64Array`
 
-**Inputs:**
+- **Inputs:**
 
 - the unit is the unit of `y` over the unit of `x` to the power `derivative_order`.
 
-**Result:** Returns `Float64Array`.
+- **Result:** Returns `Float64Array`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when `x` does not increase, a value is not finite, `points` is more than the number of samples or more than 32, `derivative_order` is not less than `points`, or a slice has the wrong length.
+- **Errors:** The call fails, with the error of the Errors section of this page, when `x` does not increase, a value is not finite, `points` is more than the number of samples or more than 32, `derivative_order` is not less than `points`, or a slice has the wrong length.
 
 ### `derivativeSampledU`
 
-**In plain words:** Gives the slope at every sample, and how uncertain each slope is.
+- **In plain words:** Gives the slope at every sample, and how uncertain each slope is.
 
-**Call:** `m.f64.derivativeSampledU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, order: number, points: number): { value: Float64Array; uncertainty: Float64Array }`
+- **Call:** `m.f64.derivativeSampledU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, order: number, points: number): { value: Float64Array; uncertainty: Float64Array }`
 
-**Inputs:**
+- **Inputs:**
 
 - The arguments are in the call above.
 
-**Result:** Returns `{ value: Float64Array; uncertainty: Float64Array }`.
+- **Result:** Returns `{ value: Float64Array; uncertainty: Float64Array }`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_sampled](#derivative_sampled) are wrong, an uncertainty is negative or not finite, or a slice has the wrong length.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_sampled](#derivative_sampled) are wrong, an uncertainty is negative or not finite, or a slice has the wrong length.
 
 ### `derivativeAt`
 
-**In plain words:** Gives the slope of your data at a place between samples.
+- **In plain words:** Gives the slope of your data at a place between samples.
 
-**Call:** `m.f64.derivativeAt(x: ArrayLike<number>, y: ArrayLike<number>, xq: number, order: number, points: number): number`
+- **Call:** `m.f64.derivativeAt(x: ArrayLike<number>, y: ArrayLike<number>, xq: number, order: number, points: number): number`
 
-**Inputs:**
+- **Inputs:**
 
 - `x`, `y`, `derivative_order`, `points`: as for [derivative_sampled](#derivative_sampled).
 - `xq`: the place, finite, from the first to the last of `x`.
 
-**Result:** Returns `number`. The derivative at `xq`.
+- **Result:** Returns `number`. The derivative at `xq`.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_sampled](#derivative_sampled) are wrong, `xq` is not finite, or `xq` is outside the data.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_sampled](#derivative_sampled) are wrong, `xq` is not finite, or `xq` is outside the data.
 
 ### `derivativeAtU`
 
-**In plain words:** Gives the slope at a place between samples, and how uncertain it is.
+- **In plain words:** Gives the slope at a place between samples, and how uncertain it is.
 
-**Call:** `m.f64.derivativeAtU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, order: number, points: number): Uncertain`
+- **Call:** `m.f64.derivativeAtU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, order: number, points: number): Uncertain`
 
-**Inputs:**
+- **Inputs:**
 
 - `x`, `y`, `u_y`, `xq`, `derivative_order`, `points`: as for [derivative_at](#derivative_at) and [derivative_sampled_u](#derivative_sampled_u).
 
-**Result:** Returns `Uncertain`. The derivative and its uncertainty, as a pair.
+- **Result:** Returns `Uncertain`. The derivative and its uncertainty, as a pair.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_at](#derivative_at) are wrong, or an uncertainty is negative or not finite.
+- **Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_at](#derivative_at) are wrong, or an uncertainty is negative or not finite.
 
 ### `noiseGain`
 
-**In plain words:** Tells how much random noise in the values grows in the slope.
+- **In plain words:** Tells how much random noise in the values grows in the slope.
 
-**Call:** `m.f64.noiseGain(weights: ArrayLike<number>): number`
+- **Call:** `m.f64.noiseGain(weights: ArrayLike<number>): number`
 
-**Inputs:**
+- **Inputs:**
 
 - `weights`: any number of weights; an empty list gives 0.
 
-**Result:** Returns `number`. The factor, in the unit of the weights.
+- **Result:** Returns `number`. The factor, in the unit of the weights.
 
-**Errors:** The call fails, with the error of the Errors section of this page, when it never fails.
+- **Errors:** The call fails, with the error of the Errors section of this page, when it never fails.
 
 Not in this language: `bspline_work_len`, `smoothing_spline_work_len`, `tricubic_slopes_len`, `rbf_tail_len`, `rbf_coef_len`, `rbf_work_len`.
 
