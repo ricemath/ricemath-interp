@@ -205,6 +205,10 @@ step "user pages: plain words, Languages line, footer, no banned text (standard-
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py .
 
+step "user text: no plan row, no task name, no Row or task before a task name (standard-library check)"
+python3 -I tools/check_user_text.py --self-test
+python3 -I tools/check_user_text.py .
+
 step "public functions have Usage, Examples, See also and Result Errors sections"
 python3 -I tools/lint/check_fn_docs.py
 
@@ -350,6 +354,7 @@ $JAVA_RUN "$JAVA_LIB" CoverageTest capi/include/ricemath_interp.h java/README.md
 $JAVA_RUN "$JAVA_LIB" SplineTest tests
 $JAVA_RUN "$JAVA_LIB" DerivTest tests
 $JAVA_RUN "$JAVA_LIB" RationalTest
+$JAVA_RUN "$JAVA_LIB" AaaTest tests
 
 $JAVA_RUN "$JAVA_LIB" GridTest tests
 $JAVA_RUN "$JAVA_LIB" ErrorTest

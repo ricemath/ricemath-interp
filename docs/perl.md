@@ -774,6 +774,19 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
+## Finite differences, uncertainty, grids, scattered points and AAA
+
+The module `Math::RiceMath::Interp::Extra` has these functions, each with a double and a `_f32` version: `aaa_fit`, `aaa_eval`, `fd_weights`, `fd_weights_all_orders`, `fd_stencil_uniform`, `derivative_sampled`, `derivative_at`, `derivative_sampled_u`, `derivative_at_u`, `noise_gain`, `influence_weights_linear`, `influence_weights_cubic`, `linear_u`, `linear_u_cov`, `linear_u_xq`, `covariance_between_linear`, `cubic_u`, `cubic_u_cov`, `cubic_u_xq`, `covariance_between_cubic`, `pchip_u`, `pchip_u_xq`, `akima_u`, `akima_u_xq`, `linear_eval`, `linear_integral`, `cubic_eval`, `cubic_integral`, `linear_nd`, `linear_nd_grad`, `nearest_nd`, `linear3`, `tricubic_slopes`, `tricubic`, `rbf_fit`, `rbf_value` and `idw_value`.
+
+Arrays are array references. The module makes the output and work arrays. A function with an uncertainty returns a hash reference with `value` and `uncertainty`. The `pchip_u` and `akima_u` functions also return `rule_switch`. A wrong input throws a `Math::RiceMath::Interp::Error::*` object. The C functions that only give a length (`aaa_work_len`, `rbf_coef_len`, `rbf_tail_len`, `rbf_work_len`, `tricubic_slopes_len`, `bspline_work_len`, `smoothing_spline_work_len`) have no Perl function, because the module sizes the arrays. The status-name functions (`error_kind`, `error_kind_name`, `status_name`) have no Perl function, because every error is an exception object.
+
+`perl/t/40-extra.t` reads the C header and fails when a function is not in Perl. It replays `tests/aaa_data` and `tests/fd_weights_data` and tests invalid inputs.
+
+```perl
+use Math::RiceMath::Interp::Extra qw(fd_weights);
+my $w = fd_weights( 0, [ -1, 0, 1 ], 1 );    # -0.5, 0, 0.5
+```
+
 ## B-splines and smoothing splines
 
 The module `Math::RiceMath::Interp::Splines` has the 13 spline functions, each with a double and a `_f32` version: `bspline_basis`, `bspline_basis_derivs`, `bspline_value`, `bspline_derivative`, `bspline_integral`, `bspline_insert_knot`, `bspline_interpolate_knots`, `bspline_interpolate`, `bspline_interpolate_end`, `bspline_least_squares`, `smoothing_spline_lambda`, `smoothing_spline_sse` and `smoothing_spline_gcv`.
