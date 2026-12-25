@@ -14,7 +14,9 @@ python3 -I "$here/test/gen_cases.py" "$root/tests/fixtures" "$out/cases.bin"
 flags=(-x -free -static -I "$here/copybooks" -L "$lib" -Q -Wl,--whole-archive -l:libricemath_interp_capi.a -Q -Wl,--no-whole-archive -ldl -lpthread -lm)
 quiet() { grep -v -e FORTIFY -e 'previous definition' || true; }
 cobc "${flags[@]}" -o "$out/replay" "$here/test/replay.cob" 2>&1 | quiet
+cobc "${flags[@]}" -o "$out/rational" "$here/test/rational.cob" 2>&1 | quiet
 cobc "${flags[@]}" -o "$out/example" "$here/example/example.cob" 2>&1 | quiet
-test -x "$out/replay" && test -x "$out/example" || { echo "cobol: build failed" >&2; exit 1; }
+test -x "$out/replay" && test -x "$out/rational" && test -x "$out/example" || { echo "cobol: build failed" >&2; exit 1; }
 "$out/replay" "$out/cases.bin"
+"$out/rational"
 "$out/example"
