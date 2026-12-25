@@ -1709,11 +1709,10 @@ spline_exports!(
 /// Generates the finite-difference and uncertainty exports for one float type.
 macro_rules! deriv_exports {
     ($t:ty, $fd_weights:ident, $fd_weights_all_orders:ident, $fd_stencil_uniform:ident, $derivative_sampled:ident, $derivative_at:ident, $derivative_sampled_u:ident, $derivative_at_u:ident, $noise_gain:ident, $influence_weights_linear:ident, $influence_weights_cubic:ident, $linear_u:ident, $linear_u_cov:ident, $linear_u_xq:ident, $covariance_between_linear:ident, $cubic_u:ident, $cubic_u_cov:ident, $cubic_u_xq:ident, $covariance_between_cubic:ident) => {
-        /// Weights of the derivative of order derivative_order at x0 for the nodes: out has n_nodes values.
+        /// Weights of the derivative of order `derivative_order` at x0 for the nodes: out has `n_nodes` values.
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $fd_weights(
             x0: $t,
@@ -1756,11 +1755,10 @@ macro_rules! deriv_exports {
                 })
             }
         }
-        /// Weights of all orders 0..=max_order: out has (max_order+1)*n_nodes values, row m for order m.
+        /// Weights of all orders 0..=`max_order`: out has (`max_order`+1)*`n_nodes` values, row m for order m.
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $fd_weights_all_orders(
             x0: $t,
@@ -1791,7 +1789,6 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $fd_stencil_uniform(
             derivative_order: usize,
@@ -1843,11 +1840,10 @@ macro_rules! deriv_exports {
                 })
             }
         }
-        /// Derivative of sampled data at every sample: out has n_x values.
+        /// Derivative of sampled data at every sample: out has `n_x` values.
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $derivative_sampled(
             x: *const $t,
@@ -1894,7 +1890,6 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $derivative_at(
             x: *const $t,
@@ -1938,11 +1933,10 @@ macro_rules! deriv_exports {
                 })
             }
         }
-        /// Derivative and its uncertainty at every sample: out and out_u have n_x values.
+        /// Derivative and its uncertainty at every sample: out and `out_u` have `n_x` values.
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $derivative_sampled_u(
             x: *const $t,
@@ -2001,7 +1995,6 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $derivative_at_u(
             x: *const $t,
@@ -2056,7 +2049,6 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $noise_gain(
             weights: *const $t,
@@ -2075,11 +2067,10 @@ macro_rules! deriv_exports {
                 })
             }
         }
-        /// Weights of the table values for linear interpolation at xq: out has n_x values.
+        /// Weights of the table values for linear interpolation at xq: out has `n_x` values.
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $influence_weights_linear(
             x: *const $t,
@@ -2103,11 +2094,10 @@ macro_rules! deriv_exports {
                 })
             }
         }
-        /// Weights of the table values for the cubic spline at xq: out has n_x values; work needs 3*n_x.
+        /// Weights of the table values for the cubic spline at xq: out has `n_x` values; work needs 3*`n_x`.
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $influence_weights_cubic(
             x: *const $t,
@@ -2141,11 +2131,10 @@ macro_rules! deriv_exports {
                 })
             }
         }
-        /// Linear interpolation with uncertainty from independent u_y; out: 2 values (value, uncertainty).
+        /// Linear interpolation with uncertainty from independent `u_y`; out: 2 values (value, uncertainty).
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $linear_u(
             x: *const $t,
@@ -2173,11 +2162,10 @@ macro_rules! deriv_exports {
                 })
             }
         }
-        /// Linear interpolation with uncertainty from a covariance matrix (n_x*n_x, row-major); out: 2 values.
+        /// Linear interpolation with uncertainty from a covariance matrix (`n_x`*`n_x`, row-major); out: 2 values.
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $linear_u_cov(
             x: *const $t,
@@ -2212,7 +2200,6 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $linear_u_xq(
             x: *const $t,
@@ -2248,7 +2235,6 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $covariance_between_linear(
             x: *const $t,
@@ -2276,11 +2262,10 @@ macro_rules! deriv_exports {
                 })
             }
         }
-        /// Cubic spline value with uncertainty; work needs 4*n_x; out: 2 values.
+        /// Cubic spline value with uncertainty; work needs 4*`n_x`; out: 2 values.
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $cubic_u(
             x: *const $t,
@@ -2323,11 +2308,10 @@ macro_rules! deriv_exports {
                 })
             }
         }
-        /// Cubic spline value with uncertainty from a covariance matrix (n_x*n_x); work needs 4*n_x; out: 2 values.
+        /// Cubic spline value with uncertainty from a covariance matrix (`n_x`*`n_x`); work needs 4*`n_x`; out: 2 values.
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $cubic_u_cov(
             x: *const $t,
@@ -2370,11 +2354,10 @@ macro_rules! deriv_exports {
                 })
             }
         }
-        /// Cubic spline value with uncertainty of the table and of xq; work needs 4*n_x; out: 2 values.
+        /// Cubic spline value with uncertainty of the table and of xq; work needs 4*`n_x`; out: 2 values.
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $cubic_u_xq(
             x: *const $t,
@@ -2419,11 +2402,10 @@ macro_rules! deriv_exports {
                 })
             }
         }
-        /// Covariance of the cubic spline values at xq1 and xq2; work needs 5*n_x; out: 1 value.
+        /// Covariance of the cubic spline values at xq1 and xq2; work needs 5*`n_x`; out: 1 value.
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $covariance_between_cubic(
             x: *const $t,
@@ -2493,7 +2475,6 @@ deriv_exports!(
 macro_rules! uq_export {
     (@body [$(#[$m:meta])*] $name:ident, $t:ty, $core:ident, [$($u:ident)?]) => {
         $(#[$m])*
-        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(
             x: *const $t, n_x: usize, y: *const $t, n_y: usize, u_y: *const $t, n_u_y: usize,
@@ -2526,7 +2507,7 @@ macro_rules! uq_export {
     ($(#[$m:meta])* xq, $name:ident, $t:ty, $core:ident) => { uq_export!(@body [$(#[$m])*] $name, $t, $core, [u_xq]); };
 }
 uq_export!(
-    /// PCHIP value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
+    /// PCHIP value with uncertainty; work needs 3*`n_x`; out: 2 values; *`rule_switch` is 1 when the slope rule switches.
     /// Null pointers return kind 9; the core reports length and value errors.
     /// # Safety
     /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
@@ -2536,7 +2517,7 @@ uq_export!(
     pchip_u
 );
 uq_export!(
-    /// PCHIP value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for pchip_u.
+    /// PCHIP value with uncertainty of the table and of xq; out: 2 values; *`rule_switch` as for `pchip_u`.
     /// Null pointers return kind 9; the core reports length and value errors.
     /// # Safety
     /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
@@ -2546,7 +2527,7 @@ uq_export!(
     pchip_u_xq
 );
 uq_export!(
-    /// Akima value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
+    /// Akima value with uncertainty; work needs 3*`n_x`; out: 2 values; *`rule_switch` is 1 when the slope rule switches.
     /// Null pointers return kind 9; the core reports length and value errors.
     /// # Safety
     /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
@@ -2556,7 +2537,7 @@ uq_export!(
     akima_u
 );
 uq_export!(
-    /// Akima value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for akima_u.
+    /// Akima value with uncertainty of the table and of xq; out: 2 values; *`rule_switch` as for `akima_u`.
     /// Null pointers return kind 9; the core reports length and value errors.
     /// # Safety
     /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
@@ -2587,7 +2568,7 @@ deriv_exports!(
     rm_interp_covariance_between_cubic_f32
 );
 uq_export!(
-    /// PCHIP value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
+    /// PCHIP value with uncertainty; work needs 3*`n_x`; out: 2 values; *`rule_switch` is 1 when the slope rule switches.
     /// Null pointers return kind 9; the core reports length and value errors.
     /// # Safety
     /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
@@ -2597,7 +2578,7 @@ uq_export!(
     pchip_u
 );
 uq_export!(
-    /// PCHIP value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for pchip_u.
+    /// PCHIP value with uncertainty of the table and of xq; out: 2 values; *`rule_switch` as for `pchip_u`.
     /// Null pointers return kind 9; the core reports length and value errors.
     /// # Safety
     /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
@@ -2607,7 +2588,7 @@ uq_export!(
     pchip_u_xq
 );
 uq_export!(
-    /// Akima value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
+    /// Akima value with uncertainty; work needs 3*`n_x`; out: 2 values; *`rule_switch` is 1 when the slope rule switches.
     /// Null pointers return kind 9; the core reports length and value errors.
     /// # Safety
     /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
@@ -2617,7 +2598,7 @@ uq_export!(
     akima_u
 );
 uq_export!(
-    /// Akima value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for akima_u.
+    /// Akima value with uncertainty of the table and of xq; out: 2 values; *`rule_switch` as for `akima_u`.
     /// Null pointers return kind 9; the core reports length and value errors.
     /// # Safety
     /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.

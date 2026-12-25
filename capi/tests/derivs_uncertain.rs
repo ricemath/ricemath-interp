@@ -4,12 +4,12 @@ use core::ptr::null_mut;
 use ricemath_interp_capi::*;
 
 fn list(s: &str) -> Vec<f64> {
-    s.split(';').map(|v| v.parse().unwrap()).collect()
+    s.split(';').map(|v| v.parse().expect("number")).collect()
 }
 fn rows(file: &str) -> Vec<Vec<String>> {
     let path = format!("{}/../tests/{file}", env!("CARGO_MANIFEST_DIR"));
     std::fs::read_to_string(path)
-        .unwrap()
+        .expect("reference file")
         .lines()
         .filter(|l| !l.starts_with('#'))
         .map(|l| l.split('\t').map(str::to_owned).collect())
@@ -243,6 +243,7 @@ fn given_f32_when_exports_called_then_results_agree_with_f64() {
     let w = [1.0_f32, -2.0, 2.0];
     // SAFETY: as above.
     assert_eq!(
+        // SAFETY: the pointers are live and `g` is writable.
         unsafe { rm_interp_noise_gain_f32(w.as_ptr(), 3, &raw mut g, null_mut()) },
         0
     );
