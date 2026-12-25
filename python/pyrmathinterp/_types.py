@@ -49,7 +49,3 @@ class RbfFit:
 
     coefficients: list[float]
     condition: float
-
-    def as_tuple(self) -> tuple[list[float], float]:
-        """Return the coefficients and the condition estimate as a pair."""
-        return self.coefficients, self.condition
