@@ -111,6 +111,23 @@ value at 2.5: 6.2500
 degrees of freedom: 5.000
 ```
 
+## Grids in 3 and more dimensions, and scattered points
+
+`LinearND` gives the multilinear value of a table with 1 to 8 axes. You pass the axes as a slice of slices, the values `z` with the last axis varying fastest (`z[(i*ny+j)*nw+k]` for 3 axes), and the point `p` with one coordinate for each axis. The result has the units of `z`. `LinearNDGrad` also writes the slope for each axis (units of `z` per unit of the axis) into a slice you give. `Linear3` returns `[value, d/dx, d/dy, d/dw]` for 3 axes. `NearestND` returns the value at the nearest knot. For a smooth function on 3 axes call `TricubicSlopes` once (it needs `TricubicSlopesLen` values and a work slice of 3 times the longest axis), then `Tricubic` for each point.
+`Outside` says what happens for a point outside the grid: `OutsideError` (the default, returns `OutsideGridError`), `OutsideEdge` (the value at the edge, slope 0 on that axis) or `OutsideExtend` (the end cell continues).
+
+`RBFFit` fits a radial basis function model to scattered points in 1, 2 or 3 dimensions: you give `dim`, the points `pts` (`pts[i*dim+k]`), the values `y`, a `Kernel`, a `shape` (used by the Gaussian and multiquadric kernels) and a `smoothing` value (0 passes through every point). It needs a work slice of `RBFWorkLen` values and fills `coef` (`RBFCoefLen` values), and it returns the condition estimate. `RBFValue` then gives the value at a point. `IDWValue` is inverse-distance weighting with a whole-number `power` (2 is usual); it never goes outside the range of `y`.
+Errors: `DuplicatePointsError` (two equal points, with both indices) and `IllConditionedError` (the system is too badly conditioned; no wrong result is returned) join the 8 error types, together with the usual `InvalidInputError`, `LengthMismatchError`, `NotFiniteError` and `BufferTooShortError`.
+
+```go
+a := []float64{0, 1}
+z := []float64{0, 3, 2, 5, 1, 4, 3, 6} // z = x + 2y + 3w
+r, _ := interp.Linear3(a, a, a, z, [3]float64{0.5, 0.5, 0.5}, interp.OutsideError)
+fmt.Println(r) // [3 1 2 3]
+pts := []float64{0, 1}
+fmt.Println(interp.IDWValue(1, pts, []float64{10, 20}, 2, []float64{0.5})) // 15 <nil>
+```
+
 ## Errors
 
 Each Rust error variant is a Go sentinel and a pointer type. `errors.Is` matches the sentinel. `errors.As` gives the fields.
