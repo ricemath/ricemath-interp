@@ -69,7 +69,9 @@ pub(crate) fn call<T: Float>(
         }
         44 => {
             let rows = count(a(1))?.checked_add(1).and_then(|r| r.checked_mul(n));
-            let rows = rows.filter(|&r| r <= MAX_TABLE).ok_or(Fault::BadCall("table too large"))?;
+            let rows = rows
+                .filter(|&r| r <= MAX_TABLE)
+                .ok_or(Fault::BadCall("table too large"))?;
             let mut w = vec![T::ZERO; rows];
             fd::fd_weights_all_orders(t(0), x, count(a(1))?, &mut w)?;
             put(out, &w);
@@ -115,12 +117,21 @@ pub(crate) fn call<T: Float>(
             let mut work = vec![T::ZERO; 4 * n];
             match function {
                 53 => pair(out, un::linear_u(x, y, take(rest, n).0, t(0))?),
-                54 => pair(out, un::linear_u_cov(x, y, take(rest, n.saturating_mul(n)).0, t(0))?),
+                54 => pair(
+                    out,
+                    un::linear_u_cov(x, y, take(rest, n.saturating_mul(n)).0, t(0))?,
+                ),
                 55 => pair(out, un::linear_u_xq(x, y, take(rest, n).0, t(0), t(1))?),
                 61 => triple(out, un::pchip_u(x, y, take(rest, n).0, t(0), &mut work)?),
-                62 => triple(out, un::pchip_u_xq(x, y, take(rest, n).0, t(0), t(1), &mut work)?),
+                62 => triple(
+                    out,
+                    un::pchip_u_xq(x, y, take(rest, n).0, t(0), t(1), &mut work)?,
+                ),
                 63 => triple(out, un::akima_u(x, y, take(rest, n).0, t(0), &mut work)?),
-                _ => triple(out, un::akima_u_xq(x, y, take(rest, n).0, t(0), t(1), &mut work)?),
+                _ => triple(
+                    out,
+                    un::akima_u_xq(x, y, take(rest, n).0, t(0), t(1), &mut work)?,
+                ),
             }
         }
         56 => {
@@ -136,9 +147,40 @@ pub(crate) fn call<T: Float>(
             } else {
                 let (y, rest) = take(rest, n);
                 match function {
-                    57 => pair(out, un::cubic_u(x, y, take(rest, n).0, end(code, a(1), a(2))?, t(0), &mut work)?),
-                    58 => pair(out, un::cubic_u_cov(x, y, take(rest, n.saturating_mul(n)).0, end(code, a(1), a(2))?, t(0), &mut work)?),
-                    _ => pair(out, un::cubic_u_xq(x, y, take(rest, n).0, end(code, a(2), a(3))?, t(0), t(1), &mut work)?),
+                    57 => pair(
+                        out,
+                        un::cubic_u(
+                            x,
+                            y,
+                            take(rest, n).0,
+                            end(code, a(1), a(2))?,
+                            t(0),
+                            &mut work,
+                        )?,
+                    ),
+                    58 => pair(
+                        out,
+                        un::cubic_u_cov(
+                            x,
+                            y,
+                            take(rest, n.saturating_mul(n)).0,
+                            end(code, a(1), a(2))?,
+                            t(0),
+                            &mut work,
+                        )?,
+                    ),
+                    _ => pair(
+                        out,
+                        un::cubic_u_xq(
+                            x,
+                            y,
+                            take(rest, n).0,
+                            end(code, a(2), a(3))?,
+                            t(0),
+                            t(1),
+                            &mut work,
+                        )?,
+                    ),
                 }
             }
         }
