@@ -70,7 +70,24 @@ static XLOPER12 take_operand(const double *a, size_t count, size_t *offset, size
     size_t n = count - *offset; if (n > wanted) { n = wanted; }
     XLOPER12 v = operand(a + *offset, n, cells); *offset += n; return v;
 }
+/* Trace line of a curve call: [a, b,] or [t,] then n, x (n), y (n), [d (n)]; the rule is the extrapolate code of the evaluations. */
+REPLAY_UNIT_SHARED static XLOPER12 *invoke_curve(HMODULE module, const char *name, const double *a, size_t count, int rule) {
+    int cubic = name[0] == 'c'; int integral = strstr(name, "_integral") != NULL; size_t offset = integral ? 2 : 1; size_t n = 0;
+    char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", name);
+    if (count < offset || !take_count(a, count, &offset, &n) || n > 1000 || count != offset + (cubic ? 3 : 2) * n) { check(0); return NULL; }
+    static _Thread_local XLOPER12 cells[3000]; static _Thread_local XLOPER12 sc[2]; static _Thread_local XLOPER12 sv[2]; XLOPER12 v[5]; size_t k = 0;
+    for (size_t i = 0; i < (cubic ? 3u : 2u); ++i) { v[k++] = take_operand(a, count, &offset, n, cells + i * n); }
+    const double rule_value = (double)rule; sv[0] = operand(a, 1, sc);
+    if (integral) { sv[1] = operand(a + 1, 1, sc + 1); } else { sv[1] = operand(&rule_value, 1, sc + 1); }
+    v[k++] = sv[0]; v[k++] = sv[1];
+    FARPROC proc = GetProcAddress(module, symbol); check(proc != NULL); if (proc == NULL) { return NULL; }
+    if (cubic) { typedef XLOPER12 *(WINAPI *F5)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *); F5 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(&v[0], &v[1], &v[2], &v[3], &v[4]); }
+    typedef XLOPER12 *(WINAPI *F4)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *); F4 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(&v[0], &v[1], &v[2], &v[3]);
+}
 REPLAY_UNIT_SHARED static XLOPER12 *invoke(HMODULE module, const char *name, const double *a, size_t count, int rule) {
+    if (strcmp(name, "linear_eval") == 0 || strcmp(name, "cubic_eval") == 0 || strcmp(name, "linear_integral") == 0 || strcmp(name, "cubic_integral") == 0) {
+        return invoke_curve(module, name, a, count, rule);
+    }
     if (strncmp(name, "check_", 6) == 0) { return invoke_check(module, name, a, count); }
     if (strcmp(name, "find_interval") == 0) { return invoke_interval(module, a, count); }
     XLOPER12 cells[8192]; XLOPER12 v[5]; size_t n = 0; size_t ny = 0;
