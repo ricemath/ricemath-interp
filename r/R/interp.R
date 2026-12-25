@@ -565,6 +565,15 @@ influence_weights_cubic <- function(x, xq, end = "not_a_knot", left = 0, right =
 
 # ---- Grids in 3 and more dimensions, and scattered points ----
 
+.need_len <- function(v, n, what) {
+  if (length(v) != n) {
+    stop(structure(class = c("ricemath_interp_length_mismatch", "ricemath_interp_error", "error", "condition"),
+                   list(message = paste0("length_mismatch (", what, "): need ", n, " numbers"), call = NULL,
+                        code = 4L, kind = 4L, name = "length_mismatch", field = what,
+                        reason = paste0("need ", n, " numbers"))))
+  }
+}
+
 .outside <- function(outside) match(match.arg(outside, c("error", "edge", "extend")), c("error", "edge", "extend")) - 1L
 
 # axes: list of numeric vectors; z: array with one dimension for each axis (R order); passed row-major.
@@ -583,6 +592,7 @@ influence_weights_cubic <- function(x, xq, end = "not_a_knot", left = 0, right =
     }
     zz <- as.double(if (length(d) > 1L) aperm(z, rev(seq_along(d))) else z)
   }
+  if (!is.null(p) && op != 4L) .need_len(p, length(axes), "p")
   .unpack(.Call(rm_r_nd, as.integer(op), unlist(axes), as.double(lengths(axes)), zz,
                 if (is.null(p)) numeric(0) else .num(p, "p"), if (is.null(s)) NULL else .num(s, "s"),
                 .outside(outside), c(0, 0)))
@@ -657,6 +667,7 @@ rbf_fit <- function(pts, y, kernel = "cubic", shape = 1, smoothing = 0) {
 #' @export
 rbf_value <- function(pts, coef, p, kernel = "cubic", shape = 1) {
   pts <- as.matrix(pts)
+  .need_len(p, ncol(pts), "p")
   .sc(7L, .kernel(kernel), ncol(pts), as.double(t(pts)), coef, p, shape)
 }
 
@@ -667,5 +678,6 @@ rbf_value <- function(pts, coef, p, kernel = "cubic", shape = 1) {
 #' @export
 idw_value <- function(pts, y, p, power = 2L) {
   pts <- as.matrix(pts)
+  .need_len(p, ncol(pts), "p")
   .sc(8L, power, ncol(pts), as.double(t(pts)), y, p)
 }
