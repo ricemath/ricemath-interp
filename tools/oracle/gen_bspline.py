@@ -82,7 +82,7 @@ for k in range(8):
     t = knots(k)
     n = len(t) - k - 1
     c = [Fraction((j * 7 + 3) % 11 - 5, 4) for j in range(n)]
-    for x in [*PTS, Fraction(0), Fraction(1), Fraction(3, 8)]:
+    for x in (*PTS, Fraction(0), Fraction(1), Fraction(3, 8)):
         vals = [basis(t, j, k, x, n) for j in range(n)]
         assert sum(vals, Fraction(0)) == 1, (k, x)
         rows.append(("basis", k, lst(t), lst(c), fl(x), 0, lst(vals)))
