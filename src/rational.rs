@@ -63,6 +63,12 @@ fn count<T: Float>(n: usize) -> T {
 /// - [`barycentric_rational_eval`]: the value at a point, from these weights.
 /// - [`barycentric_rational_derivative`]: the slope at a point, from these weights.
 /// - [`floater_hormann`]: weights and value in one call.
+///
+/// # Citation
+/// - source: `Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315`
+/// - locator: `missing`
+/// - read: `via`
+/// - via: `this task (INTERP-FLOATER-HORMANN-RATIONAL-RS), docs/expansion/floater-hormann-rational.md`
 pub fn floater_hormann_weights<T: Float>(x: &[T], d: usize, w: &mut [T]) -> Result<(), Error> {
     check_grid("x", x, 2)?;
     let n = x.len() - 1;
@@ -173,6 +179,12 @@ fn check_eval<T: Float>(
 /// - [`floater_hormann_weights`]: the weights `w`.
 /// - [`barycentric_rational_derivative`]: the slope at the same point.
 /// - [`floater_hormann`]: weights and value in one call.
+///
+/// # Citation
+/// - source: `Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315`
+/// - locator: `missing`
+/// - read: `via`
+/// - via: `this task (INTERP-FLOATER-HORMANN-RATIONAL-RS), docs/expansion/floater-hormann-rational.md`
 pub fn barycentric_rational_eval<T: Float>(
     x: &[T],
     y: &[T],
@@ -235,6 +247,12 @@ pub fn barycentric_rational_eval<T: Float>(
 ///
 /// - [`barycentric_rational_eval`]: the value at the same point.
 /// - [`floater_hormann_weights`]: the weights `w`.
+///
+/// # Citation
+/// - source: `Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315`
+/// - locator: `missing`
+/// - read: `via`
+/// - via: `this task (INTERP-FLOATER-HORMANN-RATIONAL-RS), docs/expansion/floater-hormann-rational.md`
 pub fn barycentric_rational_derivative<T: Float>(
     x: &[T],
     y: &[T],
@@ -308,6 +326,12 @@ pub fn barycentric_rational_derivative<T: Float>(
 ///
 /// - [`floater_hormann_weights`]: the weights alone, for many values.
 /// - [`barycentric_rational_derivative`]: the slope at a point.
+///
+/// # Citation
+/// - source: `Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315`
+/// - locator: `missing`
+/// - read: `via`
+/// - via: `this task (INTERP-FLOATER-HORMANN-RATIONAL-RS), docs/expansion/floater-hormann-rational.md`
 pub fn floater_hormann<T: Float>(
     x: &[T],
     y: &[T],
