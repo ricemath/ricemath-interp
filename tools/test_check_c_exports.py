@@ -4,13 +4,14 @@
 Run: python3 -I tools/test_check_c_exports.py
 """
 
+import importlib
 import os
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import check_c_exports  # noqa: E402
+check_c_exports = importlib.import_module("check_c_exports")
 
 
 class HeaderNamesTest(unittest.TestCase):
