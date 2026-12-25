@@ -1,4 +1,4 @@
-"""Four threads run the replay rows with the bits of the single-thread run; the GIL stays as it was."""
+"""Four threads run the replay rows with the bits of the serial run; the GIL stays as it was."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ WORKERS = 4
 
 
 def test_four_threads_equal_one_thread() -> None:
-    """Given 4 threads, when each runs every replay row, then each result has the bits of the serial run."""
+    """Given 4 threads, when each runs every replay row, then each result has the serial bits."""
     rows, _ = read_rows()
     serial = [call(row) for row in rows]
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
@@ -25,7 +25,7 @@ def test_four_threads_equal_one_thread() -> None:
 
 
 def test_import_keeps_gil_state() -> None:
-    """Given the GIL is off before the import, when the package is imported, then it is still off."""
+    """Given the GIL is off before the import, when the package is imported, it is still off."""
     code = (
         "import sys\n"
         "check = getattr(sys, '_is_gil_enabled', None)\n"

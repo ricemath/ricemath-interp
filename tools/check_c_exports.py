@@ -6,19 +6,23 @@ Exit 0 when both lists are equal and not empty; exit 1 otherwise (differences, e
 or a missing nm tool).
 """
 
+import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
 PREFIX = "rm_"
 
 
-def strip_comments(text):
+def strip_comments(text: str) -> str:
+    """Remove C comments."""
     text = re.sub(r"/\*.*?\*/", " ", text, flags=re.DOTALL)
     return re.sub(r"//[^\n]*", " ", text)
 
 
-def strip_preprocessor(text):
+def strip_preprocessor(text: str) -> str:
+    """Remove preprocessor lines."""
     out = []
     continued = False
     for line in text.splitlines():
@@ -30,12 +34,12 @@ def strip_preprocessor(text):
     return "\n".join(out)
 
 
-def strip_linkage_blocks(text):
+def strip_linkage_blocks(text: str) -> str:
     """Remove 'extern "C" {' so its declarations count as file level; its '}' is then harmless."""
     return re.sub(r'extern\s+"C"\s*\{', " ", text)
 
 
-def split_statements(text):
+def split_statements(text: str) -> list[str]:
     """Split file-level text at ';' and drop the contents of brace groups."""
     statements = []
     current = []
@@ -60,7 +64,7 @@ def split_statements(text):
     return statements
 
 
-def top_level_text(statement):
+def top_level_text(statement: str) -> str:
     """Return the statement text with parenthesized groups removed (parameters are not names)."""
     out = []
     depth = 0
@@ -78,7 +82,8 @@ def top_level_text(statement):
     return "".join(out)
 
 
-def header_names(text):
+def header_names(text: str) -> set[str]:
+    """Return the PREFIX function names declared in header text."""
     names = set()
     cleaned = strip_linkage_blocks(strip_preprocessor(strip_comments(text)))
     for statement in split_statements(cleaned):
@@ -90,11 +95,14 @@ def header_names(text):
     return names
 
 
-def exported_names(library, darwin):
+def exported_names(library: str, *, darwin: bool) -> set[str] | None:
+    """Return the PREFIX names the library exports, or None when nm fails."""
     try:
         result = subprocess.run(
-            ["nm", "-g", "--defined-only", library],
-            check=True, capture_output=True, text=True,
+            [shutil.which("nm") or "nm", "-g", "--defined-only", library],
+            check=True,
+            capture_output=True,
+            text=True,
         )
     except (OSError, subprocess.CalledProcessError) as error:
         sys.stderr.write(f"check_c_exports: nm failed: {error}\n")
@@ -112,18 +120,18 @@ def exported_names(library, darwin):
     return names
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Compare the exports of a library with its headers; return the exit code."""
     if len(argv) < 2:
         sys.stderr.write("usage: check_c_exports.py <library> <header>...\n")
         return 1
     library, headers = argv[0], argv[1:]
-    exported = exported_names(library, sys.platform == "darwin")
+    exported = exported_names(library, darwin=sys.platform == "darwin")
     if exported is None:
         return 1
     declared = set()
     for header in headers:
-        with open(header, encoding="utf-8") as handle:
-            declared |= header_names(handle.read())
+        declared |= header_names(pathlib.Path(header).read_text(encoding="utf-8"))
     if not exported or not declared:
         sys.stderr.write(
             f"check_c_exports: empty list: {len(exported)} exported, {len(declared)} declared\n"

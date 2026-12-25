@@ -1,4 +1,4 @@
-"""Replay tests/fd_weights_data and tests/uncertain_data through the Python package; invalid inputs."""
+"""Replay tests/fd_weights_data and tests/uncertain_data through the package; invalid inputs."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ def _rows(path: str) -> list[list[str]]:
 
 
 def test_given_100_fd_cases_when_weights_computed_then_within_1e12_of_largest_weight() -> None:
+    """Check given 100 fd cases when weights computed then within 1e12 of largest weight."""
     rows = _rows("fd_weights_data/fd_weights.tsv")
     assert len(rows) == 100
     for r in rows:
@@ -31,6 +32,7 @@ def test_given_100_fd_cases_when_weights_computed_then_within_1e12_of_largest_we
 
 
 def test_given_60_influence_cases_when_weights_computed_then_within_1e12() -> None:
+    """Check given 60 influence cases when weights computed then within 1e12."""
     rows = _rows("uncertain_data/weights.tsv")
     assert len(rows) == 60
     kinds = {"not_a_knot": 0, "natural": 1, "clamped": 2}
@@ -46,8 +48,11 @@ def test_given_60_influence_cases_when_weights_computed_then_within_1e12() -> No
 
 
 def test_given_numpy_arrays_and_many_queries_when_called_then_two_arrays_come_back() -> None:
+    """Check given numpy arrays and many queries when called then two arrays come back."""
     x = np.array([0.0, 1.0])
-    values, unc = rm.linear_u(x, np.array([10.0, 20.0]), np.array([0.2, 0.2]), np.array([0.0, 0.5, 1.0]))
+    values, unc = rm.linear_u(
+        x, np.array([10.0, 20.0]), np.array([0.2, 0.2]), np.array([0.0, 0.5, 1.0])
+    )
     assert list(values) == [10.0, 15.0, 20.0]
     assert abs(unc[1] - 0.1414213562373095) < 1e-15
     v, u = rm.derivative_at_u(np.arange(5.0), np.arange(5.0) ** 2, [0.1] * 5, 1.5, 1, 3)
@@ -58,6 +63,7 @@ def test_given_numpy_arrays_and_many_queries_when_called_then_two_arrays_come_ba
 
 
 def test_given_invalid_input_when_called_then_error_is_raised() -> None:
+    """Check given invalid input when called then error is raised."""
     with pytest.raises(rm.NotIncreasingError):
         rm.derivative_sampled([0.0, 1.0, 1.0], [0.0, 1.0, 2.0], 1, 2)
     with pytest.raises(rm.InvalidInputError):

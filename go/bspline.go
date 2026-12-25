@@ -96,8 +96,8 @@ func bsplineSpan[T Float](t []T, k, n int, x T) int {
 	return lo
 }
 
-func bsplineLocate[T Float](t []T, k int, x T, ext Extrapolate) (int, int, error) {
-	n, err := checkKnots(t, k)
+func bsplineLocate[T Float](t []T, k int, x T, ext Extrapolate) (n, span int, err error) {
+	n, err = checkKnots(t, k)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -369,7 +369,13 @@ func abs0[T Float](v T) T {
 func solveBanded[T Float](work []T, n, k int) error {
 	w := 3*k + 1
 	a, rhs := work[:n*w], work[n*w:]
-	at := func(r, col int) *T { p, _ := bandPos(r, col, k); return &a[p] }
+	at := func(r, col int) *T {
+		p, perr := bandPos(r, col, k)
+		if perr != nil {
+			panic(perr) // unreachable: callers keep col+k >= r
+		}
+		return &a[p]
+	}
 	for c := 0; c < n; c++ {
 		last := min(c+k, n-1)
 		end := min(c+2*k, n-1)
@@ -455,7 +461,7 @@ func fillEndRows[T Float](work, t []T, k, n, h int, clamped bool, left, right []
 	return nil
 }
 
-func interpolateCore[T Float](t, x, y []T, k int, clamped bool, left, right []T, c, work []T) error {
+func interpolateCore[T Float](t, x, y []T, k int, clamped bool, left, right, c, work []T) error {
 	n, err := checkKnots(t, k)
 	if err != nil {
 		return err
@@ -608,7 +614,7 @@ func BsplineInterpolateEnd[T Float](x, y []T, k int, end BsplineEnd[T], t, c, wo
 }
 
 // BsplineLeastSquares writes into c the coefficients of the spline on knots t that
-// minimises the sum of squared errors at (x, y). x is non-decreasing with at least
+// minimizes the sum of squared errors at (x, y). x is non-decreasing with at least
 // n=len(t)-k-1 points inside [t_k, t_n] and meets the Schoenberg-Whitney conditions.
 // work needs BsplineWorkLen(n,k) values. Errors: as BsplineInterpolateKnots, TooFewPointsError named x.
 func BsplineLeastSquares[T Float](t, x, y []T, k int, c, work []T) error {

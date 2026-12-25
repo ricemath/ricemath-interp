@@ -16,7 +16,12 @@ from typing import Any
 import methods
 import mpmath
 
-OUT = pathlib.Path(__file__).resolve().parent.parent.parent / "tests" / "uncertain_data" / "weights.tsv"
+OUT = (
+    pathlib.Path(__file__).resolve().parent.parent.parent
+    / "tests"
+    / "uncertain_data"
+    / "weights.tsv"
+)
 ENDS = {
     "not_a_knot": [],
     "natural": [],
@@ -60,7 +65,9 @@ def weights(method: str, x: list[float], vals: list[float], xq: float) -> list[A
 
 def main() -> None:
     """Write the data file."""
-    rows = ["# generator: tools/oracle/gen_interp_u.py (mpmath " + mpmath.__version__ + ", 40 digits)"]
+    rows = [
+        "# generator: tools/oracle/gen_interp_u.py (mpmath " + mpmath.__version__ + ", 40 digits)"
+    ]
     names = ["linear", "not_a_knot", "natural", "clamped", "second"]
     for case in range(60):
         method = names[case % 5]
@@ -68,7 +75,9 @@ def main() -> None:
         x = grid(n, case + 1)
         j = (case * 5) % (n - 1)
         h = x[j + 1] - x[j]
-        xq = [x[j] + h / 2, x[j] + h / 1024, x[j + 1] - h / 1024, x[j + 1], x[j]][case % 5 if case % 3 else 0]
+        xq = [x[j] + h / 2, x[j] + h / 1024, x[j + 1] - h / 1024, x[j + 1], x[j]][
+            case % 5 if case % 3 else 0
+        ]
         vals = ENDS.get(method, [])
         w = weights(method, x, vals, xq)
         rows.append(

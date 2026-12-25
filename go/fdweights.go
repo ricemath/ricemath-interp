@@ -222,10 +222,10 @@ func fdCheckUncertainty[T Float](uy []T, n int) error {
 	return nil
 }
 
-func fdWindow[T Float](x, y, u []T, start int, x0 T, m, points int) (T, T) {
+func fdWindow[T Float](x, y, u []T, start int, x0 T, m, points int) (value, sd T) {
 	var w, work [maxFDNodes]T
 	fdCore(x0, x[start:start+points], m, w[:points], work[:])
-	var value, variance T
+	var variance T
 	for j := 0; j < points; j++ {
 		value += w[j] * y[start+j]
 	}

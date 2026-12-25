@@ -48,7 +48,10 @@ def _run(cfunc: Callable[..., int], args: list) -> None:
 
 
 def _declare(ctx: _Ctx, base: str, kinds: str) -> Callable[..., int]:
-    """Declare `rm_interp_<base><suffix>`. Kinds: p array, z size, T scalar, i int32, s size_t out."""
+    """Declare `rm_interp_<base><suffix>`.
+
+    Kinds: p array, z size, T scalar, i int32, s size_t out.
+    """
     table = {
         "p": ctx.ptr,
         "z": _SIZE,
@@ -62,9 +65,7 @@ def _declare(ctx: _Ctx, base: str, kinds: str) -> Callable[..., int]:
     return func
 
 
-def _opt(
-    arr: Callable[..., ctypes.Array], values: Sequence[float] | None
-) -> ctypes.Array | None:
+def _opt(arr: Callable[..., ctypes.Array], values: Sequence[float] | None) -> ctypes.Array | None:
     """Return a C array for a non-empty optional sequence, else None."""
     return arr(values) if values is not None and len(values) else None
 
@@ -92,14 +93,12 @@ def _eval_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
     def bspline_basis_derivs(
         t: Sequence[float], k: int, x: float, order: int
     ) -> tuple[list[float], int]:
-        """Return the basis values and derivatives of orders 0 to `order` (row-major) and the span."""
+        """Return basis values and derivatives of orders 0 to `order` (row-major) and the span."""
         out, span = arr((order + 1) * (k + 1)), _SIZE()
         _run(derivs_c, [arr(t), len(t), k, x, order, out, len(out), ctypes.byref(span)])
         return list(out), span.value
 
-    def bspline_value(
-        t: Sequence[float], c: Sequence[float], k: int, x: float
-    ) -> float:
+    def bspline_value(t: Sequence[float], c: Sequence[float], k: int, x: float) -> float:
         """Return the value of the spline at `x`."""
         out = arr(1)
         _run(value_c, [arr(t), len(t), arr(c), len(c), k, x, out])
@@ -323,7 +322,18 @@ def _aaa_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
         m = _SIZE(0)
         _run(
             fit_c,
-            [arr(z), arr(f), len(z), tolerance, max_degree, out, len(out), work, len(work), ctypes.byref(m)],
+            [
+                arr(z),
+                arr(f),
+                len(z),
+                tolerance,
+                max_degree,
+                out,
+                len(out),
+                work,
+                len(work),
+                ctypes.byref(m),
+            ],
         )
         return list(out)[: 3 * m.value]
 

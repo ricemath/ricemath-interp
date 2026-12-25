@@ -29,7 +29,7 @@ func (o Outside) String() string {
 }
 
 // place returns the coordinate to use on one axis and whether it was moved to the edge.
-func place[T Float](x []T, t T, mode Outside) (T, bool, error) {
+func place[T Float](x []T, t T, mode Outside) (v T, clamped bool, err error) {
 	first, last := x[0], x[len(x)-1]
 	if t >= first && t <= last {
 		return t, false, nil

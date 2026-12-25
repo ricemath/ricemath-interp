@@ -6,9 +6,9 @@ import (
 	"testing"
 )
 
-func smRun(t *testing.T, r []string, f func(x, y, w, fit, slopes, work []float64) (SmoothingFit[float64], error)) ([]float64, SmoothingFit[float64], []float64, []float64) {
+func smRun(t *testing.T, r []string, f func(x, y, w, fit, slopes, work []float64) (SmoothingFit[float64], error)) (fit []float64, res SmoothingFit[float64], x, y []float64) {
 	t.Helper()
-	x, y := tsvList(r[2]), tsvList(r[3])
+	x, y = tsvList(r[2]), tsvList(r[3])
 	w := tsvList(r[4])
 	n := len(x)
 	fit, slopes := make([]float64, n), make([]float64, n)

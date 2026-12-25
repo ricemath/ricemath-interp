@@ -40,15 +40,15 @@ func uFinish[T Float](v T) T {
 	return 0
 }
 
-func uCell[T Float](x []T, q T) (int, T, error) {
-	if err := uCheckScalar("xq", q, false); err != nil {
+func uCell[T Float](x []T, q T) (i int, frac T, err error) {
+	if err = uCheckScalar("xq", q, false); err != nil {
 		return 0, 0, err
 	}
 	n := len(x)
 	if q < x[0] || q > x[n-1] {
 		return 0, 0, &OutsideGridError{}
 	}
-	i := FindInterval(x, q)
+	i = FindInterval(x, q)
 	return i, (q - x[i]) / (x[i+1] - x[i]), nil
 }
 
@@ -182,8 +182,8 @@ func LinearUCov[T Float](x, y, cov []T, xq T) (value, uncertainty T, err error) 
 	if len(cov) != n*n {
 		return 0, 0, &LengthMismatchError{"cov", n * n, len(cov)}
 	}
-	if err = CheckValues("cov", cov, n*n); err != nil {
-		return 0, 0, err
+	if cerr := CheckValues("cov", cov, n*n); cerr != nil {
+		return 0, 0, cerr
 	}
 	c := func(r, s int) T { return cov[r*n+s] }
 	if c(i, i) < 0 || c(i+1, i+1) < 0 {
@@ -262,22 +262,22 @@ func CovarianceBetweenLinear[T Float](x, uY []T, xq1, xq2 T) (T, error) {
 	return total, nil
 }
 
-func uCubicValue[T Float](x, y []T, end EndCondition[T], xq T, scratch []T) (T, T, error) {
+func uCubicValue[T Float](x, y []T, end EndCondition[T], xq T, scratch []T) (value, slope T, err error) {
 	n := len(x)
 	d, scr := scratch[:n], scratch[n:2*n]
-	if err := CubicSplineSlopes(x, y, end, scr, d); err != nil {
+	if err = CubicSplineSlopes(x, y, end, scr, d); err != nil {
 		return 0, 0, err
 	}
 	c, err := NewPiecewiseCubic(x, y, d, ExtrapolateError)
 	if err != nil {
 		return 0, 0, err
 	}
-	v, err := c.Value(xq)
+	value, err = c.Value(xq)
 	if err != nil {
 		return 0, 0, err
 	}
-	s, err := c.Derivative(xq)
-	return v, s, err
+	slope, err = c.Derivative(xq)
+	return value, slope, err
 }
 
 // CubicU returns the cubic spline value at xq and its standard uncertainty for

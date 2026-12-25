@@ -14,8 +14,10 @@ ROOT = Path(__file__).resolve().parents[2]
 HEADER = ROOT / "capi/include/ricemath_interp.h"
 OUT = ROOT / "matlab/generated"
 COPY = "Copyright (c) 2026 Kevin J. Rice"
-KINDS = ("too_few_points not_increasing not_finite length_mismatch buffer_too_short "
-         "invalid_input outside_grid out_of_range null_pointer panic unknown_error")
+KINDS = (
+    "too_few_points not_increasing not_finite length_mismatch buffer_too_short "
+    "invalid_input outside_grid out_of_range null_pointer panic unknown_error"
+)
 DOC = {
     "x": "x    real vector, strictly increasing grid (unit of the abscissa).",
     "y": "y    real vector, values at x (same length as x; for a grid: second axis).",
@@ -32,47 +34,142 @@ DOC = {
 EXT = "extrapolate  0 (default): error outside the grid; 1: evaluate the end piece."
 # name: (what, arrays, scalars, has_ext, outputs, call kind, text)
 SPEC = {
-    "check_grid": ("Check a grid", "x", "min_points", 0, [], "check_grid",
-                   "Throws when the grid is not valid; returns true otherwise."),
-    "check_values": ("Check that all values are finite", "v", "", 0, [], "check_values",
-                     "Throws when a value is not finite; returns true otherwise."),
-    "find_interval": ("Find the interval of a point", "x", "t", 0, ["index"], "find",
-                      "Result: zero-based interval index (as the C library gives it)."),
-    "linear_eval": ("Evaluate a linear interpolant", "x y", "t", 1,
-                    ["value", "derivative"], "curve", "Result: struct, size of t."),
-    "linear_integral": ("Integrate a linear interpolant", "x y", "a b", 1,
-                        ["integral"], "curve", "Result: integral from a to b."),
-    "cubic_eval": ("Evaluate a cubic Hermite interpolant", "x y d", "t", 1,
-                   ["value", "first_derivative", "second_derivative"], "curve",
-                   "Result: struct, size of t."),
-    "cubic_integral": ("Integrate a cubic Hermite interpolant", "x y d", "a b", 1,
-                       ["integral"], "curve", "Result: integral from a to b."),
-    "bilinear": ("Evaluate a bilinear grid interpolant", "x y z", "px py", 1,
-                 ["value", "dz_dx", "dz_dy"], "grid", "Result: struct, size of px."),
+    "check_grid": (
+        "Check a grid",
+        "x",
+        "min_points",
+        0,
+        [],
+        "check_grid",
+        "Throws when the grid is not valid; returns true otherwise.",
+    ),
+    "check_values": (
+        "Check that all values are finite",
+        "v",
+        "",
+        0,
+        [],
+        "check_values",
+        "Throws when a value is not finite; returns true otherwise.",
+    ),
+    "find_interval": (
+        "Find the interval of a point",
+        "x",
+        "t",
+        0,
+        ["index"],
+        "find",
+        "Result: zero-based interval index (as the C library gives it).",
+    ),
+    "linear_eval": (
+        "Evaluate a linear interpolant",
+        "x y",
+        "t",
+        1,
+        ["value", "derivative"],
+        "curve",
+        "Result: struct, size of t.",
+    ),
+    "linear_integral": (
+        "Integrate a linear interpolant",
+        "x y",
+        "a b",
+        1,
+        ["integral"],
+        "curve",
+        "Result: integral from a to b.",
+    ),
+    "cubic_eval": (
+        "Evaluate a cubic Hermite interpolant",
+        "x y d",
+        "t",
+        1,
+        ["value", "first_derivative", "second_derivative"],
+        "curve",
+        "Result: struct, size of t.",
+    ),
+    "cubic_integral": (
+        "Integrate a cubic Hermite interpolant",
+        "x y d",
+        "a b",
+        1,
+        ["integral"],
+        "curve",
+        "Result: integral from a to b.",
+    ),
+    "bilinear": (
+        "Evaluate a bilinear grid interpolant",
+        "x y z",
+        "px py",
+        1,
+        ["value", "dz_dx", "dz_dy"],
+        "grid",
+        "Result: struct, size of px.",
+    ),
 }
-DOC.update({"slopes": "slopes  real vector, 3*numel(x)*numel(y), row-major zx, zy, zxy blocks.",
-            "kind": ("kind  scalar end code: 0 not-a-knot, 1 natural, 2 clamped, "
-                     "3 second derivative."),
-            "left": "left  scalar left endpoint slope or second derivative (codes 2 or 3).",
-            "right": "right  scalar right endpoint slope or second derivative (codes 2 or 3)."})
-for _name in ("akima_slopes", "makima_slopes", "pchip_slopes", "periodic_spline_slopes",
-              "cubic_spline_slopes"):
-    SPEC[_name] = ("Compute " + _name.replace("_", " "), "x y",
-                   "kind left right" if _name == "cubic_spline_slopes" else "", 0,
-                   ["slopes"], "slopes", "Result: column vector, numel(x) elements.")
-SPEC["bicubic_slopes"] = ("Compute bicubic grid slopes", "x y z", "", 0, ["slopes"],
-                          "grid_slopes", "Result: column vector of row-major zx, zy, zxy blocks.")
-SPEC["bicubic"] = ("Evaluate a bicubic grid interpolant", "x y z slopes", "px py", 1,
-                   ["value", "dz_dx", "dz_dy"], "grid", "Result: struct, size of px.")
+DOC.update(
+    {
+        "slopes": "slopes  real vector, 3*numel(x)*numel(y), row-major zx, zy, zxy blocks.",
+        "kind": ("kind  scalar end code: 0 not-a-knot, 1 natural, 2 clamped, 3 second derivative."),
+        "left": "left  scalar left endpoint slope or second derivative (codes 2 or 3).",
+        "right": "right  scalar right endpoint slope or second derivative (codes 2 or 3).",
+    }
+)
+for _name in (
+    "akima_slopes",
+    "makima_slopes",
+    "pchip_slopes",
+    "periodic_spline_slopes",
+    "cubic_spline_slopes",
+):
+    SPEC[_name] = (
+        "Compute " + _name.replace("_", " "),
+        "x y",
+        "kind left right" if _name == "cubic_spline_slopes" else "",
+        0,
+        ["slopes"],
+        "slopes",
+        "Result: column vector, numel(x) elements.",
+    )
+SPEC["bicubic_slopes"] = (
+    "Compute bicubic grid slopes",
+    "x y z",
+    "",
+    0,
+    ["slopes"],
+    "grid_slopes",
+    "Result: column vector of row-major zx, zy, zxy blocks.",
+)
+SPEC["bicubic"] = (
+    "Evaluate a bicubic grid interpolant",
+    "x y z slopes",
+    "px py",
+    1,
+    ["value", "dz_dx", "dz_dy"],
+    "grid",
+    "Result: struct, size of px.",
+)
 for _name, _arrays in (("linear_values_sorted", "x y t"), ("cubic_values_sorted", "x y d t")):
-    SPEC[_name] = ("Evaluate sorted query points", _arrays, "", 1, ["values"], "batch",
-                   "Result: column vector, numel(t) elements; t must be nondecreasing.")
-PRE = {"grid": ("  if numel(z) == numel(x) * numel(y) && ~isequal(size(z), [numel(x), numel(y)])\n"
-                "    error('ricemath:interp:length_mismatch', 'z must be numel(x)-by-numel(y)');\n"
-                "  end\n  z = z.';\n")}
+    SPEC[_name] = (
+        "Evaluate sorted query points",
+        _arrays,
+        "",
+        1,
+        ["values"],
+        "batch",
+        "Result: column vector, numel(t) elements; t must be nondecreasing.",
+    )
+PRE = {
+    "grid": (
+        "  if numel(z) == numel(x) * numel(y) && ~isequal(size(z), [numel(x), numel(y)])\n"
+        "    error('ricemath:interp:length_mismatch', 'z must be numel(x)-by-numel(y)');\n"
+        "  end\n  z = z.';\n"
+    )
+}
 
 
-# Spline functions: name -> (summary, [(parameter, default or None, help)], call order, result text).
+# Spline functions: name -> (summary, [(parameter, default or None, help)], call order,
+# result text).
 # The adapter code is in matlab/src/mex_splines.h. Weights and end values are optional.
 _T = "t    real vector, knots, not decreasing; n coefficients need n + k + 1 knots."
 _C = "c    real vector, coefficients."
@@ -81,83 +178,189 @@ _X = "x    real scalar, the point (inside the knots)."
 _XY = "x, y  real vectors, the data points (same length)."
 _SW = "w    real vector of weights, or [] (default) for unit weights."
 SPLINES = {
-    "bspline_basis": ("Basis functions of a B-spline", [("t", None, _T), ("k", None, _K), ("x", None, _X)],
-                      "t k x", "Result: struct with values (k+1 basis values) and span (zero-based span index)."),
-    "bspline_basis_derivs": ("Basis functions and derivatives of a B-spline",
-                             [("t", None, _T), ("k", None, _K), ("x", None, _X),
-                              ("order", None, "order  highest derivative order.")], "t k x order",
-                             "Result: struct with values ((order+1)-by-(k+1), row r holds the derivative of order r) and span."),
-    "bspline_value": ("Value of a B-spline", [("t", None, _T), ("c", None, _C), ("k", None, _K), ("x", None, _X)],
-                      "t c k x", "Result: the value at x."),
-    "bspline_derivative": ("Derivative of a B-spline",
-                           [("t", None, _T), ("c", None, _C), ("k", None, _K), ("x", None, _X),
-                            ("order", None, "order  derivative order."),
-                            ("extrapolate", "0", EXT)], "t c k x order extrapolate",
-                           "Result: the derivative at x."),
-    "bspline_integral": ("Integral of a B-spline",
-                         [("t", None, _T), ("c", None, _C), ("k", None, _K),
-                          ("a", None, "a    real scalar, lower limit."), ("b", None, "b    real scalar, upper limit.")],
-                         "t c k a b", "Result: the integral from a to b."),
-    "bspline_insert_knot": ("Insert a knot into a B-spline", [("t", None, _T), ("c", None, _C), ("k", None, _K), ("x", None, _X)],
-                            "t c k x", "Result: struct with t and c; the curve does not change."),
-    "bspline_interpolate_knots": ("Interpolating spline on given knots",
-                                  [("t", None, _T), ("x", None, "x    real vector, abscissae."),
-                                   ("y", None, "y    real vector, values at x."), ("k", None, _K)],
-                                  "t x y k", "Result: column vector of coefficients."),
-    "bspline_interpolate": ("Interpolating spline with not-a-knot ends",
-                            [("x", None, "x    real vector, abscissae, strictly increasing."),
-                             ("y", None, "y    real vector, values at x."), ("k", None, _K)],
-                            "x y k", "Result: struct with knots t and coefficients c."),
-    "bspline_interpolate_end": ("Interpolating spline with an end rule",
-                                [("x", None, "x    real vector, abscissae, strictly increasing."),
-                                 ("y", None, "y    real vector, values at x."), ("k", None, _K),
-                                 ("end", "0", "end  0 not-a-knot (default), 1 natural, 2 clamped (odd k)."),
-                                 ("left", "[]", "left, right  (k-1)/2 end derivatives for end 2; [] otherwise."),
-                                 ("right", "[]", None)],
-                                "x y k end left right", "Result: struct with knots t and coefficients c."),
-    "bspline_least_squares": ("Least-squares spline on given knots",
-                              [("t", None, _T), ("x", None, "x    real vector, abscissae."),
-                               ("y", None, "y    real vector, values at x."), ("k", None, _K)],
-                              "t x y k", "Result: column vector of coefficients."),
-    "smoothing_spline_lambda": ("Smoothing spline with a given penalty",
-                                [("x", None, "x    real vector, abscissae, strictly increasing."),
-                                 ("y", None, "y    real vector, noisy values at x."),
-                                 ("lambda", None, "lambda  penalty, at least 0."), ("w", "[]", _SW)],
-                                "x y w lambda", "Result: struct with fit, slopes, lambda, edf and sse."),
-    "smoothing_spline_sse": ("Smoothing spline with a given weighted squared error",
-                             [("x", None, "x    real vector, abscissae, strictly increasing."),
-                              ("y", None, "y    real vector, noisy values at x."),
-                              ("target", None, "target  the weighted squared error to reach."), ("w", "[]", _SW)],
-                             "x y w target", "Result: struct with fit, slopes, lambda, edf and sse."),
-    "smoothing_spline_gcv": ("Smoothing spline, penalty by cross-validation",
-                             [("x", None, "x    real vector, abscissae, strictly increasing."),
-                              ("y", None, "y    real vector, noisy values at x."), ("w", "[]", _SW)],
-                             "x y w 0", "Result: struct with fit, slopes, lambda, edf and sse."),
-    "floater_hormann_weights": ("Weights of a Floater-Hormann rational interpolant",
-                                [("x", None, "x    real vector, abscissae, strictly increasing."),
-                                 ("d", None, "d    blending degree, a whole number from 0 to numel(x)-1.")],
-                                "x d", "Result: column vector of numel(x) weights."),
-    "barycentric_rational_eval": ("Value of a barycentric rational interpolant",
-                                  [("x", None, "x    real vector, abscissae, strictly increasing."),
-                                   ("y", None, "y    real vector, values at x."),
-                                   ("w", None, "w    real vector, weights from floater_hormann_weights."),
-                                   ("t", None, "t    real scalar, the point (unit of x)."),
-                                   ("extrapolate", "0", EXT)],
-                                  "x y w t extrapolate", "Result: the value at t."),
-    "barycentric_rational_derivative": ("Derivative of a barycentric rational interpolant",
-                                        [("x", None, "x    real vector, abscissae, strictly increasing."),
-                                         ("y", None, "y    real vector, values at x."),
-                                         ("w", None, "w    real vector, weights from floater_hormann_weights."),
-                                         ("t", None, "t    real scalar, the point (unit of x)."),
-                                         ("extrapolate", "0", EXT)],
-                                        "x y w t extrapolate", "Result: the first derivative at t."),
-    "floater_hormann": ("Floater-Hormann rational interpolation at one point",
-                        [("x", None, "x    real vector, abscissae, strictly increasing."),
-                         ("y", None, "y    real vector, values at x."),
-                         ("d", None, "d    blending degree, a whole number from 0 to numel(x)-1 (3 is a good start)."),
-                         ("t", None, "t    real scalar, the point (unit of x)."),
-                         ("extrapolate", "0", EXT)],
-                        "x y d t extrapolate", "Result: the value at t."),
+    "bspline_basis": (
+        "Basis functions of a B-spline",
+        [("t", None, _T), ("k", None, _K), ("x", None, _X)],
+        "t k x",
+        "Result: struct with values (k+1 basis values) and span (zero-based span index).",
+    ),
+    "bspline_basis_derivs": (
+        "Basis functions and derivatives of a B-spline",
+        [
+            ("t", None, _T),
+            ("k", None, _K),
+            ("x", None, _X),
+            ("order", None, "order  highest derivative order."),
+        ],
+        "t k x order",
+        (
+            "Result: struct with values ((order+1)-by-(k+1), row r holds the derivative of order r)"
+            " and span."
+        ),
+    ),
+    "bspline_value": (
+        "Value of a B-spline",
+        [("t", None, _T), ("c", None, _C), ("k", None, _K), ("x", None, _X)],
+        "t c k x",
+        "Result: the value at x.",
+    ),
+    "bspline_derivative": (
+        "Derivative of a B-spline",
+        [
+            ("t", None, _T),
+            ("c", None, _C),
+            ("k", None, _K),
+            ("x", None, _X),
+            ("order", None, "order  derivative order."),
+            ("extrapolate", "0", EXT),
+        ],
+        "t c k x order extrapolate",
+        "Result: the derivative at x.",
+    ),
+    "bspline_integral": (
+        "Integral of a B-spline",
+        [
+            ("t", None, _T),
+            ("c", None, _C),
+            ("k", None, _K),
+            ("a", None, "a    real scalar, lower limit."),
+            ("b", None, "b    real scalar, upper limit."),
+        ],
+        "t c k a b",
+        "Result: the integral from a to b.",
+    ),
+    "bspline_insert_knot": (
+        "Insert a knot into a B-spline",
+        [("t", None, _T), ("c", None, _C), ("k", None, _K), ("x", None, _X)],
+        "t c k x",
+        "Result: struct with t and c; the curve does not change.",
+    ),
+    "bspline_interpolate_knots": (
+        "Interpolating spline on given knots",
+        [
+            ("t", None, _T),
+            ("x", None, "x    real vector, abscissae."),
+            ("y", None, "y    real vector, values at x."),
+            ("k", None, _K),
+        ],
+        "t x y k",
+        "Result: column vector of coefficients.",
+    ),
+    "bspline_interpolate": (
+        "Interpolating spline with not-a-knot ends",
+        [
+            ("x", None, "x    real vector, abscissae, strictly increasing."),
+            ("y", None, "y    real vector, values at x."),
+            ("k", None, _K),
+        ],
+        "x y k",
+        "Result: struct with knots t and coefficients c.",
+    ),
+    "bspline_interpolate_end": (
+        "Interpolating spline with an end rule",
+        [
+            ("x", None, "x    real vector, abscissae, strictly increasing."),
+            ("y", None, "y    real vector, values at x."),
+            ("k", None, _K),
+            ("end", "0", "end  0 not-a-knot (default), 1 natural, 2 clamped (odd k)."),
+            ("left", "[]", "left, right  (k-1)/2 end derivatives for end 2; [] otherwise."),
+            ("right", "[]", None),
+        ],
+        "x y k end left right",
+        "Result: struct with knots t and coefficients c.",
+    ),
+    "bspline_least_squares": (
+        "Least-squares spline on given knots",
+        [
+            ("t", None, _T),
+            ("x", None, "x    real vector, abscissae."),
+            ("y", None, "y    real vector, values at x."),
+            ("k", None, _K),
+        ],
+        "t x y k",
+        "Result: column vector of coefficients.",
+    ),
+    "smoothing_spline_lambda": (
+        "Smoothing spline with a given penalty",
+        [
+            ("x", None, "x    real vector, abscissae, strictly increasing."),
+            ("y", None, "y    real vector, noisy values at x."),
+            ("lambda", None, "lambda  penalty, at least 0."),
+            ("w", "[]", _SW),
+        ],
+        "x y w lambda",
+        "Result: struct with fit, slopes, lambda, edf and sse.",
+    ),
+    "smoothing_spline_sse": (
+        "Smoothing spline with a given weighted squared error",
+        [
+            ("x", None, "x    real vector, abscissae, strictly increasing."),
+            ("y", None, "y    real vector, noisy values at x."),
+            ("target", None, "target  the weighted squared error to reach."),
+            ("w", "[]", _SW),
+        ],
+        "x y w target",
+        "Result: struct with fit, slopes, lambda, edf and sse.",
+    ),
+    "smoothing_spline_gcv": (
+        "Smoothing spline, penalty by cross-validation",
+        [
+            ("x", None, "x    real vector, abscissae, strictly increasing."),
+            ("y", None, "y    real vector, noisy values at x."),
+            ("w", "[]", _SW),
+        ],
+        "x y w 0",
+        "Result: struct with fit, slopes, lambda, edf and sse.",
+    ),
+    "floater_hormann_weights": (
+        "Weights of a Floater-Hormann rational interpolant",
+        [
+            ("x", None, "x    real vector, abscissae, strictly increasing."),
+            ("d", None, "d    blending degree, a whole number from 0 to numel(x)-1."),
+        ],
+        "x d",
+        "Result: column vector of numel(x) weights.",
+    ),
+    "barycentric_rational_eval": (
+        "Value of a barycentric rational interpolant",
+        [
+            ("x", None, "x    real vector, abscissae, strictly increasing."),
+            ("y", None, "y    real vector, values at x."),
+            ("w", None, "w    real vector, weights from floater_hormann_weights."),
+            ("t", None, "t    real scalar, the point (unit of x)."),
+            ("extrapolate", "0", EXT),
+        ],
+        "x y w t extrapolate",
+        "Result: the value at t.",
+    ),
+    "barycentric_rational_derivative": (
+        "Derivative of a barycentric rational interpolant",
+        [
+            ("x", None, "x    real vector, abscissae, strictly increasing."),
+            ("y", None, "y    real vector, values at x."),
+            ("w", None, "w    real vector, weights from floater_hormann_weights."),
+            ("t", None, "t    real scalar, the point (unit of x)."),
+            ("extrapolate", "0", EXT),
+        ],
+        "x y w t extrapolate",
+        "Result: the first derivative at t.",
+    ),
+    "floater_hormann": (
+        "Floater-Hormann rational interpolation at one point",
+        [
+            ("x", None, "x    real vector, abscissae, strictly increasing."),
+            ("y", None, "y    real vector, values at x."),
+            (
+                "d",
+                None,
+                "d    blending degree, a whole number from 0 to numel(x)-1 (3 is a good start).",
+            ),
+            ("t", None, "t    real scalar, the point (unit of x)."),
+            ("extrapolate", "0", EXT),
+        ],
+        "x y d t extrapolate",
+        "Result: the value at t.",
+    ),
 }
 
 
@@ -166,20 +369,39 @@ def spline_wrapper(name: str, spec: tuple) -> str:
     what, params, order, result = spec
     names = [p[0] for p in params]
     required = [p[0] for p in params if p[1] is None]
-    lines = [f"function [out, err] = {name}({', '.join(names)})",
-             f"%{name.upper()} {what}.", f"%   out = ricemath.interp.{name}({', '.join(required)})",
-             "%", "%   Inputs (real, double or single; single calls the f32 export)"]
+    lines = [
+        f"function [out, err] = {name}({', '.join(names)})",
+        f"%{name.upper()} {what}.",
+        f"%   out = ricemath.interp.{name}({', '.join(required)})",
+        "%",
+        "%   Inputs (real, double or single; single calls the f32 export)",
+    ]
     lines += ["%     " + p[2] for p in params if p[2]]
-    kinds = textwrap.wrap(KINDS.replace(" ", ", "), 80, initial_indent="%     ",
-                          subsequent_indent="%     ")
-    lines += ["%", f"%   {result}", "%", "%   Errors: identifier ricemath:interp:<kind>, kind one of:", *kinds,
-              "%   [out, err] returns [] and C error details on failure; err is [] on success.",
-              "%   One output throws with the Rust Display message.", "%", "%   " + COPY]
+    kinds = textwrap.wrap(
+        KINDS.replace(" ", ", "), 80, initial_indent="%     ", subsequent_indent="%     "
+    )
+    lines += [
+        "%",
+        f"%   {result}",
+        "%",
+        "%   Errors: identifier ricemath:interp:<kind>, kind one of:",
+        *kinds,
+        "%   [out, err] returns [] and C error details on failure; err is [] on success.",
+        "%   One output throws with the Rust Display message.",
+        "%",
+        "%   " + COPY,
+    ]
     for p in params:
         if p[1] is not None:
             lines += [f"  if nargin < {names.index(p[0]) + 1}", f"    {p[0]} = {p[1]};", "  end"]
     call = f"ricemath_interp_call('{name}', {', '.join(order.split())})"
-    lines += ["  if nargout > 1", f"    [out, err] = {call};", "  else", f"    out = {call};", "  end"]
+    lines += [
+        "  if nargout > 1",
+        f"    [out, err] = {call};",
+        "  else",
+        f"    out = {call};",
+        "  end",
+    ]
     return mstyle("\n".join(lines) + "\nend\n")
 
 
@@ -227,17 +449,20 @@ def buffer_body(name: str, kind: str, ty: str, sfx: str, a: list) -> list:
     if kind == "slopes":
         args = f"{a[0]}, {a[1]}, c->len[0]"
         if name == "cubic_spline_slopes":
-            lines += ["int32_t end_kind;", ("if (!(c->s[0] >= 0.0 && c->s[0] <= 3.0) || "
-                      "c->s[0] != (double)(int32_t)c->s[0]) { end_kind = -1; } "
-                      "else { end_kind = (int32_t)c->s[0]; }"),
-                      (f"rm_interp_end{sfx} end = {{end_kind, "
-                      f"({ty})c->s[1], ({ty})c->s[2]}};")]
+            lines += [
+                "int32_t end_kind;",
+                (
+                    "if (!(c->s[0] >= 0.0 && c->s[0] <= 3.0) || "
+                    "c->s[0] != (double)(int32_t)c->s[0]) { end_kind = -1; } "
+                    "else { end_kind = (int32_t)c->s[0]; }"
+                ),
+                (f"rm_interp_end{sfx} end = {{end_kind, ({ty})c->s[1], ({ty})c->s[2]}};"),
+            ]
             args += ", end"
         if "spline" in name:
             work = "c->len[0]" + (" * 2U" if name == "periodic_spline_slopes" else "")
     elif kind == "grid_slopes":
-        lines += [(f"rm_interp_grid2{sfx} g = {{{a[0]}, c->len[0], {a[1]}, "
-                  f"c->len[1], {a[2]}}};")]
+        lines += [(f"rm_interp_grid2{sfx} g = {{{a[0]}, c->len[0], {a[1]}, c->len[1], {a[2]}}};")]
         args = "&g"
         work = "3U * (c->len[0] > c->len[1] ? c->len[0] : c->len[1])"
     else:
@@ -247,8 +472,10 @@ def buffer_body(name: str, kind: str, ty: str, sfx: str, a: list) -> list:
     if work is not None:
         lines += [f"{ty} *work = ({ty} *)mxCalloc({work} + 1U, sizeof({ty}));"]
         args += ", work"
-    lines += [f"int32_t st = {fn}({args}, o, d);",
-              "for (size_t i = 0; i < c->count; i++) { out[i] = (double)o[i]; }"]
+    lines += [
+        f"int32_t st = {fn}({args}, o, d);",
+        "for (size_t i = 0; i < c->count; i++) { out[i] = (double)o[i]; }",
+    ]
     if work is not None:
         lines += ["mxFree(work);"]
     return [*lines, "mxFree(o);", "return st;"]
@@ -264,38 +491,66 @@ def body(name: str, spec: tuple, ty: str, sfx: str, key: str) -> list:
     n = max(len(outs), 1)
     if kind == "curve":
         dd = a[2] if len(a) == 3 else "NULL"
-        return [f"rm_interp_curve{sfx} cv = {{{a[0]}, {a[1]}, {dd}, c->len[0], c->ext}};",
-                f"{ty} o[{n}] = {{0}};", f"int32_t st = {fn}(&cv, {s}, o, d);",
-                f"for (size_t i = 0; i < {n}; i++) {{ out[i] = (double)o[i]; }}", "return st;"]
+        return [
+            f"rm_interp_curve{sfx} cv = {{{a[0]}, {a[1]}, {dd}, c->len[0], c->ext}};",
+            f"{ty} o[{n}] = {{0}};",
+            f"int32_t st = {fn}(&cv, {s}, o, d);",
+            f"for (size_t i = 0; i < {n}; i++) {{ out[i] = (double)o[i]; }}",
+            "return st;",
+        ]
     if kind in {"slopes", "grid_slopes", "batch"}:
         return buffer_body(name, kind, ty, sfx, a)
     if kind == "grid":
         slopes = f"{a[3]}, " if name == "bicubic" else ""
-        return [f"rm_interp_grid2{sfx} g = {{{a[0]}, c->len[0], {a[1]}, c->len[1], {a[2]}}};",
-                f"{ty} o[3] = {{0}};", f"int32_t st = {fn}(&g, {slopes}{s}, c->ext, o, d);",
-                "for (size_t i = 0; i < 3; i++) { out[i] = (double)o[i]; }", "return st;"]
+        return [
+            f"rm_interp_grid2{sfx} g = {{{a[0]}, c->len[0], {a[1]}, c->len[1], {a[2]}}};",
+            f"{ty} o[3] = {{0}};",
+            f"int32_t st = {fn}(&g, {slopes}{s}, c->ext, o, d);",
+            "for (size_t i = 0; i < 3; i++) { out[i] = (double)o[i]; }",
+            "return st;",
+        ]
     if kind == "find":
-        return ["size_t o = 0;", f"int32_t st = {fn}({a[0]}, c->len[0], {s}, &o, d);",
-                "out[0] = (double)o;", "return st;"]
+        return [
+            "size_t o = 0;",
+            f"int32_t st = {fn}({a[0]}, c->len[0], {s}, &o, d);",
+            "out[0] = (double)o;",
+            "return st;",
+        ]
     if kind == "check_grid":
-        return [("if (!(c->s[0] >= 0.0 && c->s[0] < 1e9 && "
-                 "c->s[0] == (double)(size_t)c->s[0])) { return RM_INTERP_INVALID_INPUT; }"),
-                f"return {fn}({a[0]}, c->len[0], (size_t)c->s[0], d);"]
+        return [
+            (
+                "if (!(c->s[0] >= 0.0 && c->s[0] < 1e9 && "
+                "c->s[0] == (double)(size_t)c->s[0])) { return RM_INTERP_INVALID_INPUT; }"
+            ),
+            f"return {fn}({a[0]}, c->len[0], (size_t)c->s[0], d);",
+        ]
     return [f"return {fn}({a[0]}, c->len[0], d);"]
 
 
 def table() -> str:
     """Return the gateway table header text."""
     bound, _ = split(parse())
-    out = ["/* Generated by tools/matlab/gen_mex.py from capi/include/ricemath_interp.h. */",
-           "/* Do not edit by hand. */", ""]
+    out = [
+        "/* Generated by tools/matlab/gen_mex.py from capi/include/ricemath_interp.h. */",
+        "/* Do not edit by hand. */",
+        "",
+    ]
     rows = []
     for name in bound:
         spec = SPEC[name]
-        out.extend(((f"static int32_t ad_{name}(const rm_ctx *c, rm_interp_error_detail *d, "
-                     "double *out)\n{"), "    out[0] = 1.0;"))
-        for cond, ty, sfx, key in (("c->f32 != 0", "float", "_f32", "a32"),
-                                   (None, "double", "", "a64")):
+        out.extend(
+            (
+                (
+                    f"static int32_t ad_{name}(const rm_ctx *c, rm_interp_error_detail *d, "
+                    "double *out)\n{"
+                ),
+                "    out[0] = 1.0;",
+            )
+        )
+        for cond, ty, sfx, key in (
+            ("c->f32 != 0", "float", "_f32", "a32"),
+            (None, "double", "", "a64"),
+        ):
             out.append(f"    if ({cond}) {{" if cond else "    {")
             out += ["        " + ln for ln in body(name, spec, ty, sfx, key)]
             out.append("    }")
@@ -303,9 +558,11 @@ def table() -> str:
         buffer = {"slopes": 1, "grid_slopes": 2, "batch": 3}.get(spec[5], 0)
         f = (spec[4] + ["NULL"] * 3)[:3]
         f = [x if x == "NULL" else f'"{x}"' for x in f]
-        rows.append(f'    {{"{name}", ad_{name}, {len(spec[1].split())}, '
-                    f"{len(spec[2].split())}, {len(spec[4]) or 1}, {spec[3]}, "
-                    f'{int(spec[5] in {"grid", "grid_slopes"})}, {buffer}, {{{", ".join(f)}}}}},')
+        rows.append(
+            f'    {{"{name}", ad_{name}, {len(spec[1].split())}, '
+            f"{len(spec[2].split())}, {len(spec[4]) or 1}, {spec[3]}, "
+            f"{int(spec[5] in {'grid', 'grid_slopes'})}, {buffer}, {{{', '.join(f)}}}}},"
+        )
     out += ["static const rm_entry rm_table[] = {", *rows, "};", ""]
     return "\n".join(out)
 
@@ -315,8 +572,11 @@ def wrapper(name: str, spec: tuple) -> str:
     what, arrays, scalars = spec[0], spec[1].split(), spec[2].split()
     args = arrays + scalars + (["extrapolate"] if spec[3] else [])
     shown = ", ".join(args[:-1] if spec[3] else args)
-    lines = [f"function [out, err] = {name}({', '.join(args)})",
-             f"%{name.upper()} {what}.", f"%   out = ricemath.interp.{name}({shown})"]
+    lines = [
+        f"function [out, err] = {name}({', '.join(args)})",
+        f"%{name.upper()} {what}.",
+        f"%   out = ricemath.interp.{name}({shown})",
+    ]
     if spec[3]:
         lines.append(f"%   out = ricemath.interp.{name}({shown}, extrapolate)")
     lines += ["%", "%   Inputs (real, double or single; single calls the f32 export)"]
@@ -326,20 +586,32 @@ def wrapper(name: str, spec: tuple) -> str:
     lines += ["%     " + docs[k] for k in arrays + scalars]
     lines += ["%     " + EXT] if spec[3] else []
     outs = ", ".join(spec[4]) or "logical true"
-    kinds = textwrap.wrap(KINDS.replace(" ", ", "), 80, initial_indent="%     ",
-                          subsequent_indent="%     ")
-    lines += ["%", f"%   Outputs: {outs}. {spec[6]}", "%",
-              "%   Errors: identifier ricemath:interp:<kind>, kind one of:", *kinds,
-              "%   [out, err] returns [] and C error details on failure; err is [] on success.",
-              "%   One output throws with the Rust Display message.", "%",
-              "%   " + COPY]
+    kinds = textwrap.wrap(
+        KINDS.replace(" ", ", "), 80, initial_indent="%     ", subsequent_indent="%     "
+    )
+    lines += [
+        "%",
+        f"%   Outputs: {outs}. {spec[6]}",
+        "%",
+        "%   Errors: identifier ricemath:interp:<kind>, kind one of:",
+        *kinds,
+        "%   [out, err] returns [] and C error details on failure; err is [] on success.",
+        "%   One output throws with the Rust Display message.",
+        "%",
+        "%   " + COPY,
+    ]
     if spec[3]:
         lines += ["  if nargin < " + str(len(args)), "    extrapolate = 0;", "  end"]
     if spec[5] in {"grid", "grid_slopes"}:
         lines.append(PRE["grid"].rstrip("\n"))
     call = f"ricemath_interp_call('{name}', {', '.join(args)})"
-    lines += ["  if nargout > 1", f"    [out, err] = {call};", "  else",
-              f"    out = {call};", "  end"]
+    lines += [
+        "  if nargout > 1",
+        f"    [out, err] = {call};",
+        "  else",
+        f"    out = {call};",
+        "  end",
+    ]
     if not spec[4]:
         lines += ["  if ~isempty(out)", "    out = logical(out);", "  end"]
     return mstyle("\n".join(lines) + "\nend\n")
@@ -368,8 +640,10 @@ def files() -> dict:
         res[f"+ricemath/+interp/{name}.m"] = spline_wrapper(name, spec)
     res["+ricemath/+interp/version.m"] = mstyle(
         "function [v, err] = version()\n%VERSION Version of the C library.\n"
-        "%   v = ricemath.interp.version()\n%\n%   " + COPY +
-        "\n  [v, err] = ricemath_interp_call('version');\nend\n")
+        "%   v = ricemath.interp.version()\n%\n%   "
+        + COPY
+        + "\n  [v, err] = ricemath_interp_call('version');\nend\n"
+    )
     return res
 
 
@@ -383,9 +657,14 @@ def check() -> None:
         new = want.get(rel, "")
         if old != new:
             bad = True
-            sys.stdout.writelines(difflib.unified_diff(
-                old.splitlines(keepends=True), new.splitlines(keepends=True),
-                f"a/{rel}", f"b/{rel}"))
+            sys.stdout.writelines(
+                difflib.unified_diff(
+                    old.splitlines(keepends=True),
+                    new.splitlines(keepends=True),
+                    f"a/{rel}",
+                    f"b/{rel}",
+                )
+            )
     if bad:
         sys.exit("gen_mex: matlab/generated is stale or edited; run tools/matlab/gen_mex.py")
 
