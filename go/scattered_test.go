@@ -23,7 +23,7 @@ func scPoints(s string) []float64 {
 
 func scFit(k Kernel, dim int, pts, y []float64, shape float64) ([]float64, error) {
 	coef := make([]float64, RBFCoefLen(k, dim, len(y)))
-	_, err := RBFFit(k, dim, pts, y, shape, smooth, make([]float64, RBFWorkLen(k, dim, len(y))), coef)
+	_, err := RBFFit(k, dim, pts, y, shape, 0, make([]float64, RBFWorkLen(k, dim, len(y))), coef)
 	return coef, err
 }
 
@@ -70,7 +70,7 @@ func TestScatteredReplayReferenceRows(t *testing.T) {
 func TestRBFPlaneIsExact(t *testing.T) {
 	pts := []float64{0, 0, 1, 0, 0, 1, 1, 1}
 	y := []float64{1, 3, 4, 6}
-	coef, err := scFit(KernelThinPlate, 2, pts, y, 1, 0)
+	coef, err := scFit(KernelThinPlate, 2, pts, y, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestRBFPlaneIsExact(t *testing.T) {
 func TestScatteredInvalidInputs(t *testing.T) {
 	pts := []float64{0, 0, 1, 0, 0, 1, 0, 0}
 	y := []float64{1, 2, 3, 4}
-	_, err := scFit(KernelThinPlate, 2, pts, y, 1, 0)
+	_, err := scFit(KernelThinPlate, 2, pts, y, 1)
 	var dup *DuplicatePointsError
 	if !errors.As(err, &dup) || dup.First != 0 || dup.Second != 3 || !errors.Is(err, ErrDuplicatePoints) {
 		t.Fatalf("duplicate: %v", err)

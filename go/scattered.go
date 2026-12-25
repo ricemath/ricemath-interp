@@ -78,6 +78,8 @@ func RBFTailLen(kernel Kernel, dim int) int {
 		return dim + 1
 	case KernelMultiquadric:
 		return 1
+	case KernelGaussian:
+		return 0
 	}
 	return 0
 }
@@ -111,8 +113,10 @@ func phi[T Float](kernel Kernel, r2, shape T) T {
 		return r2 * sqrt(r2)
 	case KernelGaussian:
 		return T(math.Exp(float64(-T(shape*shape) * r2)))
+	case KernelMultiquadric:
+		return sqrt(mulAdd(T(shape*shape), r2, 1))
 	}
-	return sqrt(mulAdd(T(shape*shape), r2, 1))
+	return 0
 }
 
 func basis[T Float](q []T, k int) T {
@@ -234,6 +238,34 @@ func RBFFit[T Float](kernel Kernel, dim int, pts, y []T, shape, smoothing T, wor
 	if len(work) < nn*nn {
 		return 0, &BufferTooShortError{"work", nn * nn, len(work)}
 	}
+	if err := checkDuplicates(dim, n, pts); err != nil {
+		return 0, err
+	}
+	a := work[:nn*nn]
+	buildMatrix(kernel, dim, n, pts, shape, smoothing, a)
+	for i := range coef {
+		coef[i] = 0
+		if i < n {
+			coef[i] = y[i]
+		}
+	}
+	ratio := solve(a, coef, nn)
+	if !(isFinite(ratio) && ratio*epsilon[T]() < T(0.01)) {
+		return 0, &IllConditionedError{log10Floor(float64(ratio))}
+	}
+	return ratio, checkRBFCoef(coef)
+}
+
+func checkRBFCoef[T Float](coef []T) error {
+	for _, c := range coef {
+		if !isFinite(c) {
+			return &OutOfRangeError{"coef"}
+		}
+	}
+	return nil
+}
+
+func checkDuplicates[T Float](dim, n int, pts []T) error {
 	for i := range n {
 		for k := i + 1; k < n; k++ {
 			same := true
@@ -241,11 +273,16 @@ func RBFFit[T Float](kernel Kernel, dim int, pts, y []T, shape, smoothing T, wor
 				same = same && pts[i*dim+d] == pts[k*dim+d]
 			}
 			if same {
-				return 0, &DuplicatePointsError{i, k}
+				return &DuplicatePointsError{i, k}
 			}
 		}
 	}
-	a := work[:nn*nn]
+	return nil
+}
+
+// buildMatrix fills the system matrix [A+lambda I, P; P^T, 0].
+func buildMatrix[T Float](kernel Kernel, dim, n int, pts []T, shape, smoothing T, a []T) {
+	nn := n + RBFTailLen(kernel, dim)
 	for i := range nn {
 		for j := range nn {
 			var v T
@@ -263,22 +300,6 @@ func RBFFit[T Float](kernel Kernel, dim int, pts, y []T, shape, smoothing T, wor
 			a[i*nn+j] = v
 		}
 	}
-	for i := range coef {
-		coef[i] = 0
-		if i < n {
-			coef[i] = y[i]
-		}
-	}
-	ratio := solve(a, coef, nn)
-	if !(isFinite(ratio) && ratio*epsilon[T]() < T(0.01)) {
-		return 0, &IllConditionedError{log10Floor(float64(ratio))}
-	}
-	for _, c := range coef {
-		if !isFinite(c) {
-			return 0, &OutOfRangeError{"coef"}
-		}
-	}
-	return ratio, nil
 }
 
 // RBFValue returns the value of a fitted RBF model at p, in y units. kernel,
