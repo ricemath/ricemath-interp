@@ -2,6 +2,7 @@ package interp
 
 import (
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -49,7 +50,7 @@ func missingFromGo(header string, sources []string) []string {
 		}
 		flat := strings.ReplaceAll(c, "_", "")
 		alias := strings.Replace(flat, "cubic", "piecewisecubic", 1)
-		if !names[flat] && !(strings.HasPrefix(flat, "cubic") && names[alias]) {
+		if !names[flat] && (!strings.HasPrefix(flat, "cubic") || !names[alias]) {
 			missing = append(missing, c)
 		}
 	}
@@ -65,7 +66,7 @@ func goSources(t *testing.T) []string {
 	var out []string
 	for _, e := range entries {
 		if n := e.Name(); strings.HasSuffix(n, ".go") && !strings.HasSuffix(n, "_test.go") {
-			data, err := os.ReadFile(n)
+			data, err := os.ReadFile(filepath.Clean(n))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -89,9 +90,8 @@ func TestGoHasEveryCFunction(t *testing.T) {
 // Given a copy of the sources without one new function, when the check runs, then it names it.
 func TestGoCoverageNamesAMissingFunction(t *testing.T) {
 	header := "int rm_interp_linear_values_sorted(void);\nint rm_interp_cubic_values_sorted(void);\nint rm_interp_pchip_slopes(void);\n"
-	src := []string{
-		"func LinearValuesSorted[T Float](c Linear[T]) error {}\nfunc PchipSlopes[T Float]() {}\n",
-	}
+	src := make([]string, 1, 2)
+	src[0] = "func LinearValuesSorted[T Float](c Linear[T]) error {}\nfunc PchipSlopes[T Float]() {}\n"
 	equal(t, missingFromGo(header, src), []string{"cubic_values_sorted"})
 	src = append(src, "func CubicValuesSorted[T Float]() error {}\n")
 	equal(t, missingFromGo(header, src), []string(nil))

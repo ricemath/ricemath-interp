@@ -73,7 +73,7 @@ func TestValuesSortedInvalidInput(t *testing.T) {
 	line := must(NewLinear(x, y, ExtrapolateError))
 	curve := must(NewPiecewiseCubic(x, y, d, ExtrapolateError))
 	run := func(pts []float64, n int) []string {
-		var r []string
+		r := make([]string, 0, 2)
 		for _, f := range []func([]float64, []float64) error{
 			func(t, o []float64) error { return LinearValuesSorted(line, t, o) },
 			func(t, o []float64) error { return CubicValuesSorted(curve, t, o) },
