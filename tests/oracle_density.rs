@@ -1,10 +1,17 @@
 //! Oracle density sampling and output protection, checked without optional numerical packages.
 mod common;
+#[cfg(unix)]
+mod tool_present;
 
+#[cfg(unix)]
 use std::process::Command;
 
+#[cfg(unix)]
 #[test]
 fn density_sampling_and_output_policy() {
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     let output = Command::new("python3")
         .args(["-I", "-c", DENSITY_CHECKS])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
@@ -17,6 +24,7 @@ fn density_sampling_and_output_policy() {
     );
 }
 
+#[cfg(unix)]
 const DENSITY_CHECKS: &str = r"
 from __future__ import annotations
 import argparse

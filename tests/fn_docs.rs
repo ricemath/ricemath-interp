@@ -1,9 +1,15 @@
 //! Regression tests for the public-function rustdoc gate.
 mod common;
 
+#[cfg(unix)]
+mod tool_present;
+
+#[cfg(unix)]
 use std::io::Write;
+#[cfg(unix)]
 use std::process::{Command, Output, Stdio};
 
+#[cfg(unix)]
 fn check(source: &str) -> Output {
     // Exercise the scanner without creating a second source tree or altering the crate.
     let script = format!("{}/tools/lint/check_fn_docs.py", env!("CARGO_MANIFEST_DIR"));
@@ -23,10 +29,15 @@ fn check(source: &str) -> Output {
     child.wait_with_output().unwrap()
 }
 
+#[cfg(unix)]
 const DOCS: &str = "/// # Usage\n/// Call it.\n/// # Examples\n/// An example.\n/// # See also\n/// Related items.\n";
 
+#[cfg(unix)]
 #[test]
 fn given_missing_sections_when_checked_then_reports_each_function_and_line() {
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     let output =
         check("pub fn first() {}\nimpl Thing {\n    pub fn second() -> Result<(), Error> {}\n}\n");
     assert_eq!(output.status.code(), Some(1));
@@ -39,8 +50,12 @@ fn given_missing_sections_when_checked_then_reports_each_function_and_line() {
     ));
 }
 
+#[cfg(unix)]
 #[test]
 fn given_each_missing_heading_when_checked_then_fails() {
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     for heading in ["Usage", "Examples", "See also"] {
         let source = format!(
             "{}pub fn value() {{}}",
@@ -56,8 +71,12 @@ fn given_each_missing_heading_when_checked_then_fails() {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn given_result_return_when_checked_then_requires_errors_only_for_return_type() {
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     for result in ["Result<(), Error>", "core::result::Result<(), Error>"] {
         let source =
             format!("{DOCS}pub fn make<T>(\n input: T,\n) ->\n {result}\nwhere T: Copy {{}}\n");
@@ -77,8 +96,12 @@ fn given_result_return_when_checked_then_requires_errors_only_for_return_type() 
     assert!(output.status.success(), "{output:?}");
 }
 
+#[cfg(unix)]
 #[test]
 fn given_methods_attributes_and_qualifiers_when_documented_then_passes() {
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     let source = format!(
         "impl Thing {{\n{DOCS}#[inline]\n#[cfg(\n feature = \"std\"\n)]\npub const fn value(&self) -> usize {{ 0 }}\n}}\n{DOCS}pub async unsafe extern \"C\" fn other() {{}}\n"
     );
@@ -86,8 +109,12 @@ fn given_methods_attributes_and_qualifiers_when_documented_then_passes() {
     assert!(output.status.success(), "{output:?}");
 }
 
+#[cfg(unix)]
 #[test]
 fn given_non_items_and_restricted_functions_when_checked_then_ignored() {
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     let source = r####"
 // pub fn comment() {}
 /* outer /* nested */ pub fn block() {} */
@@ -101,8 +128,12 @@ pub(super) fn parent() {}
     assert!(output.status.success(), "{output:?}");
 }
 
+#[cfg(unix)]
 #[test]
 fn given_headings_in_examples_or_previous_items_when_checked_then_fail() {
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     let source = format!(
         "{DOCS}pub struct Thing;\n/// ```text\n/// # Usage\n/// # Examples\n/// # See also\n/// ```\npub fn missing() {{}}\n"
     );
@@ -115,8 +146,12 @@ fn given_headings_in_examples_or_previous_items_when_checked_then_fail() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn given_crate_when_linted_then_all_public_functions_pass() {
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     let output = Command::new("python3")
         .args(["-I", "tools/lint/check_fn_docs.py"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
