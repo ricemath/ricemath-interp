@@ -30,6 +30,7 @@ MODULES = [
     "ndgrid",
     "scattered",
     "aaa",
+    "fd_weights",
 ]
 KEYS = [
     "name",
