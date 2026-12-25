@@ -35,6 +35,10 @@
 //!
 //! The samples `z` are real and all different; the values `f` are real. Units are those of
 //! the data; `z` and `f` may have different units.
+#![expect(
+    clippy::indexing_slicing,
+    reason = "every index is below a length that aaa_fit and aaa_eval check at entry (n, max_degree, out, work)"
+)]
 
 use crate::error::Error;
 use crate::float::Float;
@@ -132,8 +136,8 @@ fn triangular<T: Float>(a: &mut [T], ld: usize, n: usize, m: usize, u: &mut [T])
 /// the identity. Returns the index of the column of smallest norm; its column in `v` is the
 /// right singular vector of the smallest singular value.
 fn smallest_vector<T: Float>(u: &mut [T], v: &mut [T], m: usize) -> usize {
-    for i in 0..m * m {
-        v[i] = if i % (m + 1) == 0 { T::ONE } else { T::ZERO };
+    for (i, slot) in v.iter_mut().enumerate().take(m * m) {
+        *slot = if i % (m + 1) == 0 { T::ONE } else { T::ZERO };
     }
     let eps = T::EPSILON;
     for _ in 0..MAX_SWEEPS {
@@ -228,6 +232,10 @@ fn smallest_vector<T: Float>(u: &mut [T], v: &mut [T], m: usize) -> usize {
 ///
 /// - [`aaa_eval`]: the value of the fit.
 /// - [`aaa_work_len`]: the length of `work`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one loop of the method; the steps share many slices"
+)]
 pub fn aaa_fit<T: Float>(
     z: &[T],
     f: &[T],
@@ -297,7 +305,7 @@ pub fn aaa_fit<T: Float>(
         fmax = if x.abs() > fmax { x.abs() } else { fmax };
         mean += x;
     }
-    mean = mean / T::from_f64(n as f64);
+    mean = mean / T::from_f64(f64::from(u32::try_from(n).unwrap_or(u32::MAX)));
     r.fill(mean);
     let threshold = tolerance * fmax;
 
