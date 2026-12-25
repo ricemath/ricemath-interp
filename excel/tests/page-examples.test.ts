@@ -4,12 +4,13 @@ import { test } from "node:test";
 import { load } from "../../wasm/js/interp.js";
 import { setEngine } from "../src/engine.ts";
 import * as basic from "../src/functions.ts";
+import * as derivativeFunctions from "../src/uncertainty.ts";
 import * as rationalFunctions from "../src/rational.ts";
 import * as aaaFunctions from "../src/rational_aaa.ts";
 import * as splineFunctions from "../src/splines.ts";
 import { formatCell } from "../examples/example.ts";
 
-const functions = { ...basic, ...splineFunctions, ...rationalFunctions, ...aaaFunctions };
+const functions = { ...basic, ...splineFunctions, ...rationalFunctions, ...aaaFunctions, ...derivativeFunctions };
 
 // Parse only the literal formulas used in the guide; never execute document text as JavaScript.
 export function splitArguments(source: string, delimiter = ","): string[] {

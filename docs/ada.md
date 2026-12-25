@@ -632,6 +632,20 @@ Not in this language: Linear::new, Linear::eval, Linear::value, Linear::derivati
 
 The Ada library has no `Linear` type, no `PiecewiseCubic` type and no sorted batch functions. Use `Cubic.Eval` and `Cubic.Integral` with the slopes from the slope procedures. Loop over the scalar functions for many points.
 
+## Finite-difference weights and derivatives of sampled data
+
+The package `Ricemath_Interp.Fd_Weights` is a port of `src/fd_weights.rs`; it is generic over `Real` and a `Grid` package like the others. It has at most 32 nodes or window points. A weight of order m is in 1/X^m; a derivative is in Y/X^m. Each procedure has a `Result : out Check_Result` and raises no exception for bad input.
+
+- `Fd_Weights (X0, Nodes, Derivative_Order, W, Work, Result)`: the weights for the nodes. `W` has `Nodes'Length` values, `Work` at least as many. Example: `Fd_Weights (0.0, [-1.0, 0.0, 1.0], 1, W, Work, R)` gives `-0.5, 0.0, 0.5`.
+- `Fd_Weights_All_Orders (X0, Nodes, Max_Order, W, Result)`: a table with one row of weights for each order.
+- `Fd_Stencil_Uniform (Derivative_Order, Accuracy_Order, Kind, W, Count, Result)`: a standard stencil for spacing 1; `Kind` is `Central`, `Forward` or `Backward`.
+- `Derivative_Sampled`, `Derivative_At`, `Derivative_Sampled_U`, `Derivative_At_U`: the derivative of data on a grid, at each sample or at one point, with the uncertainty of the samples.
+- `Noise_Gain (Weights)`: `sqrt (sum c^2)`.
+
+Errors are `Too_Few_Points`, `Not_Finite`, `Duplicate_Points`, `Not_Increasing`, `Length_Mismatch`, `Buffer_Too_Short`, `Invalid_Input`, `Outside_Grid` and `Out_Of_Range`.
+
+Not in this language yet: the values with uncertainty of `src/uncertain.rs` (`influence_weights_linear`, `influence_weights_cubic`, `linear_u`, `linear_u_cov`, `linear_u_xq`, `covariance_between_linear`, `cubic_u`, `cubic_u_cov`, `cubic_u_xq`, `covariance_between_cubic`, `pchip_u`, `pchip_u_xq`, `akima_u`, `akima_u_xq`). The port is not written yet; a later run does it. The Ada test suite does not yet replay `tests/fd_weights_data/fd_weights.tsv`; this is open work.
+
 ## Rational interpolation without poles
 
 The child package `RiceMath_Interp.Rational` has `Floater_Hormann_Weights (X, D, W)`, `Barycentric_Rational_Eval`, `Barycentric_Rational_Derivative` and `Floater_Hormann`. `X` is strictly increasing with at least 2 nodes; `D` is from 0 to N-1, and 3 is a good start. `W` has one weight for each node. The errors are the same as for the Rust functions: too few nodes, nodes that do not increase, a value that is not finite, `D` above N-1, and a `W` that is too short (`Buffer_Too_Short`). The tests are in `Check_Rational` of `ada/tests`.

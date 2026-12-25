@@ -75,4 +75,4 @@ within 1e-15. The `f32` versions are the same generic functions (checked at 1e-5
 
 ## Languages that have these functions now
 
-C (`capi/`), Java (`java/`) and Python with ctypes (`python/`). Not yet: C#, the pyo3 module, Perl, MATLAB and Octave, R, Fortran, COBOL, Excel XLL (they follow in later runs).
+C (`capi/`), Java (`java/`), Python with ctypes (`python/`), Go (`go/`, all functions), WebAssembly and JavaScript (`wasm/`, all functions), Excel add-in (`excel/`: `FD_WEIGHTS` and `INTERPOLATE_U`; the page names the others) and Ada (`ada/`: the weights and derivatives only). Not yet: Ada values with uncertainty, C#, the pyo3 module, Perl, MATLAB and Octave, R, Fortran, COBOL, Excel XLL.
