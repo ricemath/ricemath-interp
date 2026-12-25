@@ -22,6 +22,11 @@ name = "splines"
 source-dir = "test"
 main = "splines.f90"
 
+[[test]]
+name = "rational"
+source-dir = "test"
+main = "rational.f90"
+
 [[example]]
 name = "example"
 source-dir = "example"

@@ -1388,6 +1388,7 @@ mod audit {
                             || t.contains("\nmodule: scattered\n")
                             || t.contains("\nmodule: aaa\n")
                             || t.contains("\nmodule: fd_weights\n")
+                            || t.contains("\nmodule: uncertain\n")
                     },
                 )
             })

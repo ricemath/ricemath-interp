@@ -761,6 +761,31 @@ printf("%d: %g %g %g\n", (int)status, out[0], out[1], out[2]);
 
 - **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.
 
+## Rational interpolation without poles
+
+**In plain words:** A Floater-Hormann curve passes through your points and has no pole, for any spacing of the points. Make the weights once from the knots `x` (strictly increasing, in one unit) and the degree `d` (a whole number from 0 to n - 1; 3 is a good start). Then read the value or the first derivative at a point `t` (the unit of `x`). The value has the unit of `y`; the derivative has the unit of `y` per unit of `x`; the weights have no unit. A point `t` outside the knots is an `outside_grid` error unless you ask to extrapolate; `d` above n - 1 or vectors of different length are errors too.
+
+| C function | Result |
+|---|---|
+| `rm_interp_floater_hormann_weights(x, n, d, w, detail)` | fills `w[n]` |
+| `rm_interp_barycentric_rational_eval(x, y, w, n, t, extrapolate, out, detail)` | `*out` is the value at `t` |
+| `rm_interp_barycentric_rational_derivative(x, y, w, n, t, extrapolate, out, detail)` | `*out` is the first derivative |
+| `rm_interp_floater_hormann(x, y, n, d, w, t, extrapolate, out, detail)` | `*out` is the value; `w[n]` is work space |
+
+Each function has an `_f32` version with `float`. `extrapolate` is 0 or 1. A function returns a status; 0 is good. `detail` may be NULL. The tests are in `capi/tests/rational.rs`.
+
+**Example:**
+
+```c
+double x[] = {0, 1, 2, 3, 4}, y[] = {0, 1, 4, 9, 16}, w[5], v;
+rm_interp_floater_hormann(x, y, 5, 4, w, 2.5, 0, &v, NULL);
+printf("%.6f\n", v);
+```
+
+```text
+6.250000
+```
+
 ## Errors
 
 Each computing call returns 0 on success. On error it returns `kind + 256 * (position + 1)`. The kind is the status number below. The position is the zero-based place of the bad argument in the argument list of the C function, including the outputs. When no argument fits, the code is the kind alone.

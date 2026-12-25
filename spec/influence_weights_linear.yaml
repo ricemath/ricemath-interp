@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: influence_weights_linear
+kind: fn
+module: uncertain
+status: implemented
+row: INTERP-VALUES-WITH-UNCERTAINTY-RS
+signature: "pub fn influence_weights_linear<T: Float>(x: &[T], xq: T, out: &mut [T]) -> Result<(), Error>"
+summary: "Writes the influence weights `L_i(xq)` of linear interpolation into `out`."
+fixture: "all"
+formulas: "the weight L_i(xq) is the method for the table (x, e_i) minus the method for (x, 0); the weights sum to 1"
+citations:
+  - source: "First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "hand cases of the task text (exact binary numbers) in tests/uncertain.rs"
+    test: tests/uncertain.rs
+  - route: S
+    what: "influence weights from the Python reference of tools/oracle/methods.py on unit vectors in mpmath at 40 digits: tests/uncertain_data/weights.tsv; a Monte Carlo run for PCHIP and Akima"
+    test: tests/uncertain.rs
+  - route: P
+    what: "the weights sum to 1 and are the unit vector at a node; a straight line is reproduced; the variance equals the covariance of a point with itself; invalid inputs give errors"
+    test: tests/uncertain.rs
+types: [f32, f64]

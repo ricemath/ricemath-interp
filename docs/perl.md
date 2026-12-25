@@ -671,6 +671,31 @@ printf "[%s]\n", join q{ }, map { sprintf '%.4f', $_ } @{$v};
 
 - **Method:** It evaluates the cubic piece (Hermite form) from the values and slopes at the knots, in one pass.
 
+## Rational interpolation without poles
+
+**In plain words:** A Floater-Hormann curve passes through your points and has no pole, for any spacing of the points. Make the weights once from the knots `x` (strictly increasing, in one unit) and the degree `d` (a whole number from 0 to n - 1; 3 is a good start). Then read the value or the first derivative at a point `t` (the unit of `x`). The value has the unit of `y`; the derivative has the unit of `y` per unit of `x`; the weights have no unit. A point `t` outside the knots is an `outside_grid` error unless you ask to extrapolate; `d` above n - 1 or vectors of different length are errors too.
+
+| Call | Result |
+|---|---|
+| `floater_hormann_weights($x, $d)` | array reference of n weights |
+| `barycentric_rational_eval($x, $y, $w, $t, $ext)` | the value at `$t` |
+| `barycentric_rational_derivative($x, $y, $w, $t, $ext)` | the first derivative at `$t` |
+| `floater_hormann($x, $y, $d, $t, $ext)` | the value at `$t`, weights made inside |
+
+6.250000
+```perl
+use Math::RiceMath::Interp::Splines qw(floater_hormann);
+printf "%.6f\n", floater_hormann( [ 0 .. 4 ], [ 0, 1, 4, 9, 16 ], 4, 2.5, 0 );
+```
+
+**Example:**
+
+Each name has a `_f32` version. `$ext` is 0 (error outside the knots) or 1 (continue the formula). The functions are in `Math::RiceMath::Interp::Splines`.
+
+```text
+Errors die with an exception of the error kind. The tests are in `perl/t/31-rational.t`.
+```
+
 ## Errors
 
 A nonzero C status throws an object of the class `Math::RiceMath::Interp::Error::<Kind>`. It is a subclass of `Math::RiceMath::Interp::Error`.

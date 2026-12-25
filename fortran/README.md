@@ -245,6 +245,31 @@ Not in this language: Linear::new, Linear::value, Linear::derivative, PiecewiseC
 
 The routines `rm_linear_eval` and `rm_cubic_eval` give the value and the slopes together.
 
+## Rational interpolation without poles
+
+**In plain words:** A Floater-Hormann curve passes through your points and has no pole, for any spacing of the points. Make the weights once from the knots `x` (strictly increasing, in one unit) and the degree `d` (a whole number from 0 to n - 1; 3 is a good start). Then read the value or the first derivative at a point `t` (the unit of `x`). The value has the unit of `y`; the derivative has the unit of `y` per unit of `x`; the weights have no unit. A point `t` outside the knots is an `outside_grid` error unless you ask to extrapolate; `d` above n - 1 or vectors of different length are errors too.
+
+| Call | Result |
+|---|---|
+| `rm_floater_hormann_weights(x, d, w)` | status; `w` holds the n weights |
+| `rm_barycentric_rational_eval(x, y, w, t, v, extrapolate)` | status; `v` is the value at `t` |
+| `rm_barycentric_rational_derivative(x, y, w, t, v, extrapolate)` | status; `v` is the first derivative |
+| `rm_floater_hormann(x, y, d, t, v, extrapolate)` | status; `v` is the value, weights made inside |
+
+6.250000
+```fortran
+status = rm_floater_hormann([0d0, 1d0, 2d0, 3d0, 4d0], [0d0, 1d0, 4d0, 9d0, 16d0], 4, 2.5d0, v)
+print '(f0.6)', v
+```
+
+**Example:**
+
+Each function has an `_f32` version for `real(c_float)`. `extrapolate` is an optional `logical`; the default is `.false.`.
+
+```text
+A function returns 0 when it works. Compare `iand(status, 255)` with `rm_outside_grid` or `rm_invalid_input`. The tests are in `fortran/test/rational.f90`.
+```
+
 ## Release notes
 
 - 0.1.1: first release of the Fortran module. It covers the same functions as the C library.

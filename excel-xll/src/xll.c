@@ -45,7 +45,8 @@ static int32_t numbers(XLOPER12 *input, double **data, size_t *n) {
 }
 enum Operation { check_grid, check_values, find_interval, akima_slopes, makima_slopes,
     bilinear, pchip_slopes, periodic_spline_slopes, cubic_spline_slopes, bicubic_slopes, bicubic,
-    linear_values_sorted, cubic_values_sorted };
+    linear_values_sorted, cubic_values_sorted, floater_hormann_weights, barycentric_rational_eval,
+    barycentric_rational_derivative, floater_hormann };
 static XLOPER12 *evaluate(enum Operation operation, XLOPER12 *input, double arg) {
     double *data = NULL; double number = 1; size_t n = 0; size_t count = 0; size_t index = 0;
     int32_t status = numbers(input, &data, &n);
@@ -133,6 +134,35 @@ static XLOPER12 *calculate(enum Operation op, XLOPER12 **inputs, size_t count, d
     XLOPER12 *answer = vector_result(status, d, out);
     free(d); free(work); for (size_t i = 0; i < count; ++i) { free(a[i]); } return answer;
 }
+/* Floater-Hormann functions: x (and y, w) are ranges; d, t and ext are numbers. A bad count or length gives #NUM!. */
+static int32_t rational_check(enum Operation op, const size_t *n, size_t *degree, size_t *ext, double d, double rule) {
+    int weights = op == floater_hormann_weights;
+    if (!count_value(d, degree) || (!weights && (!count_value(rule, ext) || *ext > 1))) { return RM_INTERP_INVALID_INPUT; }
+    if (!weights && n[1] != n[0]) { return RM_INTERP_LENGTH_MISMATCH; }
+    if (op != floater_hormann && !weights && n[2] != n[0]) { return RM_INTERP_LENGTH_MISMATCH; }
+    return n[0] > 16384 ? RM_INTERP_INVALID_INPUT : 0;
+}
+static int32_t rational_call(enum Operation op, double **a, const size_t *n, size_t degree, size_t ext, double t, double *w, double *number) {
+    switch (op) {
+    case floater_hormann_weights: return rm_interp_floater_hormann_weights(a[0], n[0], degree, w, NULL);
+    case barycentric_rational_eval: return rm_interp_barycentric_rational_eval(a[0], a[1], a[2], n[0], t, (int32_t)ext, number, NULL);
+    case barycentric_rational_derivative: return rm_interp_barycentric_rational_derivative(a[0], a[1], a[2], n[0], t, (int32_t)ext, number, NULL);
+    case floater_hormann: return rm_interp_floater_hormann(a[0], a[1], n[0], degree, w, t, (int32_t)ext, number, NULL);
+    default: return RM_INTERP_INVALID_INPUT;
+    }
+}
+static XLOPER12 *rational(enum Operation op, XLOPER12 **inputs, size_t count, double d, double t, double rule) {
+    double *a[3] = {NULL}; size_t n[3] = {0}; size_t degree = 0; size_t ext = 0; int32_t status = 0; double number = 0;
+    for (size_t i = 0; i < count && status == 0; ++i) { status = numbers(inputs[i], &a[i], &n[i]); }
+    if (status == 0) { status = rational_check(op, n, &degree, &ext, d, rule); }
+    double *w = NULL;
+    if (status == 0 && (op == floater_hormann_weights || op == floater_hormann)) {
+        w = calloc(n[0], sizeof(*w)); if (w == NULL) { status = RM_INTERP_UNKNOWN_ERROR; }
+    }
+    if (status == 0) { status = rational_call(op, a, n, degree, ext, t, w, &number); }
+    XLOPER12 *answer = op == floater_hormann_weights ? vector_result(status, w, n[0]) : result(status, number);
+    free(w); for (size_t i = 0; i < count; ++i) { free(a[i]); } return answer;
+}
 #define SLOPE(fn) __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y); \
     XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y) { XLOPER12 *a[] = {x, y}; return calculate(fn, a, 2, 0); }
 #define SPLINE(fn) __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y, XLOPER12 *end); \
@@ -151,6 +181,12 @@ static XLOPER12 *calculate(enum Operation op, XLOPER12 **inputs, size_t count, d
     XLOPER12 *WINAPI xll_##fn(const XCHAR *name, XLOPER12 *input, double arg) { (void)name; return evaluate(fn, input, arg); }
 #define INTERVAL(fn) __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(XLOPER12 *input, double arg); \
     XLOPER12 *WINAPI xll_##fn(XLOPER12 *input, double arg) { return evaluate(fn, input, arg); }
+#define RATIONAL_WEIGHTS(fn) __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, double d); \
+    XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, double d) { XLOPER12 *a[] = {x}; return rational(fn, a, 1, d, 0, 0); }
+#define RATIONAL_EVAL(fn) __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y, XLOPER12 *w, double t, double ext); \
+    XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y, XLOPER12 *w, double t, double ext) { XLOPER12 *a[] = {x, y, w}; return rational(fn, a, 3, 0, t, ext); }
+#define RATIONAL_FH(fn) __declspec(dllexport) XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y, double d, double t, double ext); \
+    XLOPER12 *WINAPI xll_##fn(XLOPER12 *x, XLOPER12 *y, double d, double t, double ext) { XLOPER12 *a[] = {x, y}; return rational(fn, a, 2, d, t, ext); }
 #define UDF(fn, id, shape, help) shape(fn)
 #include "udf_list.h"
 #undef UDF
@@ -164,6 +200,12 @@ struct Registration { const char *procedure, *types, *name, *args, *help; };
 #define TYPES_BICUBIC "QQQQQQB$"
 #define TYPES_LINEAR_SORTED "QQQQB$"
 #define TYPES_CUBIC_SORTED "QQQQQB$"
+#define TYPES_RATIONAL_WEIGHTS "QQB$"
+#define TYPES_RATIONAL_EVAL "QQQQBB$"
+#define TYPES_RATIONAL_FH "QQQBBB$"
+#define ARGS_RATIONAL_WEIGHTS "x,d"
+#define ARGS_RATIONAL_EVAL "x,y,w,t,extrapolate"
+#define ARGS_RATIONAL_FH "x,y,d,t,extrapolate"
 #define ARGS_SLOPE "x,y"
 #define ARGS_SPLINE "x,y,end"
 #define ARGS_GRID_SLOPE "x,y,z"

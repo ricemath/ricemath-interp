@@ -168,6 +168,27 @@ final class Native {
         }
     }
 
+    /** Call a function that returns a size_t (read as a long; the largest value reads as -1). */
+    static long callLong(String name, Object... args) {
+        MethodHandle h = HANDLES.computeIfAbsent(name, n -> {
+            MemoryLayout[] layouts = new MemoryLayout[args.length];
+            for (int i = 0; i < args.length; i++) {
+                layouts[i] = layoutOf(args[i]);
+            }
+            MemorySegment symbol = lookup().find(n).orElseThrow(
+                    () -> new UnsatisfiedLinkError("symbol " + n + " is missing in " + fileName()));
+            return Linker.nativeLinker().downcallHandle(symbol,
+                    FunctionDescriptor.of(ValueLayout.JAVA_LONG, layouts));
+        });
+        try {
+            return (Long) h.invokeWithArguments(args);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
     /** Call a function that returns a static C string. */
     static String callString(String name, Object... args) {
         MethodHandle h = HANDLES.computeIfAbsent(name, n -> {

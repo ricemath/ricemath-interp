@@ -60,11 +60,11 @@ static void docs_check(HMODULE module) {
     char expected[4][512] = {{0}}; docs_examples(module, expected);
     FILE *file = fopen("docs/excel-xll.md", "r");
     if (file == NULL) { (void)fprintf(stderr, "docs/excel-xll.md: cannot open document\n"); check(0); return; }
-    unsigned documented[13] = {0}; unsigned marker = 0; unsigned line_number = 0;
+    unsigned documented[17] = {0}; unsigned marker = 0; unsigned line_number = 0;
     char line[1024];
     while (docs_line(file, line, sizeof(line))) {
         ++line_number;
-        for (size_t i = 0; i < 13; ++i) {
+        for (size_t i = 0; i < 17; ++i) {
             char name[80]; (void)snprintf(name, sizeof(name), "| `INTERP.%s` |", ids[i]);
             if (strncmp(line, name, strlen(name)) == 0) { ++documented[i]; }
         }
@@ -73,7 +73,7 @@ static void docs_check(HMODULE module) {
         }
     }
     check(ferror(file) == 0); check(fclose(file) == 0); check(marker == 1);
-    for (size_t i = 0; i < 13; ++i) {
+    for (size_t i = 0; i < 17; ++i) {
         if (seen[i] != 1 || documented[i] != 1) {
             (void)fprintf(stderr, "docs/excel-xll.md: INTERP.%s registered %u times, documented %u times\n",
                           ids[i], seen[i], documented[i]); check(0);

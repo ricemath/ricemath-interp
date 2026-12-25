@@ -893,6 +893,31 @@ Gradient(value=1.0, dx=1.0, dy=1.0)
 
 **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.
 
+## Rational interpolation without poles
+
+**In plain words:** A Floater-Hormann curve passes through your points and has no pole, for any spacing of the points. Make the weights once from the knots `x` (strictly increasing, in one unit) and the degree `d` (a whole number from 0 to n - 1; 3 is a good start). Then read the value or the first derivative at a point `t` (the unit of `x`). The value has the unit of `y`; the derivative has the unit of `y` per unit of `x`; the weights have no unit. A point `t` outside the knots is an `outside_grid` error unless you ask to extrapolate; `d` above n - 1 or vectors of different length are errors too.
+
+| Call | Result |
+|---|---|
+| `floater_hormann_weights(x, d)` | list of n weights |
+| `barycentric_rational_eval(x, y, w, t, extrapolate=0)` | the value at `t` |
+| `barycentric_rational_derivative(x, y, w, t, extrapolate=0)` | the first derivative at `t` |
+| `floater_hormann(x, y, d, t, extrapolate=0)` | the value at `t`, weights made inside |
+
+6.25
+```python
+import pyrmathinterp as rm
+print(round(rm.floater_hormann([0, 1, 2, 3, 4], [0, 1, 4, 9, 16], 4, 2.5), 9))
+```
+
+**Example:**
+
+Each name has a `_f32` version for single precision. `extrapolate` is 0 (error outside the knots) or 1 (continue the formula).
+
+```text
+Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/test_rational.py`: an exact cubic (value 1e-11, derivative 1e-9), single precision and two invalid inputs.
+```
+
 ## Errors
 
 Every calculation error is an `InterpError`. A failed call raises the class of its kind. Catch `InterpError`, or one subclass, or a built-in base class:
