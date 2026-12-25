@@ -390,7 +390,7 @@ static void rational_udfs(HMODULE module) {
     result(weights_fn(&vx, 7), 0, xlerrNum);
     result(derivative_fn(&vx, &vy, NULL, t, 0), 0, xlerrNum);
 }
-/* The array functions: one call of every function with a missing first operand (#VALUE!), the reference weights of
+/* The array functions: one call of every function with a missing first operand (#NUM!), the reference weights of
  * tests/fd_weights_data and tests/uncertain_data read in place at the tolerance of their Rust tests, and parity
  * with the C library for one call of each family. */
 typedef XLOPER12 *(WINAPI *Any1)(XLOPER12 *);
@@ -466,7 +466,7 @@ static void more_udfs(HMODULE module) {
         size_t k = strlen(types[i]) - 2; if (k < 1 || k > 7) { continue; }
         XLOPER12 *none[7] = {NULL, NULL, NULL, NULL, NULL, NULL, NULL};
         const XLOPER12 *answer = call_any(module, procedures[i], k, none);
-        if (answer == NULL || answer->xltype != xltypeErr || answer->val.err != xlerrValue) { (void)fprintf(stderr, "no error for %s\n", procedures[i]); check(0); }
+        if (answer == NULL || answer->xltype != xltypeErr || answer->val.err != xlerrNum) { (void)fprintf(stderr, "no error for %s\n", procedures[i]); check(0); }
         ++called;
     }
     check(called >= 50);
