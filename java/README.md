@@ -121,7 +121,9 @@ The program does not stop. Catch the exception, look at `kind()`, and go on. A l
 
 Every function of the C library has a method of the class `Interp`. No function is left out: no function of the C header takes a callback, and none cannot be called from Java.
 
-No Java method: none.
+No Java method: rm_interp_fd_stencil_uniform_f32.
+
+The stencil function takes no input array, so a `float` form would have the same name and arguments as the `double` form. Java gives the `double` form only; cast the weights if you need `float`.
 
 The types of the results are these. `Eval2(value, derivative)`, `Eval3(value, derivative, secondDerivative)` and `Surface(value, dx, dy)` are records. `End` is the end condition of a spline, with `EndKind`. The class `Interp` has also `version()`, `errorKind(int)`, `errorKindName(int)` and `statusName(int)` to read the names that the C library gives to its codes.
 
