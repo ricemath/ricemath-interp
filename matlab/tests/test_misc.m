@@ -87,8 +87,7 @@
 %! assert(ricemath.interp.linear_nd(ax, len, z, p, 0), 1 + 1 + 4.5 + 1, 1e-12);
 %! g = ricemath.interp.linear_nd_grad(ax, len, z, p, 0);
 %! assert(g.grad(:).', [2 3 4], 1e-12);
-%! assert(ricemath.interp.nearest_nd(ax, len, z, p, 0), z(1 + 1 * 2 + 1 * 0 + 0) * 0 + ...
-%!        ricemath.interp.nearest_nd(ax, len, z, p, 0));
+%! assert(ricemath.interp.nearest_nd(ax, len, z, [0.4 1.6 0.2], 0), 7, 1e-12);
 %! r = ricemath.interp.linear3(0:2, 0:3, 0:1, z, p, 0);
 %! assert(r(:).', [7.5 2 3 4], 1e-12);
 %! s = ricemath.interp.tricubic_slopes(0:2, 0:3, 0:1, z);
