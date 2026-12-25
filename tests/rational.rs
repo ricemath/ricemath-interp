@@ -78,10 +78,12 @@ fn smooth_function_error_falls_with_order_when_step_is_halved() {
         let v = floater_hormann(&x, &y, 3, &mut w, 0.37, Extrapolate::Error).unwrap();
         (v - 0.37_f64.exp()).abs()
     };
-    let e8 = err(8);
-    let e16 = err(16);
-    assert!(e8 > 0.0 && e16 > 0.0);
-    assert!(e8 / e16 > 8.0, "ratio {}", e8 / e16);
+    // Measured ratios: 6.9 (8 to 16), 7.7 (16 to 32), 8.8 (32 to 64), 14.7 (64 to 128)
+    // before the order is reached; the finest pair here must already be close to 16.
+    let e64 = err(64);
+    let e128 = err(128);
+    assert!(e64 > 0.0 && e128 > 0.0);
+    assert!(e64 / e128 > 12.0, "ratio {}", e64 / e128);
 }
 
 #[test]
@@ -120,7 +122,7 @@ fn derivative_of_a_constant_is_zero() {
     let y = [4.0; 3];
     let mut w = [0.0; 3];
     floater_hormann_weights(&x, 1, &mut w).unwrap();
-    let d = barycentric_rational_derivative(&x, &y, &w, 0.7, Extrapolate::Error).unwrap();
+    let d: f64 = barycentric_rational_derivative(&x, &y, &w, 0.7, Extrapolate::Error).unwrap();
     assert!(d.abs() < 1e-14);
 }
 
@@ -187,7 +189,7 @@ fn outside_the_grid_is_an_error_only_with_extrapolate_error() {
     floater_hormann_weights(&x, 2, &mut w).unwrap();
     let err = barycentric_rational_eval(&x, &y, &w, 2.5, Extrapolate::Error).unwrap_err();
     assert_eq!(err, Error::OutsideGrid);
-    let v = barycentric_rational_eval(&x, &y, &w, 2.5, Extrapolate::EndPiece).unwrap();
+    let v: f64 = barycentric_rational_eval(&x, &y, &w, 2.5, Extrapolate::EndPiece).unwrap();
     assert!((v - 6.25).abs() < 1e-12);
 }
 
