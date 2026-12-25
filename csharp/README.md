@@ -397,7 +397,7 @@ Not in this language: Linear::new, Linear::value, Linear::derivative, PiecewiseC
 
 The C library has no function for these. The knots, values and slopes go to each call as spans, so there is no curve object to build. `LinearEval`, `CubicEval` and the `...ValuesSorted` methods give the value and the slopes.
 
-The AAA rational approximation has two methods, each in the `double` and the `float` form. `AaaFit(z, f, tolerance, maxDegree)` gives the support points, their values and the weights in one array of 3 * m numbers. `AaaEval(fit, x)` gives the value at `x` of such a fit.
+The AAA rational approximation has two methods, each in the `double` and the `float` form. `AaaFit` takes `z`, `f`, a tolerance and a largest number of support points. It gives the support points, their values and the weights in one array of 3 * m numbers. `AaaEval` takes such an array and `x`, and gives the value at `x`.
 
 These functions of the C library have no method. Each has a reason.
 
