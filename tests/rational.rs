@@ -206,3 +206,46 @@ fn derivative_at_a_zero_weight_knot_is_an_error() {
     let err = barycentric_rational_derivative(&x, &y, &w, 1.0, Extrapolate::Error).unwrap_err();
     assert!(matches!(err, Error::InvalidInput { name: "w", .. }));
 }
+
+// Route S: a second calculation. The weights are summed here straight from the defining
+// equation (no call to floater_hormann_weights), and r(t) is the quotient of the two sums.
+#[test]
+fn second_calculation_from_the_defining_sums_agrees() {
+    let n = UNEVEN.len() - 1;
+    let d = 3;
+    let y: Vec<f64> = UNEVEN.iter().map(|&t| p(t)).collect();
+    let mut w = [0.0; 7];
+    floater_hormann_weights(&UNEVEN, d, &mut w).unwrap();
+    let mut direct = [0.0; 7];
+    for (k, wk) in direct.iter_mut().enumerate() {
+        let lo = k.saturating_sub(d);
+        let hi = k.min(n - d);
+        for i in lo..=hi {
+            let mut prod = 1.0;
+            for j in i..=i + d {
+                if j != k {
+                    prod /= UNEVEN[k] - UNEVEN[j];
+                }
+            }
+            let sign = if i % 2 == 0 { 1.0 } else { -1.0 };
+            *wk += sign * prod;
+        }
+    }
+    for (a, b) in w.iter().zip(direct.iter()) {
+        // Both sets of weights are scaled differently; compare the normalized ratios.
+        assert!((a / w[0] - b / direct[0]).abs() < 1e-12);
+    }
+    for t in [0.1, 0.77, 1.25, 1.9, 2.4] {
+        let (mut num, mut den) = (0.0, 0.0);
+        for k in 0..7 {
+            num += direct[k] * y[k] / (t - UNEVEN[k]);
+            den += direct[k] / (t - UNEVEN[k]);
+        }
+        let v = barycentric_rational_eval(&UNEVEN, &y, &w, t, Extrapolate::Error).unwrap();
+        assert!(
+            (v - num / den).abs() < 1e-11,
+            "t = {t}: {v} vs {}",
+            num / den
+        );
+    }
+}
