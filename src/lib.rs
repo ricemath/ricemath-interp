@@ -12,8 +12,9 @@
 //! [`find_interval`]), [`PiecewiseCubic`], [`Linear`], [`EndCondition`] and every public item
 //! of the other modules are re-exported at the crate root.
 //!
-//! The crate is `no_std` without the default feature `std`. It allocates nothing and has no
-//! unsafe code.
+//! The crate is `no_std` without the default feature `std`. It allocates nothing. The default
+//! build has no unsafe code. The optional feature `simd` uses unsafe code for the processor
+//! instructions, in `src/simd/` only.
 //!
 //! ```
 //! use ricemath_interp::{Extrapolate, PiecewiseCubic};

@@ -8,6 +8,21 @@ The assembly is `RiceMath.Interp`. It targets `net10.0`. It calls the C library 
 
 ## Install
 
+The package is not on NuGet yet. To use the library today, build it from the source:
+
+```text
+git clone https://github.com/ricemath/ricemath-interp
+cd ricemath-interp
+cargo build --release -p ricemath-interp-capi
+dotnet build csharp/src/RiceMath.Interp.csproj -c Release
+dotnet add <your project>.csproj reference csharp/src/RiceMath.Interp.csproj
+export RICEMATH_INTERP_LIB=$PWD/target/release/libricemath_interp_capi.so
+```
+
+The environment variable `RICEMATH_INTERP_LIB` names the C library file. On macOS the file is `libricemath_interp_capi.dylib`. On Windows it is `ricemath_interp_capi.dll`.
+
+When the package is on NuGet, this command installs it:
+
 ```text
 dotnet add package RiceMath.Interp
 ```
