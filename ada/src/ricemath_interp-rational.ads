@@ -44,7 +44,9 @@ is
 
    --  Weights into W, then r(t). Errors: those of the two parts, in that order.
    function Floater_Hormann
-     (X, Y : Vector; D : Natural; W : in out Vector; T : Real;
-      Rule : Extrapolate := Error_Outside)
-      return Evaluation;
+     (X, Y : Vector;
+      D    : Natural;
+      W    : in out Vector;
+      T    : Real;
+      Rule : Extrapolate := Error_Outside) return Evaluation;
 end Ricemath_Interp.Rational;

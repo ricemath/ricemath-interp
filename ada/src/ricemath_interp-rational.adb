@@ -1,7 +1,8 @@
 package body Ricemath_Interp.Rational
   with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
 is
-   function Fail (E : Error) return Evaluation is (False, E);
+   function Fail (E : Error) return Evaluation
+   is (False, E);
 
    procedure Floater_Hormann_Weights
      (X : Vector; D : Natural; W : in out Vector; Result : out Check_Result)
@@ -16,12 +17,14 @@ is
       if D > N then
          Result :=
            (False,
-            (Invalid_Input, To_Text ("d"),
+            (Invalid_Input,
+             To_Text ("d"),
              To_Text ("the degree must be at most n = len(x) - 1")));
          return;
       end if;
       if W'Length < X'Length then
-         Result := (False, (Buffer_Too_Short, To_Text ("w"), X'Length, W'Length));
+         Result :=
+           (False, (Buffer_Too_Short, To_Text ("w"), X'Length, W'Length));
          return;
       end if;
       H := (X (X'Last) - X (X'First)) / Real (N);
@@ -70,7 +73,8 @@ is
       if not (T - T = 0.0) then
          return (False, (Not_Finite, To_Text ("t"), 0));
       end if;
-      if Rule = Error_Outside and then (T < X (X'First) or else T > X (X'Last)) then
+      if Rule = Error_Outside and then (T < X (X'First) or else T > X (X'Last))
+      then
          return (False, (Kind => Outside_Grid));
       end if;
       return (Ok => True);
@@ -97,7 +101,11 @@ is
          Den := Den + A;
       end loop;
       if Den = 0.0 then
-         return Fail ((Invalid_Input, To_Text ("w"), To_Text ("the weights sum to zero at t")));
+         return
+           Fail
+             ((Invalid_Input,
+               To_Text ("w"),
+               To_Text ("the weights sum to zero at t")));
       end if;
       return (True, Num / Den);
    end Barycentric_Rational_Eval;
@@ -117,28 +125,36 @@ is
       for I in 0 .. N loop
          if T = X (X'First + I) then
             if W (W'First + I) = 0.0 then
-               return Fail
-                 ((Invalid_Input, To_Text ("w"), To_Text ("the weight at the knot is zero")));
+               return
+                 Fail
+                   ((Invalid_Input,
+                     To_Text ("w"),
+                     To_Text ("the weight at the knot is zero")));
             end if;
             S := 0.0;
             for K in 0 .. N loop
                if K /= I then
-                  S := S + W (W'First + K) * (Y (Y'First + I) - Y (Y'First + K))
-                    / (X (X'First + I) - X (X'First + K));
+                  S :=
+                    S
+                    + W (W'First + K)
+                      * (Y (Y'First + I) - Y (Y'First + K))
+                      / (X (X'First + I) - X (X'First + K));
                end if;
             end loop;
             return (True, -S / W (W'First + I));
          end if;
       end loop;
       declare
-         V : constant Evaluation := Barycentric_Rational_Eval (X, Y, W, T, End_Piece);
+         V : constant Evaluation :=
+           Barycentric_Rational_Eval (X, Y, W, T, End_Piece);
       begin
          if not V.Ok then
             return V;
          end if;
          for K in 0 .. N loop
             DT := T - X (X'First + K);
-            Num := Num + W (W'First + K) * (V.Value - Y (Y'First + K)) / (DT * DT);
+            Num :=
+              Num + W (W'First + K) * (V.Value - Y (Y'First + K)) / (DT * DT);
             Den := Den + W (W'First + K) / DT;
          end loop;
       end;
@@ -146,9 +162,11 @@ is
    end Barycentric_Rational_Derivative;
 
    function Floater_Hormann
-     (X, Y : Vector; D : Natural; W : in out Vector; T : Real;
-      Rule : Extrapolate := Error_Outside)
-      return Evaluation
+     (X, Y : Vector;
+      D    : Natural;
+      W    : in out Vector;
+      T    : Real;
+      Rule : Extrapolate := Error_Outside) return Evaluation
    is
       R : Check_Result;
    begin
@@ -156,7 +174,8 @@ is
       if not R.Ok then
          return Fail (R.Err);
       end if;
-      return Barycentric_Rational_Eval
-        (X, Y, W (W'First .. W'First + X'Length - 1), T, Rule);
+      return
+        Barycentric_Rational_Eval
+          (X, Y, W (W'First .. W'First + X'Length - 1), T, Rule);
    end Floater_Hormann;
 end Ricemath_Interp.Rational;
