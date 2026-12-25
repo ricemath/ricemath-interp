@@ -17,7 +17,7 @@ from ._errors import check
 from ._native import LIB, SCALARS, STRUCTS, Detail
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
 try:  # NumPy is optional.
     import numpy as np
@@ -28,30 +28,53 @@ _SIZE = ctypes.c_size_t
 # name -> (parameters, result kind, one-line text). Parameter kinds: in (array), out (array), work (array),
 # s (number), z (count), i (int32), end. Result kinds: unit, one, pair, flag, count.
 _TABLE = """\
-fd_weights | s:x0 in:nodes z:derivative_order out:out work:work | unit | Weights of the derivative of order derivative_order at x0 for the nodes: out has n_nodes values.
-fd_weights_all_orders | s:x0 in:nodes z:max_order out:out | unit | Weights of all orders 0..=max_order: out has (max_order+1)*n_nodes values, row m for order m.
-fd_stencil_uniform | z:derivative_order z:accuracy_order i:kind out:out | count | Weights of a standard stencil on spacing 1 (kind 0 central, 1 forward, 2 backward); *count gets the number of points.
-derivative_sampled | in:x in:y z:derivative_order z:points out:out | unit | Derivative of sampled data at every sample: out has n_x values.
-derivative_at | in:x in:y s:xq z:derivative_order z:points | one | Derivative of sampled data at xq (inside the data); out: 1 value.
-derivative_sampled_u | in:x in:y in:u_y z:derivative_order z:points out:out out:out_u | unit | Derivative and its uncertainty at every sample: out and out_u have n_x values.
-derivative_at_u | in:x in:y in:u_y s:xq z:derivative_order z:points | pair | Derivative and its uncertainty at xq; out: 2 values (value, uncertainty).
+fd_weights | s:x0 in:nodes z:derivative_order out:out work:work | unit | Weights of the derivative
+ of order derivative_order at x0 for the nodes: out has n_nodes values.
+fd_weights_all_orders | s:x0 in:nodes z:max_order out:out | unit | Weights of all orders
+ 0..=max_order: out has (max_order+1)*n_nodes values, row m for order m.
+fd_stencil_uniform | z:derivative_order z:accuracy_order i:kind out:out | count | Weights of a
+ standard stencil on spacing 1 (kind 0 central, 1 forward, 2 backward); *count gets the number of
+ points.
+derivative_sampled | in:x in:y z:derivative_order z:points out:out | unit | Derivative of sampled
+ data at every sample: out has n_x values.
+derivative_at | in:x in:y s:xq z:derivative_order z:points | one | Derivative of sampled data at
+ xq (inside the data); out: 1 value.
+derivative_sampled_u | in:x in:y in:u_y z:derivative_order z:points out:out out:out_u | unit |
+ Derivative and its uncertainty at every sample: out and out_u have n_x values.
+derivative_at_u | in:x in:y in:u_y s:xq z:derivative_order z:points | pair | Derivative and its
+ uncertainty at xq; out: 2 values (value, uncertainty).
 noise_gain | in:weights | one | Noise gain sqrt(sum w^2) of a weight table; out: 1 value.
-influence_weights_linear | in:x s:xq out:out | unit | Weights of the table values for linear interpolation at xq: out has n_x values.
-influence_weights_cubic | in:x end:end s:xq out:out work:work | unit | Weights of the table values for the cubic spline at xq: out has n_x values; work needs 3*n_x.
-linear_u | in:x in:y in:u_y s:xq | pair | Linear interpolation with uncertainty from independent u_y; out: 2 values (value, uncertainty).
-linear_u_cov | in:x in:y in:cov s:xq | pair | Linear interpolation with uncertainty from a covariance matrix (n_x*n_x, row-major); out: 2 values.
-linear_u_xq | in:x in:y in:u_y s:xq s:u_xq | pair | Linear interpolation with uncertainty of the table and of xq; out: 2 values.
-covariance_between_linear | in:x in:u_y s:xq1 s:xq2 | one | Covariance of the linear values at xq1 and xq2; out: 1 value.
-cubic_u | in:x in:y in:u_y end:end s:xq work:work | pair | Cubic spline value with uncertainty; work needs 4*n_x; out: 2 values.
-cubic_u_cov | in:x in:y in:cov end:end s:xq work:work | pair | Cubic spline value with uncertainty from a covariance matrix (n_x*n_x); work needs 4*n_x; out: 2 values.
-cubic_u_xq | in:x in:y in:u_y end:end s:xq s:u_xq work:work | pair | Cubic spline value with uncertainty of the table and of xq; work needs 4*n_x; out: 2 values.
-covariance_between_cubic | in:x in:u_y end:end s:xq1 s:xq2 work:work | one | Covariance of the cubic spline values at xq1 and xq2; work needs 5*n_x; out: 1 value.
-pchip_u | in:x in:y in:u_y s:xq work:work | flag | PCHIP value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
-pchip_u_xq | in:x in:y in:u_y s:xq s:u_xq work:work | flag | PCHIP value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for pchip_u.
-akima_u | in:x in:y in:u_y s:xq work:work | flag | Akima value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
-akima_u_xq | in:x in:y in:u_y s:xq s:u_xq work:work | flag | Akima value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for akima_u.
+influence_weights_linear | in:x s:xq out:out | unit | Weights of the table values for linear
+ interpolation at xq: out has n_x values.
+influence_weights_cubic | in:x end:end s:xq out:out work:work | unit | Weights of the table values
+ for the cubic spline at xq: out has n_x values; work needs 3*n_x.
+linear_u | in:x in:y in:u_y s:xq | pair | Linear interpolation with uncertainty from independent
+ u_y; out: 2 values (value, uncertainty).
+linear_u_cov | in:x in:y in:cov s:xq | pair | Linear interpolation with uncertainty from a
+ covariance matrix (n_x*n_x, row-major); out: 2 values.
+linear_u_xq | in:x in:y in:u_y s:xq s:u_xq | pair | Linear interpolation with uncertainty of the
+ table and of xq; out: 2 values.
+covariance_between_linear | in:x in:u_y s:xq1 s:xq2 | one | Covariance of the linear values at xq1
+ and xq2; out: 1 value.
+cubic_u | in:x in:y in:u_y end:end s:xq work:work | pair | Cubic spline value with uncertainty;
+ work needs 4*n_x; out: 2 values.
+cubic_u_cov | in:x in:y in:cov end:end s:xq work:work | pair | Cubic spline value with uncertainty
+ from a covariance matrix (n_x*n_x); work needs 4*n_x; out: 2 values.
+cubic_u_xq | in:x in:y in:u_y end:end s:xq s:u_xq work:work | pair | Cubic spline value with
+ uncertainty of the table and of xq; work needs 4*n_x; out: 2 values.
+covariance_between_cubic | in:x in:u_y end:end s:xq1 s:xq2 work:work | one | Covariance of the
+ cubic spline values at xq1 and xq2; work needs 5*n_x; out: 1 value.
+pchip_u | in:x in:y in:u_y s:xq work:work | flag | PCHIP value with uncertainty; work needs 3*n_x;
+ out: 2 values; *rule_switch is 1 when the slope rule switches.
+pchip_u_xq | in:x in:y in:u_y s:xq s:u_xq work:work | flag | PCHIP value with uncertainty of the
+ table and of xq; out: 2 values; *rule_switch as for pchip_u.
+akima_u | in:x in:y in:u_y s:xq work:work | flag | Akima value with uncertainty; work needs 3*n_x;
+ out: 2 values; *rule_switch is 1 when the slope rule switches.
+akima_u_xq | in:x in:y in:u_y s:xq s:u_xq work:work | flag | Akima value with uncertainty of the
+ table and of xq; out: 2 values; *rule_switch as for akima_u.
 """
-_SPEC = {f[0]: (f[1], f[2], f[3]) for f in (tuple(r.split(" | ")) for r in _TABLE.splitlines())}
+_ROWS = _TABLE.replace("\n ", " ").splitlines()  # a line that starts with a space continues the row
+_SPEC = {f[0]: (f[1], f[2], f[3]) for f in (tuple(r.split(" | ")) for r in _ROWS)}
 _WORK = {"fd_weights": 1, "influence_weights_cubic": 3, "covariance_between_cubic": 5}
 _WORK.update(dict.fromkeys(("cubic_u", "cubic_u_cov", "cubic_u_xq"), 4))
 _WORK.update(dict.fromkeys(("pchip_u", "pchip_u_xq", "akima_u", "akima_u_xq"), 3))
