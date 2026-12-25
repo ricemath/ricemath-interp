@@ -43,6 +43,7 @@ export class InterpError extends Error {
 /** @typedef {"thinPlate" | "cubic" | "gaussian" | "multiquadric" | 0 | 1 | 2 | 3} Kernel */
 /** @typedef {"notAKnot" | "natural" | {kind: "clamped" | "secondDerivative", left: number, right: number}} End */
 /** @typedef {"notAKnot" | "natural" | {kind: "clamped", left: Numbers, right: Numbers}} BsplineEnd */
+/** @typedef {{value: number, uncertainty: number, ruleSwitch?: boolean}} Uncertain */
 /** @typedef {{fit: Float64Array, slopes: Float64Array, lambda: number, edf: number, sse: number}} SmoothingFit */
 /**
  * Raw exports of the interpolation module's numeric ABI.
@@ -132,6 +133,20 @@ function functions(e, names, text, single) {
   const bad = (reason) => {
     throw new InterpError(STATUS.BAD_CALL, text(e.rm_interp_wasm_status_name(STATUS.BAD_CALL)), { reason });
   };
+  /** @param {End} end @returns {[number, number, number]} code, left, right */
+  const endParts = (end) => {
+    if (end === "notAKnot") return [0, 0, 0];
+    if (end === "natural") return [1, 0, 0];
+    if (end && (end.kind === "clamped" || end.kind === "secondDerivative") &&
+        typeof end.left === "number" && typeof end.right === "number") {
+      return [end.kind === "clamped" ? 2 : 3, end.left, end.right];
+    }
+    return bad("invalid end condition");
+  };
+  /** @param {Float64Array} r @returns {Uncertain} */
+  const uv = (r) => ({ value: r[0], uncertainty: r[1] });
+  /** @param {Float64Array} r @returns {Uncertain} */
+  const uvs = (r) => ({ value: r[0], uncertainty: r[1], ruleSwitch: r[2] === 1 });
   /** @param {Extrapolate} [value] @returns {number} */
   const outside = (value = "error") => {
     if (value === "error" || value === 0) return 0;
@@ -349,6 +364,75 @@ function functions(e, names, text, single) {
     floaterHormann(x, y, d, t, extrapolate) {
       return call("floater_hormann", pack([t, d, x.length], x, y), outside(extrapolate))[0];
     },
+    /** @param {number} x0 @param {Numbers} nodes @param {number} order @returns {Float64Array} */
+    fdWeights(x0, nodes, order) { return call("fd_weights", pack([x0, order, nodes.length], nodes)); },
+    /** @param {number} x0 @param {Numbers} nodes @param {number} maxOrder @returns {Float64Array} */
+    fdWeightsAllOrders(x0, nodes, maxOrder) { return call("fd_weights_all_orders", pack([x0, maxOrder, nodes.length], nodes)); },
+    /** @param {number} order @param {number} accuracy @param {"central"|"forward"|"backward"} [kind] @returns {Float64Array} */
+    fdStencilUniform(order, accuracy, kind = "central") {
+      const code = ["central", "forward", "backward"].indexOf(kind);
+      if (code < 0) return bad("kind must be central, forward or backward");
+      return call("fd_stencil_uniform", pack([order, accuracy]), code);
+    },
+    /** @param {Numbers} x @param {Numbers} y @param {number} order @param {number} points @returns {Float64Array} */
+    derivativeSampled(x, y, order, points) { return call("derivative_sampled", pack([order, points, x.length], x, y)); },
+    /** @param {Numbers} x @param {Numbers} y @param {number} xq @param {number} order @param {number} points @returns {number} */
+    derivativeAt(x, y, xq, order, points) { return call("derivative_at", pack([xq, order, points, x.length], x, y))[0]; },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} u @param {number} order @param {number} points @returns {{value: Float64Array, uncertainty: Float64Array}} */
+    derivativeSampledU(x, y, u, order, points) {
+      const r = call("derivative_sampled_u", pack([order, points, x.length], x, y, u));
+      return { value: r.slice(0, x.length), uncertainty: r.slice(x.length) };
+    },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} u @param {number} xq @param {number} order @param {number} points @returns {{value: number, uncertainty: number}} */
+    derivativeAtU(x, y, u, xq, order, points) {
+      const r = call("derivative_at_u", pack([xq, order, points, x.length], x, y, u));
+      return { value: r[0], uncertainty: r[1] };
+    },
+    /** @param {Numbers} weights @returns {number} */
+    noiseGain(weights) { return call("noise_gain", pack(weights))[0]; },
+    /** @param {Numbers} x @param {number} xq @returns {Float64Array} */
+    influenceWeightsLinear(x, xq) { return call("influence_weights_linear", pack([xq, x.length], x)); },
+    /** @param {Numbers} x @param {number} xq @param {End} [end] @returns {Float64Array} */
+    influenceWeightsCubic(x, xq, end = "notAKnot") {
+      const [code, l, r] = endParts(end);
+      return call("influence_weights_cubic", pack([xq, l, r, x.length], x), code);
+    },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} u @param {number} xq @returns {Uncertain} */
+    linearU(x, y, u, xq) { return uv(call("linear_u", pack([xq, x.length], x, y, u))); },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} cov row-major n by n @param {number} xq @returns {Uncertain} */
+    linearUCov(x, y, cov, xq) { return uv(call("linear_u_cov", pack([xq, x.length], x, y, cov))); },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} u @param {number} xq @param {number} uXq @returns {Uncertain} */
+    linearUXq(x, y, u, xq, uXq) { return uv(call("linear_u_xq", pack([xq, uXq, x.length], x, y, u))); },
+    /** @param {Numbers} x @param {Numbers} u @param {number} xq1 @param {number} xq2 @returns {number} */
+    covarianceBetweenLinear(x, u, xq1, xq2) { return call("covariance_between_linear", pack([xq1, xq2, x.length], x, u))[0]; },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} u @param {number} xq @param {End} [end] @returns {Uncertain} */
+    cubicU(x, y, u, xq, end = "notAKnot") {
+      const [code, l, r] = endParts(end);
+      return uv(call("cubic_u", pack([xq, l, r, x.length], x, y, u), code));
+    },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} cov @param {number} xq @param {End} [end] @returns {Uncertain} */
+    cubicUCov(x, y, cov, xq, end = "notAKnot") {
+      const [code, l, r] = endParts(end);
+      return uv(call("cubic_u_cov", pack([xq, l, r, x.length], x, y, cov), code));
+    },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} u @param {number} xq @param {number} uXq @param {End} [end] @returns {Uncertain} */
+    cubicUXq(x, y, u, xq, uXq, end = "notAKnot") {
+      const [code, l, r] = endParts(end);
+      return uv(call("cubic_u_xq", pack([xq, uXq, l, r, x.length], x, y, u), code));
+    },
+    /** @param {Numbers} x @param {Numbers} u @param {number} xq1 @param {number} xq2 @param {End} [end] @returns {number} */
+    covarianceBetweenCubic(x, u, xq1, xq2, end = "notAKnot") {
+      const [code, l, r] = endParts(end);
+      return call("covariance_between_cubic", pack([xq1, xq2, l, r, x.length], x, u), code)[0];
+    },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} u @param {number} xq @returns {Uncertain} */
+    pchipU(x, y, u, xq) { return uvs(call("pchip_u", pack([xq, x.length], x, y, u))); },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} u @param {number} xq @param {number} uXq @returns {Uncertain} */
+    pchipUXq(x, y, u, xq, uXq) { return uvs(call("pchip_u_xq", pack([xq, uXq, x.length], x, y, u))); },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} u @param {number} xq @returns {Uncertain} */
+    akimaU(x, y, u, xq) { return uvs(call("akima_u", pack([xq, x.length], x, y, u))); },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} u @param {number} xq @param {number} uXq @returns {Uncertain} */
+    akimaUXq(x, y, u, xq, uXq) { return uvs(call("akima_u_xq", pack([xq, uXq, x.length], x, y, u))); },
   };
 }
 

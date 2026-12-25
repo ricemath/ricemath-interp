@@ -218,6 +218,10 @@ console.log(interp.f64.linearEval([0, 1, 3], [1, 3, 2], 0.5));
 
 The module has the functions 39 to 42: `floater_hormann_weights`, `barycentric_rational_eval`, `barycentric_rational_derivative` and `floater_hormann`. In JavaScript they are `floaterHormannWeights(x, d)`, `barycentricRationalEval(x, y, w, t, extrapolate)`, `barycentricRationalDerivative(...)` and `floaterHormann(x, y, d, t, extrapolate)`. `x` is strictly increasing; `d` is an integer from 0 to n-1. The errors are those of the Rust functions. Example: `m.f64.floaterHormann([0,1,2,3,4],[0,1,4,9,16],4,2.5)` gives `6.25`. The test is `wasm/tests/rational.mjs`.
 
+## Derivatives of sampled data and values with uncertainty
+
+The module has the functions 43 to 64: `fd_weights`, `fd_weights_all_orders`, `fd_stencil_uniform` (code 0 central, 1 forward, 2 backward), `derivative_sampled`, `derivative_at`, `derivative_sampled_u`, `derivative_at_u`, `noise_gain`, `influence_weights_linear`, `influence_weights_cubic`, `linear_u`, `linear_u_cov`, `linear_u_xq`, `covariance_between_linear`, `cubic_u`, `cubic_u_cov`, `cubic_u_xq`, `covariance_between_cubic`, `pchip_u`, `pchip_u_xq`, `akima_u` and `akima_u_xq`. In JavaScript they are the same names in camel case, for example `f64.fdWeights(x0, nodes, order)`, `f64.derivativeAt(x, y, xq, order, points)` and `f64.linearU(x, y, u, xq)`. The cubic functions take an optional end condition as `cubicSplineSlopes` does. A result with a value and an uncertainty is `{ value, uncertainty }`; PCHIP and Akima add `ruleSwitch`. A weight of order m is in 1/X^m and a derivative in Y/X^m. The errors are those of the Rust functions; two equal nodes give an `InterpError` with the status `unknown_error`. Example: `m.f64.fdWeights(0, [-1, 0, 1], 1)` gives `[-0.5, 0, 0.5]`, and `m.f64.linearU([0,1,2,3],[1,3,5,7],[0.1,0.1,0.1,0.1],1.5)` gives the value 4 and the uncertainty 0.0707. The test is `wasm/tests/derivs.mjs`: it replays `tests/fd_weights_data/fd_weights.tsv` and `tests/uncertain_data/weights.tsv` and tests invalid input.
+
 ## Rules
 
 - One instance is for one thread.

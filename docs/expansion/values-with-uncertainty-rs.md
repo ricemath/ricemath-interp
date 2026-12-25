@@ -67,4 +67,4 @@ The third element of the PCHIP and Akima results is `rule_switch`.
 
 ## Languages that have these functions now
 
-C (`capi/`), Java (`java/`) and Python with ctypes (`python/`). Not yet: C#, the pyo3 module, Perl, MATLAB and Octave, R, Fortran, COBOL, Excel XLL.
+C (`capi/`), Java (`java/`), Python with ctypes (`python/`), Go (`go/`), WebAssembly and JavaScript (`wasm/`) and the Excel add-in (`excel/`: `INTERPOLATE_U` for `linear_u`, `cubic_u`, `pchip_u` and `akima_u`). Not yet: Ada, C#, the pyo3 module, Perl, MATLAB and Octave, R, Fortran, COBOL, Excel XLL.

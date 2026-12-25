@@ -1601,6 +1601,76 @@
         "type": "number",
         "dimensionality": "matrix"
       }
+    },
+    {
+      "id": "FD_WEIGHTS",
+      "name": "FD_WEIGHTS",
+      "description": "Find the finite-difference weights of a stencil: the weights c with sum c*f(node) = derivative of f at x0.",
+      "parameters": [
+        {
+          "name": "x0",
+          "description": "Point where the derivative is wanted, in x units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nodes",
+          "description": "Finite distinct stencil nodes in x units, read row by row; 1 to 32 values, any order.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "order",
+          "description": "Derivative order, integer from 0 to the node count minus 1 (dimensionless); a weight of order m is in 1/x^m.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INTERPOLATE_U",
+      "name": "INTERPOLATE_U",
+      "description": "Interpolate a table and find the uncertainty of the result from the uncertainty of the table values.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Table values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u",
+          "description": "Standard uncertainty of each y in y units, finite and not negative, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "xq",
+          "description": "Query point in x units, from the first to the last node.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "method",
+          "description": "Dimensionless integer: 0 linear, 1 cubic spline (not-a-knot ends), 2 PCHIP, 3 Akima.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }

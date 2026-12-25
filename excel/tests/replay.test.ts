@@ -4,11 +4,12 @@ import { test } from "node:test";
 import { load } from "../../wasm/js/interp.js";
 import { setEngine } from "../src/engine.ts";
 import * as basic from "../src/functions.ts";
+import * as derivatives from "../src/uncertainty.ts";
 import * as rational from "../src/rational.ts";
 import * as splines from "../src/splines.ts";
 import { bits, decode, fixtures, traces } from "./lib/fixtures.ts";
 import type { Trace } from "./lib/fixtures.ts";
-const custom = { ...basic, ...splines, ...rational };
+const custom = { ...basic, ...splines, ...rational, ...derivatives };
 type Argument = number | string | number[][];
 type Binding = (...args: Argument[]) => number | boolean | number[][];
 const bindings = custom as unknown as Record<string, Binding | undefined>;
@@ -62,9 +63,37 @@ assert.ok(path, "RICEMATH_INTERP_WASM must name the wasm module");
 const wrapper = await load(await readFile(path));
 setEngine(wrapper);
 await test("every f64 wrapper member has a custom function", (): void => {
+  // docs/excel.md names these members as not offered in the add-in (a cell holds one value); the rest
+  // of the derivative and uncertainty members are served by FD_WEIGHTS and INTERPOLATE_U.
+  const notOffered = new Set([
+    "fdWeightsAllOrders",
+    "fdStencilUniform",
+    "derivativeSampled",
+    "derivativeAt",
+    "derivativeSampledU",
+    "derivativeAtU",
+    "noiseGain",
+    "influenceWeightsLinear",
+    "influenceWeightsCubic",
+    "linearUCov",
+    "linearUXq",
+    "covarianceBetweenLinear",
+    "cubicUCov",
+    "cubicUXq",
+    "covarianceBetweenCubic",
+    "pchipUXq",
+    "akimaUXq",
+    "linearU",
+    "cubicU",
+    "pchipU",
+    "akimaU",
+    "fdWeights",
+  ]);
   for (const member of Object.keys(wrapper.f64).filter((name): boolean => name !== "call")) {
+    if (notOffered.has(member)) continue;
     binding(member.replace(/[A-Z]/g, (letter): string => `_${letter.toLowerCase()}`));
   }
+  assert.ok(typeof custom.fd_weights === "function" && typeof custom.interpolate_u === "function");
   assert.throws((): Binding => binding("missing_member"), /missing_member/);
 });
 await test("every native f64 trace gives equal bits or the mapped Excel error", (): void => {
