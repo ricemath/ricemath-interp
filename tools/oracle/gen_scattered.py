@@ -67,8 +67,9 @@ def solve(kernel: Val, pts: Val, y: Val, shape: Val, smooth: Val) -> Val:
     return list(sol)[:n], list(sol)[n:]
 
 
-def evaluate(kernel: Val, pts: Val, shape: Val, w: Val, tail: Val, q: Val) -> Val:
-    """Return the model value at q."""
+def evaluate(model: Val, w: Val, tail: Val, q: Val) -> Val:
+    """Return the model value at q; model is (kernel, pts, shape)."""
+    kernel, pts, shape = model
     s = sum(w[i] * phi(kernel, dist(q, pts[i]), shape) for i in range(len(pts)))
     for k, b in enumerate(tail):
         s += b * (1 if k == 0 else q[k - 1])
@@ -128,9 +129,9 @@ def main() -> None:
             pts = sample(n, dim, seed)
             y = [field(p) for p in pts]
             w, tail = solve(kernel, pts, y, mpmath.mpf(shape), mpmath.mpf(smooth))
-            for q in sample(3, dim, seed + 100):
-                q = [x + mpmath.mpf(1) / 32 for x in q]
-                v = evaluate(kernel, pts, mpmath.mpf(shape), w, tail, q)
+            for q0 in sample(3, dim, seed + 100):
+                q = [x + mpmath.mpf(1) / 32 for x in q0]
+                v = evaluate((kernel, pts, mpmath.mpf(shape)), w, tail, q)
                 rows.append(
                     "\t".join(
                         [
@@ -151,8 +152,8 @@ def main() -> None:
             seed += 1
             pts = sample(7, dim, seed)
             y = [field(p) for p in pts]
-            for q in sample(3, dim, seed + 100):
-                q = [x + mpmath.mpf(1) / 32 for x in q]
+            for q0 in sample(3, dim, seed + 100):
+                q = [x + mpmath.mpf(1) / 32 for x in q0]
                 rows.append(
                     "\t".join(
                         [

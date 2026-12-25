@@ -42,29 +42,37 @@ def basis(t: Val, j: Val, p: Val, x: Val, n: Val) -> Val:
     return r
 
 
-def dbasis(t: Val, j: Val, p: Val, x: Val, n: Val, r: Val) -> Val:
-    """The derivative of order r of B_(j,p) by B' = p (B_(j,p-1)/(..) - B_(j+1,p-1)/(..))."""
+def dbasis(t: Val, j: Val, p: Val, xn: Val, r: Val) -> Val:
+    """Return the derivative of order r of B_(j,p) by B' = p (B_(j,p-1)/(..) - B_(j+1,p-1)/(..))."""
+    x, n = xn
     if r == 0:
         return basis(t, j, p, x, n)
     a = Fraction(0)
     if t[j + p] != t[j]:
-        a = dbasis(t, j, p - 1, x, n, r - 1) / (t[j + p] - t[j])
+        a = dbasis(t, j, p - 1, xn, r - 1) / (t[j + p] - t[j])
     b = Fraction(0)
     if t[j + p + 1] != t[j + 1]:
-        b = dbasis(t, j + 1, p - 1, x, n, r - 1) / (t[j + p + 1] - t[j + 1])
+        b = dbasis(t, j + 1, p - 1, xn, r - 1) / (t[j + p + 1] - t[j + 1])
     return p * (a - b)
 
 
 def knots(k: Val) -> Val:
-    inner = [Fraction(1, 4), Fraction(3, 8), Fraction(3, 8), Fraction(5, 8)] if k >= 2 else [Fraction(1, 4), Fraction(3, 8), Fraction(5, 8)]
+    """Return the knot vector of the degree k."""
+    inner = (
+        [Fraction(1, 4), Fraction(3, 8), Fraction(3, 8), Fraction(5, 8)]
+        if k >= 2
+        else [Fraction(1, 4), Fraction(3, 8), Fraction(5, 8)]
+    )
     return [Fraction(0)] * (k + 1) + inner + [Fraction(1)] * (k + 1)
 
 
 def fl(v: Val) -> Val:
+    """Return a number as text."""
     return str(mp.nstr(mp.mpf(v.numerator) / v.denominator if isinstance(v, Fraction) else v, PREC))
 
 
 def lst(v: Val) -> Val:
+    """Return numbers as text joined by semicolons."""
     return ";".join(fl(a) for a in v)
 
 
@@ -83,7 +91,7 @@ for k in range(8):
                 continue  # a knot: one-sided derivative, left out
             if x == Fraction(1) and r > 0:
                 continue
-            d = sum((c[j] * dbasis(t, j, k, x, n, r) for j in range(n)), Fraction(0))
+            d = sum((c[j] * dbasis(t, j, k, (x, n), r) for j in range(n)), Fraction(0))
             rows.append(("value", k, lst(t), lst(c), fl(x), r, fl(d)))
     # integral: exact identity for the full domain (a part: route S below)
     full = sum((c[j] * (t[j + k + 1] - t[j]) / (k + 1) for j in range(n)), Fraction(0))
@@ -105,6 +113,7 @@ def mpb(t: Val, j: Val, p: Val, x: Val, n: Val) -> Val:
 
 
 def mpknots(k: Val) -> Val:
+    """Return the knot vector of the degree k in mpmath numbers."""
     return [mp.mpf(v.numerator) / v.denominator for v in knots(k)]
 
 
@@ -129,6 +138,7 @@ QS = [mp.mpf(v) / 32 for v in (1, 5, 9, 13, 21, 27, 31)]
 
 
 def nak_knots(x: Val, k: Val) -> Val:
+    """Return the not-a-knot knot vector for the points x."""
     n = len(x)
     t = [x[0]] * (k + 1)
     if k % 2:
@@ -138,7 +148,9 @@ def nak_knots(x: Val, k: Val) -> Val:
     return t + [x[-1]] * (k + 1)
 
 
-def dense_interp(x, y, k, kind, left=(), right=()):
+def dense_interp(x: Val, y: Val, k: Val, kind: Val, ends: Val = ((), ())) -> Val:
+    """Return the knots, the size and the coefficients of the dense interpolation solve."""
+    left, right = ends
     n = len(x)
     t = nak_knots(x, k) if kind == "nak" else [x[0]] * (k + 1) + list(x[1:-1]) + [x[-1]] * (k + 1)
     m = len(t) - k - 1
@@ -174,7 +186,8 @@ def dense_interp(x, y, k, kind, left=(), right=()):
     return t, m, [c[j] for j in range(m)]
 
 
-def clamp_vals(k: Val, kind: Val) -> Val:
+def clamp_vals(k: Val) -> Val:
+    """Return the clamped end derivatives for the degree k."""
     h = (k - 1) // 2
     return [mp.mpf(3 - 2 * q) / 4 for q in range(h)], [mp.mpf(1 + 3 * q) / 8 for q in range(h)]
 
@@ -184,8 +197,8 @@ for k in range(8):
         if kind != "nak" and k % 2 == 0:
             continue
         x, y = XS, YS
-        left, right = clamp_vals(k, kind)
-        t, m, c = dense_interp(x, y, k, kind, left, right)
+        left, right = clamp_vals(k)
+        t, m, c = dense_interp(x, y, k, kind, (left, right))
         vals = [sum((c[j] * mpb(t, j, k, q, m) for j in range(m)), mp.mpf(0)) for q in QS]
         rows.append(
             (
@@ -215,7 +228,8 @@ for k in range(8):
 
 with OUT.open("w", encoding="utf-8") as fh:
     fh.write(
-        f"# generator: tools/oracle/gen_bspline.py (mpmath {mp.__version__}, 50 digits; exact Fractions)\n"
+        "# generator: tools/oracle/gen_bspline.py "
+        f"(mpmath {mp.__version__}, 50 digits; exact Fractions)\n"
     )
     for r in rows:
         fh.write("\t".join(str(v) for v in r) + "\n")

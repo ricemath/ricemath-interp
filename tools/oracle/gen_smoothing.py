@@ -33,6 +33,7 @@ OUT = (
 
 
 def lst(v: Val) -> Val:
+    """Return numbers as text joined by semicolons."""
     return ";".join(
         str(
             mp.nstr(
@@ -57,6 +58,7 @@ def second_product(ca: Val, cb: Val, i: Val) -> Val:
 
 
 def make(n: Val) -> Val:
+    """Return the points, the values and the weights of the case of size n."""
     x = [Fraction(4 * i + (i * 7) % 3, 1 << (4 * n).bit_length()) for i in range(n)]
     y = [
         Fraction(round(64 * (math.sin(3 * float(xx)) + ((i * 37) % 11 - 5) / 20)), 64)
@@ -67,7 +69,7 @@ def make(n: Val) -> Val:
 
 
 def spline_second_derivs_penalty(x: Val) -> Val:
-    """Penalty matrix K, K[a][b] = integral of s_a'' s_b'' for the natural spline s_a through e_a."""
+    """Return penalty matrix K: K[a][b] = integral of s_a'' s_b'' (natural spline s_a, e_a)."""
     n = len(x)
     xs = [mp.mpf(v.numerator) / v.denominator for v in x]
     nu = 4 * (n - 1)
@@ -119,6 +121,7 @@ def spline_second_derivs_penalty(x: Val) -> Val:
 
 
 def fit(K: Val, y: Val, w: Val, lam: Val) -> Val:
+    """Return the fit, the effective degrees of freedom and the squared error."""
     n = len(y)
     W = mp.diag([mp.mpf(q.numerator) / q.denominator for q in w])
     Y = mp.matrix([mp.mpf(q.numerator) / q.denominator for q in y])
@@ -132,6 +135,7 @@ def fit(K: Val, y: Val, w: Val, lam: Val) -> Val:
 
 
 def gcv(K: Val, y: Val, w: Val, lam: Val) -> Val:
+    """Return the generalized cross-validation score."""
     n = len(y)
     _, edf, sse = fit(K, y, w, lam)
     return n * sse / (n - edf) ** 2
@@ -156,7 +160,15 @@ def refine(K: Val, y: Val, w: Val, lo: Val, hi: Val) -> Val:
 
 
 rows = []
-LAMS = [Fraction(0), Fraction(1, 1024), Fraction(1, 64), Fraction(1, 4), Fraction(1), Fraction(16), Fraction(1 << 20)]
+LAMS = [
+    Fraction(0),
+    Fraction(1, 1024),
+    Fraction(1, 64),
+    Fraction(1, 4),
+    Fraction(1),
+    Fraction(16),
+    Fraction(1 << 20),
+]
 for n in (3, 4, 6, 9, 12):
     x, y, w = make(n)
     K = spline_second_derivs_penalty(x)
@@ -177,7 +189,7 @@ for n in (3, 4, 6, 9, 12):
                     mp.nstr(sse, 40),
                 )
             )
-        # the squared error of lambda = 1/64 and 1 is the target; the lambda of the row is the answer
+        # the squared error of lambda = 1/64 and 1 is the target; the row lambda is the answer
         for lam in (Fraction(1, 64), Fraction(1)):
             g, edf, sse = fit(K, y, ww, mp.mpf(lam.numerator) / lam.denominator)
             rows.append(
@@ -260,7 +272,8 @@ for n in (6, 9, 12, 20):
 OUT.parent.mkdir(exist_ok=True)
 with OUT.open("w", encoding="utf-8") as fh:
     fh.write(
-        f"# generator: tools/oracle/gen_smoothing.py (mpmath {mp.__version__}, 60 digits; dense solve)\n"
+        "# generator: tools/oracle/gen_smoothing.py "
+        f"(mpmath {mp.__version__}, 60 digits; dense solve)\n"
     )
     for r in rows:
         fh.write("\t".join(str(v) for v in r) + "\n")
