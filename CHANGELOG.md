@@ -4,6 +4,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Unreleased
 
+### More functions in Fortran (unreleased)
+
+- New in Fortran (module `ricemath_interp_more`): the AAA, finite-difference, uncertainty, grid and scattered-point functions of the C header, in double precision. A test reads the C header and fails when a function is not there.
+
 ### More functions in Perl, Java and C# (unreleased)
 
 - New in Perl (module `Math::RiceMath::Interp::Extra`): the AAA, finite-difference, uncertainty, grid and scattered-point functions of the C header. New in Java and C#: `aaaFit` and `aaaEval`. Each language has a test that reads the C header.
