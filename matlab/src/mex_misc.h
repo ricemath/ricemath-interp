@@ -8,20 +8,20 @@ static SP_END MSN(end)(const mxArray *const *a)
     const double k = ms_num(a[0]);
     SP_END e;
     e.kind = (k >= 0.0 && k <= 3.0 && k == (double)(int32_t)k) ? (int32_t)k : -1;
-    e.left = (SP_T)ms_num(a[1]);
-    e.right = (SP_T)ms_num(a[2]);
+    e.left = SP_NUM(a[1]);
+    e.right = SP_NUM(a[2]);
     return e;
 }
 
 static mxArray *MSN(pair)(const SP_T *o, int32_t rule)
 {
-    mxArray *r = SP_STRUCT2("value", mxCreateDoubleScalar((double)o[0]), "uncertainty",
-                            mxCreateDoubleScalar((double)o[1]));
+    mxArray *r = SP_STRUCT2("value", mxCreateDoubleScalar(SP_D(o[0])), "uncertainty",
+                            mxCreateDoubleScalar(SP_D(o[1])));
     if (rule >= 0) {
         const char *names[3] = {"value", "uncertainty", "rule_switch"};
         mxArray *q = mxCreateStructMatrix(1, 1, 3, names);
-        mxSetField(q, 0, "value", mxCreateDoubleScalar((double)o[0]));
-        mxSetField(q, 0, "uncertainty", mxCreateDoubleScalar((double)o[1]));
+        mxSetField(q, 0, "value", mxCreateDoubleScalar(SP_D(o[0])));
+        mxSetField(q, 0, "uncertainty", mxCreateDoubleScalar(SP_D(o[1])));
         mxSetField(q, 0, "rule_switch", mxCreateDoubleScalar((double)rule));
         mxDestroyArray(r);
         return q;
@@ -35,7 +35,7 @@ static mxArray *MSN(matrix)(const SP_T *p, size_t rows, size_t cols)
     mxArray *m = mxCreateDoubleMatrix((mwSize)rows, (mwSize)cols, mxREAL);
     double *q = mxGetPr(m);
     for (size_t r = 0; r < rows; r++) {
-        for (size_t c = 0; c < cols; c++) { q[c * rows + r] = (double)p[r * cols + c]; }
+        for (size_t c = 0; c < cols; c++) { q[c * rows + r] = SP_D(p[r * cols + c]); }
     }
     return m;
 }
@@ -50,20 +50,20 @@ static int32_t MSN(linear_group)(const char *name, const mxArray *const *a, mxAr
     const SP_T *x = SP_VEC(a[0], &n[0]);
     if (strcmp(name, "covariance_between_linear") == 0) {
         const SP_T *u = SP_VEC(a[1], &n[1]);
-        st = SP_FN(covariance_between_linear)(x, n[0], u, n[1], (SP_T)ms_num(a[2]),
-                                              (SP_T)ms_num(a[3]), o, d);
-        *res = mxCreateDoubleScalar((double)o[0]);
+        st = SP_FN(covariance_between_linear)(x, n[0], u, n[1], SP_NUM(a[2]),
+                                              SP_NUM(a[3]), o, d);
+        *res = mxCreateDoubleScalar(SP_D(o[0]));
         return st;
     }
     const SP_T *y = SP_VEC(a[1], &n[1]);
     const SP_T *u = SP_VEC(a[2], &n[2]);
     if (strcmp(name, "linear_u") == 0) {
-        st = SP_FN(linear_u)(x, n[0], y, n[1], u, n[2], (SP_T)ms_num(a[3]), o, d);
+        st = SP_FN(linear_u)(x, n[0], y, n[1], u, n[2], SP_NUM(a[3]), o, d);
     } else if (strcmp(name, "linear_u_cov") == 0) {
-        st = SP_FN(linear_u_cov)(x, n[0], y, n[1], u, n[2], (SP_T)ms_num(a[3]), o, d);
+        st = SP_FN(linear_u_cov)(x, n[0], y, n[1], u, n[2], SP_NUM(a[3]), o, d);
     } else {
-        st = SP_FN(linear_u_xq)(x, n[0], y, n[1], u, n[2], (SP_T)ms_num(a[3]),
-                                (SP_T)ms_num(a[4]), o, d);
+        st = SP_FN(linear_u_xq)(x, n[0], y, n[1], u, n[2], SP_NUM(a[3]),
+                                SP_NUM(a[4]), o, d);
     }
     *res = MSN(pair)(o, -1);
     return st;
@@ -81,22 +81,22 @@ static int32_t MSN(cubic_group)(const char *name, const mxArray *const *a, mxArr
         const SP_T *u = SP_VEC(a[1], &n[1]);
         SP_T *w = (SP_T *)mxCalloc(5U * n[0] + 1U, sizeof(SP_T));
         st = SP_FN(covariance_between_cubic)(x, n[0], u, n[1], MSN(end)(a + 2),
-                                             (SP_T)ms_num(a[5]), (SP_T)ms_num(a[6]), w,
+                                             SP_NUM(a[5]), SP_NUM(a[6]), w,
                                              5U * n[0], o, d);
-        *res = mxCreateDoubleScalar((double)o[0]);
+        *res = mxCreateDoubleScalar(SP_D(o[0]));
         return st;
     }
     const SP_T *y = SP_VEC(a[1], &n[1]);
     const SP_T *u = SP_VEC(a[2], &n[2]);
     SP_T *w = (SP_T *)mxCalloc(4U * n[0] + 1U, sizeof(SP_T));
     const SP_END e = MSN(end)(a + 3);
-    const SP_T xq = (SP_T)ms_num(a[6]);
+    const SP_T xq = SP_NUM(a[6]);
     if (strcmp(name, "cubic_u") == 0) {
         st = SP_FN(cubic_u)(x, n[0], y, n[1], u, n[2], e, xq, w, 4U * n[0], o, d);
     } else if (strcmp(name, "cubic_u_cov") == 0) {
         st = SP_FN(cubic_u_cov)(x, n[0], y, n[1], u, n[2], e, xq, w, 4U * n[0], o, d);
     } else {
-        st = SP_FN(cubic_u_xq)(x, n[0], y, n[1], u, n[2], e, xq, (SP_T)ms_num(a[7]), w,
+        st = SP_FN(cubic_u_xq)(x, n[0], y, n[1], u, n[2], e, xq, SP_NUM(a[7]), w,
                                4U * n[0], o, d);
     }
     *res = MSN(pair)(o, -1);
@@ -114,7 +114,7 @@ static int32_t MSN(slope_group)(const char *name, const mxArray *const *a, mxArr
     const SP_T *y = SP_VEC(a[1], &n[1]);
     const SP_T *u = SP_VEC(a[2], &n[2]);
     SP_T *w = (SP_T *)mxCalloc(3U * n[0] + 1U, sizeof(SP_T));
-    const SP_T xq = (SP_T)ms_num(a[3]);
+    const SP_T xq = SP_NUM(a[3]);
     const size_t nw = 3U * n[0];
     int32_t st;
     if (strcmp(name, "pchip_u") == 0) {
@@ -122,10 +122,10 @@ static int32_t MSN(slope_group)(const char *name, const mxArray *const *a, mxArr
     } else if (strcmp(name, "akima_u") == 0) {
         st = SP_FN(akima_u)(x, n[0], y, n[1], u, n[2], xq, w, nw, o, &rule, d);
     } else if (strcmp(name, "pchip_u_xq") == 0) {
-        st = SP_FN(pchip_u_xq)(x, n[0], y, n[1], u, n[2], xq, (SP_T)ms_num(a[4]), w, nw, o,
+        st = SP_FN(pchip_u_xq)(x, n[0], y, n[1], u, n[2], xq, SP_NUM(a[4]), w, nw, o,
                                &rule, d);
     } else {
-        st = SP_FN(akima_u_xq)(x, n[0], y, n[1], u, n[2], xq, (SP_T)ms_num(a[4]), w, nw, o,
+        st = SP_FN(akima_u_xq)(x, n[0], y, n[1], u, n[2], xq, SP_NUM(a[4]), w, nw, o,
                                &rule, d);
     }
     *res = MSN(pair)(o, rule);
@@ -146,7 +146,7 @@ static int32_t MSN(fd_group)(const char *name, const mxArray *const *a, mxArray 
         const size_t len = ms_len(rows, n[0]);
         SP_T *o = (SP_T *)mxCalloc(len + 1U, sizeof(SP_T));
         SP_T *w = (SP_T *)mxCalloc(n[0] + 1U, sizeof(SP_T));
-        const SP_T x0 = (SP_T)ms_num(a[0]);
+        const SP_T x0 = SP_NUM(a[0]);
         st = all ? SP_FN(fd_weights_all_orders)(x0, nodes, n[0], order, o, len, d)
                  : SP_FN(fd_weights)(x0, nodes, n[0], order, o, len, w, n[0], d);
         *res = MSN(matrix)(o, rows, n[0]);
@@ -161,7 +161,7 @@ static int32_t MSN(fd_group)(const char *name, const mxArray *const *a, mxArray 
         SP_T o = 0;
         const SP_T *wt = SP_VEC(a[0], &n[0]);
         st = SP_FN(noise_gain)(wt, n[0], &o, d);
-        *res = mxCreateDoubleScalar((double)o);
+        *res = mxCreateDoubleScalar(SP_D(o));
     } else if (strcmp(name, "derivative_sampled") == 0 ||
                strcmp(name, "derivative_sampled_u") == 0) {
         const int u = strcmp(name, "derivative_sampled_u") == 0;
@@ -182,15 +182,15 @@ static int32_t MSN(fd_group)(const char *name, const mxArray *const *a, mxArray 
         SP_T o = 0;
         const SP_T *x = SP_VEC(a[0], &n[0]);
         const SP_T *y = SP_VEC(a[1], &n[1]);
-        st = SP_FN(derivative_at)(x, n[0], y, n[1], (SP_T)ms_num(a[2]), sp_size(a[3]),
+        st = SP_FN(derivative_at)(x, n[0], y, n[1], SP_NUM(a[2]), sp_size(a[3]),
                                   sp_size(a[4]), &o, d);
-        *res = mxCreateDoubleScalar((double)o);
+        *res = mxCreateDoubleScalar(SP_D(o));
     } else {
         SP_T o[2] = {0, 0};
         const SP_T *x = SP_VEC(a[0], &n[0]);
         const SP_T *y = SP_VEC(a[1], &n[1]);
         const SP_T *uy = SP_VEC(a[2], &n[2]);
-        st = SP_FN(derivative_at_u)(x, n[0], y, n[1], uy, n[2], (SP_T)ms_num(a[3]),
+        st = SP_FN(derivative_at_u)(x, n[0], y, n[1], uy, n[2], SP_NUM(a[3]),
                                     sp_size(a[4]), sp_size(a[5]), o, d);
         *res = MSN(pair)(o, -1);
     }
@@ -206,10 +206,10 @@ static int32_t MSN(influence_group)(const char *name, const mxArray *const *a, m
     SP_T *o = (SP_T *)mxCalloc(n + 1U, sizeof(SP_T));
     int32_t st;
     if (strcmp(name, "influence_weights_linear") == 0) {
-        st = SP_FN(influence_weights_linear)(x, n, (SP_T)ms_num(a[1]), o, n, d);
+        st = SP_FN(influence_weights_linear)(x, n, SP_NUM(a[1]), o, n, d);
     } else {
         SP_T *w = (SP_T *)mxCalloc(3U * n + 1U, sizeof(SP_T));
-        st = SP_FN(influence_weights_cubic)(x, n, MSN(end)(a + 1), (SP_T)ms_num(a[4]), o, n, w,
+        st = SP_FN(influence_weights_cubic)(x, n, MSN(end)(a + 1), SP_NUM(a[4]), o, n, w,
                                             3U * n, d);
     }
     *res = SP_OUT(o, n, n);
@@ -225,8 +225,8 @@ static int32_t MSN(aaa_group)(const char *name, const mxArray *const *a, mxArray
     if (strcmp(name, "aaa_eval") == 0) {
         SP_T o = 0;
         const SP_T *fit = SP_VEC(a[0], &n[0]);
-        st = SP_FN(aaa_eval)(fit, n[0], (SP_T)ms_num(a[1]), &o, d);
-        *res = mxCreateDoubleScalar((double)o);
+        st = SP_FN(aaa_eval)(fit, n[0], SP_NUM(a[1]), &o, d);
+        *res = mxCreateDoubleScalar(SP_D(o));
     } else {
         const SP_T *z = SP_VEC(a[0], &n[0]);
         const SP_T *f = SP_VEC(a[1], &n[1]);
@@ -236,7 +236,7 @@ static int32_t MSN(aaa_group)(const char *name, const mxArray *const *a, mxArray
         SP_T *o = (SP_T *)mxCalloc(3U * cap + 1U, sizeof(SP_T));
         SP_T *w = (SP_T *)mxCalloc(nw + 1U, sizeof(SP_T));
         size_t m = 0;
-        st = SP_FN(aaa_fit)(z, f, n[0], (SP_T)ms_num(a[2]), md, o, 3U * cap, w, nw, &m, d);
+        st = SP_FN(aaa_fit)(z, f, n[0], SP_NUM(a[2]), md, o, 3U * cap, w, nw, &m, d);
         *res = SP_OUT(o, m <= cap ? 3U * m : 0U, m <= cap ? 3U * m : 1U);
     }
     return st;
@@ -297,13 +297,13 @@ static int32_t MSN(grid_group)(const char *name, const mxArray *const *a, mxArra
         if (cnt != n[0]) { fail("length_mismatch", "axes must hold sum(axis_len) values"); }
         if (strcmp(name, "linear_nd_grad") == 0) {
             st = SP_FN(linear_nd_grad)(axes, al, n[1], z, n[2], p, n[3], out, &o, g, n[1], d);
-            *res = SP_STRUCT2("value", mxCreateDoubleScalar((double)o), "grad",
+            *res = SP_STRUCT2("value", mxCreateDoubleScalar(SP_D(o)), "grad",
                               SP_OUT(g, n[1], n[1]));
         } else {
             st = strcmp(name, "linear_nd") == 0
                      ? SP_FN(linear_nd)(axes, al, n[1], z, n[2], p, n[3], out, &o, d)
                      : SP_FN(nearest_nd)(axes, al, n[1], z, n[2], p, n[3], out, &o, d);
-            *res = mxCreateDoubleScalar((double)o);
+            *res = mxCreateDoubleScalar(SP_D(o));
         }
     }
     return st;
@@ -323,7 +323,7 @@ static int32_t MSN(scatter_group)(const char *name, const mxArray *const *a, mxA
         SP_T o = 0;
         if (dim == 0U) { fail("invalid_input", "dim must be 1 to 3"); }
         st = SP_FN(idw_value)(dim, pts, y, n[1], (uint32_t)sp_size(a[3]), p, &o, d);
-        *res = mxCreateDoubleScalar((double)o);
+        *res = mxCreateDoubleScalar(SP_D(o));
         return st;
     }
     const int32_t kernel = ms_i32(a[0]);
@@ -336,16 +336,16 @@ static int32_t MSN(scatter_group)(const char *name, const mxArray *const *a, mxA
     if (strcmp(name, "rbf_value") == 0) {
         const SP_T *coef = SP_VEC(a[3], &n[1]);
         const SP_T *p = SP_VEC(a[5], &n[2]);
-        st = SP_FN(rbf_value)(kernel, dim, pts, np, coef, n[1], (SP_T)ms_num(a[4]), p, &o, d);
-        *res = mxCreateDoubleScalar((double)o);
+        st = SP_FN(rbf_value)(kernel, dim, pts, np, coef, n[1], SP_NUM(a[4]), p, &o, d);
+        *res = mxCreateDoubleScalar(SP_D(o));
     } else {
         const SP_T *y = SP_VEC(a[3], &n[1]);
         const size_t nw = ms_len(rm_interp_rbf_work_len(kernel, dim, np), 1U);
         SP_T *coef = (SP_T *)mxCalloc(nc + 1U, sizeof(SP_T));
         SP_T *w = (SP_T *)mxCalloc(nw + 1U, sizeof(SP_T));
-        st = SP_FN(rbf_fit)(kernel, dim, pts, y, n[1], (SP_T)ms_num(a[4]), (SP_T)ms_num(a[5]),
+        st = SP_FN(rbf_fit)(kernel, dim, pts, y, n[1], SP_NUM(a[4]), SP_NUM(a[5]),
                             w, nw, coef, nc, &o, d);
-        *res = SP_STRUCT2("coef", SP_OUT(coef, nc, nc), "cond", mxCreateDoubleScalar((double)o));
+        *res = SP_STRUCT2("coef", SP_OUT(coef, nc, nc), "cond", mxCreateDoubleScalar(SP_D(o)));
     }
     return st;
 }

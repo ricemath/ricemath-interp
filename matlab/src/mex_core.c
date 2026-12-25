@@ -369,6 +369,8 @@ static size_t ms_len(size_t a, size_t b)
      {"idw_value", 7, 5}, {"rbf_fit", 7, 6}, {"rbf_value", 7, 6}}
 
 #define SP_T double
+#define SP_NUM(a) ms_num(a)
+#define SP_D(x) (x)
 #define SP_VEC sp_vec64
 #define SP_OUT sp_out64
 #define SP_STRUCT2 sp_struct2_64
@@ -380,6 +382,8 @@ static size_t ms_len(size_t a, size_t b)
 #include "mex_splines.h"
 #include "mex_misc.h"
 #undef SP_T
+#undef SP_NUM
+#undef SP_D
 #undef SP_VEC
 #undef SP_OUT
 #undef SP_STRUCT2
@@ -390,6 +394,8 @@ static size_t ms_len(size_t a, size_t b)
 #undef SP_FN
 
 #define SP_T float
+#define SP_NUM(a) ((float)ms_num(a))
+#define SP_D(x) ((double)(x))
 #define SP_VEC sp_vec32
 #define SP_OUT sp_out32
 #define SP_STRUCT2 sp_struct2_32
@@ -401,6 +407,8 @@ static size_t ms_len(size_t a, size_t b)
 #include "mex_splines.h"
 #include "mex_misc.h"
 #undef SP_T
+#undef SP_NUM
+#undef SP_D
 #undef SP_VEC
 #undef SP_OUT
 #undef SP_STRUCT2
