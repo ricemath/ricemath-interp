@@ -61,46 +61,7 @@ pub(crate) fn call<T: Float>(
     let (x, rest) = take(&values, count(a(header - 1))?);
     let n = x.len();
     match function {
-        43 => {
-            let mut w = vec![T::ZERO; n];
-            let mut work = vec![T::ZERO; n];
-            fd::fd_weights(t(0), x, count(a(1))?, &mut w, &mut work)?;
-            put(out, &w);
-        }
-        44 => {
-            let rows = count(a(1))?.checked_add(1).and_then(|r| r.checked_mul(n));
-            let rows = rows
-                .filter(|&r| r <= MAX_TABLE)
-                .ok_or(Fault::BadCall("table too large"))?;
-            let mut w = vec![T::ZERO; rows];
-            fd::fd_weights_all_orders(t(0), x, count(a(1))?, &mut w)?;
-            put(out, &w);
-        }
-        46 | 48 => {
-            let (y, rest) = take(rest, n);
-            let (order, points) = (count(a(0))?, count(a(1))?);
-            let mut d = vec![T::ZERO; n];
-            if function == 46 {
-                fd::derivative_sampled(x, y, order, points, &mut d)?;
-                put(out, &d);
-            } else {
-                let u = take(rest, n).0;
-                let mut du = vec![T::ZERO; n];
-                fd::derivative_sampled_u(x, y, u, order, points, &mut d, &mut du)?;
-                put(out, &d);
-                put(out, &du);
-            }
-        }
-        47 | 49 => {
-            let (y, rest) = take(rest, n);
-            let (order, points) = (count(a(1))?, count(a(2))?);
-            if function == 47 {
-                out.push(fd::derivative_at(x, y, t(0), order, points)?.to_f64());
-            } else {
-                let u = take(rest, n).0;
-                pair(out, fd::derivative_at_u(x, y, u, t(0), order, points)?);
-            }
-        }
+        43..=49 => fd_group(function, (x, rest), [a(0), a(1), a(2)], out)?,
         51 => {
             let mut w = vec![T::ZERO; n];
             un::influence_weights_linear(x, t(0), &mut w)?;
@@ -112,28 +73,7 @@ pub(crate) fn call<T: Float>(
             un::influence_weights_cubic(x, end(code, a(1), a(2))?, t(0), &mut w, &mut work)?;
             put(out, &w);
         }
-        53 | 54 | 55 | 61 | 62 | 63 | 64 => {
-            let (y, rest) = take(rest, n);
-            let mut work = vec![T::ZERO; 4 * n];
-            match function {
-                53 => pair(out, un::linear_u(x, y, take(rest, n).0, t(0))?),
-                54 => pair(
-                    out,
-                    un::linear_u_cov(x, y, take(rest, n.saturating_mul(n)).0, t(0))?,
-                ),
-                55 => pair(out, un::linear_u_xq(x, y, take(rest, n).0, t(0), t(1))?),
-                61 => triple(out, un::pchip_u(x, y, take(rest, n).0, t(0), &mut work)?),
-                62 => triple(
-                    out,
-                    un::pchip_u_xq(x, y, take(rest, n).0, t(0), t(1), &mut work)?,
-                ),
-                63 => triple(out, un::akima_u(x, y, take(rest, n).0, t(0), &mut work)?),
-                _ => triple(
-                    out,
-                    un::akima_u_xq(x, y, take(rest, n).0, t(0), t(1), &mut work)?,
-                ),
-            }
-        }
+        53 | 54 | 55 | 61 | 62 | 63 | 64 => linear_group(function, (x, rest), (t(0), t(1)), out)?,
         56 => {
             let u = take(rest, n).0;
             out.push(un::covariance_between_linear(x, u, t(0), t(1))?.to_f64());
@@ -148,6 +88,92 @@ pub(crate) fn call<T: Float>(
             out,
         )?,
         _ => return Err(Fault::BadCall("unsupported function")),
+    }
+    Ok(())
+}
+
+/// Functions 43 to 49: finite-difference weights and derivatives. `p` holds `a(0)`, `a(1)`, `a(2)`.
+fn fd_group<T: Float>(
+    function: u32,
+    (x, rest): (&[T], &[T]),
+    p: [f64; 3],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    let n = x.len();
+    let t0 = T::from_f64(p[0]);
+    match function {
+        43 => {
+            let mut w = vec![T::ZERO; n];
+            let mut work = vec![T::ZERO; n];
+            fd::fd_weights(t0, x, count(p[1])?, &mut w, &mut work)?;
+            put(out, &w);
+        }
+        44 => {
+            let rows = count(p[1])?.checked_add(1).and_then(|r| r.checked_mul(n));
+            let rows = rows
+                .filter(|&r| r <= MAX_TABLE)
+                .ok_or(Fault::BadCall("table too large"))?;
+            let mut w = vec![T::ZERO; rows];
+            fd::fd_weights_all_orders(t0, x, count(p[1])?, &mut w)?;
+            put(out, &w);
+        }
+        46 | 48 => {
+            let (y, rest) = take(rest, n);
+            let (order, points) = (count(p[0])?, count(p[1])?);
+            let mut d = vec![T::ZERO; n];
+            if function == 46 {
+                fd::derivative_sampled(x, y, order, points, &mut d)?;
+                put(out, &d);
+            } else {
+                let u = take(rest, n).0;
+                let mut du = vec![T::ZERO; n];
+                fd::derivative_sampled_u(x, y, u, order, points, &mut d, &mut du)?;
+                put(out, &d);
+                put(out, &du);
+            }
+        }
+        47 | 49 => {
+            let (y, rest) = take(rest, n);
+            let (order, points) = (count(p[1])?, count(p[2])?);
+            if function == 47 {
+                out.push(fd::derivative_at(x, y, t0, order, points)?.to_f64());
+            } else {
+                let u = take(rest, n).0;
+                pair(out, fd::derivative_at_u(x, y, u, t0, order, points)?);
+            }
+        }
+        _ => return Err(Fault::BadCall("unsupported function")),
+    }
+    Ok(())
+}
+
+/// Functions 53 to 55 and 61 to 64: linear, PCHIP and Akima values with uncertainty.
+fn linear_group<T: Float>(
+    function: u32,
+    (x, rest): (&[T], &[T]),
+    (t0, t1): (T, T),
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    let n = x.len();
+    let (y, rest) = take(rest, n);
+    let mut work = vec![T::ZERO; 4 * n];
+    match function {
+        53 => pair(out, un::linear_u(x, y, take(rest, n).0, t0)?),
+        54 => pair(
+            out,
+            un::linear_u_cov(x, y, take(rest, n.saturating_mul(n)).0, t0)?,
+        ),
+        55 => pair(out, un::linear_u_xq(x, y, take(rest, n).0, t0, t1)?),
+        61 => triple(out, un::pchip_u(x, y, take(rest, n).0, t0, &mut work)?),
+        62 => triple(
+            out,
+            un::pchip_u_xq(x, y, take(rest, n).0, t0, t1, &mut work)?,
+        ),
+        63 => triple(out, un::akima_u(x, y, take(rest, n).0, t0, &mut work)?),
+        _ => triple(
+            out,
+            un::akima_u_xq(x, y, take(rest, n).0, t0, t1, &mut work)?,
+        ),
     }
     Ok(())
 }
