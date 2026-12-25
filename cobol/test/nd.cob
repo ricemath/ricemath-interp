@@ -108,6 +108,31 @@ MAIN.
         BY REFERENCE RM-INTERP-ERROR-DETAIL RETURNING RC
     PERFORM CHECK-ERR
 
+    *> linear_nd on the same grid at (0.5, 1.5, 0.25): 4.25.
+    CALL "rm_interp_linear_nd" USING BY REFERENCE AXES(1) ALEN(1)
+        BY VALUE N3 BY REFERENCE ZV(1) BY VALUE N27 BY REFERENCE P(1)
+        BY VALUE N3 OUT0 BY REFERENCE OUT(1)
+        BY REFERENCE RM-INTERP-ERROR-DETAIL RETURNING RC
+    PERFORM CHECK-OK
+    MOVE 4.25 TO EXPECT
+    MOVE OUT(1) TO DIFF
+    PERFORM CHECK-NEAR
+    MOVE 5 TO P(1)
+    CALL "rm_interp_linear_nd" USING BY REFERENCE AXES(1) ALEN(1)
+        BY VALUE N3 BY REFERENCE ZV(1) BY VALUE N27 BY REFERENCE P(1)
+        BY VALUE N3 OUT0 BY REFERENCE OUT(1)
+        BY REFERENCE RM-INTERP-ERROR-DETAIL RETURNING RC
+    PERFORM CHECK-ERR
+    MOVE 0.5 TO P(1)
+
+    *> rbf_tail_len: the number of polynomial terms is small and not 0 for the thin-plate kernel (0).
+    CALL "rm_interp_rbf_tail_len" USING BY VALUE OUT0 N1 RETURNING NSL
+    ADD 1 TO CHECKED
+    IF NSL = 0 OR NSL > 4
+        ADD 1 TO FAILS
+        DISPLAY "nd: rbf tail length " NSL
+    END-IF
+
     *> nearest_nd at (0.4, 1.6, 0.9): the knot (0, 2, 1) has z = 0 + 4 + 3 = 7.
     MOVE 0.4 TO P(1)
     MOVE 1.6 TO P(2)

@@ -1,6 +1,6 @@
 *> Calls the functions with an uncertainty (and derivative_at) of the C library directly, no wrapper:
 *> linear_u, linear_u_xq, linear_u_cov, covariance_between_linear, pchip_u, pchip_u_xq, akima_u,
-*> akima_u_xq, derivative_at, derivative_at_u. The data are y = x*x on 0..4 with u_y = 0.1 each,
+*> akima_u_xq, derivative_at, derivative_at_u, derivative_sampled_u. The data are y = x*x on 0..4 with u_y = 0.1 each,
 *> so each expected value follows from the formula. Each function also gets one invalid input (xq
 *> outside the data, or a short array) and must answer with an error kind.
 *> The cubic_u family takes rm_interp_end BY VALUE: COBOL cannot pass a struct BY VALUE.
@@ -30,6 +30,8 @@ COPY "ricemath-structs.cpy".
 01 US        COMP-2 OCCURS 5.
 01 COV       COMP-2 OCCURS 25.
 01 OUT       COMP-2 OCCURS 4.
+01 OUT5      COMP-2 OCCURS 5.
+01 OUTU5     COMP-2 OCCURS 5.
 01 WORK      COMP-2 OCCURS 15.
 01 EXPECT    COMP-2.
 01 DIFF      COMP-2.
@@ -186,6 +188,26 @@ MAIN.
     CALL "rm_interp_derivative_at_u" USING BY REFERENCE XS(1) BY VALUE N5
         BY REFERENCE YS(1) BY VALUE N5 BY REFERENCE US(1) BY VALUE N5
         XQ N1 N3 BY REFERENCE OUT(1) RM-INTERP-ERROR-DETAIL RETURNING RC
+    PERFORM CHECK-ERR
+
+    *> derivative_sampled_u (order 1, 3 points) of x*x: 4 at x = 2, uncertainty 0.1 * sqrt(0.5).
+    CALL "rm_interp_derivative_sampled_u" USING BY REFERENCE XS(1)
+        BY VALUE N5 BY REFERENCE YS(1) BY VALUE N5 BY REFERENCE US(1)
+        BY VALUE N5 N1 N3 BY REFERENCE OUT5(1) BY VALUE N5
+        BY REFERENCE OUTU5(1) BY VALUE N5 BY REFERENCE RM-INTERP-ERROR-DETAIL
+        RETURNING RC
+    PERFORM CHECK-OK
+    MOVE 4 TO EXPECT
+    MOVE OUT5(3) TO DIFF
+    PERFORM CHECK-NEAR
+    COMPUTE EXPECT = 0.1 * FUNCTION SQRT (0.5)
+    MOVE OUTU5(3) TO DIFF
+    PERFORM CHECK-NEAR
+    CALL "rm_interp_derivative_sampled_u" USING BY REFERENCE XS(1)
+        BY VALUE N5 BY REFERENCE YS(1) BY VALUE N5 BY REFERENCE US(1)
+        BY VALUE N3 N1 N3 BY REFERENCE OUT5(1) BY VALUE N5
+        BY REFERENCE OUTU5(1) BY VALUE N5 BY REFERENCE RM-INTERP-ERROR-DETAIL
+        RETURNING RC
     PERFORM CHECK-ERR
 
     DISPLAY "unc: " CHECKED " checks, " FAILS " failures"
