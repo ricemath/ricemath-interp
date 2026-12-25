@@ -1060,5 +1060,285 @@ public final class Interp {
      */
     public static double floaterHormann(float[] x, float[] y, int d, float t, Extrapolate ext) {
         return RationalImpl.eval(2, x, y, null, d, t, ext);
+
+     * The multilinear value at p on a grid of 1 to 8 axes.
+     *
+     * @param axes one array of rising knots for each axis
+     * @param z the values, last axis fastest
+     * @param p the point, one coordinate for each axis
+     * @param outside what to do outside the grid
+     * @return the value
+     */
+    public static double linearNd(double[][] axes, double[] z, double[] p, Outside outside) {
+        return (double) GridImpl.nd(0, axes, z, p, outside)[0];
+    }
+
+    /**
+     * The multilinear value at p, with the plain rule of an error outside the grid.
+     *
+     * @param axes one array of rising knots for each axis
+     * @param z the values, last axis fastest
+     * @param p the point, one coordinate for each axis
+     * @return the value
+     */
+    public static double linearNd(double[][] axes, double[] z, double[] p) {
+        return linearNd(axes, z, p, Outside.ERROR);
+    }
+
+    /**
+     * The multilinear value at p and the partial derivative along each axis.
+     *
+     * @param axes one array of rising knots for each axis
+     * @param z the values, last axis fastest
+     * @param p the point, one coordinate for each axis
+     * @param outside what to do outside the grid
+     * @return the value and the gradient
+     */
+    public static Gradient linearNdGrad(double[][] axes, double[] z, double[] p, Outside outside) {
+        Object[] r = GridImpl.nd(1, axes, z, p, outside);
+        return new Gradient((double) r[0], (double[]) r[1]);
+    }
+
+    /**
+     * The value of the nearest grid knot.
+     *
+     * @param axes one array of rising knots for each axis
+     * @param z the values, last axis fastest
+     * @param p the point, one coordinate for each axis
+     * @param outside what to do outside the grid
+     * @return the value
+     */
+    public static double nearestNd(double[][] axes, double[] z, double[] p, Outside outside) {
+        return (double) GridImpl.nd(2, axes, z, p, outside)[0];
+    }
+
+    /**
+     * The trilinear value and partials at p.
+     *
+     * @param x the knots of the first axis
+     * @param y the knots of the second axis
+     * @param w the knots of the third axis
+     * @param z the values, z[(i * ny + j) * nw + k]
+     * @param p the point, 3 values
+     * @param outside what to do outside the grid
+     * @return value, d/dx, d/dy, d/dw
+     */
+    public static double[] linear3(double[] x, double[] y, double[] w, double[] z, double[] p, Outside outside) {
+        return (double[]) GridImpl.three(false, x, y, w, z, null, p, outside);
+    }
+
+    /**
+     * The slopes that the tricubic method needs: 7 blocks of nx * ny * nw values.
+     *
+     * @param x the knots of the first axis
+     * @param y the knots of the second axis
+     * @param w the knots of the third axis
+     * @param z the values, z[(i * ny + j) * nw + k]
+     * @return the slopes
+     */
+    public static double[] tricubicSlopes(double[] x, double[] y, double[] w, double[] z) {
+        return (double[]) GridImpl.slopes(x, y, w, z);
+    }
+
+    /**
+     * The tricubic value and partials at p.
+     *
+     * @param x the knots of the first axis
+     * @param y the knots of the second axis
+     * @param w the knots of the third axis
+     * @param z the values, z[(i * ny + j) * nw + k]
+     * @param slopes the result of tricubicSlopes
+     * @param p the point, 3 values
+     * @param outside what to do outside the grid
+     * @return value, d/dx, d/dy, d/dw
+     */
+    public static double[] tricubic(double[] x, double[] y, double[] w, double[] z, double[] slopes, double[] p, Outside outside) {
+        return (double[]) GridImpl.three(true, x, y, w, z, slopes, p, outside);
+    }
+
+    /**
+     * Fit a radial basis function surface through scattered points.
+     *
+     * @param kernel the kernel
+     * @param dim the number of coordinates, 1 to 3
+     * @param pts the points one after the other, n * dim values
+     * @param y the n values
+     * @param shape the width of the Gaussian and multiquadric kernels
+     * @param smoothing 0 for a surface through every point
+     * @return the weights, the tail and the condition estimate
+     */
+    public static RbfFit rbfFit(RbfKernel kernel, int dim, double[] pts, double[] y, double shape, double smoothing) {
+        Object[] r = GridImpl.fit(kernel, dim, pts, y, shape, smoothing);
+        return new RbfFit((double[]) r[0], (double) r[1]);
+    }
+
+    /**
+     * The value of a fitted radial basis function surface.
+     *
+     * @param kernel the kernel of the fit
+     * @param dim the number of coordinates, 1 to 3
+     * @param pts the points of the fit
+     * @param coef the coefficients of the fit
+     * @param shape the shape of the fit
+     * @param p the point, dim values
+     * @return the value
+     */
+    public static double rbfValue(RbfKernel kernel, int dim, double[] pts, double[] coef, double shape, double[] p) {
+        return GridImpl.value(kernel, dim, pts, coef, shape, p);
+    }
+
+    /**
+     * The inverse-distance-weighted value at p.
+     *
+     * @param dim the number of coordinates, 1 to 3
+     * @param pts the points one after the other, n * dim values
+     * @param y the n values
+     * @param power 1 or more
+     * @param p the point, dim values
+     * @return the value
+     */
+    public static double idwValue(int dim, double[] pts, double[] y, int power, double[] p) {
+        return GridImpl.idw(dim, pts, y, power, p);
+    }
+
+    /**
+     * The multilinear value at p on a grid of 1 to 8 axes.
+     *
+     * @param axes one array of rising knots for each axis
+     * @param z the values, last axis fastest
+     * @param p the point, one coordinate for each axis
+     * @param outside what to do outside the grid
+     * @return the value
+     */
+    public static double linearNd(float[][] axes, float[] z, float[] p, Outside outside) {
+        return (double) GridImpl.nd(0, axes, z, p, outside)[0];
+    }
+
+    /**
+     * The multilinear value at p, with the plain rule of an error outside the grid.
+     *
+     * @param axes one array of rising knots for each axis
+     * @param z the values, last axis fastest
+     * @param p the point, one coordinate for each axis
+     * @return the value
+     */
+    public static double linearNd(float[][] axes, float[] z, float[] p) {
+        return linearNd(axes, z, p, Outside.ERROR);
+    }
+
+    /**
+     * The multilinear value at p and the partial derivative along each axis.
+     *
+     * @param axes one array of rising knots for each axis
+     * @param z the values, last axis fastest
+     * @param p the point, one coordinate for each axis
+     * @param outside what to do outside the grid
+     * @return the value and the gradient
+     */
+    public static GradientF32 linearNdGrad(float[][] axes, float[] z, float[] p, Outside outside) {
+        Object[] r = GridImpl.nd(1, axes, z, p, outside);
+        return new GradientF32((double) r[0], (float[]) r[1]);
+    }
+
+    /**
+     * The value of the nearest grid knot.
+     *
+     * @param axes one array of rising knots for each axis
+     * @param z the values, last axis fastest
+     * @param p the point, one coordinate for each axis
+     * @param outside what to do outside the grid
+     * @return the value
+     */
+    public static double nearestNd(float[][] axes, float[] z, float[] p, Outside outside) {
+        return (double) GridImpl.nd(2, axes, z, p, outside)[0];
+    }
+
+    /**
+     * The trilinear value and partials at p.
+     *
+     * @param x the knots of the first axis
+     * @param y the knots of the second axis
+     * @param w the knots of the third axis
+     * @param z the values, z[(i * ny + j) * nw + k]
+     * @param p the point, 3 values
+     * @param outside what to do outside the grid
+     * @return value, d/dx, d/dy, d/dw
+     */
+    public static float[] linear3(float[] x, float[] y, float[] w, float[] z, float[] p, Outside outside) {
+        return (float[]) GridImpl.three(false, x, y, w, z, null, p, outside);
+    }
+
+    /**
+     * The slopes that the tricubic method needs: 7 blocks of nx * ny * nw values.
+     *
+     * @param x the knots of the first axis
+     * @param y the knots of the second axis
+     * @param w the knots of the third axis
+     * @param z the values, z[(i * ny + j) * nw + k]
+     * @return the slopes
+     */
+    public static float[] tricubicSlopes(float[] x, float[] y, float[] w, float[] z) {
+        return (float[]) GridImpl.slopes(x, y, w, z);
+    }
+
+    /**
+     * The tricubic value and partials at p.
+     *
+     * @param x the knots of the first axis
+     * @param y the knots of the second axis
+     * @param w the knots of the third axis
+     * @param z the values, z[(i * ny + j) * nw + k]
+     * @param slopes the result of tricubicSlopes
+     * @param p the point, 3 values
+     * @param outside what to do outside the grid
+     * @return value, d/dx, d/dy, d/dw
+     */
+    public static float[] tricubic(float[] x, float[] y, float[] w, float[] z, float[] slopes, float[] p, Outside outside) {
+        return (float[]) GridImpl.three(true, x, y, w, z, slopes, p, outside);
+    }
+
+    /**
+     * Fit a radial basis function surface through scattered points.
+     *
+     * @param kernel the kernel
+     * @param dim the number of coordinates, 1 to 3
+     * @param pts the points one after the other, n * dim values
+     * @param y the n values
+     * @param shape the width of the Gaussian and multiquadric kernels
+     * @param smoothing 0 for a surface through every point
+     * @return the weights, the tail and the condition estimate
+     */
+    public static RbfFitF32 rbfFit(RbfKernel kernel, int dim, float[] pts, float[] y, double shape, double smoothing) {
+        Object[] r = GridImpl.fit(kernel, dim, pts, y, shape, smoothing);
+        return new RbfFitF32((float[]) r[0], (double) r[1]);
+    }
+
+    /**
+     * The value of a fitted radial basis function surface.
+     *
+     * @param kernel the kernel of the fit
+     * @param dim the number of coordinates, 1 to 3
+     * @param pts the points of the fit
+     * @param coef the coefficients of the fit
+     * @param shape the shape of the fit
+     * @param p the point, dim values
+     * @return the value
+     */
+    public static double rbfValue(RbfKernel kernel, int dim, float[] pts, float[] coef, double shape, float[] p) {
+        return GridImpl.value(kernel, dim, pts, coef, shape, p);
+    }
+
+    /**
+     * The inverse-distance-weighted value at p.
+     *
+     * @param dim the number of coordinates, 1 to 3
+     * @param pts the points one after the other, n * dim values
+     * @param y the n values
+     * @param power 1 or more
+     * @param p the point, dim values
+     * @return the value
+     */
+    public static double idwValue(int dim, float[] pts, float[] y, int power, float[] p) {
+        return GridImpl.idw(dim, pts, y, power, p);
     }
 }

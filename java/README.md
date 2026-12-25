@@ -435,6 +435,47 @@ Each call has an overload for `float[]` (single precision). `ext` is `Extrapolat
 Errors throw `InterpException`, as the other calls do. The tests are in `java/src/test/java/RationalTest.java`.
 ```
 
+### Grids in 3 and more dimensions
+
+A grid has 1 to 8 axes. Each axis rises and has at least 2 knots. `z` holds the values with the last axis changing fastest: for axes of 2, 3 and 2 knots, `z[(i * 3 + j) * 2 + k]`. `Outside` is `ERROR` (a point outside the grid throws), `EDGE` (the nearest edge value) or `EXTEND` (the end cell goes on). Each method has a `double` form and a `float` form.
+
+### linearNd
+
+**In plain words:** Reads a straight-line blend of the grid values at one point, for any number of axes. Call it first; the options come after.
+
+**Call:** `double linearNd(double[][] axes, double[] z, double[] p)`. `axes` has one array of knots for each axis, and `p` has one coordinate for each axis. Result: the value. A point outside the grid throws an `InterpException` of the kind `OUTSIDE_GRID`.
+
+**Options:** `linearNd(axes, z, p, outside)` sets the `Outside` rule. `linearNdGrad(axes, z, p, outside)` gives a `Gradient` record with `value()` and the slope along each axis in `gradient()`. `nearestNd(axes, z, p, outside)` gives the value of the nearest knot; at a tie the lower knot wins. `linear3(x, y, w, z, p, outside)` is the form for 3 axes: it returns value, d/dx, d/dy and d/dw.
+
+```java
+double[][] axes = {{0, 1}, {0, 2}};
+System.out.println(Interp.linearNd(axes, new double[] {0, 1, 2, 3}, new double[] {0.5, 1}));
+```
+
+The output is `1.5`.
+
+### tricubicSlopes
+
+**In plain words:** Prepares a smooth 3-axis surface. Call it once, then call `tricubic` as often as you like.
+
+**Call:** `double[] tricubicSlopes(double[] x, double[] y, double[] w, double[] z)`. Each axis needs at least 4 knots to reproduce a cubic exactly. Result: `7 * nx * ny * nw` slopes.
+
+**Options:** `tricubic(x, y, w, z, slopes, p, outside)` returns value, d/dx, d/dy and d/dw at `p`.
+
+### rbfFit
+
+**In plain words:** Fits a smooth surface through scattered points. Call it once, then read the surface with `rbfValue`.
+
+**Call:** `RbfFit rbfFit(RbfKernel kernel, int dim, double[] pts, double[] y, double shape, double smoothing)`. `dim` is 1, 2 or 3; `pts` holds the points one after the other (`pts[i * dim + k]`). `shape` sets the width of the `GAUSSIAN` and `MULTIQUADRIC` kernels; `THIN_PLATE` and `CUBIC` ignore it. `smoothing` is 0 for a surface through every point. Result: a record with `coefficients()` and `condition()`. Two equal points, or a system that is too ill-conditioned, throw an `InterpException`. About 1000 points is the largest sensible size for `double`.
+
+**Options:** `rbfValue(kernel, dim, pts, coef, shape, p)` gives the value at `p`.
+
+### idwValue
+
+**In plain words:** Averages the values of the points, with the near points counting more.
+
+**Call:** `double idwValue(int dim, double[] pts, double[] y, int power, double[] p)`. `power` is 1 or more; a larger value favours the nearest points. At a point of the data the result is its own value.
+
 ## Release notes
 
 - 0.1.2: first Java package. It has every function of the C library, in the `double` form and the `float` form, and tests that replay the test files of the repository.
