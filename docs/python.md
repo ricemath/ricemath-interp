@@ -94,6 +94,7 @@ An argument that is a sequence of numbers is copied to a C array; a result array
 | `smoothing_spline_lambda`, `smoothing_spline_lambda_f32` | `rm_interp_smoothing_spline_lambda` | `SmoothingFit` |
 | `smoothing_spline_sse`, `smoothing_spline_sse_f32` | `rm_interp_smoothing_spline_sse` | `SmoothingFit` |
 | `smoothing_spline_gcv`, `smoothing_spline_gcv_f32` | `rm_interp_smoothing_spline_gcv` | `SmoothingFit` |
+| `aaa_work_len`, `aaa_fit`, `aaa_eval` (and `_f32`) | `rm_interp_aaa_work_len`, `rm_interp_aaa_fit`, `rm_interp_aaa_eval` | list of numbers, float |
 | `linear_nd`, `linear_nd_f32` | `rm_interp_linear_nd` | `float` |
 | `linear_nd_grad`, `linear_nd_grad_f32` | `rm_interp_linear_nd_grad` | `tuple` (value, gradient list) |
 | `nearest_nd`, `nearest_nd_f32` | `rm_interp_nearest_nd` | `float` |

@@ -7,7 +7,12 @@ use core::sync::atomic::AtomicPtr;
 
 /// Pointers to the exported C functions; `#[used]` keeps the static, so the functions.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 96] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 101] = [
+    AtomicPtr::new(ricemath_interp_capi::rm_interp_aaa_eval as *mut ()),
+    AtomicPtr::new(ricemath_interp_capi::rm_interp_aaa_eval_f32 as *mut ()),
+    AtomicPtr::new(ricemath_interp_capi::rm_interp_aaa_fit as *mut ()),
+    AtomicPtr::new(ricemath_interp_capi::rm_interp_aaa_fit_f32 as *mut ()),
+    AtomicPtr::new(ricemath_interp_capi::rm_interp_aaa_work_len as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_akima_slopes as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_akima_slopes_f32 as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_barycentric_rational_derivative as *mut ()),
