@@ -1,6 +1,64 @@
 {
   "functions": [
     {
+      "id": "AAA_FIT",
+      "name": "AAA_FIT",
+      "description": "Fit a rational function to scattered samples with the AAA method.",
+      "parameters": [
+        {
+          "name": "z",
+          "description": "Finite sample points in x units, all different, read row by row; at least 2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "f",
+          "description": "Finite sample values in y units; the same count as z.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "tolerance",
+          "description": "Finite relative tolerance, 0 or more (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "max_degree",
+          "description": "Integer from 1 to 60: the largest number of support points (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "AAA_EVAL",
+      "name": "AAA_EVAL",
+      "description": "Evaluate a rational function that AAA_FIT made.",
+      "parameters": [
+        {
+          "name": "fit",
+          "description": "The column of 3 m numbers that AAA_FIT gave, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "Finite point in x units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
       "id": "CHECK_GRID",
       "name": "CHECK_GRID",
       "description": "Check finite, strictly increasing knots.",

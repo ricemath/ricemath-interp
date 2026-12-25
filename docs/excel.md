@@ -1669,6 +1669,72 @@ Office only. The XLL file does not have this function.
 
 **Method:** FLOATER_HORMANN_WEIGHTS followed by BARYCENTRIC_RATIONAL_EVAL.
 
+### AAA_FIT
+
+**In plain words:** Fits a rational curve to your samples with the AAA method. The curve has the form of a ratio of two sums. Give the result to AAA_EVAL to get values. The work length of the Rust function (`aaa_work_len`) is not a worksheet function: the add-in makes the work space itself.
+
+**Call:** `=INTERP.AAA_FIT(z, f, tolerance, max_degree)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `z` | numeric range; vector | U | Finite sample points, all different; at least 2. |
+| `f` | numeric range; vector | V | Finite values; same count as z. |
+| `tolerance` | number | none | Finite, 0 or more. The fit stops when the largest error is at or below tolerance times the largest absolute value of f. |
+| `max_degree` | integer | none | From 1 to 60: the largest number of support points. |
+
+**Result:** A column of 3 m numbers: m support points (unit of z), their m values (unit of f), then m weights.
+
+**Errors:**
+
+`#NUM!`: Fewer than 2 samples, a value that is not finite, a length mismatch, equal sample points, a tolerance that is negative, max_degree outside 1 to 60, or a pole at a sample. `#VALUE!`: max_degree is not an integer.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.AAA_FIT({0;1;2;3;4;5},{1;0.5;0.333333333333333;0.25;0.2;0.166666666666667},0.000000000001,5)
+```
+
+```text
+EXAMPLE_FIT
+```
+
+**Method:** AAA method of Nakatsukasa, Sete and Trefethen (Section 3), with a singular vector from Householder and Jacobi steps.
+
+### AAA_EVAL
+
+**In plain words:** Gives the value at one point of the rational curve that AAA_FIT made.
+
+**Call:** `=INTERP.AAA_EVAL(fit, x)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `fit` | numeric range; vector | mixed | The 3 m numbers that AAA_FIT gave. |
+| `x` | number | U | Finite point to evaluate. |
+
+**Result:** The value, in the unit of f.
+
+**Errors:**
+
+`#NUM!`: The length of fit is not a multiple of 3, x is not finite, or x is at a pole.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.AAA_EVAL(INTERP.AAA_FIT({0;1;2;3;4;5},{1;0.5;0.333333333333333;0.25;0.2;0.166666666666667},0.000000000001,5),2.5)
+```
+
+```text
+EXAMPLE_EVAL
+```
+
+**Method:** Barycentric form: the sum of w f / (x - z) divided by the sum of w / (x - z).
+
 ## Errors
 
 | Failure | Worksheet error |

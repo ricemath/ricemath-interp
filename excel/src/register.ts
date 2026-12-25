@@ -1,4 +1,5 @@
 import { load } from "../../wasm/js/interp.js";
+import * as aaa from "./aaa.ts";
 import * as functions from "./functions.ts";
 import * as rational from "./rational.ts";
 import * as splines from "./splines.ts";
@@ -54,6 +55,8 @@ const registrations = {
   BARYCENTRIC_RATIONAL_EVAL: rational.barycentric_rational_eval,
   BARYCENTRIC_RATIONAL_DERIVATIVE: rational.barycentric_rational_derivative,
   FLOATER_HORMANN: rational.floater_hormann,
+  AAA_FIT: aaa.aaa_fit,
+  AAA_EVAL: aaa.aaa_eval,
 };
 Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("./ricemath_interp_wasm.wasm", import.meta.url));
