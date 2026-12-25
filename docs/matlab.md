@@ -931,18 +931,18 @@ fprintf('%.6f\n', ricemath.interp.floater_hormann(x, x .^ 2, 4, 2.5));
 
 | Call | Result |
 |---|---|
-| `linear_u(x, y, u_y, xq)`, `linear_u_cov(x, y, cov, xq)`, `linear_u_xq(x, y, u_y, xq, u_xq)` | struct: linear value and its uncertainty |
-| `covariance_between_linear(x, u_y, xq1, xq2)` | covariance of two linear values |
-| `cubic_u(x, y, u_y, kind, left, right, xq)`, `cubic_u_cov(x, y, cov, kind, left, right, xq)`, `cubic_u_xq(x, y, u_y, kind, left, right, xq, u_xq)` | struct: cubic spline value and its uncertainty |
-| `covariance_between_cubic(x, u_y, kind, left, right, xq1, xq2)` | covariance of two cubic spline values |
-| `pchip_u(x, y, u_y, xq)`, `pchip_u_xq(x, y, u_y, xq, u_xq)`, `akima_u(x, y, u_y, xq)`, `akima_u_xq(x, y, u_y, xq, u_xq)` | struct: value, uncertainty, rule_switch |
-| `influence_weights_linear(x, xq)`, `influence_weights_cubic(x, kind, left, right, xq)` | column vector of numel(x) weights of the table values |
-| `fd_weights(x0, nodes, order)`, `fd_weights_all_orders(x0, nodes, order)`, `fd_stencil_uniform(order, accuracy, kind)`, `noise_gain(weights)` | finite-difference weights (a row, a matrix of order+1 rows, a column) and the noise gain |
-| `derivative_sampled(x, y, order, points)`, `derivative_sampled_u(x, y, u_y, order, points)`, `derivative_at(x, y, xq, order, points)`, `derivative_at_u(x, y, u_y, xq, order, points)` | derivative at every sample, or at `xq` (with uncertainty for the `_u` forms) |
-| `aaa_fit(z, f, tolerance, max_degree)`, `aaa_eval(fit, x)` | AAA fit vector (3*m values) and its value at `x` |
-| `linear_nd(axes, axis_len, z, p, outside)`, `linear_nd_grad(...)`, `nearest_nd(...)` | value (struct with `value` and `grad` for `linear_nd_grad`) on a grid of 1 to 8 axes. `axes` holds all axes one after the other; `axis_len` holds their lengths; `z` is row-major with the last axis fastest |
-| `linear3(x, y, w, z, p, outside)`, `tricubic_slopes(x, y, w, z)`, `tricubic(x, y, w, z, slopes, p, outside)` | column vector [value; d/dx; d/dy; d/dw], or the slopes vector |
-| `rbf_fit(kernel, dim, pts, y, shape, smoothing)`, `rbf_value(kernel, dim, pts, coef, shape, p)`, `idw_value(dim, pts, y, power, p)` | struct with `coef` and `cond`, or the value at `p`. `pts` holds the points one after the other |
+| `ricemath.interp.linear_u(x, y, u_y, xq)`, `ricemath.interp.linear_u_cov(x, y, cov, xq)`, `ricemath.interp.linear_u_xq(x, y, u_y, xq, u_xq)` | struct: linear value and its uncertainty |
+| `ricemath.interp.covariance_between_linear(x, u_y, xq1, xq2)` | covariance of two linear values |
+| `ricemath.interp.cubic_u(x, y, u_y, kind, left, right, xq)`, `ricemath.interp.cubic_u_cov(x, y, cov, kind, left, right, xq)`, `ricemath.interp.cubic_u_xq(x, y, u_y, kind, left, right, xq, u_xq)` | struct: cubic spline value and its uncertainty |
+| `ricemath.interp.covariance_between_cubic(x, u_y, kind, left, right, xq1, xq2)` | covariance of two cubic spline values |
+| `ricemath.interp.pchip_u(x, y, u_y, xq)`, `ricemath.interp.pchip_u_xq(x, y, u_y, xq, u_xq)`, `ricemath.interp.akima_u(x, y, u_y, xq)`, `ricemath.interp.akima_u_xq(x, y, u_y, xq, u_xq)` | struct: value, uncertainty, rule_switch |
+| `ricemath.interp.influence_weights_linear(x, xq)`, `ricemath.interp.influence_weights_cubic(x, kind, left, right, xq)` | column vector of numel(x) weights of the table values |
+| `ricemath.interp.fd_weights(x0, nodes, order)`, `ricemath.interp.fd_weights_all_orders(x0, nodes, order)`, `ricemath.interp.fd_stencil_uniform(order, accuracy, kind)`, `ricemath.interp.noise_gain(weights)` | finite-difference weights (a row, a matrix of order+1 rows, a column) and the noise gain |
+| `ricemath.interp.derivative_sampled(x, y, order, points)`, `ricemath.interp.derivative_sampled_u(x, y, u_y, order, points)`, `ricemath.interp.derivative_at(x, y, xq, order, points)`, `ricemath.interp.derivative_at_u(x, y, u_y, xq, order, points)` | derivative at every sample, or at `xq` (with uncertainty for the `_u` forms) |
+| `ricemath.interp.aaa_fit(z, f, tolerance, max_degree)`, `ricemath.interp.aaa_eval(fit, x)` | AAA fit vector (3*m values) and its value at `x` |
+| `ricemath.interp.linear_nd(axes, axis_len, z, p, outside)`, `ricemath.interp.linear_nd_grad(...)`, `ricemath.interp.nearest_nd(...)` | value (struct with `value` and `grad` for `linear_nd_grad`) on a grid of 1 to 8 axes. `axes` holds all axes one after the other; `axis_len` holds their lengths; `z` is row-major with the last axis fastest |
+| `ricemath.interp.linear3(x, y, w, z, p, outside)`, `ricemath.interp.tricubic_slopes(x, y, w, z)`, `ricemath.interp.tricubic(x, y, w, z, slopes, p, outside)` | column vector [value; d/dx; d/dy; d/dw], or the slopes vector |
+| `ricemath.interp.rbf_fit(kernel, dim, pts, y, shape, smoothing)`, `ricemath.interp.rbf_value(kernel, dim, pts, coef, shape, p)`, `ricemath.interp.idw_value(dim, pts, y, power, p)` | struct with `coef` and `cond`, or the value at `p`. `pts` holds the points one after the other |
 
 Errors use the identifier `ricemath:interp:<kind>`, as for the other functions. A code or count input that is not a whole number gives `invalid_input`.
 
