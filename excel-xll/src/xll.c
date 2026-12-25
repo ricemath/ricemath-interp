@@ -191,7 +191,7 @@ static XLOPER12 *rational(enum Operation op, XLOPER12 **inputs, size_t count, do
 #define UDF(fn, id, shape, help) shape(fn)
 #include "udf_list.h"
 #undef UDF
-#include "xll_shapes.h"
+#include "xll_shapes.h" /* IWYU pragma: keep */
 struct Registration { const char *procedure, *types, *name, *args, *help; };
 #define UDF(fn, id, shape, help) {"xll_" #fn, TYPES_##shape, "INTERP." #id, ARGS_##shape, help},
 static const struct Registration registrations[] = {

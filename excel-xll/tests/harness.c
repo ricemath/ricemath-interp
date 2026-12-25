@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 static unsigned failures, registrations, frees;
-#include "xll_shapes.h"
+#include "xll_shapes.h" /* IWYU pragma: keep */
 #define UDF(fn, id, shape, help) #id,
 static const char *const ids[] = {
 #include "udf_list.h"
@@ -448,32 +448,44 @@ static int near_vector(const XLOPER12 *out, const double *want, size_t n, double
     }
     return 1;
 }
+/* Split a tab-separated line in place into at most 6 fields; the result is the field count. */
+static size_t split_tabs(char *line, char **f) {
+    size_t k = 0; char *p = line;
+    while (k < 6) { f[k++] = p; char *tab = strchr(p, '\t'); if (tab == NULL) { break; } *tab = '\0'; p = tab + 1; }
+    return k;
+}
+/* One row of tests/fd_weights_data/fd_weights.tsv: x0, nodes, order, weights. */
+static void fd_row(HMODULE module, char **f) {
+    double a[2048]; double want[2048]; double scalar[2] = {0, 0}; XLOPER12 c1[2048]; XLOPER12 s1; XLOPER12 s2;
+    size_t nn = list_numbers(f[2], a, 2048); size_t nw = list_numbers(f[4], want, 2048);
+    scalar[0] = strtod(f[1], NULL); scalar[1] = strtod(f[3], NULL);
+    XLOPER12 x0 = operand(scalar, 1, &s1); XLOPER12 nodes = operand(a, nn, c1); XLOPER12 order = operand(scalar + 1, 1, &s2);
+    XLOPER12 *v[] = {&x0, &nodes, &order}; const XLOPER12 *got = call_any(module, "xll_fd_weights", 3, v);
+    double big = 0; for (size_t i = 0; i < nw; ++i) { big = fmax(big, fabs(want[i])); }
+    check(near_vector(got, want, nw, big, 1e-12));
+}
+/* One row of tests/uncertain_data/weights.tsv: kind, nodes, query, weights. */
+static void influence_row(HMODULE module, char **f) {
+    double a[2048]; double want[2048]; double scalar[2] = {0, 0}; XLOPER12 c1[2048]; XLOPER12 s1;
+    const XLOPER12 *got = NULL;
+    size_t nx = list_numbers(f[2], a, 2048); size_t nw = list_numbers(f[4], want, 2048); scalar[0] = strtod(f[3], NULL);
+    XLOPER12 x = operand(a, nx, c1); XLOPER12 q = operand(scalar, 1, &s1);
+    if (strcmp(f[0], "linear") == 0) { XLOPER12 *v[] = {&x, &q}; got = call_any(module, "xll_influence_weights_linear", 2, v); }
+    else { const double e[] = {strcmp(f[0], "natural") == 0 ? 1.0 : 0.0, 0, 0}; XLOPER12 c3[3]; XLOPER12 end = operand(e, 3, c3); XLOPER12 *v[] = {&x, &end, &q}; got = call_any(module, "xll_influence_weights_cubic", 3, v); }
+    double scale = 1; for (size_t i = 0; i < nw; ++i) { scale = fmax(scale, 1 + fabs(want[i])); }
+    check(near_vector(got, want, nw, scale, 1e-12));
+}
 static void more_reference(HMODULE module, const char *path, int influence) {
     FILE *file = fopen(path, "r"); check(file != NULL); if (file == NULL) { return; }
     static char line[65536]; unsigned rows = 0;
     while (fgets(line, sizeof(line), file) != NULL) {
         if (line[0] == '#') { continue; }
-        line[strcspn(line, "\r\n")] = '\0';
-        char *f[6] = {NULL}; size_t k = 0; char *p = line;
-        while (k < 6) { f[k++] = p; char *tab = strchr(p, '\t'); if (tab == NULL) { break; } *tab = '\0'; p = tab + 1; }
-        if (k < 5) { check(0); continue; }
-        double a[2048]; double want[2048]; double scalar[2] = {0, 0}; XLOPER12 c1[2048]; XLOPER12 s1; XLOPER12 s2;
-        const XLOPER12 *got = NULL; ++rows;
-        if (!influence) {
-            size_t nn = list_numbers(f[2], a, 2048); size_t nw = list_numbers(f[4], want, 2048);
-            scalar[0] = strtod(f[1], NULL); scalar[1] = strtod(f[3], NULL);
-            XLOPER12 x0 = operand(scalar, 1, &s1); XLOPER12 nodes = operand(a, nn, c1); XLOPER12 order = operand(scalar + 1, 1, &s2);
-            XLOPER12 *v[] = {&x0, &nodes, &order}; got = call_any(module, "xll_fd_weights", 3, v);
-            double big = 0; for (size_t i = 0; i < nw; ++i) { big = fmax(big, fabs(want[i])); }
-            check(near_vector(got, want, nw, big, 1e-12)); continue;
-        }
-        if (strcmp(f[0], "linear") != 0 && strcmp(f[0], "not_a_knot") != 0 && strcmp(f[0], "natural") != 0) { continue; }
-        size_t nx = list_numbers(f[2], a, 2048); size_t nw = list_numbers(f[4], want, 2048); scalar[0] = strtod(f[3], NULL);
-        XLOPER12 x = operand(a, nx, c1); XLOPER12 q = operand(scalar, 1, &s1);
-        if (strcmp(f[0], "linear") == 0) { XLOPER12 *v[] = {&x, &q}; got = call_any(module, "xll_influence_weights_linear", 2, v); }
-        else { const double e[] = {strcmp(f[0], "natural") == 0 ? 1.0 : 0.0, 0, 0}; XLOPER12 c3[3]; XLOPER12 end = operand(e, 3, c3); XLOPER12 *v[] = {&x, &end, &q}; got = call_any(module, "xll_influence_weights_cubic", 3, v); }
-        double scale = 1; for (size_t i = 0; i < nw; ++i) { scale = fmax(scale, 1 + fabs(want[i])); }
-        check(near_vector(got, want, nw, scale, 1e-12));
+        char *eol = strpbrk(line, "\r\n"); if (eol != NULL) { *eol = '\0'; }
+        char *f[6] = {NULL};
+        if (split_tabs(line, f) < 5) { check(0); continue; }
+        ++rows;
+        if (!influence) { fd_row(module, f); continue; }
+        if (strcmp(f[0], "linear") == 0 || strcmp(f[0], "not_a_knot") == 0 || strcmp(f[0], "natural") == 0) { influence_row(module, f); }
     }
     check(rows >= 60 || !influence); check(rows >= 100 || influence); check(fclose(file) == 0);
 }

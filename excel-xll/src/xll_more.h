@@ -82,16 +82,22 @@ static int32_t op_bspline_interpolate(struct More *m) {
     MORE_NEED(more_alloc(m, nt + n, rm_interp_bspline_work_len(n, k)));
     return rm_interp_bspline_interpolate(m->a[0], m->a[1], n, k, m->out, nt, m->out + nt, n, m->work, m->nwork, NULL);
 }
+/* The sizes of the end-condition interpolant: the knot count, the coefficient count and the end-derivative count. */
+static int32_t end_sizes(const struct More *m, size_t k, size_t end, size_t *nt, size_t *nc, size_t *nend) {
+    if (end > 2) { return RM_INTERP_INVALID_INPUT; }
+    if (m->n[1] != m->n[0]) { return RM_INTERP_LENGTH_MISMATCH; }
+    *nend = end == 2 ? m->n[4] : 0;
+    if (end == 2 && m->n[5] != *nend) { return RM_INTERP_LENGTH_MISMATCH; }
+    if (end != 0 && k == 0) { return RM_INTERP_INVALID_INPUT; }
+    *nt = end == 0 ? m->n[0] + k + 1 : m->n[0] + 2 * k; *nc = end == 0 ? m->n[0] : m->n[0] + k - 1;
+    return 0;
+}
 /* Arguments: x, y, k, end (0 not-a-knot, 1 natural, 2 clamped), left and right end derivatives (one cell each is ignored unless end is 2). */
 static int32_t op_bspline_interpolate_end(struct More *m) {
-    size_t k = 0; size_t end = 0; MORE_NEED(more_degree(m, 2, &k)); MORE_NEED(more_count(m, 3, &end));
-    if (end > 2 || m->n[1] != m->n[0]) { return end > 2 ? RM_INTERP_INVALID_INPUT : RM_INTERP_LENGTH_MISMATCH; }
-    size_t n = m->n[0]; size_t nt = end == 0 ? n + k + 1 : n + 2 * k; size_t nc = end == 0 ? n : n + k - 1;
-    size_t nend = end == 2 ? m->n[4] : 0;
-    if (end == 2 && m->n[5] != nend) { return RM_INTERP_LENGTH_MISMATCH; }
-    if (end != 0 && k == 0) { return RM_INTERP_INVALID_INPUT; }
+    size_t k = 0; size_t end = 0; size_t nt = 0; size_t nc = 0; size_t nend = 0;
+    MORE_NEED(more_degree(m, 2, &k)); MORE_NEED(more_count(m, 3, &end)); MORE_NEED(end_sizes(m, k, end, &nt, &nc, &nend));
     MORE_NEED(more_alloc(m, nt + nc, rm_interp_bspline_work_len(nc, k)));
-    return rm_interp_bspline_interpolate_end(m->a[0], m->a[1], n, k, (int32_t)end, end == 2 ? m->a[4] : NULL, end == 2 ? m->a[5] : NULL, nend,
+    return rm_interp_bspline_interpolate_end(m->a[0], m->a[1], m->n[0], k, (int32_t)end, end == 2 ? m->a[4] : NULL, end == 2 ? m->a[5] : NULL, nend,
                                              m->out, nt, m->out + nt, nc, m->work, m->nwork, NULL);
 }
 /* Smoothing splines: x, y, w (one cell means unit weights), parameter. The result is fit, slopes, then lambda, edf and sse. */
