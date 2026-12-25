@@ -626,6 +626,86 @@ fmt.Printf("%.4f\n", v)
 
 - **Method:** It adds the exact integral of the cubic of each piece between the two points.
 
+### `LinearValuesSorted`
+
+- **In plain words:** Gives you the values of a `Linear` curve at many points that are already in order.
+
+- **Call:** `func LinearValuesSorted[T Float](c Linear[T], t, out []T) error`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `c` | `Linear[T]` | none | the line | built with `NewLinear` |
+| `t` | `[]T` | x unit | the points | finite, in order from small to large |
+| `out` | `[]T` | y unit | the output list | the same length as `t` |
+
+- **Result:** `error`; the values are in `out`. Each value is the value that `Linear.Value` gives, with the same bits.
+- **Errors:**
+  - `ErrLengthMismatch` (type `*LengthMismatchError`): `out` has a different length from `t`. Give an `out` of the length of `t`.
+  - `ErrInvalidInput` (type `*InvalidInputError`): A point is NaN or infinite, or a point is smaller than the point before it. Give finite points in order.
+  - `ErrOutsideGrid` (type `*OutsideGridError`): A point is outside the knots and the rule is the error rule. Move the point inside the knots, or use the end piece rule.
+  - `ErrOutOfRange` (type `*OutOfRangeError`): A value is too large for the number type. Scale the data, or use double precision.
+  - The values before the first bad point are written.
+- **Single precision:** give `float32` slices and the same function computes in single precision.
+- **Example:**
+
+Build `line` with `NewLinear` first.
+
+```go
+line, _ := interp.NewLinear([]float64{0, 1, 3}, []float64{0, 2, 4}, interp.ExtrapolateError)
+out := make([]float64, 3)
+err := interp.LinearValuesSorted(line, []float64{0.5, 1, 1.5}, out)
+fmt.Println(err)
+fmt.Println(out)
+```
+
+```text
+<nil>
+[1 2 2.5]
+```
+
+- **Method:** It walks forward along the knots once, so it needs time in proportion to the knots plus the points.
+
+### `CubicValuesSorted`
+
+- **In plain words:** Gives you the values of a `PiecewiseCubic` curve at many points that are already in order.
+
+- **Call:** `func CubicValuesSorted[T Float](c PiecewiseCubic[T], t, out []T) error`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `c` | `PiecewiseCubic[T]` | none | the curve | built with `NewPiecewiseCubic` |
+| `t` | `[]T` | x unit | the points | finite, in order from small to large |
+| `out` | `[]T` | y unit | the output list | the same length as `t` |
+
+- **Result:** `error`; the values are in `out`. Each value is the value that `PiecewiseCubic.Value` gives, with the same bits.
+- **Errors:**
+  - `ErrLengthMismatch` (type `*LengthMismatchError`): `out` has a different length from `t`. Give an `out` of the length of `t`.
+  - `ErrInvalidInput` (type `*InvalidInputError`): A point is NaN or infinite, or a point is smaller than the point before it. Give finite points in order.
+  - `ErrOutsideGrid` (type `*OutsideGridError`): A point is outside the knots and the rule is the error rule. Move the point inside the knots, or use the end piece rule.
+  - `ErrOutOfRange` (type `*OutOfRangeError`): A value is too large for the number type. Scale the data, or use double precision.
+  - The values before the first bad point are written.
+- **Single precision:** give `float32` slices and the same function computes in single precision.
+- **Example:**
+
+Build `curve` with `NewPiecewiseCubic` first.
+
+```go
+curve, _ := interp.NewPiecewiseCubic([]float64{0, 1}, []float64{0, 1}, []float64{1, 1}, interp.ExtrapolateError)
+out := make([]float64, 3)
+err := interp.CubicValuesSorted(curve, []float64{0, 0.5, 1}, out)
+fmt.Println(err)
+fmt.Println(out)
+```
+
+```text
+<nil>
+[0 0.5 1]
+```
+
+- **Method:** It walks forward along the knots once, so it needs time in proportion to the knots plus the points.
+
 ### `PchipSlopes`
 
 - **In plain words:** Makes slopes that never let the curve overshoot your data. Use it when the data only go up or only go down, such as a running total.
