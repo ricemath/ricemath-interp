@@ -2,6 +2,10 @@
 
 This file lists what is new in each release for a user of `ricemath-interp`.
 
+## More functions in Perl, Java and C# (unreleased)
+
+- New in Perl (module `Math::RiceMath::Interp::Extra`): the AAA, finite-difference, uncertainty, grid and scattered-point functions of the C header. New in Java and C#: `aaaFit` and `aaaEval`. Each language has a test that reads the C header.
+
 ## Uncertainty functions in Ada (unreleased)
 
 - New in Ada (package `Ricemath_Interp.Uncertain`): `influence_weights_linear`, `influence_weights_cubic`, `linear_u_cov`, `linear_u_xq`, `covariance_between_linear`, `cubic_u_cov`, `cubic_u_xq`, `covariance_between_cubic`, `pchip_u_xq` and `akima_u_xq`, with a coverage test of the C header. No present function changed.

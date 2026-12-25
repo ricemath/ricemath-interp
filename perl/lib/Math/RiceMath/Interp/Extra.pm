@@ -2,7 +2,7 @@ package Math::RiceMath::Interp::Extra;
 use strict;
 use warnings;
 use Exporter 'import';
-use Symbol qw(qualify_to_ref);
+use Symbol                qw(qualify_to_ref);
 use FFI::Platypus::Buffer qw(scalar_to_buffer);
 use Math::RiceMath::Interp::FFI;
 our $VERSION = 'v0.1.2';
