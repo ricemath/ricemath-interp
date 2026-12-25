@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { load } from "../../wasm/js/interp.js";
 import { setEngine } from "../src/engine.ts";
-import * as aaaFunctions from "../src/aaa.ts";
 import * as basic from "../src/functions.ts";
 import * as rationalFunctions from "../src/rational.ts";
+import * as aaaFunctions from "../src/rational_aaa.ts";
 import * as splineFunctions from "../src/splines.ts";
 import { formatCell } from "../examples/example.ts";
 

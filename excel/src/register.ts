@@ -1,7 +1,7 @@
 import { load } from "../../wasm/js/interp.js";
-import * as aaa from "./aaa.ts";
 import * as functions from "./functions.ts";
 import * as rational from "./rational.ts";
+import * as aaa from "./rational_aaa.ts";
 import * as splines from "./splines.ts";
 import { setEngine, setErrorFactory } from "./engine.ts";
 

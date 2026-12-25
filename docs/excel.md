@@ -1698,7 +1698,7 @@ Office only. The XLL file does not have this function.
 ```
 
 ```text
-EXAMPLE_FIT
+0.00000000000; 5.00000000000; 1.00000000000; 0.166666666667; -0.164398987305; 0.986393923832
 ```
 
 **Method:** AAA method of Nakatsukasa, Sete and Trefethen (Section 3), with a singular vector from Householder and Jacobi steps.
@@ -1730,7 +1730,7 @@ EXAMPLE_FIT
 ```
 
 ```text
-EXAMPLE_EVAL
+0.285714285714
 ```
 
 **Method:** Barycentric form: the sum of w f / (x - z) divided by the sum of w / (x - z).

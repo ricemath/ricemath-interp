@@ -5,9 +5,9 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import * as aaa from "../src/aaa.ts";
 import * as basic from "../src/functions.ts";
 import * as rational from "../src/rational.ts";
+import * as aaa from "../src/rational_aaa.ts";
 import * as splines from "../src/splines.ts";
 
 const functions = { ...basic, ...splines, ...rational, ...aaa };
