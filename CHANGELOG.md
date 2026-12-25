@@ -4,6 +4,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Unreleased
 
+### More interpolation functions in Go, Ada and Excel
+
+- New in Go (`LinearValuesSorted`, `CubicValuesSorted`), in Ada (`Batch.Linear_Values_Sorted`, `Batch.Cubic_Values_Sorted`; `aaa_fit`, `bspline_value` and the three smoothing-spline functions are `Aaa.Fit`, `Bspline.Value_At` and `Smoothing.Fit_Lambda`, `Fit_Sse`, `Fit_Gcv`) and in Excel (the uncertainty, covariance, influence-weight, finite-difference, `derivative_sampled` and `noise_gain` functions). Each language test reads the C header and fails when a function is missing.
+
 ### More functions in Excel XLL (unreleased)
 
 - New in the Excel XLL add-in: 50 worksheet functions (B-splines, smoothing splines, AAA, finite-difference weights, uncertainty forms, grids in 3 and more dimensions, scattered points, curve values and integrals). A test reads the C header and fails when a function is not there.

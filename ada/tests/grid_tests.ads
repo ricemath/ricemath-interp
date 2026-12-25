@@ -24,6 +24,8 @@ package Grid_Tests is
    procedure Check_Ndgrid;
    --  Replay the influence weights file; check the uncertainty functions and invalid input.
    procedure Check_Uncertain;
+   --  Replay the sorted batch on the linear and hermite rows of the points file; check invalid input.
+   procedure Check_Batch;
    --  The checks of a grid, in order (Rust test grid_checks_in_order).
    procedure Check_Order;
 
