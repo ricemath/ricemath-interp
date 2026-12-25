@@ -93,7 +93,7 @@ def _out_len(name: str, n: int, args: dict[str, Any]) -> int:
     return n
 
 
-def _pack(scalar: Any, values: Sequence[float]) -> tuple[object, int, object]:
+def _pack(scalar: type, values: Sequence[float]) -> tuple[object, int, object]:
     """Return (pointer, length, keep-alive) for an input array without a copy when possible."""
     ptr = ctypes.POINTER(scalar)
     if np is not None and isinstance(values, np.ndarray):
@@ -109,7 +109,7 @@ def _end(suffix: str, end: int | tuple[int, float, float]) -> object:
     return STRUCTS[suffix]["end"](kind, left, right)
 
 
-def _scalar_call(name: str, suffix: str, args: dict[str, Any]) -> Any:
+def _scalar_call(name: str, suffix: str, args: dict[str, Any]) -> object:
     params, ret, _ = _parse(name)
     scalar = SCALARS[suffix]
     packed = {p: _pack(scalar, args[p]) for k, p in params if k == "in"}

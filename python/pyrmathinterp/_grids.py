@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import ctypes
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from ._errors import check
 from ._native import LIB, SCALARS, Detail
@@ -59,7 +59,7 @@ def _run(cfunc: Callable[..., int], args: list) -> None:
     check(cfunc(*args, ctypes.byref(detail)), detail)
 
 
-def _arr(scalar: Any, values: int | Sequence[float]) -> ctypes.Array:
+def _arr(scalar: type, values: int | Sequence[float]) -> ctypes.Array:
     if isinstance(values, int):
         return (scalar * values)()
     return (scalar * len(values))(*values)
