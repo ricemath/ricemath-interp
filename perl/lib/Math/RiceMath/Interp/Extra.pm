@@ -2,6 +2,7 @@ package Math::RiceMath::Interp::Extra;
 use strict;
 use warnings;
 use Exporter 'import';
+use Symbol qw(qualify_to_ref);
 use FFI::Platypus::Buffer qw(scalar_to_buffer);
 use Math::RiceMath::Interp::FFI;
 our $VERSION = 'v0.1.2';
@@ -29,8 +30,16 @@ sub _keep {
 # e end record, c curve; out: o array of N reals (returned), w scratch of N reals, M size_t
 # (returned), R sint32 (returned). The outputs come back in the order of the items.
 my %TYPE = (
-    a => 'opaque', q => 'opaque', z => 'size_t', i => 'sint32', u => 'uint32',
-    o => 'opaque', w => 'opaque', M => 'opaque', R => 'opaque', c => 'curve',
+    a => 'opaque',
+    q => 'opaque',
+    z => 'size_t',
+    i => 'sint32',
+    u => 'uint32',
+    o => 'opaque',
+    w => 'opaque',
+    M => 'opaque',
+    R => 'opaque',
+    c => 'curve',
 );
 
 sub _packed {
@@ -65,7 +74,7 @@ my %MAKE = (
 sub _make_out {
     my ( $f, $kind, $v ) = @_;
     my $template = $kind eq 'M' ? 'Q' : $kind eq 'R' ? 'l' : $f->{pack};
-    my $bytes    = $kind =~ /\A[ow]\z/msx ? pack( $template, (0) x ( $v || 1 ) ) : pack $template, 0;
+    my $bytes = $kind =~ /\A[ow]\z/msx ? pack( $template, (0) x ( $v || 1 ) ) : pack $template, 0;
     my ( $pointer, $ref ) = _keep( $f, $bytes );
     return ( $pointer, $kind eq 'w' ? () : [ $kind eq 'o' ? $f->{pack} : $template, $ref ] );
 }
@@ -77,7 +86,7 @@ sub _go {
     for my $item (@items) {
         my ( $kind, $v ) = @{$item};
         push @types, $TYPE{$kind} // ( $kind eq 'T' ? $f->{real} : $single ? 'end32' : 'end' );
-        if ( $MAKE{$kind} ) { push @args, $MAKE{$kind}->( $f, $v ) }
+        if    ( $MAKE{$kind} ) { push @args, $MAKE{$kind}->( $f, $v ) }
         elsif ( $kind =~ /\A[owMR]\z/msx ) {
             my ( $pointer, @out ) = _make_out( $f, $kind, $v );
             push @args, $pointer;
@@ -90,7 +99,11 @@ sub _go {
     my $status = Math::RiceMath::Interp::FFI::library()
         ->function( $symbol => [ @types, 'detail' ] => 'sint32' )->call( @args, $detail );
     Math::RiceMath::Interp::FFI::failure($detail) if $status;
-    return map { $_->[0] eq $f->{pack} ? [ unpack $f->{pack}, ${ $_->[1] } ] : unpack( $_->[0], ${ $_->[1] } ) } @outs;
+    return map {
+        $_->[0] eq $f->{pack}
+            ? [ unpack $f->{pack}, ${ $_->[1] } ]
+            : unpack( $_->[0], ${ $_->[1] } )
+    } @outs;
 }
 
 sub _lib_size {
@@ -570,8 +583,7 @@ for my $name ( sort keys %IMPL ) {
         my $public = $name . ( $single ? '_f32' : q{} );
         my $code   = $IMPL{$name};
         push @EXPORT_OK, $public;
-        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the public table.
-        *{$public} = sub { return $code->( $single, @_ ) };
+        *{ qualify_to_ref($public) } = sub { return $code->( $single, @_ ) };
     }
 }
 1;
