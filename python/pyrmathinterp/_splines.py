@@ -48,7 +48,10 @@ def _run(cfunc: Callable[..., int], args: list) -> None:
 
 
 def _declare(ctx: _Ctx, base: str, kinds: str) -> Callable[..., int]:
-    """Declare `rm_interp_<base><suffix>`. Kinds: p array, z size, T scalar, i int32, s size_t out."""
+    """Declare `rm_interp_<base><suffix>`.
+
+    Kinds: p array, z size, T scalar, i int32, s size_t out.
+    """
     table = {
         "p": ctx.ptr,
         "z": _SIZE,
@@ -90,7 +93,7 @@ def _eval_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
     def bspline_basis_derivs(
         t: Sequence[float], k: int, x: float, order: int
     ) -> tuple[list[float], int]:
-        """Return the basis values and derivatives of orders 0 to `order` (row-major) and the span."""
+        """Return basis values and derivatives of orders 0 to `order` (row-major) and the span."""
         out, span = arr((order + 1) * (k + 1)), _SIZE()
         _run(derivs_c, [arr(t), len(t), k, x, order, out, len(out), ctypes.byref(span)])
         return list(out), span.value

@@ -8,6 +8,8 @@ import re
 import runpy
 from pathlib import Path
 
+from pyrmathinterp import _derivs
+
 PYTHON = Path(__file__).resolve().parents[1]
 README = PYTHON / "README.md"
 PYPROJECT = PYTHON / "pyproject.toml"
@@ -60,8 +62,6 @@ def test_readme_sections() -> None:
 
 
 def _derivative_names() -> set[str]:
-    from pyrmathinterp import _derivs
-
     return set(_derivs.DERIVATIVE_FUNCTIONS)
 
 
@@ -72,7 +72,8 @@ def test_each_public_function_has_a_section() -> None:
     names = [n for n in re.findall(r"^def (\w+)\(", stub, re.MULTILINE) if not n.endswith("_f32")]
     # The spline functions are tested in test_splines.py and described in docs/python.md.
     names = [n for n in names if not n.startswith(("bspline_", "smoothing_spline_"))]
-    # The derivative and uncertainty functions are tested in test_derivs.py and described in docs/python.md.
+    # The derivative and uncertainty functions are tested in test_derivs.py and described in
+    # docs/python.md.
     names = [n for n in names if n not in _derivative_names()]
     assert len(names) == 17
     for name in names:

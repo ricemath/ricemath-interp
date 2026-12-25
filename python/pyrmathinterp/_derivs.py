@@ -1,10 +1,10 @@
 # Copyright the ricemath-interp authors. MIT OR Apache-2.0.
 """Finite-difference weights, derivatives of sampled data and values with uncertainty (ctypes).
 
-Each function exists for `double` and, with the suffix `_f32`, for `float`. NumPy arrays of the right type
-that are C-contiguous go to the library without a copy; other sequences are copied into a C array.
-A query point `xq` may be a number or a sequence: a sequence gives two lists (values, uncertainties),
-and three for PCHIP and Akima (the third has the rule switches).
+Each function exists for `double` and, with the suffix `_f32`, for `float`. NumPy arrays of the
+right type that are C-contiguous go to the library without a copy; other sequences are copied into
+a C array. A query point `xq` may be a number or a sequence: a sequence gives two lists (values,
+uncertainties), and three for PCHIP and Akima (the third has the rule switches).
 """
 
 from __future__ import annotations
@@ -25,8 +25,8 @@ except ImportError:  # pragma: no cover
     np = None
 
 _SIZE = ctypes.c_size_t
-# name -> (parameters, result kind, one-line text). Parameter kinds: in (array), out (array), work (array),
-# s (number), z (count), i (int32), end. Result kinds: unit, one, pair, flag, count.
+# name -> (parameters, result kind, one-line text). Parameter kinds: in (array), out (array),
+# work (array), s (number), z (count), i (int32), end. Result kinds: unit, one, pair, flag, count.
 _TABLE = """\
 fd_weights | s:x0 in:nodes z:derivative_order out:out work:work | unit | Weights of the derivative
  of order derivative_order at x0 for the nodes: out has n_nodes values.

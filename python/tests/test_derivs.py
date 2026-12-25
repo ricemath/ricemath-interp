@@ -1,4 +1,4 @@
-"""Replay tests/fd_weights_data and tests/uncertain_data through the Python package; invalid inputs."""
+"""Replay tests/fd_weights_data and tests/uncertain_data through the package; invalid inputs."""
 
 from __future__ import annotations
 

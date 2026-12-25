@@ -1,4 +1,4 @@
-"""Floater-Hormann functions over the C library: exact cubic (1e-11, derivative 1e-9) and invalid input."""
+"""Floater-Hormann over the C library: exact cubic (1e-11, derivative 1e-9), invalid input."""
 
 from __future__ import annotations
 

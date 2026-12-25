@@ -168,7 +168,8 @@ PRE = {
 }
 
 
-# Spline functions: name -> (summary, [(parameter, default or None, help)], call order, result text).
+# Spline functions: name -> (summary, [(parameter, default or None, help)], call order,
+# result text).
 # The adapter code is in matlab/src/mex_splines.h. Weights and end values are optional.
 _T = "t    real vector, knots, not decreasing; n coefficients need n + k + 1 knots."
 _C = "c    real vector, coefficients."
@@ -192,7 +193,10 @@ SPLINES = {
             ("order", None, "order  highest derivative order."),
         ],
         "t k x order",
-        "Result: struct with values ((order+1)-by-(k+1), row r holds the derivative of order r) and span.",
+        (
+            "Result: struct with values ((order+1)-by-(k+1), row r holds the derivative of order r)"
+            " and span."
+        ),
     ),
     "bspline_value": (
         "Value of a B-spline",

@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import ctypes
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from ._errors import check
 from ._native import LIB, SCALARS, Detail
@@ -35,7 +35,10 @@ _lens()
 
 
 def _declare(suffix: str, base: str, kinds: str) -> Callable[..., int]:
-    """Declare `rm_interp_<base><suffix>`. Kinds: p array, z size, T scalar, i int32, u uint32, l size array."""
+    """Declare `rm_interp_<base><suffix>`.
+
+    Kinds: p array, z size, T scalar, i int32, u uint32, l size array.
+    """
     scalar = SCALARS[suffix]
     table = {
         "p": ctypes.POINTER(scalar),
@@ -56,7 +59,7 @@ def _run(cfunc: Callable[..., int], args: list) -> None:
     check(cfunc(*args, ctypes.byref(detail)), detail)
 
 
-def _arr(scalar: Any, values: int | Sequence[float]) -> ctypes.Array:
+def _arr(scalar: type, values: int | Sequence[float]) -> ctypes.Array:
     if isinstance(values, int):
         return (scalar * values)()
     return (scalar * len(values))(*values)
@@ -163,7 +166,19 @@ def _build_cubic(suffix: str) -> dict[str, Callable[..., object]]:
         out = arr(4)
         _run(
             lin3_c,
-            [arr(x), len(x), arr(y), len(y), arr(w), len(w), arr(z), len(z), arr(p), int(outside), out],
+            [
+                arr(x),
+                len(x),
+                arr(y),
+                len(y),
+                arr(w),
+                len(w),
+                arr(z),
+                len(z),
+                arr(p),
+                int(outside),
+                out,
+            ],
         )
         return list(out)
 
@@ -179,7 +194,20 @@ def _build_cubic(suffix: str) -> dict[str, Callable[..., object]]:
         work = arr(3 * max(len(x), len(y), len(w), 1))
         _run(
             slopes_c,
-            [arr(x), len(x), arr(y), len(y), arr(w), len(w), arr(z), len(z), work, len(work), out, n],
+            [
+                arr(x),
+                len(x),
+                arr(y),
+                len(y),
+                arr(w),
+                len(w),
+                arr(z),
+                len(z),
+                work,
+                len(work),
+                out,
+                n,
+            ],
         )
         return list(out)
 
@@ -196,7 +224,21 @@ def _build_cubic(suffix: str) -> dict[str, Callable[..., object]]:
         out = arr(4)
         _run(
             cubic_c,
-            [arr(x), len(x), arr(y), len(y), arr(w), len(w), arr(z), len(z), arr(slopes), len(slopes), arr(p), int(outside), out],
+            [
+                arr(x),
+                len(x),
+                arr(y),
+                len(y),
+                arr(w),
+                len(w),
+                arr(z),
+                len(z),
+                arr(slopes),
+                len(slopes),
+                arr(p),
+                int(outside),
+                out,
+            ],
         )
         return list(out)
 
