@@ -2,49 +2,51 @@
 
 This file lists what is new in each release for a user of `ricemath-interp`.
 
-## Uncertainty functions in Ada (unreleased)
+## Unreleased
+
+### Uncertainty functions in Ada
 
 - New in Ada (package `Ricemath_Interp.Uncertain`): `influence_weights_linear`, `influence_weights_cubic`, `linear_u_cov`, `linear_u_xq`, `covariance_between_linear`, `cubic_u_cov`, `cubic_u_xq`, `covariance_between_cubic`, `pchip_u_xq` and `akima_u_xq`, with a coverage test of the C header. No present function changed.
 
-## More functions in R (unreleased)
+### More functions in R
 
 - New in R: `aaa_fit`, `aaa_eval`, the finite-difference functions, the functions with an uncertainty (`linear_u`, `cubic_u`, `pchip_u`, `akima_u` and their covariance and `_xq` forms), `derivative_at`, `derivative_sampled`, the grid functions in 3 and more dimensions and the scattered-point functions. A test of the R package now reads the C header and fails when a function is not there.
 
-## AAA rational approximation in Go, Ada, WebAssembly and Excel (unreleased)
+### AAA rational approximation in Go, Ada, WebAssembly and Excel
 
 - New in Go, Ada, WebAssembly and JavaScript, and Excel (`INTERP.AAA_FIT` and `INTERP.AAA_EVAL`): `aaa_fit` and `aaa_eval` (and `aaa_work_len` where the language needs it) for rational approximation with the AAA method. No present function changed.
-## Derivatives and uncertainty in Go, JavaScript, Excel and Ada (unreleased)
+### Derivatives and uncertainty in Go, JavaScript, Excel and Ada
 
 - New in Go and WebAssembly/JavaScript (all functions of `fd_weights` and `uncertain`), in the Excel add-in (`INTERP.FD_WEIGHTS`, `INTERP.INTERPOLATE_U`) and in Ada (the weights and derivatives; the uncertainty functions follow). No present function changed.
 
-## Python source package and free-threaded wheels (unreleased)
+### Python source package and free-threaded wheels
 
 - New in Python: the workflow builds a source package (not on PyPI yet) and wheels for free-threaded Python 3.14t. No present function changed.
 
-## Rational interpolation in the C library and other languages (unreleased)
+### Rational interpolation in the C library and other languages
 
 - New in C, C#, Java, Python, Perl, R, Fortran, COBOL, MATLAB and Octave, and Excel (`INTERP.FLOATER_HORMANN` and three more): `floater_hormann_weights`, `barycentric_rational_eval`, `barycentric_rational_derivative` and `floater_hormann` for rational interpolation without poles.
 
 - New in Go, Ada, WebAssembly and JavaScript, and the Excel add-in (Office): the four rational interpolation functions.
 
-## C, C#, Java and Python (unreleased)
+### C, C#, Java and Python
 
 - New in the C library, C#, Java and Python: grids in 3 and more dimensions (`linear_nd`, `linear_nd_grad`, `linear3`, `nearest_nd`, `tricubic_slopes`, `tricubic`) and scattered points (`rbf_fit`, `rbf_value`, `idw_value`), each with a `float` form. No present function changed.
 
-## Perl and Excel (unreleased)
+### Perl and Excel
 
 - New in Perl: `linear_values_sorted` and `cubic_values_sorted` (and `_f32`). New in Excel: `INTERP.LINEAR_VALUES_SORTED` and `INTERP.CUBIC_VALUES_SORTED`. They evaluate many sorted points in one call. R has a user page now.
 
-## C, Java and Python (unreleased)
+### C, Java and Python
 
 - New in the C library, Java and Python (ctypes): the functions of `ricemath_interp::fd_weights` and `ricemath_interp::uncertain` (finite-difference weights, derivatives of sampled data and interpolated values with uncertainty), for `double` and `float`. The other languages follow.
 - New in C and Python: AAA rational approximation (`rm_interp_aaa_fit`, `rm_interp_aaa_eval`, `rm_interp_aaa_work_len`; Python `aaa_fit`, `aaa_eval`, `aaa_work_len`, and `_f32` forms).
 
-## Go, Ada, WebAssembly and Excel (unreleased)
+### Go, Ada, WebAssembly and Excel
 
 - New in Go, Ada, WebAssembly (JavaScript) and the Excel add-in: interpolation on grids with 1 to 8 axes and tricubic interpolation in 3 dimensions (`LinearND`, `LinearNDGrad`, `Linear3`, `NearestND`, `TricubicSlopes`, `Tricubic`) and interpolation between scattered points (`RBFFit`, `RBFValue`, `IDWValue`; in JavaScript `linearNd`, `rbfFit` and the like; in Excel `LINEAR_ND`, `RBF_FIT` and the like; wasm calls 17 to 25). Ada has the new error values `Duplicate_Points` and `Ill_Conditioned`. The XLL does not have them yet.
 
-## Rust (unreleased)
+### Rust
 
 - New module `ricemath_interp::uncertain`: interpolated values with the uncertainty of the table points (linear, cubic spline, PCHIP, Akima), influence weights, covariance of two results and an uncertain query point
 - New module `ricemath_interp::aaa`: rational approximation of data with the AAA method (`aaa_fit`, `aaa_eval`, `aaa_work_len`). No present function changed.
@@ -56,27 +58,38 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 - New module `ricemath_interp::ndgrid`: linear interpolation on a rectilinear grid with 1 to 8 axes (`linear_nd`, `linear_nd_grad`, `linear3`), nearest-value lookup (`nearest_nd`) and tricubic interpolation in 3 dimensions (`tricubic_slopes`, `tricubic`), with the gradient and the choice `Outside` for points outside the grid. No present function changed.
 - New module `ricemath_interp::scattered`: radial-basis interpolation of scattered points in 1, 2 and 3 dimensions (`rbf_fit`, `rbf_value`, thin-plate, cubic, Gaussian and multiquadric kernels, smoothing value) and inverse-distance weighting (`idw_value`). No present function changed.
 
-## C (unreleased)
+### C
 
 - The C release has archives for Windows on ARM64 (`aarch64-pc-windows-msvc`) and for the levels x86-64-v3 and x86-64-v4 on Linux and Windows x86-64. The normal archives stay baseline.
 
-## Go (unreleased)
+### Go
 
 - New functions for B-splines of degree 0 to 7 (`BsplineInterpolate`, `BsplineValue` and the others) and for smoothing splines (`SmoothingSplineGcv`, `SmoothingSplineSse`, `SmoothingSplineLambda`). No present function changed.
 
-## Ada (unreleased)
+### Ada
 
 - New packages `Ricemath_Interp.Bspline` (B-splines of degree 0 to 7: `Interpolate`, `Value_At` and the others) and `Ricemath_Interp.Smoothing` (smoothing splines: `Fit_Gcv`, `Fit_Sse`, `Fit_Lambda`). No present function changed.
 
-## .NET (unreleased)
+### .NET
 
 - New in C, C#, Java, Python, Perl, MATLAB and Octave, R and Fortran: the B-spline and smoothing-spline functions (`bsplineValue`, `bsplineInterpolate`, `smoothingSplineLambda` and the others), each for `double` and `float`.
 - The NuGet package `RiceMath.Interp` holds the C library for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. A tag `v*` publishes it with `.github/workflows/nuget.yml`.
 
-## Ada 0.1.2 (unreleased)
+### Ada 0.1.2
 
 - The version is 0.1.2, the same as the Rust crate.
 - The gate builds and runs the AUnit tests. It fails when gprbuild or AUnit is missing, and a failed test fails the gate.
+
+## Rust 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- New feature `simd`, off by default. With it, `linear_values_sorted` and `cubic_values_sorted` use AVX2 (x86-64) or NEON (ARM64) kernels. Each result has the same bits as before. The new module `simd` has `batch_kernel`, which names the kernel in use, and `force_scalar`, a test hook.
+- Short pages for the languages that do not have a package yet: `docs/pages/under-construction.md`.
+- No change to the other functions or their results.
+- JavaScript and TypeScript (npm) 0.1.2: 2026-12-17
+- Go 0.1.2: 2026-12-17
+- Perl (CPAN) 0.1.2: 2026-12-17
+- C library archives 0.1.2: 2026-12-17
 
 ## Python 0.1.2 (2026-12-14)
 
