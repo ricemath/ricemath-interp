@@ -44,7 +44,7 @@ else
   for scratch_f in ./**; do
     [ -f "$scratch_f" ] || continue
     scratch_f=${scratch_f#./}
-    case $scratch_f in .git/*|target/*|*/target/*|__pycache__/*|*/__pycache__/*|obj/*|*/obj/*) continue ;; esac
+    case $scratch_f in .git/*|target/*|*/target/*|__pycache__/*|*/__pycache__/*|obj/*|*/obj/*|fortran/build/*) continue ;; esac
     scratch_list+=("$scratch_f")
   done
   shopt -u globstar dotglob nullglob
