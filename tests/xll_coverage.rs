@@ -6,17 +6,50 @@ use std::fs;
 
 /// C names that the Excel XLL does not offer as worksheet functions, each with its reason.
 const EXCEPTIONS: &[(&str, &str)] = &[
-    ("status_name", "Excel shows every error as #NUM! or #VALUE!; no text of a status is returned"),
-    ("version", "the add-in manager shows the title; the library version is not a worksheet function"),
-    ("error_kind", "the XLL turns the error kind into #NUM! or #VALUE! inside each function"),
-    ("error_kind_name", "the XLL turns the error kind into #NUM! or #VALUE! inside each function"),
-    ("aaa_work_len", "the XLL makes the work space itself; the caller needs no length"),
-    ("bspline_work_len", "the XLL makes the work space itself; the caller needs no length"),
-    ("smoothing_spline_work_len", "the XLL makes the work space itself; the caller needs no length"),
-    ("tricubic_slopes_len", "the XLL makes the slope array itself; TRICUBIC_SLOPES returns it whole"),
-    ("rbf_tail_len", "the XLL sizes the coefficient array itself; RBF_FIT returns it whole"),
-    ("rbf_coef_len", "the XLL sizes the coefficient array itself; RBF_FIT returns it whole"),
-    ("rbf_work_len", "the XLL makes the work space itself; the caller needs no length"),
+    (
+        "status_name",
+        "Excel shows every error as #NUM! or #VALUE!; no text of a status is returned",
+    ),
+    (
+        "version",
+        "the add-in manager shows the title; the library version is not a worksheet function",
+    ),
+    (
+        "error_kind",
+        "the XLL turns the error kind into #NUM! or #VALUE! inside each function",
+    ),
+    (
+        "error_kind_name",
+        "the XLL turns the error kind into #NUM! or #VALUE! inside each function",
+    ),
+    (
+        "aaa_work_len",
+        "the XLL makes the work space itself; the caller needs no length",
+    ),
+    (
+        "bspline_work_len",
+        "the XLL makes the work space itself; the caller needs no length",
+    ),
+    (
+        "smoothing_spline_work_len",
+        "the XLL makes the work space itself; the caller needs no length",
+    ),
+    (
+        "tricubic_slopes_len",
+        "the XLL makes the slope array itself; TRICUBIC_SLOPES returns it whole",
+    ),
+    (
+        "rbf_tail_len",
+        "the XLL sizes the coefficient array itself; RBF_FIT returns it whole",
+    ),
+    (
+        "rbf_coef_len",
+        "the XLL sizes the coefficient array itself; RBF_FIT returns it whole",
+    ),
+    (
+        "rbf_work_len",
+        "the XLL makes the work space itself; the caller needs no length",
+    ),
 ];
 
 fn root() -> String {
@@ -78,11 +111,24 @@ fn given_the_header_when_the_xll_is_read_then_each_function_is_there() {
 #[test]
 fn given_a_folder_without_one_function_when_the_test_runs_then_it_names_the_function() {
     let (header, source) = read_all();
-    for name in ["rbf_fit", "aaa_eval", "derivative_at_u", "tricubic", "bspline_basis", "linear3"] {
+    for name in [
+        "rbf_fit",
+        "aaa_eval",
+        "derivative_at_u",
+        "tricubic",
+        "bspline_basis",
+        "linear3",
+    ] {
         let row = format!("UDF({name},");
         let broken: String = source
             .lines()
-            .map(|l| if l.starts_with(&row) { "/* removed */" } else { l })
+            .map(|l| {
+                if l.starts_with(&row) {
+                    "/* removed */"
+                } else {
+                    l
+                }
+            })
             .collect::<Vec<_>>()
             .join("\n");
         let m = missing(&header, &broken);
