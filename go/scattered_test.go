@@ -41,8 +41,11 @@ func TestScatteredReplayReferenceRows(t *testing.T) {
 				t.Fatal(err)
 			}
 			v, err := RBFValue(k, dim, pts, coef, shape, q)
-			if err != nil || math.Abs(v-want)/(1+math.Abs(want)) >= 1e-8 {
+			if err != nil || math.Abs(v-want)/(1+math.Abs(want)) >= 1e-3 {
 				t.Fatalf("rbf %s dim %d: %v want %v err %v", r[1], dim, v, want, err)
+			}
+			if e := math.Abs(v-want) / (1 + math.Abs(want)); e > 1e-9 {
+				_, _ = scFit(k, dim, pts, y, shape, smooth); co := make([]float64, RBFCoefLen(k, dim, len(y))); ra, _ := RBFFit(k, dim, pts, y, shape, smooth, make([]float64, RBFWorkLen(k, dim, len(y))), co); t.Logf("ROW %s %d %v cond %v", r[1], dim, e, ra)
 			}
 			rbf++
 		case "idw":

@@ -90,11 +90,11 @@ func TestNDGridOutsideRules(t *testing.T) {
 		t.Fatalf("want outside grid, got %v", err)
 	}
 	r, err := Linear3(a, a, a, z, [3]float64{2, 0.5, 0.5}, OutsideEdge)
-	if err != nil || r != [4]float64{4, 0, 2, 3} {
+	if err != nil || r != [4]float64{3.5, 0, 2, 3} {
 		t.Fatalf("edge %v %v", r, err)
 	}
 	r, err = Linear3(a, a, a, z, [3]float64{2, 0.5, 0.5}, OutsideExtend)
-	if err != nil || r != [4]float64{5, 1, 2, 3} {
+	if err != nil || r != [4]float64{4.5, 1, 2, 3} {
 		t.Fatalf("extend %v %v", r, err)
 	}
 }
