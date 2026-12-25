@@ -70,6 +70,28 @@ export interface Functions {
   barycentricRationalEval(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, t: number, extrapolate?: Extrapolate): number;
   barycentricRationalDerivative(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, t: number, extrapolate?: Extrapolate): number;
   floaterHormann(x: ArrayLike<number>, y: ArrayLike<number>, d: number, t: number, extrapolate?: Extrapolate): number;
+  fdWeights(x0: number, nodes: ArrayLike<number>, order: number): Float64Array;
+  fdWeightsAllOrders(x0: number, nodes: ArrayLike<number>, maxOrder: number): Float64Array;
+  fdStencilUniform(order: number, accuracy: number, kind?: "central" | "forward" | "backward"): Float64Array;
+  derivativeSampled(x: ArrayLike<number>, y: ArrayLike<number>, order: number, points: number): Float64Array;
+  derivativeAt(x: ArrayLike<number>, y: ArrayLike<number>, xq: number, order: number, points: number): number;
+  derivativeSampledU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, order: number, points: number): { value: Float64Array; uncertainty: Float64Array };
+  derivativeAtU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, order: number, points: number): Uncertain;
+  noiseGain(weights: ArrayLike<number>): number;
+  influenceWeightsLinear(x: ArrayLike<number>, xq: number): Float64Array;
+  influenceWeightsCubic(x: ArrayLike<number>, xq: number, end?: End): Float64Array;
+  linearU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number): Uncertain;
+  linearUCov(x: ArrayLike<number>, y: ArrayLike<number>, cov: ArrayLike<number>, xq: number): Uncertain;
+  linearUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number): Uncertain;
+  covarianceBetweenLinear(x: ArrayLike<number>, u: ArrayLike<number>, xq1: number, xq2: number): number;
+  cubicU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, end?: End): Uncertain;
+  cubicUCov(x: ArrayLike<number>, y: ArrayLike<number>, cov: ArrayLike<number>, xq: number, end?: End): Uncertain;
+  cubicUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number, end?: End): Uncertain;
+  covarianceBetweenCubic(x: ArrayLike<number>, u: ArrayLike<number>, xq1: number, xq2: number, end?: End): number;
+  pchipU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number): Uncertain;
+  pchipUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number): Uncertain;
+  akimaU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number): Uncertain;
+  akimaUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number): Uncertain;
 }
 /** Knot interval index and the basis values (one row per derivative order for the derivatives). */
 export interface BsplineBasis { span: number; values: Float64Array; }
@@ -77,6 +99,7 @@ export interface BsplineBasis { span: number; values: Float64Array; }
 export interface BsplineCurve { t: Float64Array; c: Float64Array; }
 export type BsplineEnd = "notAKnot" | "natural" | { kind: "clamped"; left: ArrayLike<number>; right: ArrayLike<number> };
 /** Fitted values and slopes at the nodes, and the smoothing parameter, effective degrees of freedom and squared error. */
+export interface Uncertain { value: number; uncertainty: number; ruleSwitch?: boolean; }
 export interface SmoothingFit { fit: Float64Array; slopes: Float64Array; lambda: number; edf: number; sse: number; }
 export interface Interp {
   version: string;
