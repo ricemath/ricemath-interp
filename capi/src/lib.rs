@@ -1713,6 +1713,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $fd_weights(
             x0: $t,
@@ -1759,6 +1760,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $fd_weights_all_orders(
             x0: $t,
@@ -1789,6 +1791,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $fd_stencil_uniform(
             derivative_order: usize,
@@ -1844,6 +1847,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $derivative_sampled(
             x: *const $t,
@@ -1890,6 +1894,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $derivative_at(
             x: *const $t,
@@ -1937,6 +1942,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $derivative_sampled_u(
             x: *const $t,
@@ -1995,6 +2001,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $derivative_at_u(
             x: *const $t,
@@ -2049,6 +2056,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $noise_gain(
             weights: *const $t,
@@ -2071,6 +2079,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $influence_weights_linear(
             x: *const $t,
@@ -2098,6 +2107,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $influence_weights_cubic(
             x: *const $t,
@@ -2135,6 +2145,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $linear_u(
             x: *const $t,
@@ -2166,6 +2177,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $linear_u_cov(
             x: *const $t,
@@ -2200,6 +2212,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $linear_u_xq(
             x: *const $t,
@@ -2235,6 +2248,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $covariance_between_linear(
             x: *const $t,
@@ -2266,6 +2280,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $cubic_u(
             x: *const $t,
@@ -2312,6 +2327,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $cubic_u_cov(
             x: *const $t,
@@ -2358,6 +2374,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $cubic_u_xq(
             x: *const $t,
@@ -2406,6 +2423,7 @@ macro_rules! deriv_exports {
         /// Null pointers return kind 9; the core reports length and value errors.
         /// # Safety
         /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $covariance_between_cubic(
             x: *const $t,
@@ -2475,6 +2493,7 @@ deriv_exports!(
 macro_rules! uq_export {
     (@body [$(#[$m:meta])*] $name:ident, $t:ty, $core:ident, [$($u:ident)?]) => {
         $(#[$m])*
+        #[allow(clippy::doc_markdown)]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name(
             x: *const $t, n_x: usize, y: *const $t, n_y: usize, u_y: *const $t, n_u_y: usize,
