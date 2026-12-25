@@ -31,6 +31,8 @@ const near = (a: number | undefined, b: number, tol: number, what: string): void
   assert.ok(Math.abs((a ?? NaN) - b) <= tol, `${what}: got ${String(a)}, want ${String(b)}`);
 };
 
+const clean = (m: number[][]): number[][] => m.map((r): number[] => r.map((v): number => v + 0));
+
 const x = [[0, 1, 2.5, 4, 5]];
 const y = [[1, 3, 2, 5, 4]];
 const u = [[0.1, 0.2, 0.1, 0.3, 0.1]];
@@ -87,7 +89,7 @@ await test("Given the reference stencils, when FD_WEIGHTS_ALL_ORDERS runs, then 
     checked += 1;
   }
   assert.equal(checked, 100);
-  assert.deepEqual(fd_weights_all_orders(0, [[-1, 0, 1]], 2), [
+  assert.deepEqual(clean(fd_weights_all_orders(0, [[-1, 0, 1]], 2)), [
     [0, 1, 0],
     [-0.5, 0, 0.5],
     [1, -2, 1],
@@ -95,10 +97,10 @@ await test("Given the reference stencils, when FD_WEIGHTS_ALL_ORDERS runs, then 
 });
 
 await test("Given standard stencils, when FD_STENCIL_UNIFORM runs, then the weights are the known ones", (): void => {
-  assert.deepEqual(fd_stencil_uniform(2, 2, 0), [[1, -2, 1]]);
-  assert.deepEqual(fd_stencil_uniform(1, 2, 0), [[-0.5, 0, 0.5]]);
-  assert.deepEqual(fd_stencil_uniform(1, 1, 1), [[-1, 1]]);
-  assert.deepEqual(fd_stencil_uniform(1, 1, 2), [[-1, 1]]);
+  assert.deepEqual(clean(fd_stencil_uniform(2, 2, 0)), [[1, -2, 1]]);
+  assert.deepEqual(clean(fd_stencil_uniform(1, 2, 0)), [[-0.5, 0, 0.5]]);
+  assert.deepEqual(clean(fd_stencil_uniform(1, 1, 1)), [[-1, 1]]);
+  assert.deepEqual(clean(fd_stencil_uniform(1, 1, 2)), [[-1, 1]]);
 });
 
 await test("Given samples of a quadratic, when DERIVATIVE_SAMPLED runs, then each derivative is exact and the uncertainty is positive", (): void => {
@@ -115,10 +117,10 @@ await test("Given samples of a quadratic, when DERIVATIVE_SAMPLED runs, then eac
   assert.ok(r[1]?.every((v): boolean => v > 0 && v < 1));
 });
 
-await test("Given weights, when NOISE_GAIN runs, then it is the sum of squares", (): void => {
-  assert.equal(noise_gain([[3, 4]]), 25);
+await test("Given weights, when NOISE_GAIN runs, then it is the square root of the sum of squares", (): void => {
+  assert.equal(noise_gain([[3, 4]]), 5);
   const w = influence_weights_linear(x, 1.75);
-  near(noise_gain(w), 0.5, 1e-15, "gain at the middle of a piece");
+  near(noise_gain(w), Math.sqrt(0.5), 1e-15, "gain at the middle of a piece");
 });
 
 await test("Given the same data, when the covariance and query-uncertainty forms run, then they agree with INTERPOLATE_U", (): void => {

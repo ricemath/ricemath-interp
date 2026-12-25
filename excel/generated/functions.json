@@ -1867,7 +1867,7 @@
     {
       "id": "NOISE_GAIN",
       "name": "NOISE_GAIN",
-      "description": "Find the noise gain of a list of weights: the sum of the squares of the weights.",
+      "description": "Find the noise gain of a list of weights: the square root of the sum of the squares of the weights.",
       "parameters": [
         {
           "name": "weights",

@@ -105,10 +105,10 @@ export function derivative_sampled_u(x: Range, y: Range, u: Range, order: number
     return [Array.from(r.value), Array.from(r.uncertainty)];
   });
 }
-/** Find the noise gain of a list of weights: the sum of the squares of the weights.
+/** Find the noise gain of a list of weights: the square root of the sum of the squares of the weights.
  * @customfunction NOISE_GAIN
  * @param weights Finite weights, read row by row; at least 1 value.
- * @returns The sum of the squares (the weights unit squared). */
+ * @returns The square root of the sum of the squares (the weights unit). With the same uncertainty u for each sample, the uncertainty of the weighted sum is the noise gain times u. */
 export function noise_gain(weights: Range): number {
   return call(() => engine().f64.noiseGain(weights.flat()));
 }
