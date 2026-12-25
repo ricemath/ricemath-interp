@@ -119,9 +119,9 @@ The program does not stop. Catch the exception, look at `kind()`, and go on. A l
 
 ## Functions
 
-Every function of the C library has a method of the class `Interp`. No function is left out: no function of the C header takes a callback, and none cannot be called from Java.
+Every function of the C library has a method of the class `Interp`. Only the AAA functions are left out for now. No other function of the C header takes a callback, and none cannot be called from Java.
 
-No Java method: none.
+No Java method: aaa_fit, aaa_eval, aaa_fit_f32, aaa_eval_f32. The Java binding of the AAA functions is not written yet; use the C library or Python.
 
 The types of the results are these. `Eval2(value, derivative)`, `Eval3(value, derivative, secondDerivative)` and `Surface(value, dx, dy)` are records. `End` is the end condition of a spline, with `EndKind`. The class `Interp` has also `version()`, `errorKind(int)`, `errorKindName(int)` and `statusName(int)` to read the names that the C library gives to its codes.
 
