@@ -8,7 +8,7 @@ import (
 )
 
 func ndAxes(s string) [][]float64 {
-	var axes [][]float64
+	axes := make([][]float64, 0, 8)
 	for _, a := range strings.Split(s, "|") {
 		axes = append(axes, tsvList(a))
 	}

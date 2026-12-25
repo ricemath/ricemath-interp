@@ -14,14 +14,14 @@ func scKernel(s string) (Kernel, bool) {
 }
 
 func scPoints(s string) []float64 {
-	var out []float64
+	out := make([]float64, 0, 16)
 	for _, a := range strings.Split(s, "|") {
 		out = append(out, tsvList(a)...)
 	}
 	return out
 }
 
-func scFit(k Kernel, dim int, pts, y []float64, shape, smooth float64) ([]float64, error) {
+func scFit(k Kernel, dim int, pts, y []float64, shape float64) ([]float64, error) {
 	coef := make([]float64, RBFCoefLen(k, dim, len(y)))
 	_, err := RBFFit(k, dim, pts, y, shape, smooth, make([]float64, RBFWorkLen(k, dim, len(y))), coef)
 	return coef, err
@@ -54,7 +54,7 @@ func TestScatteredReplayReferenceRows(t *testing.T) {
 			}
 			rbf++
 		case "idw":
-			power, _ := strconv.Atoi(r[4])
+			power, _ := strconv.ParseUint(r[4], 10, 32)
 			v, err := IDWValue(dim, pts, y, uint32(power), q)
 			if err != nil || math.Abs(v-want) > 1e-13*(1+math.Abs(want)) {
 				t.Fatalf("idw %v want %v err %v", v, want, err)
@@ -90,14 +90,14 @@ func TestScatteredInvalidInputs(t *testing.T) {
 	if !errors.As(err, &dup) || dup.First != 0 || dup.Second != 3 || !errors.Is(err, ErrDuplicatePoints) {
 		t.Fatalf("duplicate: %v", err)
 	}
-	if _, err := scFit(KernelGaussian, 2, pts[:6], y[:3], 0, 0); !errors.Is(err, ErrInvalidInput) {
+	if _, err := scFit(KernelGaussian, 2, pts[:6], y[:3], 0); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("shape: %v", err)
 	}
-	if _, err := scFit(KernelThinPlate, 4, pts, y, 1, 0); !errors.Is(err, ErrInvalidInput) {
+	if _, err := scFit(KernelThinPlate, 4, pts, y, 1); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("dim: %v", err)
 	}
 	// Three points on one line cannot fix a plane tail.
-	if _, err := scFit(KernelThinPlate, 2, []float64{0, 0, 1, 1, 2, 2}, []float64{1, 2, 3}, 1, 0); !errors.Is(err, ErrIllConditioned) {
+	if _, err := scFit(KernelThinPlate, 2, []float64{0, 0, 1, 1, 2, 2}, []float64{1, 2, 3}, 1); !errors.Is(err, ErrIllConditioned) {
 		t.Fatalf("line: %v", err)
 	}
 	if _, err := IDWValue(1, []float64{0, 1}, []float64{1, 2}, 0, []float64{0.5}); !errors.Is(err, ErrInvalidInput) {

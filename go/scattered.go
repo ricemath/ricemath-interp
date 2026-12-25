@@ -150,7 +150,7 @@ func checkPoints[T Float](dim int, pts, y []T) (int, error) {
 }
 
 func checkShape[T Float](kernel Kernel, shape T) error {
-	if (kernel == KernelGaussian || kernel == KernelMultiquadric) && !(isFinite(shape) && shape > 0) {
+	if (kernel == KernelGaussian || kernel == KernelMultiquadric) && (!isFinite(shape) || shape <= 0) {
 		return &InvalidInputError{"shape", "must be finite and greater than 0"}
 	}
 	return nil
@@ -224,7 +224,7 @@ func RBFFit[T Float](kernel Kernel, dim int, pts, y []T, shape, smoothing T, wor
 	if err := checkShape(kernel, shape); err != nil {
 		return 0, err
 	}
-	if !(isFinite(smoothing) && smoothing >= 0) {
+	if !isFinite(smoothing) || smoothing < 0 {
 		return 0, &InvalidInputError{"smoothing", "must be finite and 0 or more"}
 	}
 	nn := n + RBFTailLen(kernel, dim)
