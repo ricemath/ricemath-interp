@@ -140,7 +140,6 @@ v, _ := interp.FloaterHormann(x, y, 4, w, 2.5, interp.OutsideError)
 fmt.Printf("%.6f\n", v) // 6.250000
 ```
 
-<<<<<<< HEAD
 ## Rational approximation (AAA)
 
 `AaaWorkLen(n, maxDegree)` gives the length of the work slice. `AaaFit(z, f, tolerance, maxDegree, out, work)` fits a rational function to the samples and returns `m`, the number of support points. `z` are finite and all different (at least 2, any unit); `f` are finite values with the same length; `tolerance` is finite and 0 or more; `maxDegree` is 1 to 60. `out` has `3*maxDegree` entries and `work` has `AaaWorkLen(len(z), maxDegree)` entries. The result is `out[:3*m]`: the support points, their values, then the weights. `AaaEval(out[:3*m], x)` gives the value at `x`, in the unit of `f`. Both are generic over `float32` and `float64`. Errors: too few points, a value that is not finite, a length mismatch, equal points, a bad `tolerance` or `maxDegree`, a short `out` or `work` (all as for the Rust functions), and `ErrOutOfRange` for a pole. The test is `go/aaa_test.go`; it replays `tests/aaa_data/aaa.tsv`. `aaa_poles` does not exist in Rust, so it is not here.
@@ -155,7 +154,6 @@ fmt.Printf("%d %.6f\n", m, v) // 2 0.285714
 ```
 
 The gate runs this example as `ExampleAaaFit` in `go/aaa_test.go`.
-=======
 ## Derivatives of sampled data and values with uncertainty
 
 These functions are a port of `src/fd_weights.rs` and `src/uncertain.rs`. They work with `float32` and `float64`. Each one returns an `error`; no function panics. The plain call comes first in each line.
@@ -170,7 +168,6 @@ These functions are a port of `src/fd_weights.rs` and `src/uncertain.rs`. They w
 - `PchipU`, `PchipUXq`, `AkimaU`, `AkimaUXq`: the same for PCHIP and Akima; the third result `ruleSwitch` is true when the first-order result is not reliable.
 
 Errors are the errors of the Rust functions (`TooFewPoints`, `NotFinite`, `DuplicatePoints`, `NotIncreasing`, `LengthMismatch`, `BufferTooShort`, `InvalidInput`, `OutsideGrid`, `OutOfRange`). The tests are `go/fdweights_test.go` and `go/uncertain_test.go`; they replay `tests/fd_weights_data/fd_weights.tsv` and `tests/uncertain_data/weights.tsv` with the tolerances of the Rust tests. The examples `ExampleFdWeights`, `ExampleLinearU` and `ExampleDerivativeAtU` in `go/fdweights_example_test.go` are checked by `go test`.
->>>>>>> origin/dev-002
 
 ## Errors
 

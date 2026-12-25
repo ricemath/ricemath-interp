@@ -1671,25 +1671,16 @@ Office only. The XLL file does not have this function.
 
 **Method:** FLOATER_HORMANN_WEIGHTS followed by BARYCENTRIC_RATIONAL_EVAL.
 
-<<<<<<< HEAD
 ### AAA_FIT
 
 **In plain words:** Fits a rational curve to your samples with the AAA method. The curve has the form of a ratio of two sums. Give the result to AAA_EVAL to get values. The work length of the Rust function (`aaa_work_len`) is not a worksheet function: the add-in makes the work space itself.
 
 **Call:** `=INTERP.AAA_FIT(z, f, tolerance, max_degree)`
-=======
-### FD_WEIGHTS
-
-**In plain words:** Finds the weights of a finite-difference stencil. Multiply the weights by the function values at the nodes and add them: the sum is the derivative at the point `x0`.
-
-**Call:** `=INTERP.FD_WEIGHTS(x0, nodes, order)`
->>>>>>> origin/dev-002
 
 **Inputs:**
 
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
-<<<<<<< HEAD
 | `z` | numeric range; vector | U | Finite sample points, all different; at least 2. |
 | `f` | numeric range; vector | V | Finite values; same count as z. |
 | `tolerance` | number | none | Finite, 0 or more. The fit stops when the largest error is at or below tolerance times the largest absolute value of f. |
@@ -1700,23 +1691,11 @@ Office only. The XLL file does not have this function.
 **Errors:**
 
 `#NUM!`: Fewer than 2 samples, a value that is not finite, a length mismatch, equal sample points, a tolerance that is negative, max_degree outside 1 to 60, or a pole at a sample. `#VALUE!`: max_degree is not an integer.
-=======
-| `x0` | number | U | The point where you want the derivative. |
-| `nodes` | numeric range; vector | U | Finite, different nodes in any order; 1 to 32 values. |
-| `order` | integer | none | Derivative order, from 0 to the node count minus 1. A weight of order m is in 1/U^m. |
-
-**Result:** A row of one weight for each node, in the order of the nodes.
-
-**Errors:**
-
-`#NUM!`: No nodes, more than 32 nodes, two equal nodes, a value that is not finite, or `order` not below the node count.
->>>>>>> origin/dev-002
 
 **Example:**
 
 <!-- replay-example -->
 ```excel
-<<<<<<< HEAD
 =INTERP.AAA_FIT({0;1;2;3;4;5},{1;0.5;0.333333333333333;0.25;0.2;0.166666666666667},0.000000000001,5)
 ```
 
@@ -1731,7 +1710,57 @@ Office only. The XLL file does not have this function.
 **In plain words:** Gives the value at one point of the rational curve that AAA_FIT made.
 
 **Call:** `=INTERP.AAA_EVAL(fit, x)`
-=======
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `fit` | numeric range; vector | mixed | The 3 m numbers that AAA_FIT gave. |
+| `x` | number | U | Finite point to evaluate. |
+
+**Result:** The value, in the unit of f.
+
+**Errors:**
+
+`#NUM!`: The length of fit is not a multiple of 3, x is not finite, or x is at a pole.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.AAA_EVAL(INTERP.AAA_FIT({0;1;2;3;4;5},{1;0.5;0.333333333333333;0.25;0.2;0.166666666666667},0.000000000001,5),2.5)
+```
+
+```text
+0.285714285714
+```
+
+**Method:** Barycentric form: the sum of w f / (x - z) divided by the sum of w / (x - z).
+
+### FD_WEIGHTS
+
+**In plain words:** Finds the weights of a finite-difference stencil. Multiply the weights by the function values at the nodes and add them: the sum is the derivative at the point `x0`.
+
+**Call:** `=INTERP.FD_WEIGHTS(x0, nodes, order)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x0` | number | U | The point where you want the derivative. |
+| `nodes` | numeric range; vector | U | Finite, different nodes in any order; 1 to 32 values. |
+| `order` | integer | none | Derivative order, from 0 to the node count minus 1. A weight of order m is in 1/U^m. |
+
+**Result:** A row of one weight for each node, in the order of the nodes.
+
+**Errors:**
+
+`#NUM!`: No nodes, more than 32 nodes, two equal nodes, a value that is not finite, or `order` not below the node count.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
 =INTERP.FD_WEIGHTS(0,{-1,0,1},1)
 ```
 
@@ -1746,22 +1775,11 @@ Office only. The XLL file does not have this function.
 **In plain words:** Interpolates a table and gives the uncertainty of the result from the uncertainty of each table value. The errors of the table values must be independent.
 
 **Call:** `=INTERP.INTERPOLATE_U(x, y, u, xq, method)`
->>>>>>> origin/dev-002
 
 **Inputs:**
 
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
-<<<<<<< HEAD
-| `fit` | numeric range; vector | mixed | The 3 m numbers that AAA_FIT gave. |
-| `x` | number | U | Finite point to evaluate. |
-
-**Result:** The value, in the unit of f.
-
-**Errors:**
-
-`#NUM!`: The length of fit is not a multiple of 3, x is not finite, or x is at a pole.
-=======
 | `x` | numeric range; vector | U | Finite, strictly increasing nodes. |
 | `y` | numeric range; vector | V | One table value for each node. |
 | `u` | numeric range; vector | V | Standard uncertainty of each `y`; finite and not negative. |
@@ -1775,22 +1793,11 @@ Office only. The XLL file does not have this function.
 `#NUM!`: Fewer than 2 nodes, nodes not increasing, a value that is not finite, a negative uncertainty, `xq` outside the nodes, or lists of different length.
 
 `#VALUE!`: `method` is not 0, 1, 2 or 3.
->>>>>>> origin/dev-002
 
 **Example:**
 
 <!-- replay-example -->
 ```excel
-<<<<<<< HEAD
-=INTERP.AAA_EVAL(INTERP.AAA_FIT({0;1;2;3;4;5},{1;0.5;0.333333333333333;0.25;0.2;0.166666666666667},0.000000000001,5),2.5)
-```
-
-```text
-0.285714285714
-```
-
-**Method:** Barycentric form: the sum of w f / (x - z) divided by the sum of w / (x - z).
-=======
 =INTERP.INTERPOLATE_U({0,1,2,3},{1,3,5,7},{0.1,0.1,0.1,0.1},1.5,0)
 ```
 
@@ -1799,7 +1806,6 @@ Office only. The XLL file does not have this function.
 ```
 
 **Method:** The result is a sum of the table values times influence weights, so its uncertainty is the square root of the sum of weight squared times uncertainty squared. The other functions of the library (covariance, uncertain query point, the weights) are in the other languages.
->>>>>>> origin/dev-002
 
 ## Errors
 

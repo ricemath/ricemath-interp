@@ -192,13 +192,8 @@ mod tests {
     #[test] fn names_and_version() {
         assert_eq!(status_name(100), c"bad_call");
         assert_eq!(version().to_str().unwrap(), ricemath_interp::VERSION);
-<<<<<<< HEAD
-        assert_eq!(FUNCTION_NAMES.len(), 46); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
-        assert_eq!(rm_interp_wasm_function_count(), 46); assert_eq!(rm_interp_wasm_function_name(46), 0);
-=======
-        assert_eq!(FUNCTION_NAMES.len(), 65); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
-        assert_eq!(rm_interp_wasm_function_count(), 65); assert_eq!(rm_interp_wasm_function_name(65), 0);
->>>>>>> origin/dev-002
+        assert_eq!(FUNCTION_NAMES.len(), 68); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
+        assert_eq!(rm_interp_wasm_function_count(), 68); assert_eq!(rm_interp_wasm_function_name(68), 0);
     }
 }
 
@@ -252,11 +247,7 @@ pub fn error_record(e: &Error) -> RmInterpError { let mut r = RmInterpError { st
     text(&mut r.name, name); r }
 
 /// Function numbers for the interpolation core.
-<<<<<<< HEAD
-pub const FUNCTION_NAMES: [&CStr; 46] = [
-=======
-pub const FUNCTION_NAMES: [&CStr; 65] = [
->>>>>>> origin/dev-002
+pub const FUNCTION_NAMES: [&CStr; 68] = [
     c"check_grid",
     c"check_values",
     c"find_interval",
@@ -300,11 +291,6 @@ pub const FUNCTION_NAMES: [&CStr; 65] = [
     c"barycentric_rational_eval",
     c"barycentric_rational_derivative",
     c"floater_hormann",
-<<<<<<< HEAD
-    c"aaa_work_len",
-    c"aaa_fit",
-    c"aaa_eval",
-=======
     c"fd_weights",
     c"fd_weights_all_orders",
     c"fd_stencil_uniform",
@@ -327,7 +313,9 @@ pub const FUNCTION_NAMES: [&CStr; 65] = [
     c"pchip_u_xq",
     c"akima_u",
     c"akima_u_xq",
->>>>>>> origin/dev-002
+    c"aaa_work_len",
+    c"aaa_fit",
+    c"aaa_eval",
 ];
 /// Invalid function, outside rule, count or argument header.
 pub const RM_INTERP_WASM_BAD_CALL: i32 = 100;
@@ -395,16 +383,15 @@ pub fn call<T: Float>(
         // The spline functions are numbered 26 to 38 in the call table; the code below counts them from 17.
         return call_splines::<T>(function - 9, code, args, out);
     }
-<<<<<<< HEAD
-    if (43..=45).contains(&function) {
-        return call_aaa::<T>(function, args, out);
-=======
     if function == 45 {
         return derivs::stencil(code, args, out);
     }
     if (43..=64).contains(&function) {
         return derivs::call::<T>(function, code, args, out);
->>>>>>> origin/dev-002
+    }
+    if (65..=67).contains(&function) {
+        // Functions 65 to 67 are the AAA functions; call_aaa counts them from 43.
+        return call_aaa::<T>(function - 22, args, out);
     }
     if (39..=42).contains(&function) {
         return call_rational::<T>(function, code, args, out);
