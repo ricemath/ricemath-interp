@@ -1,5 +1,6 @@
 //! Independent fresh-point replay and release edge verification.
 mod common;
+mod tool_present;
 
 use ricemath_interp as ri;
 
@@ -1343,6 +1344,9 @@ mod audit {
 
     #[test]
     fn tracked_text_names_no_machine_branch_or_home_path() {
+        if !crate::tool_present::tool_present("git", "--version") {
+            return;
+        }
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         let host = machine();
         let mut found = Vec::new();
