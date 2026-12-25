@@ -17,7 +17,8 @@ sub _keep {
     my ( $f, $bytes ) = @_;
     my $buffer = $bytes;
     push @{ $f->{keep} }, \$buffer;
-    return ( scalar_to_buffer($buffer) )[0], \$buffer;
+    my ($pointer) = scalar_to_buffer($buffer);
+    return ( $pointer, \$buffer );
 }
 
 # Items are [kind, value]. in: a array, q size_t array, z size_t, T real, i sint32, u uint32,
@@ -30,7 +31,7 @@ sub _go {
     my $map = {
         a => 'opaque', q => 'opaque', z => 'size_t', T => $f->{real}, i => 'sint32',
         u => 'uint32', e => $single ? 'end32' : 'end', o => 'opaque', w => 'opaque',
-        M => 'opaque', R => 'opaque',
+        M => 'opaque', R => 'opaque', c => 'curve',
     };
     for my $item (@items) {
         my ( $kind, $v ) = @{$item};
@@ -40,6 +41,15 @@ sub _go {
         }
         elsif ( $kind eq 'q' ) {
             ( $args[@types - 1] ) = _keep( $f, pack 'Q*', @{$v} ? @{$v} : 0 );
+        }
+        elsif ( $kind eq 'c' ) {    # a curve: [x, y, d or undef, extrapolate]
+            my ( $x, $y, $d, $ext ) = @{$v};
+            my ( $px, $py, $pd );
+            ($px) = _keep( $f, pack $f->{pack}, @{$x} ? @{$x} : 0 );
+            ($py) = _keep( $f, pack $f->{pack}, @{$y} ? @{$y} : 0 );
+            $pd = $d ? ( _keep( $f, pack $f->{pack}, @{$d} ? @{$d} : 0 ) )[0] : $py;
+            $args[@types - 1] = Math::RiceMath::Interp::FFI::Curve->new(
+                x => $px, y => $py, d => $pd, n => scalar @{$x}, extrapolate => $ext // 0 );
         }
         elsif ( $kind eq 'e' ) {
             my $class = 'Math::RiceMath::Interp::FFI::' . ( $single ? 'End32' : 'End' );
@@ -262,9 +272,9 @@ for my $name ( keys %ND ) {
 }
 $IMPL{linear3} = sub {
     my ( $s, $x, $y, $w, $z, $p, $outside ) = @_;
+    Math::RiceMath::Interp::FFI::length_check( $p, 3, 'p', 4, 0 );
     my $o = ( _go( $s, 'linear3', _array( $x, 'x', 0 ), _array( $y, 'y', 1 ), _array( $w, 'w', 2 ),
         _array( $z, 'z', 3 ), [ a => $p ], [ i => $outside // 0 ], [ o => 4 ] ) )[0];
-    Math::RiceMath::Interp::FFI::length_check( $p, 3, 'p', 4, 0 );
     return { value => $o->[0], dx => $o->[1], dy => $o->[2], dw => $o->[3] };
 };
 $IMPL{tricubic_slopes} = sub {
@@ -295,8 +305,8 @@ $IMPL{rbf_fit} = sub {
     my $n    = @{$y};
     my $nc   = _lib_size_k( 'rbf_coef_len', $k, $dim, $n );
     my $nw   = _lib_size_k( 'rbf_work_len', $k, $dim, $n );
-    my ( $coef, $cond ) = _go( $s, 'rbf_fit', [ i => $k ], [ z => $dim ], _same( $pts, $n * $dim, 'pts', 2 ) ? [ a => $pts ] : (),
-        [ a => $y ], [ z => $n ], [ T => $shape ], [ T => $smoothing ], [ w => $nw ], [ z => $nw ],
+    Math::RiceMath::Interp::FFI::length_check( $pts, $n * $dim, 'pts', 2, 0 );
+    my ( $coef, $cond ) = _go( $s, 'rbf_fit', [ i => $k ], [ z => $dim ], [ a => $pts ], [ a => $y ], [ z => $n ], [ T => $shape ], [ T => $smoothing ], [ w => $nw ], [ z => $nw ],
         [ o => $nc ], [ z => $nc ], [ o => 1 ] );
     return { coef => $coef, cond => $cond->[0] };
 };
@@ -320,6 +330,23 @@ sub _lib_size_k {
     return Math::RiceMath::Interp::FFI::library()
         ->function( "rm_interp_$name" => [ 'sint32', 'size_t', 'size_t' ] => 'size_t' )
         ->call( $kernel, $dim, $n );
+}
+
+# Curve functions: the sorted knots x, the values y, the slopes d (cubic only).
+for my $row ( [ linear_eval => 0, 0 ], [ cubic_eval => 1, 0 ], [ linear_integral => 0, 1 ], [ cubic_integral => 1, 1 ] ) {
+    my ( $name, $cubic, $integral ) = @{$row};
+    $IMPL{$name} = sub {
+        my ( $s, $x, $y, @rest ) = @_;
+        my $d = $cubic ? shift @rest : undef;
+        my ( @point, $ext );
+        if ($integral) { ( @point[ 0, 1 ], $ext ) = @rest }
+        else           { ( $point[0], $ext ) = @rest }
+        my @x = _array( $x, 'x', 0 );
+        _same( $y, $x[1][1], 'y', 1 );
+        _same( $d, $x[1][1], 'd', 2 ) if $cubic;
+        my $o = ( _go( $s, $name, [ c => [ $x, $y, $d, $ext ] ], ( map { [ T => $_ ] } grep { defined } @point ), [ o => 1 ] ) )[0];
+        return $o->[0];
+    };
 }
 
 for my $name ( sort keys %IMPL ) {
