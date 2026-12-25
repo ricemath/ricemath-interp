@@ -73,4 +73,4 @@ def test_given_invalid_input_when_called_then_error_class() -> None:
     with pytest.raises(rm.InvalidInputError):
         rm.idw_value(1, [0, 1, 2], [1, 2, 3], 0, [0.5])
     with pytest.raises(rm.InvalidInputError):
-        rm.linear_nd([[0, 1], [0, 2]], [0, 1, 2, 3], [0.5, 1], 9)
+        rm.linear_nd([[0, 1], [0, 2]], [0, 1, 2, 3], [0.5, 1], 9)  # pyright: ignore[reportArgumentType]

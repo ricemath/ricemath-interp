@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import ctypes
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ._errors import check
 from ._native import LIB, SCALARS, Detail
@@ -56,42 +56,55 @@ def _run(cfunc: Callable[..., int], args: list) -> None:
     check(cfunc(*args, ctypes.byref(detail)), detail)
 
 
-def _build(suffix: str) -> dict[str, Callable[..., object]]:
+def _arr(scalar: Any, values: int | Sequence[float]) -> ctypes.Array:
+    if isinstance(values, int):
+        return (scalar * values)()
+    return (scalar * len(values))(*values)
+
+
+def _finish(funcs: Sequence[Callable[..., object]], suffix: str) -> dict[str, Callable[..., object]]:
+    result: dict[str, Callable[..., object]] = {}
+    for f in funcs:
+        f.__name__ += suffix
+        f.__doc__ = (f.__doc__ or "") + (" Single precision." if suffix else "")
+        result[f.__name__] = f
+    return result
+
+
+def _build_nd(suffix: str) -> dict[str, Callable[..., object]]:
     scalar = SCALARS[suffix]
 
     def arr(values: int | Sequence[float]) -> ctypes.Array:
-        if isinstance(values, int):
-            return (scalar * values)()
-        return (scalar * len(values))(*values)
+        return _arr(scalar, values)
 
     def axes_args(axes: Sequence[Sequence[float]]) -> tuple[ctypes.Array, ctypes.Array]:
         flat = [v for axis in axes for v in axis]
         return arr(flat), (_SIZE * len(axes))(*[len(a) for a in axes])
 
-    linear_c = _declare(suffix, "linear_nd", "plzpzpzip")
-    grad_c = _declare(suffix, "linear_nd_grad", "plzpzpzippz")
-    near_c = _declare(suffix, "nearest_nd", "plzpzpzip")
-    lin3_c = _declare(suffix, "linear3", "pzpzpzpzpip")
-    slopes_c = _declare(suffix, "tricubic_slopes", "pzpzpzpzpzpz")
-    cubic_c = _declare(suffix, "tricubic", "pzpzpzpzpzpip")
-    fit_c = _declare(suffix, "rbf_fit", "izppzTTpzpzp")
-    val_c = _declare(suffix, "rbf_value", "izpzpzTpp")
-    idw_c = _declare(suffix, "idw_value", "zppzupp")
+    def point_value(cfunc: Callable[..., int]) -> Callable[..., float]:
+        def call(
+            axes: Sequence[Sequence[float]],
+            z: Sequence[float],
+            p: Sequence[float],
+            outside: int = Outside.ERROR,
+        ) -> float:
+            flat, lens = axes_args(axes)
+            out = arr(1)
+            _run(
+                cfunc,
+                [flat, lens, len(axes), arr(z), len(z), arr(p), len(p), int(outside), out],
+            )
+            return out[0]
 
-    def linear_nd(
-        axes: Sequence[Sequence[float]],
-        z: Sequence[float],
-        p: Sequence[float],
-        outside: int = Outside.ERROR,
-    ) -> float:
-        """Return the multilinear value at `p` on a grid of 1 to 8 axes (last axis fastest in `z`)."""
-        flat, lens = axes_args(axes)
-        out = arr(1)
-        _run(
-            linear_c,
-            [flat, lens, len(axes), arr(z), len(z), arr(p), len(p), int(outside), out],
-        )
-        return out[0]
+        return call
+
+    grad_c = _declare(suffix, "linear_nd_grad", "plzpzpzippz")
+    linear_nd = point_value(_declare(suffix, "linear_nd", "plzpzpzip"))
+    linear_nd.__name__ = "linear_nd"
+    linear_nd.__doc__ = "Return the multilinear value at `p` on a grid of 1 to 8 axes (last axis fastest in `z`)."
+    nearest_nd = point_value(_declare(suffix, "nearest_nd", "plzpzpzip"))
+    nearest_nd.__name__ = "nearest_nd"
+    nearest_nd.__doc__ = "Return the value of the grid knot nearest to `p`."
 
     def linear_nd_grad(
         axes: Sequence[Sequence[float]],
@@ -120,20 +133,19 @@ def _build(suffix: str) -> dict[str, Callable[..., object]]:
         )
         return out[0], list(grad)
 
-    def nearest_nd(
-        axes: Sequence[Sequence[float]],
-        z: Sequence[float],
-        p: Sequence[float],
-        outside: int = Outside.ERROR,
-    ) -> float:
-        """Return the value of the grid knot nearest to `p`."""
-        flat, lens = axes_args(axes)
-        out = arr(1)
-        _run(
-            near_c,
-            [flat, lens, len(axes), arr(z), len(z), arr(p), len(p), int(outside), out],
-        )
-        return out[0]
+    funcs = (linear_nd, linear_nd_grad, nearest_nd)
+    return _finish(funcs, suffix)
+
+
+def _build_cubic(suffix: str) -> dict[str, Callable[..., object]]:
+    scalar = SCALARS[suffix]
+
+    def arr(values: int | Sequence[float]) -> ctypes.Array:
+        return _arr(scalar, values)
+
+    lin3_c = _declare(suffix, "linear3", "pzpzpzpzpip")
+    slopes_c = _declare(suffix, "tricubic_slopes", "pzpzpzpzpzpz")
+    cubic_c = _declare(suffix, "tricubic", "pzpzpzpzpzpip")
 
     def linear3(
         x: Sequence[float],
@@ -187,6 +199,20 @@ def _build(suffix: str) -> dict[str, Callable[..., object]]:
         )
         return list(out)
 
+    funcs = (linear3, tricubic_slopes, tricubic)
+    return _finish(funcs, suffix)
+
+
+def _build_scattered(suffix: str) -> dict[str, Callable[..., object]]:
+    scalar = SCALARS[suffix]
+
+    def arr(values: int | Sequence[float]) -> ctypes.Array:
+        return _arr(scalar, values)
+
+    fit_c = _declare(suffix, "rbf_fit", "izppzTTpzpzp")
+    val_c = _declare(suffix, "rbf_value", "izpzpzTpp")
+    idw_c = _declare(suffix, "idw_value", "zppzupp")
+
     def rbf_fit(
         kernel: int,
         dim: int,
@@ -239,23 +265,11 @@ def _build(suffix: str) -> dict[str, Callable[..., object]]:
         _run(idw_c, [dim, arr(pts), arr(y), len(y), power, arr(p), out])
         return out[0]
 
-    funcs = (
-        linear_nd,
-        linear_nd_grad,
-        nearest_nd,
-        linear3,
-        tricubic_slopes,
-        tricubic,
-        rbf_fit,
-        rbf_value,
-        idw_value,
-    )
-    result: dict[str, Callable[..., object]] = {}
-    for f in funcs:
-        f.__name__ += suffix
-        f.__doc__ = (f.__doc__ or "") + (" Single precision." if suffix else "")
-        result[f.__name__] = f
-    return result
+    return _finish((rbf_fit, rbf_value, idw_value), suffix)
+
+
+def _build(suffix: str) -> dict[str, Callable[..., object]]:
+    return {**_build_nd(suffix), **_build_cubic(suffix), **_build_scattered(suffix)}
 
 
 GRID_FUNCTIONS: dict[str, Callable[..., object]] = {}

@@ -36,21 +36,11 @@ class LibraryNotFoundError(OSError):
     """The C library is in none of the three places that `load` searches."""
 
 
-class Outside(enum.IntEnum):
-    """Rule for a point outside a grid of 3 or more dimensions."""
+Outside = enum.IntEnum("Outside", ["ERROR", "EDGE", "EXTEND"], start=0)
+Outside.__doc__ = "Rule for a point outside a grid of 3 or more dimensions."
 
-    ERROR = 0
-    EDGE = 1
-    EXTEND = 2
-
-
-class Kernel(enum.IntEnum):
-    """Kernel of a radial basis function fit."""
-
-    THIN_PLATE = 0
-    CUBIC = 1
-    GAUSSIAN = 2
-    MULTIQUADRIC = 3
+Kernel = enum.IntEnum("Kernel", ["THIN_PLATE", "CUBIC", "GAUSSIAN", "MULTIQUADRIC"], start=0)
+Kernel.__doc__ = "Kernel of a radial basis function fit."
 
 
 @dataclass(frozen=True)
@@ -59,3 +49,7 @@ class RbfFit:
 
     coefficients: list[float]
     condition: float
+
+    def as_tuple(self) -> tuple[list[float], float]:
+        """Return the coefficients and the condition estimate as a pair."""
+        return self.coefficients, self.condition
