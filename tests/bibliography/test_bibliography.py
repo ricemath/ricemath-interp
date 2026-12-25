@@ -5,13 +5,17 @@ Each failure of --check has a test (Given a sample with one fault, when the chec
 problem names the function and what to write). Runs in well under 1 second.
 """
 
+import importlib.util
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
-import bibliography as b
+_spec = importlib.util.spec_from_file_location("bibliography", Path(__file__).resolve().parents[2] / "tools" / "bibliography.py")
+assert _spec and _spec.loader
+b = importlib.util.module_from_spec(_spec)
+sys.modules["bibliography"] = b
+_spec.loader.exec_module(b)
 
 SRC = "/// Doc.\npub fn f(x: f64) -> f64 {\n    x\n}\n\n/// Doc.\npub fn g(x: f64) -> f64 {\n    x\n}\n"
 WORKS = '[w1]\nkind = "paper"\nauthors = ["Doe, J."]\ntitle = "T"\nyear = 2000\ncontainer = "J"\nchecked = "no"\n'
@@ -94,17 +98,15 @@ class Check(unittest.TestCase):
     def test_ref_names_no_work_fails(self):
         self.has(b.problems(self.broken(funcs=FUNCS.replace('work = "w1"', 'work = "zz"'))), "f:", "zz")
 
-    def test_via_without_key_fails(self):
-        funcs = FUNCS.replace('read = "direct"', 'read = "via"')
-        self.has(b.problems(self.broken(funcs=funcs)), "f:", "via")
-
     def test_missing_heading_fails(self):
         funcs = FUNCS.replace("m.md#g", "m.md#nope")
         self.has(b.problems(self.broken(funcs=funcs)), "g:", "method heading")
 
-    def test_direct_ref_without_locator_fails(self):
+    def test_direct_ref_without_locator_or_via_key_fails(self):
         funcs = FUNCS.replace('"p. 3"', '"missing"')
         self.has(b.problems(self.broken(funcs=funcs)), "f:", "locator")
+        via = FUNCS.replace('read = "direct"', 'read = "via"')
+        self.has(b.problems(self.broken(funcs=via)), "f:", "via")
 
     def test_written_file_that_differs_fails(self):
         root = self.broken()
