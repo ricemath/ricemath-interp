@@ -121,7 +121,7 @@ The program does not stop. Catch the exception, look at `kind()`, and go on. A l
 
 Every function of the C library has a method of the class `Interp`. No function is left out: no function of the C header takes a callback, and none cannot be called from Java.
 
-No Java method: rm_interp_fd_stencil_uniform_f32.
+No Java method: fd_stencil_uniform_f32.
 
 The stencil function takes no input array, so a `float` form would have the same name and arguments as the `double` form. Java gives the `double` form only; cast the weights if you need `float`.
 
