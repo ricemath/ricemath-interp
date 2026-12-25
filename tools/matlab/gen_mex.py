@@ -861,7 +861,7 @@ def files() -> dict:
     res = {"ricemath_interp_mex_table.h": table(), "miss_hit.cfg": "enable: false\n"}
     for name in bound:
         res[f"+ricemath/+interp/{name}.m"] = wrapper(name, SPEC[name])
-    for name, spec in {**SPLINES, **MISC}.items():
+    for name, spec in (SPLINES | MISC).items():
         res[f"+ricemath/+interp/{name}.m"] = spline_wrapper(name, spec)
     res["+ricemath/+interp/version.m"] = mstyle(
         "function [v, err] = version()\n%VERSION Version of the C library.\n"
