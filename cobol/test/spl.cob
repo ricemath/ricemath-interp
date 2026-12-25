@@ -152,6 +152,7 @@ MAIN.
         RETURNING RC
     PERFORM CHECK-ERR
 
+    MOVE 1.5 TO XQ
     *> bspline_insert_knot at 1.5 does not change the curve: value at 2.5 stays the same.
     CALL "rm_interp_bspline_insert_knot" USING BY REFERENCE T(1) BY VALUE N9
         BY REFERENCE COEF1(1) BY VALUE N5 N3 XQ BY REFERENCE T2(1) BY VALUE N10

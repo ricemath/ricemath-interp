@@ -108,6 +108,7 @@ MAIN.
         BY REFERENCE RM-INTERP-ERROR-DETAIL RETURNING RC
     PERFORM CHECK-ERR
 
+    MOVE 0.5 TO P(1)
     *> linear_nd on the same grid at (0.5, 1.5, 0.25): 4.25.
     CALL "rm_interp_linear_nd" USING BY REFERENCE AXES(1) ALEN(1)
         BY VALUE N3 BY REFERENCE ZV(1) BY VALUE N27 BY REFERENCE P(1)
