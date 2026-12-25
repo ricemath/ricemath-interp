@@ -6,5 +6,5 @@ extend = "ruff.toml"
 "tools/oracle/gen_bspline.py" = ["ANN001", "ANN201", "ANN202", "ARG001", "B905", "D103", "D401", "E501", "N817", "PLR0913", "PLR0917", "RUF005", "SIM108"]
 "tools/oracle/gen_fd_weights.py" = ["ANN001", "ANN201", "ANN204", "B905", "D102", "D107", "D401", "E501", "N817", "RUF005"]
 "tools/matlab/gen_mex.py" = ["E501"]
-"tools/check_c_exports.py" = ["ANN001", "ANN201", "C901", "D103", "EM102", "EXE001", "FURB167", "PLR0912", "PTH123", "S603", "S607", "TRY003"]
-"tools/test_check_c_exports.py" = ["ANN001", "ANN201", "D101", "D102", "E501", "EXE001", "PT009", "PTH100", "PTH120"]
+"tools/check_c_exports.py" = ["ANN001", "ANN201", "D103", "FURB167", "PTH123", "S603", "S607"]
+"tools/test_check_c_exports.py" = ["ANN001", "ANN201", "D101", "D102", "PT009", "PTH100", "PTH118", "PTH120"]
