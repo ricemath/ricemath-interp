@@ -2,5 +2,5 @@ extend = "ruff.toml"
 
 [lint.extend-per-file-ignores]
 "tools/check_c_exports.py" = ["S603"]
-"tests/bibliography/test_bibliography.py" = ["ANN001", "ANN003", "ANN201", "D102", "E501", "PLC0207", "PT009"]
-"tools/bibliography.py" = ["ANN001", "ANN201", "ARG001", "C416", "C901", "D103", "D401", "E501", "E731", "F841", "ISC004", "PERF401", "PIE810", "PLC0207", "PLR0912", "PLR0915", "Q003"]
+"tests/bibliography/test_bibliography.py" = ["ANN001", "ANN003", "ANN201", "D102", "E501", "PLC0207", "PT009", "PT018"]
+"tools/bibliography.py" = ["ANN001", "ANN201", "ARG001", "C416", "D103", "D401", "E501", "E731", "PERF401", "PLC0207", "PLR0913", "PLR0917"]
