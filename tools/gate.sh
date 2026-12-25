@@ -242,6 +242,10 @@ else
   clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC;
   cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES;
 fi
+step "C library: header equals exports"
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+python3 -I tools/test_check_c_exports.py
+python3 -I tools/check_c_exports.py target/release/libricemath_interp_capi.a capi/include/ricemath_interp.h
 step "JavaScript lint v1"
 JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
 if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"
@@ -398,6 +402,7 @@ node wasm/tests/check-types.mjs target/wasm/ricemath_interp_wasm.wasm
 cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/wasm/fixture_results.tsv
 cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results -- --fresh > target/wasm/fresh_results.tsv
 node wasm/tests/replay.mjs target/wasm/ricemath_interp_wasm.wasm < target/wasm/fresh_results.tsv
+node wasm/tests/splines.mjs target/wasm/ricemath_interp_wasm.wasm
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 node wasm/js/example.mjs target/wasm/ricemath_interp_wasm.wasm > target/wasm/example.actual

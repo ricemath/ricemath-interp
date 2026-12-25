@@ -1,0 +1,26 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: aaa_eval
+kind: fn
+module: aaa
+status: implemented
+row: INTERP-AAA-RATIONAL-APPROXIMATION-RS
+signature: "pub fn aaa_eval<T: Float>(out: &[T], x: T) -> Result<T, Error>"
+summary: "Evaluates the barycentric form of an AAA fit at one point."
+fixture: "all"
+formulas: "r(x) = sum_j w_j f_j/(x - z_j) / sum_j w_j/(x - z_j); r(z_j) = f_j"
+citations:
+  - source: "Y. Nakatsukasa, O. Sete, L. N. Trefethen, The AAA algorithm for rational approximation, https://arxiv.org/abs/1612.00337 (copy: docs/sources/aaa-1612.00337.pdf)"
+    locator: "Section 3 (Core AAA algorithm)"
+    read: via
+    via: "INTERP-AAA-RATIONAL-APPROXIMATION-RS task text (the equations given there)"
+validation:
+  - route: O
+    what: "no exact route: mpmath at 60 digits evaluates the exact test function at the query points (tools/oracle/gen_aaa.py): tests/aaa_data/aaa.tsv"
+    test: tests/aaa.rs
+  - route: S
+    what: "mpmath at 60 digits evaluates the exact test function at the query points (tools/oracle/gen_aaa.py): tests/aaa_data/aaa.tsv"
+    test: tests/aaa.rs
+  - route: P
+    what: "the stored value at a support point; a bad out length, a NaN point and a pole give errors"
+    test: tests/aaa.rs
+types: [f32, f64]

@@ -28,11 +28,12 @@ Cuts of the plan row NUM-5, written here as the plan asks:
   Boor were not read (`read: none`).
 - NUM-5 names N-D regular grids. Release 0.1 has 2-D only (bilinear, bicubic). The Rust crate has linear and nearest lookup for 1 to 8 axes and tricubic for 3 axes (`docs/expansion/grids-in-3-and-more-dimensions-rs.md`); the other languages are later.
 - NUM-5 names scattered data (RBF, natural neighbour). The Rust crate has RBF and inverse-distance weighting (`docs/expansion/scattered-points-rs.md`); natural neighbour and the other languages are later.
+- AAA rational approximation (fit and evaluation) is in the Rust crate (`docs/expansion/aaa-rational-approximation.md`); its poles function and the other languages are later.
 - Added (not in NUM-5): evaluation at many sorted points with one forward walk (the batch API that
   15-hardware-targets.md asks for, scalar only).
 
-Later, not in 0.1: periodic B-spline interpolation (B-splines of degree 0 to 7 are in the Rust crate: `docs/expansion/b-splines-rs.md`; the cubic smoothing splines are in the Rust crate too: `docs/expansion/smoothing-splines-rs.md`); natural-neighbour interpolation (RBF and inverse-distance weighting are in the Rust crate); monotone 2-D
-methods; the upstream families AAA, Krogh and Lagrange interpolators, the barycentric class FloaterHormannInterpolator (its functions are in the Rust crate: `docs/expansion/floater-hormann-rational.md`; no class added), approximate_taylor_polynomial and pade (rational and polynomial interpolation; classified later, not in 0.1, no function added); 2-D integrals; the inverse problem (the point for a given value); SIMD batch paths; the Python package
+Later, not in 0.1: AAA rational approximation (poles function and other languages; fit and evaluation are in the Rust crate: `ricemath_interp::aaa`); periodic B-spline interpolation (B-splines of degree 0 to 7 are in the Rust crate: `docs/expansion/b-splines-rs.md`; the cubic smoothing splines are in the Rust crate too: `docs/expansion/smoothing-splines-rs.md`); natural-neighbour interpolation (RBF and inverse-distance weighting are in the Rust crate); monotone 2-D
+methods; the upstream families Krogh and Lagrange interpolators, the barycentric class FloaterHormannInterpolator (its functions are in the Rust crate: `docs/expansion/floater-hormann-rational.md`; no class added), approximate_taylor_polynomial and pade (rational and polynomial interpolation; classified later, not in 0.1, no function added); 2-D integrals; the inverse problem (the point for a given value); SIMD batch paths; the Python package
 (its own repository), other languages; the platform matrix of the owner decision of 2026-11-28 (a
 row of its own after 0.1).
 
