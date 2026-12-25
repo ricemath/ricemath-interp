@@ -9,7 +9,7 @@ summary: "Finite-difference weights of one derivative order at x0 for distinct n
 fixture: "all"
 formulas: "c_j = m! times the coefficient of (x - x0)^m in the Lagrange basis polynomial L_j, built by multiplying the factors ((x - x0) - (x_i - x0)) / (x_j - x_i) (derived for this module)."
 citations:
-  - source: "Lagrange basis polynomial derivative at x0: derived from the definition sum_j c_j p(x_j) = p^(m)(x0); no outside source read"
+  - source: "Lagrange basis polynomial derivative at x0: derived from the definition; no outside source read"
     locator: "missing"
     read: none
   - source: "Fornberg, B. (1988), Generation of finite difference formulas on arbitrarily spaced grids, Math. Comp. 51, 699-706 (not used, not read)"

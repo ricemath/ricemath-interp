@@ -7,7 +7,7 @@ function, type or result changed.
 ## Signatures
 
 ```rust
-pub const MAX_NODES: usize = 32;
+// the limit of 32 nodes or window points is a private constant, MAX_NODES
 pub enum StencilKind { Central, Forward, Backward } // #[non_exhaustive]
 pub fn fd_weights<T: Float>(x0: T, nodes: &[T], derivative_order: usize, out: &mut [T], work: &mut [T]) -> Result<(), Error>
 pub fn fd_weights_all_orders<T: Float>(x0: T, nodes: &[T], max_order: usize, out: &mut [T]) -> Result<(), Error>

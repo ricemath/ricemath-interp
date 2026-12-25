@@ -8,7 +8,7 @@
 //! Method: for each `j` the code builds the coefficients of `L_j` in powers of `(x - x0)`. It
 //! starts with the constant 1 and multiplies by `((x - x0) - (x_i - x0)) / (x_j - x_i)` for each
 //! `i != j`. The weight is `m!` times the coefficient of `(x - x0)^m`. The cost is `n^2` for each
-//! `j`, so `n^3` in all. The limit is [`MAX_NODES`] (32) nodes.
+//! `j`, so `n^3` in all. The limit is 32 nodes.
 //!
 //! Units: if `x` has the unit `X` and `y` has the unit `Y`, a weight for the derivative of order
 //! `m` has the unit `1 / X^m` and the derivative has the unit `Y / X^m`. A stencil for spacing 1
@@ -25,7 +25,7 @@ use crate::grid::{get, get_mut};
 use crate::{Error, Float, check_grid, check_values};
 
 /// The largest number of nodes (or points of a window) that the functions of this module accept.
-pub const MAX_NODES: usize = 32;
+const MAX_NODES: usize = 32;
 
 /// The kind of a stencil for uniform spacing.
 ///
