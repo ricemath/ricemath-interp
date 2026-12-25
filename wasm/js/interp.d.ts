@@ -19,6 +19,9 @@ export declare class InterpError extends Error {
 }
 export type Extrapolate = "error" | "endPiece" | 0 | 1;
 export type End = "notAKnot" | "natural" | { kind: "clamped" | "secondDerivative"; left: number; right: number };
+export type Outside = "error" | "edge" | "extend" | 0 | 1 | 2;
+export type Kernel = "thinPlate" | "cubic" | "gaussian" | "multiquadric" | 0 | 1 | 2 | 3;
+export interface Point3 { value: number; dx: number; dy: number; dw: number; }
 export interface CurvePoint { value: number; d1: number; d2: number; }
 export interface GridPoint { value: number; dx: number; dy: number; }
 /** Inputs accept number arrays and numeric typed arrays; results own their storage. */
@@ -41,6 +44,15 @@ export interface Functions {
   bilinear(x: ArrayLike<number>, y: ArrayLike<number>, z: ArrayLike<number>, px: number, py: number, extrapolate?: Extrapolate): GridPoint;
   bicubicSlopes(x: ArrayLike<number>, y: ArrayLike<number>, z: ArrayLike<number>): Float64Array;
   bicubic(x: ArrayLike<number>, y: ArrayLike<number>, z: ArrayLike<number>, slopes: ArrayLike<number>, px: number, py: number, extrapolate?: Extrapolate): GridPoint;
+  linearNd(axes: ArrayLike<ArrayLike<number>>, z: ArrayLike<number>, p: ArrayLike<number>, outside?: Outside): number;
+  linearNdGrad(axes: ArrayLike<ArrayLike<number>>, z: ArrayLike<number>, p: ArrayLike<number>, outside?: Outside): { value: number; grad: Float64Array };
+  nearestNd(axes: ArrayLike<ArrayLike<number>>, z: ArrayLike<number>, p: ArrayLike<number>, outside?: Outside): number;
+  linear3(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, z: ArrayLike<number>, p: ArrayLike<number>, outside?: Outside): Point3;
+  tricubicSlopes(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, z: ArrayLike<number>): Float64Array;
+  tricubic(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, z: ArrayLike<number>, slopes: ArrayLike<number>, p: ArrayLike<number>, outside?: Outside): Point3;
+  rbfFit(kernel: Kernel, dim: number, pts: ArrayLike<number>, y: ArrayLike<number>, shape?: number, smoothing?: number): { condition: number; coef: Float64Array };
+  rbfValue(kernel: Kernel, dim: number, pts: ArrayLike<number>, coef: ArrayLike<number>, p: ArrayLike<number>, shape?: number): number;
+  idwValue(dim: number, pts: ArrayLike<number>, y: ArrayLike<number>, p: ArrayLike<number>, power?: number): number;
 }
 export interface Interp {
   version: string;
