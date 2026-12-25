@@ -1,0 +1,1 @@
+Plan: port floater_hormann_weights/eval/derivative/floater_hormann to Go, Ada, wasm, excel; tests with exact-poly checks (no fixtures exist for rational); docs+CHANGELOG.
