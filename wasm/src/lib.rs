@@ -468,7 +468,7 @@ fn call_splines<T: Float>(
     args: &[f64],
     out: &mut Vec<f64>,
 ) -> Result<(), Fault> {
-    use ricemath_interp::{bspline as b, smoothing as s};
+    use ricemath_interp::bspline as b;
     let fixed = match function {
         17 | 19 | 22 | 23 | 25 | 26 | 27 | 28 => 3,
         18 | 20 | 21 => 4,
@@ -482,22 +482,7 @@ fn call_splines<T: Float>(
     let values: Vec<T> = args.iter().skip(fixed).map(|&v| T::from_f64(v)).collect();
     let real = |i: usize| T::from_f64(arg(i));
     if function >= 27 {
-        let (lead, n, nw) = if function == 29 { (0.0, arg(0), arg(1)) } else { (arg(0), arg(1), arg(2)) };
-        let (n, nw) = (count(n)?, count(nw)?);
-        let (x, rest) = take(&values, n);
-        let (y, rest) = take(rest, n);
-        let w = (nw > 0).then(|| take(rest, nw).0);
-        let (mut fit, mut slopes) = (vec![T::ZERO; n], vec![T::ZERO; n]);
-        let mut work = vec![T::ZERO; length(n.checked_mul(7))?];
-        let lead = T::from_f64(lead);
-        let r = match function {
-            27 => s::smoothing_spline_lambda(x, y, w, lead, &mut fit, &mut slopes, &mut work)?,
-            28 => s::smoothing_spline_sse(x, y, w, lead, &mut fit, &mut slopes, &mut work)?,
-            _ => s::smoothing_spline_gcv(x, y, w, &mut fit, &mut slopes, &mut work)?,
-        };
-        out.extend(fit.into_iter().chain(slopes).map(T::to_f64));
-        out.extend([r.lambda(), r.edf(), r.sse()].map(T::to_f64));
-        return Ok(());
+        return call_smoothing(function, args, &values, out);
     }
     let k = count(arg(0))?;
     let ksize = k.min(8);
@@ -546,26 +531,65 @@ fn call_splines<T: Float>(
             out.extend(c.into_iter().map(T::to_f64));
         }
         _ => {
-            let nx = nt(1)?;
-            let (x, rest) = take(&values, nx);
-            let (y, rest) = take(rest, nx);
             let side = if function == 25 { nt(2)? } else { 0 };
-            let (left, rest) = take(rest, side);
-            let (right, _) = take(rest, side);
-            let end = match (function, code) {
-                (24, _) | (_, 0) => b::BsplineEnd::NotAKnot,
-                (_, 1) => b::BsplineEnd::Natural,
-                (_, 2) => b::BsplineEnd::Clamped { left, right },
-                _ => return Err(Fault::BadCall("end kind must be from 0 to 2")),
-            };
-            let n_coef = if matches!(end, b::BsplineEnd::NotAKnot) { nx } else { length(nx.checked_add(ksize.max(1) - 1))? };
-            let mut t = vec![T::ZERO; length(n_coef.checked_add(ksize + 1))?];
-            let mut c = vec![T::ZERO; n_coef];
-            let mut work = vec![T::ZERO; length(n_coef.checked_mul(3 * ksize + 2))?];
-            b::bspline_interpolate_end(x, y, k, end, &mut t, &mut c, &mut work)?;
-            out.extend(t.into_iter().chain(c).map(T::to_f64));
+            let end_code = if function == 24 { 0 } else { code };
+            call_interpolate(k, (nt(1)?, side), end_code, &values, out)?;
         }
     }
+    Ok(())
+}
+/// Functions 24 and 25: interpolation with knots from the data; `sizes` is `(nx, side)`.
+fn call_interpolate<T: Float>(
+    k: usize,
+    (nx, side): (usize, usize),
+    code: i32,
+    values: &[T],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    use ricemath_interp::bspline as b;
+    let ksize = k.min(8);
+    let (x, rest) = take(values, nx);
+    let (y, rest) = take(rest, nx);
+    let (left, rest) = take(rest, side);
+    let (right, _) = take(rest, side);
+    let end = match code {
+        0 => b::BsplineEnd::NotAKnot,
+        1 => b::BsplineEnd::Natural,
+        2 => b::BsplineEnd::Clamped { left, right },
+        _ => return Err(Fault::BadCall("end kind must be from 0 to 2")),
+    };
+    let n_coef = if code == 0 { nx } else { length(nx.checked_add(ksize.max(1) - 1))? };
+    let mut t = vec![T::ZERO; length(n_coef.checked_add(ksize + 1))?];
+    let mut c = vec![T::ZERO; n_coef];
+    let mut work = vec![T::ZERO; length(n_coef.checked_mul(3 * ksize + 2))?];
+    b::bspline_interpolate_end(x, y, k, end, &mut t, &mut c, &mut work)?;
+    out.extend(t.into_iter().chain(c).map(T::to_f64));
+    Ok(())
+}
+/// Functions 27 to 29: the smoothing splines; `values` is the argument list after the header.
+fn call_smoothing<T: Float>(
+    function: u32,
+    args: &[f64],
+    values: &[T],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    use ricemath_interp::smoothing as s;
+    let arg = |i: usize| args.get(i).copied().unwrap_or(0.0);
+    let (lead, n, nw) = if function == 29 { (0.0, arg(0), arg(1)) } else { (arg(0), arg(1), arg(2)) };
+    let (n, nw) = (count(n)?, count(nw)?);
+    let (x, rest) = take(values, n);
+    let (y, rest) = take(rest, n);
+    let w = (nw > 0).then(|| take(rest, nw).0);
+    let (mut fit, mut slopes) = (vec![T::ZERO; n], vec![T::ZERO; n]);
+    let mut work = vec![T::ZERO; length(n.checked_mul(7))?];
+    let lead = T::from_f64(lead);
+    let r = match function {
+        27 => s::smoothing_spline_lambda(x, y, w, lead, &mut fit, &mut slopes, &mut work)?,
+        28 => s::smoothing_spline_sse(x, y, w, lead, &mut fit, &mut slopes, &mut work)?,
+        _ => s::smoothing_spline_gcv(x, y, w, &mut fit, &mut slopes, &mut work)?,
+    };
+    out.extend(fit.into_iter().chain(slopes).map(T::to_f64));
+    out.extend([r.lambda(), r.edf(), r.sse()].map(T::to_f64));
     Ok(())
 }
 fn outside_rule(code: i32) -> Result<grid::Extrapolate, Fault> {
