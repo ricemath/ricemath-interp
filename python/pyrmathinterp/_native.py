@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -15,6 +16,7 @@ _SUFFIX = {"darwin": ".dylib", "win32": ".dll"}.get(sys.platform, ".so")
 _PREFIX = "" if sys.platform == "win32" else "lib"
 _NAME = f"{_PREFIX}ricemath_interp_capi{_SUFFIX}"
 _BUNDLED = Path(__file__).resolve().parent / "_lib" / _NAME
+_MODULE = "_native_pyo3"
 _DEFAULT = _ROOT / "target" / "release" / _NAME
 
 
@@ -111,17 +113,37 @@ def _ctype(kind: str, suffix: str) -> type:
     return ctypes.POINTER(struct) if kind != "end" else struct
 
 
+def _module_file() -> Path | None:
+    """Return the file of the pyo3 module, found without an import, or None."""
+    try:
+        spec = importlib.util.find_spec(f"{__package__}.{_MODULE}")
+    except (ImportError, ValueError):
+        return None
+    if spec is None or not spec.origin:
+        return None
+    return Path(spec.origin)
+
+
 def load() -> ctypes.CDLL:
     """Return the C library with every prototype declared."""
     given = os.environ.get(_ENV)
+    module = _module_file()
     if given:
         path = Path(given)
     elif _BUNDLED.is_file():
         path = _BUNDLED
+    elif _DEFAULT.is_file():
+        path = _DEFAULT
+    elif module is not None and module.is_file():
+        # A source package has no C library file: the pyo3 module file keeps the C exports.
+        path = module
     else:
         path = _DEFAULT
     if not path.is_file():
-        msg = f"C library not found: {_ENV}={given!r}, {_BUNDLED} or {_DEFAULT}"
+        msg = (
+            f"C library not found: {_ENV}={given!r}, {_BUNDLED}, {_DEFAULT} "
+            f"or the module file {module}"
+        )
         raise LibraryNotFoundError(msg)
     lib = ctypes.CDLL(str(path))
     for base, kinds in PROTOTYPES.items():

@@ -2,6 +2,10 @@
 
 This file lists what is new in each release for a user of `ricemath-interp`.
 
+## Python source package and free-threaded wheels (unreleased)
+
+- New in Python: the workflow builds a source package (not on PyPI yet) and wheels for free-threaded Python 3.14t. No present function changed.
+
 ## Rational interpolation in the C library and other languages (unreleased)
 
 - New in C, C#, Java, Python, Perl, R, Fortran, COBOL, MATLAB and Octave, and Excel (`INTERP.FLOATER_HORMANN` and three more): `floater_hormann_weights`, `barycentric_rational_eval`, `barycentric_rational_derivative` and `floater_hormann` for rational interpolation without poles.
