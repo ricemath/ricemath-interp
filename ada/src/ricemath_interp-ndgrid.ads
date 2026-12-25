@@ -48,34 +48,33 @@ is
    --  (name "axes[k]"); Length_Mismatch "axes", "z", "p"; Not_Finite "z";
    --  Invalid_Input "p"; Outside_Grid; Out_Of_Range "value".
    function Linear_ND
-     (Axes : Vector;
+     (Axes   : Vector;
       Counts : Count_Array;
-      Z, P : Vector;
-      Rule : Outside_Rule := Outside_Error) return Scalar_Result;
+      Z, P   : Vector;
+      Rule   : Outside_Rule := Outside_Error) return Scalar_Result;
 
    --  The same, with the partial derivatives written to Grad (one for each
    --  axis, Z units per axis unit). Wrong length of Grad: Length_Mismatch "grad".
    procedure Linear_ND_Grad
-     (Axes : Vector;
+     (Axes   : Vector;
       Counts : Count_Array;
-      Z, P : Vector;
-      Rule : Outside_Rule;
-      Grad : in out Vector;
-      Value : out Real;
+      Z, P   : Vector;
+      Rule   : Outside_Rule;
+      Grad   : in out Vector;
+      Value  : out Real;
       Result : out Check_Result);
 
    --  Linear interpolation on 3 axes: [value, d/dx, d/dy, d/dw].
    function Linear3
-     (X, Y, W, Z : Vector;
-      P : Point3;
-      Rule : Outside_Rule := Outside_Error) return Quad_Result;
+     (X, Y, W, Z : Vector; P : Point3; Rule : Outside_Rule := Outside_Error)
+      return Quad_Result;
 
    --  The value at the nearest knot (the lower one at a tie).
    function Nearest_ND
-     (Axes : Vector;
+     (Axes   : Vector;
       Counts : Count_Array;
-      Z, P : Vector;
-      Rule : Outside_Rule := Outside_Error) return Scalar_Result;
+      Z, P   : Vector;
+      Rule   : Outside_Rule := Outside_Error) return Scalar_Result;
 
    --  7*nx*ny*nw, the length of Slopes.
    function Tricubic_Slopes_Len (NX, NY, NW : Natural) return Natural;
@@ -85,13 +84,13 @@ is
    --  Errors: the axis and Z errors above; Length_Mismatch "slopes";
    --  Buffer_Too_Short "work"; Out_Of_Range "slopes".
    procedure Tricubic_Slopes
-     (X, Y, W, Z : Vector;
+     (X, Y, W, Z   : Vector;
       Work, Slopes : in out Vector;
-      Result : out Check_Result);
+      Result       : out Check_Result);
 
    --  Tricubic Hermite interpolation: [value, d/dx, d/dy, d/dw].
    function Tricubic
      (X, Y, W, Z, Slopes : Vector;
-      P : Point3;
-      Rule : Outside_Rule := Outside_Error) return Quad_Result;
+      P                  : Point3;
+      Rule               : Outside_Rule := Outside_Error) return Quad_Result;
 end Ricemath_Interp.Ndgrid;

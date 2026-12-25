@@ -12,13 +12,14 @@ is
    --  The u32::MAX of the Rust crate for an estimate that is not finite.
    Huge_Log : constant Long_Long_Integer := 4_294_967_295;
 
-   function Fail (E : Error) return Check_Result is (False, E);
+   function Fail (E : Error) return Check_Result
+   is (False, E);
 
    function RBF_Tail_Len (K : Kernel; Dim : Natural) return Natural
    is (case K is
          when Thin_Plate | Cubic => Dim + 1,
-         when Multiquadric => 1,
-         when Gaussian => 0);
+         when Multiquadric       => 1,
+         when Gaussian           => 0);
 
    function RBF_Coef_Len (K : Kernel; Dim, N : Natural) return Natural
    is (N + RBF_Tail_Len (K, Dim));
@@ -26,8 +27,9 @@ is
    function RBF_Work_Len (K : Kernel; Dim, N : Natural) return Natural
    is (RBF_Coef_Len (K, Dim, N) * RBF_Coef_Len (K, Dim, N));
 
-   function Dist2 (A : Vector; AI : Natural; B : Vector; BI : Natural;
-                   Dim : Natural) return Real
+   function Dist2
+     (A : Vector; AI : Natural; B : Vector; BI : Natural; Dim : Natural)
+      return Real
    is
       Acc : Real := 0.0;
       D   : Real;
@@ -42,13 +44,13 @@ is
    function Phi (K : Kernel; R2, Shape : Real) return Real is
    begin
       case K is
-         when Thin_Plate =>
+         when Thin_Plate   =>
             return (if R2 > 0.0 then 0.5 * R2 * Fn.Log (R2) else 0.0);
 
-         when Cubic =>
+         when Cubic        =>
             return R2 * Ops.Sqrt (R2);
 
-         when Gaussian =>
+         when Gaussian     =>
             return Fn.Exp (-(Shape * Shape * R2));
 
          when Multiquadric =>
@@ -58,22 +60,29 @@ is
 
    --  The tail term T of the point I: 1, then the coordinates.
    function Basis (Q : Vector; QI, Dim, T : Natural) return Real
-   is (if T = 0 then 1.0
-       elsif T - 1 < Dim then Q (Q'First + QI * Dim + T - 1)
+   is (if T = 0
+       then 1.0
+       elsif T - 1 < Dim
+       then Q (Q'First + QI * Dim + T - 1)
        else 0.0);
 
    function Check_Points (Dim : Natural; Pts, Y : Vector) return Check_Result
    is
    begin
       if Dim < 1 or else Dim > 3 then
-         return Fail ((Invalid_Input, To_Text ("dim"),
-                       To_Text ("the dimension must be 1, 2 or 3")));
+         return
+           Fail
+             ((Invalid_Input,
+               To_Text ("dim"),
+               To_Text ("the dimension must be 1, 2 or 3")));
       end if;
       if Y'Length = 0 then
          return Fail ((Too_Few_Points, To_Text ("y"), 0, 1));
       end if;
       if Pts'Length /= Y'Length * Dim then
-         return Fail ((Length_Mismatch, To_Text ("pts"), Y'Length * Dim, Pts'Length));
+         return
+           Fail
+             ((Length_Mismatch, To_Text ("pts"), Y'Length * Dim, Pts'Length));
       end if;
       for I in Pts'Range loop
          if not Ops.Is_Finite (Pts (I)) then
@@ -91,26 +100,35 @@ is
    function Check_Shape (K : Kernel; Shape : Real) return Check_Result
    is (if (K = Gaussian or else K = Multiquadric)
          and then not (Ops.Is_Finite (Shape) and then Shape > 0.0)
-       then Fail ((Invalid_Input, To_Text ("shape"),
-                   To_Text ("must be finite and greater than 0")))
+       then
+         Fail
+           ((Invalid_Input,
+             To_Text ("shape"),
+             To_Text ("must be finite and greater than 0")))
        else (Ok => True));
 
    procedure RBF_Fit
-     (K : Kernel; Dim : Natural; Pts, Y : Vector; Shape, Smoothing : Real;
-      Work, Coef : in out Vector; Condition : out Real;
-      Result : out Check_Result)
+     (K                : Kernel;
+      Dim              : Natural;
+      Pts, Y           : Vector;
+      Shape, Smoothing : Real;
+      Work, Coef       : in out Vector;
+      Condition        : out Real;
+      Result           : out Check_Result)
    is
-      N  : constant Natural := Y'Length;
-      NN : constant Natural := N + RBF_Tail_Len (K, Dim);
-      W  : constant Natural := Work'First;
-      C  : constant Natural := Coef'First;
+      N                                 : constant Natural := Y'Length;
+      NN                                : constant Natural :=
+        N + RBF_Tail_Len (K, Dim);
+      W                                 : constant Natural := Work'First;
+      C                                 : constant Natural := Coef'First;
       Big, Small, Best_Abs, F, Pivot, S : Real;
-      Best : Natural;
-      Same : Boolean;
-      Ratio : Real;
-      Singular : Boolean := False;
+      Best                              : Natural;
+      Same                              : Boolean;
+      Ratio                             : Real;
+      Singular                          : Boolean := False;
 
-      function A (I, J : Natural) return Natural is (W + I * NN + J);
+      function A (I, J : Natural) return Natural
+      is (W + I * NN + J);
    begin
       Condition := 0.0;
       Result := Check_Points (Dim, Pts, Y);
@@ -122,8 +140,11 @@ is
          return;
       end if;
       if not (Ops.Is_Finite (Smoothing) and then Smoothing >= 0.0) then
-         Result := Fail ((Invalid_Input, To_Text ("smoothing"),
-                          To_Text ("must be finite and 0 or more")));
+         Result :=
+           Fail
+             ((Invalid_Input,
+               To_Text ("smoothing"),
+               To_Text ("must be finite and 0 or more")));
          return;
       end if;
       if Coef'Length /= NN then
@@ -131,14 +152,16 @@ is
          return;
       end if;
       if Work'Length < NN * NN then
-         Result := Fail ((Buffer_Too_Short, To_Text ("work"), NN * NN, Work'Length));
+         Result :=
+           Fail ((Buffer_Too_Short, To_Text ("work"), NN * NN, Work'Length));
          return;
       end if;
       for I in 0 .. N - 1 loop
          for J in I + 1 .. N - 1 loop
             Same := True;
             for D in 0 .. Dim - 1 loop
-               Same := Same
+               Same :=
+                 Same
                  and then Pts (Pts'First + I * Dim + D)
                           = Pts (Pts'First + J * Dim + D);
             end loop;
@@ -198,7 +221,8 @@ is
          for R in Col + 1 .. NN - 1 loop
             F := Work (A (R, Col)) / Pivot;
             for X in Col .. NN - 1 loop
-               Work (A (R, X)) := Ops.Mul_Add (-F, Work (A (Col, X)), Work (A (R, X)));
+               Work (A (R, X)) :=
+                 Ops.Mul_Add (-F, Work (A (Col, X)), Work (A (R, X)));
             end loop;
             Coef (C + R) := Ops.Mul_Add (-F, Coef (C + Col), Coef (C + R));
          end loop;
@@ -253,19 +277,26 @@ is
       Q : Check_Result;
    begin
       if Dim < 1 or else Dim > 3 then
-         return (False, (Invalid_Input, To_Text ("dim"),
-                         To_Text ("the dimension must be 1, 2 or 3")));
+         return
+           (False,
+            (Invalid_Input,
+             To_Text ("dim"),
+             To_Text ("the dimension must be 1, 2 or 3")));
       end if;
       R := Check_Shape (K, Shape);
       if not R.Ok then
          return (False, R.Err);
       end if;
       if N <= 0 then
-         return (False, (Invalid_Input, To_Text ("coef"),
-                         To_Text ("too short for the kernel")));
+         return
+           (False,
+            (Invalid_Input,
+             To_Text ("coef"),
+             To_Text ("too short for the kernel")));
       end if;
       if Pts'Length /= N * Dim then
-         return (False, (Length_Mismatch, To_Text ("pts"), N * Dim, Pts'Length));
+         return
+           (False, (Length_Mismatch, To_Text ("pts"), N * Dim, Pts'Length));
       end if;
       if P'Length /= Dim then
          return (False, (Length_Mismatch, To_Text ("p"), Dim, P'Length));
@@ -277,9 +308,11 @@ is
          end if;
       end loop;
       for I in 0 .. N - 1 loop
-         S := Ops.Mul_Add
-           (Coef (Coef'First + I),
-            Phi (K, Dist2 (P, 0, Pts, I, Dim), Shape), S);
+         S :=
+           Ops.Mul_Add
+             (Coef (Coef'First + I),
+              Phi (K, Dist2 (P, 0, Pts, I, Dim), Shape),
+              S);
       end loop;
       for T in 0 .. M - 1 loop
          S := Ops.Mul_Add (Coef (Coef'First + N + T), Basis (P, 0, Dim, T), S);
@@ -294,16 +327,18 @@ is
      (Dim : Natural; Pts, Y : Vector; Power : Natural; P : Vector)
       return Scalar_Result
    is
-      R : Check_Result := Check_Points (Dim, Pts, Y);
+      R                            : Check_Result :=
+        Check_Points (Dim, Pts, Y);
       Dmin, D, Ratio, Wt, Num, Den : Real;
-      At_I : Natural := 0;
+      At_I                         : Natural := 0;
    begin
       if not R.Ok then
          return (False, R.Err);
       end if;
       if Power = 0 then
-         return (False, (Invalid_Input, To_Text ("power"),
-                         To_Text ("must be 1 or more")));
+         return
+           (False,
+            (Invalid_Input, To_Text ("power"), To_Text ("must be 1 or more")));
       end if;
       if P'Length /= Dim then
          return (False, (Length_Mismatch, To_Text ("p"), Dim, P'Length));

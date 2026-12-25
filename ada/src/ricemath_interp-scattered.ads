@@ -39,13 +39,13 @@ is
    --  Length_Mismatch (pts, coef), Not_Finite (pts, y), Buffer_Too_Short (work),
    --  Duplicate_Points, Ill_Conditioned, Out_Of_Range "coef".
    procedure RBF_Fit
-     (K : Kernel;
-      Dim : Natural;
-      Pts, Y : Vector;
+     (K                : Kernel;
+      Dim              : Natural;
+      Pts, Y           : Vector;
       Shape, Smoothing : Real;
-      Work, Coef : in out Vector;
-      Condition : out Real;
-      Result : out Check_Result);
+      Work, Coef       : in out Vector;
+      Condition        : out Real;
+      Result           : out Check_Result);
 
    --  The value of the fitted model at P (Dim coordinates), in Y units.
    --  Errors: Invalid_Input (dim, shape, p, coef), Length_Mismatch (p, pts),
