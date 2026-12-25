@@ -90,9 +90,13 @@ is
       function Value (I : Natural; P : Real) return Real is
          H : constant Cubics.Triple :=
            Cubics.Hermite_Local
-             (X (X'First + I), X (X'First + I + 1),
-              Y (Y'First + I), Y (Y'First + I + 1),
-              D (D'First + I), D (D'First + I + 1), P);
+             (X (X'First + I),
+              X (X'First + I + 1),
+              Y (Y'First + I),
+              Y (Y'First + I + 1),
+              D (D'First + I),
+              D (D'First + I + 1),
+              P);
       begin
          return H (0);
       end Value;
