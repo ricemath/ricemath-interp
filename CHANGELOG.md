@@ -4,6 +4,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Unreleased
 
+### Gate shows gnatcheck findings
+
+- When the Ada gnatcheck step fails, the gate prints each `gnatcheck.out` finding (file, line, column and rule text) and removes an older `gnatcheck.out` before the step runs.
+
 ### More interpolation functions in Go, Ada and Excel
 
 - New in Go (`LinearValuesSorted`, `CubicValuesSorted`), in Ada (`Batch.Linear_Values_Sorted`, `Batch.Cubic_Values_Sorted`; `aaa_fit`, `bspline_value` and the three smoothing-spline functions are `Aaa.Fit`, `Bspline.Value_At` and `Smoothing.Fit_Lambda`, `Fit_Sse`, `Fit_Gcv`) and in Excel (the uncertainty, covariance, influence-weight, finite-difference, `derivative_sampled` and `noise_gain` functions). Each language test reads the C header and fails when a function is missing.
