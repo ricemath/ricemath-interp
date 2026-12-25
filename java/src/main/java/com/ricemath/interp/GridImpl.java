@@ -36,12 +36,11 @@ final class GridImpl {
 
     private static MemorySegment lengths(Call c, Object axes) {
         int n = len(axes);
-        MemorySegment s = c.out(0);
         MemorySegment l = c.arenaLongs(n);
         for (int i = 0; i < n; i++) {
             l.setAtIndex(ValueLayout.JAVA_LONG, i, len(Array.get(axes, i)));
         }
-        return s.byteSize() == 0 ? l : l;
+        return l;
     }
 
     /** Value of the linear (kind 0), gradient (kind 1) or nearest (kind 2) function: result[0] is the value. */
@@ -98,9 +97,7 @@ final class GridImpl {
     }
 
     private static long help(String fn, RbfKernel kernel, int dim, long n) {
-        try (Call c = new Call(false)) {
-            return Native.callLong("rm_interp_rbf_" + fn + "_len", kernel.value, (long) dim, n);
-        }
+        return Native.callLong("rm_interp_rbf_" + fn + "_len", kernel.value, (long) dim, n);
     }
 
     static Object[] fit(RbfKernel kernel, int dim, Object pts, Object y, double shape, double smoothing) {
