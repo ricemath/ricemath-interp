@@ -249,7 +249,7 @@ static void docs_check(HMODULE module) {
     char expected[4][512] = {{0}}; docs_examples(module, expected);
     FILE *file = fopen("docs/excel-xll.md", "r");
     if (file == NULL) { (void)fprintf(stderr, "docs/excel-xll.md: cannot open document\n"); check(0); return; }
-    unsigned documented[13] = {0}; unsigned marker = 0; unsigned line_number = 0;
+    unsigned documented[17] = {0}; unsigned marker = 0; unsigned line_number = 0;
     char line[1024];
     while (docs_line(file, line, sizeof(line))) {
         ++line_number;
