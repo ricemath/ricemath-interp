@@ -8,6 +8,7 @@ import difflib
 import re
 import sys
 import textwrap
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -394,10 +395,10 @@ _RS = "Result: struct with value, uncertainty and rule_switch (1 when the slope 
 
 def _m(
     what: str,
-    names: list[str],
+    names: Sequence[str],
     result: str,
     order: str | None = None,
-    extra: dict[str, str] | None = None,
+    extra: Mapping[str, str | None] | None = None,
 ) -> tuple:
     """Return one MISC entry; names without a default; extra: {name: help}."""
     extra = extra or {}
