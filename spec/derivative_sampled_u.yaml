@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: derivative_sampled_u
+kind: fn
+module: fd_weights
+status: implemented
+row: INTERP-FINITE-DIFFERENCE-WEIGHTS-RS
+signature: "pub fn derivative_sampled_u<T: Float>(x: &[T], y: &[T], u_y: &[T], derivative_order: usize, points: usize, out: &mut [T], out_u: &mut [T]) -> Result<(), Error>"
+summary: "derivative_sampled with the standard uncertainty of each derivative for independent samples."
+fixture: "all"
+formulas: "u_i^2 = sum_j c_j^2 u_j^2 (derived for this module: the derivative is a linear sum of independent samples)."
+citations:
+  - source: "Propagation of independent uncertainties through a linear sum: derived for this module; no outside source read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "the weights of each window are the exact ones of tests/fd_weights_data/fd_weights.tsv; the uncertainty is recomputed from them in the test"
+    test: tests/fd_weights.rs
+  - route: S
+    what: "3 equally spaced samples with u = 0.1: u of the middle derivative is 0.1 / sqrt(2)"
+    test: tests/fd_weights.rs
+  - route: P
+    what: "the values equal derivative_sampled; a negative u_y, a wrong length of u_y or out_u gives an error"
+    test: tests/fd_weights.rs
+types: [f32, f64]

@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: derivative_at
+kind: fn
+module: fd_weights
+status: implemented
+row: INTERP-FINITE-DIFFERENCE-WEIGHTS-RS
+signature: "pub fn derivative_at<T: Float>(x: &[T], y: &[T], xq: T, derivative_order: usize, points: usize) -> Result<T, Error>"
+summary: "The derivative of sampled data at a point inside the data, from the nearest window of points."
+fixture: "all"
+formulas: "sum_j c_j y_(s+j), with c from fd_weights at xq; the window starts at k - (points - 1) / 2 for the interval [x_k, x_(k+1)] that holds xq, moved to stay inside the data."
+citations:
+  - source: "Lagrange basis polynomial derivative at x0: derived from the definition; no outside source read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic: the weights are those of tests/fd_weights_data/fd_weights.tsv; y = x^3 with 4 points is exact"
+    test: tests/fd_weights.rs
+  - route: S
+    what: "y = x^3 on an uneven grid at 1.5: 3 * 1.5^2 within 1e-10"
+    test: tests/fd_weights.rs
+  - route: P
+    what: "a point outside the data gives OutsideGrid; a point that is not finite gives InvalidInput"
+    test: tests/fd_weights.rs
+types: [f32, f64]

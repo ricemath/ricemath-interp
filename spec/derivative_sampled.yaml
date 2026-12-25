@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: derivative_sampled
+kind: fn
+module: fd_weights
+status: implemented
+row: INTERP-FINITE-DIFFERENCE-WEIGHTS-RS
+signature: "pub fn derivative_sampled<T: Float>(x: &[T], y: &[T], derivative_order: usize, points: usize, out: &mut [T]) -> Result<(), Error>"
+summary: "The derivative of sampled data at every sample from a sliding window of the nearest points."
+fixture: "all"
+formulas: "out_i = sum_j c_j y_(s+j), with c from fd_weights at x_i for the window x_s .. x_(s+points-1); s = i - (points - 1) / 2, moved to stay inside the data."
+citations:
+  - source: "Lagrange basis polynomial derivative at x0: derived from the definition; no outside source read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic: the weights of each window are those of tests/fd_weights_data/fd_weights.tsv; y = x^3 on an uneven grid gives the exact derivative with 4 points"
+    test: tests/fd_weights.rs
+  - route: S
+    what: "y = x^3: first and second derivative 3x^2 and 6x within 1e-10 at every sample, the two ends too"
+    test: tests/fd_weights.rs
+  - route: P
+    what: "x not strictly rising, points above the number of samples, order not below points, and a wrong length of y or out give an error"
+    test: tests/fd_weights.rs
+types: [f32, f64]

@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: StencilKind
+kind: enum
+module: fd_weights
+status: implemented
+row: INTERP-FINITE-DIFFERENCE-WEIGHTS-RS
+signature: "pub enum StencilKind"
+summary: "The kind of a uniform stencil: Central, Forward or Backward."
+fixture: "all"
+formulas: "Central: nodes -k..k; Forward: nodes 0..n-1; Backward: nodes -(n-1)..0."
+citations:
+  - source: "no formula: a selector of fd_stencil_uniform"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic: the standard stencils of the three kinds, see spec/fd_stencil_uniform.yaml"
+    test: tests/fd_weights.rs
+  - route: S
+    what: "the point counts of the three kinds"
+    test: tests/fd_weights.rs
+  - route: P
+    what: "backward mirrors forward"
+    test: tests/fd_weights.rs
+types: [f32, f64]

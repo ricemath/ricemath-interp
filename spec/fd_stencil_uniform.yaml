@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: fd_stencil_uniform
+kind: fn
+module: fd_weights
+status: implemented
+row: INTERP-FINITE-DIFFERENCE-WEIGHTS-RS
+signature: "pub fn fd_stencil_uniform<T: Float>(derivative_order: usize, accuracy_order: usize, kind: StencilKind, out: &mut [T]) -> Result<usize, Error>"
+summary: "The weights of a central, forward or backward stencil for spacing 1; returns the number of points."
+fixture: "all"
+formulas: "Central: derivative_order + accuracy_order - 1 points rounded up to odd, nodes -k..k; one-sided: derivative_order + accuracy_order points. The weights are those of fd_weights at x0 = 0."
+citations:
+  - source: "Lagrange basis polynomial derivative at x0: derived from the definition; no outside source read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic: the standard stencils from the exact solution of the moment equations (-1/2, 0, 1/2), (1, -2, 1), five-point first and second derivative, forward (-3/2, 2, -1/2)"
+    test: tests/fd_weights.rs
+  - route: S
+    what: "the point counts of the rule above for central, forward and backward kinds"
+    test: tests/fd_weights.rs
+  - route: P
+    what: "backward weights mirror the forward ones (sign change for the first derivative); an order or accuracy of 0, more than 32 points or a short out slice gives an error"
+    test: tests/fd_weights.rs
+types: [f32, f64]

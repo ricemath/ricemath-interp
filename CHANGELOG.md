@@ -8,6 +8,8 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Rust (unreleased)
 
+- New module `ricemath_interp::fd_weights`: finite-difference weights on any grid (`fd_weights`, `fd_weights_all_orders`, `fd_stencil_uniform`), derivatives of sampled data with uncertainty (`derivative_sampled`, `derivative_at` and their `_u` forms) and `noise_gain`; see `docs/expansion/finite-difference-weights-rs.md`
+
 - New module `ricemath_interp::bspline`: B-splines of degree 0 to 7 (basis and derivatives, value, derivative, integral, knot insertion, interpolation with not-a-knot, natural and clamped ends, least squares). No present function changed.
 
 - New module `ricemath_interp::smoothing`: cubic smoothing splines for noisy data with weights, with lambda given, a squared-error target, or generalised cross-validation (`smoothing_spline_lambda`, `smoothing_spline_sse`, `smoothing_spline_gcv`); they report lambda, the effective degrees of freedom and the squared error. No present function changed.
