@@ -10,7 +10,13 @@ import * as aaaFunctions from "../src/rational_aaa.ts";
 import * as splineFunctions from "../src/splines.ts";
 import { formatCell } from "../examples/example.ts";
 
-const functions = { ...basic, ...splineFunctions, ...rationalFunctions, ...aaaFunctions, ...derivativeFunctions };
+const functions = {
+  ...basic,
+  ...splineFunctions,
+  ...rationalFunctions,
+  ...aaaFunctions,
+  ...derivativeFunctions,
+};
 
 // Parse only the literal formulas used in the guide; never execute document text as JavaScript.
 export function splitArguments(source: string, delimiter = ","): string[] {

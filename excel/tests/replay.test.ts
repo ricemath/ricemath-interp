@@ -91,7 +91,9 @@ await test("every f64 wrapper member has a custom function", (): void => {
     "akimaU",
     "fdWeights",
   ]);
-  for (const member of Object.keys(wrapper.f64).filter((name): boolean => name !== "call" && name !== "aaaWorkLen")) {
+  for (const member of Object.keys(wrapper.f64).filter(
+    (name): boolean => name !== "call" && name !== "aaaWorkLen",
+  )) {
     if (notOffered.has(member)) continue;
     binding(member.replace(/[A-Z]/g, (letter): string => `_${letter.toLowerCase()}`));
   }
