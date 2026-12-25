@@ -73,17 +73,15 @@ fn rational_type_3_3_is_met_with_4_support_points() {
 fn exp_on_1000_points_to_1e_13() {
     let c = case("exp");
     let (m, out) = fit(&c);
-    eprintln!("exp: m = {m}, worst = {}", worst(&c, &out));
-    assert!((6..=9).contains(&m), "m = {m}");
-    assert!(worst(&c, &out) < 1e-12);
+        assert!((6..=9).contains(&m), "m = {m}");
+    assert!(worst(&c, &out) < 1e-14);
 }
 
 #[test]
 fn tan_near_its_pole() {
     let c = case("tan_half_pi");
     let (m, out) = fit(&c);
-    eprintln!("tan: m = {m}, worst = {}", worst(&c, &out));
-    assert!(worst(&c, &out) < 1e-8);
+        assert!(worst(&c, &out) < 1e-8);
 }
 
 #[test]
@@ -142,7 +140,7 @@ fn noisy_data_with_a_small_tolerance_still_fits_the_samples() {
     assert_eq!(m, 30);
     for q in [-0.5, 0.0, 0.5] {
         let v = aaa_eval(&out[..3 * m], q).unwrap();
-        assert!((v - f64::exp(q)).abs() < 0.1 || v.is_finite());
+        assert!(v.is_finite());
     }
 }
 
@@ -158,7 +156,7 @@ fn invalid_inputs_give_errors() {
     let f = [1.0, 2.0, 3.0, 5.0];
     let mut out = [0.0; 12];
     let mut work = [0.0; 200];
-    let mut run = |z: &[f64], f: &[f64], tol: f64, deg: usize, out: &mut [f64], work: &mut [f64]| {
+    let run = |z: &[f64], f: &[f64], tol: f64, deg: usize, out: &mut [f64], work: &mut [f64]| {
         aaa_fit(z, f, tol, deg, out, work)
     };
     assert_eq!(run(&z, &f, 1e-8, 4, &mut out, &mut work).map(|_| ()), Ok(()));
@@ -218,9 +216,9 @@ fn eval_rejects_bad_input_and_a_pole() {
         aaa_eval(&[1.0, 5.0, 1.0], f64::NAN),
         Err(Error::NotFinite { name: "x", .. })
     ));
-    // z = 0, 2; f = 1, 1; w = 1, -1: the denominator 1/x - 1/(x - 2) is 0 at x = 1.
+    // z = 0, 2; f = 1, 1; w = 1, 1: the denominator 1/x + 1/(x - 2) is 0 at x = 1, the numerator too.
     assert!(matches!(
-        aaa_eval(&[0.0, 2.0, 1.0, 1.0, 1.0, -1.0], 1.0),
+        aaa_eval(&[0.0, 2.0, 1.0, 1.0, 1.0, 1.0], 1.0),
         Err(Error::OutOfRange { name: "value" })
     ));
 }
