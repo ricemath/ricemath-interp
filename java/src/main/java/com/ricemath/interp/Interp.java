@@ -1789,6 +1789,10 @@ public final class Interp {
             double[] r = c.readDoubles(res, 2);
             return new UncertainValue(r[0], r[1], flag.get(ValueLayout.JAVA_INT, 0) != 0);
         }
+    }
+
+
+    /**
      * Floater-Hormann weights of blending degree d for the nodes x.
      *
      * @param x the nodes, strictly increasing
