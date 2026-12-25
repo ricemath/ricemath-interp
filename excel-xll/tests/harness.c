@@ -14,10 +14,24 @@
 #include <stdlib.h>
 #include <string.h>
 static unsigned failures, registrations, frees;
-static const char *const ids[] = {"CHECK_GRID", "CHECK_VALUES", "FIND_INTERVAL", "AKIMA_SLOPES", "MAKIMA_SLOPES", "BILINEAR", "PCHIP_SLOPES", "PERIODIC_SPLINE_SLOPES", "CUBIC_SPLINE_SLOPES", "BICUBIC_SLOPES", "BICUBIC", "LINEAR_VALUES_SORTED", "CUBIC_VALUES_SORTED", "FLOATER_HORMANN_WEIGHTS", "BARYCENTRIC_RATIONAL_EVAL", "BARYCENTRIC_RATIONAL_DERIVATIVE", "FLOATER_HORMANN"};
-static const char *const types[] = {"QC%QB$", "QC%QB$", "QQB$", "QQQ$", "QQQ$", "QQQQQB$", "QQQ$", "QQQ$", "QQQQ$", "QQQQ$", "QQQQQQB$", "QQQQB$", "QQQQQB$", "QQB$", "QQQQBB$", "QQQQBB$", "QQQBBB$"};
-static const char *const procedures[] = {"xll_check_grid", "xll_check_values", "xll_find_interval", "xll_akima_slopes", "xll_makima_slopes", "xll_bilinear", "xll_pchip_slopes", "xll_periodic_spline_slopes", "xll_cubic_spline_slopes", "xll_bicubic_slopes", "xll_bicubic", "xll_linear_values_sorted", "xll_cubic_values_sorted", "xll_floater_hormann_weights", "xll_barycentric_rational_eval", "xll_barycentric_rational_derivative", "xll_floater_hormann"};
-static unsigned seen[17];
+#include "xll_shapes.h"
+#define UDF(fn, id, shape, help) #id,
+static const char *const ids[] = {
+#include "udf_list.h"
+};
+#undef UDF
+#define UDF(fn, id, shape, help) TYPES_##shape,
+static const char *const types[] = {
+#include "udf_list.h"
+};
+#undef UDF
+#define UDF(fn, id, shape, help) "xll_" #fn,
+static const char *const procedures[] = {
+#include "udf_list.h"
+};
+#undef UDF
+#define UDF_COUNT (sizeof(ids) / sizeof(ids[0]))
+static unsigned seen[UDF_COUNT];
 static void check(int ok) { if (!ok) { ++failures; (void)fprintf(stderr, "check failed\n"); } }
 static int text_is(const XLOPER12 *v, const char *s) {
     size_t n = strlen(s);
@@ -33,7 +47,7 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *out) {
     if (fn == xlCoerce && count == 2) { *out = *args[0]; return xlretSuccess; }
     if (fn != xlfRegister || count < 12) { return 1; }
     ++registrations;
-    for (size_t i = 0; i < 17; ++i) {
+    for (size_t i = 0; i < UDF_COUNT; ++i) {
         char name[64];
         (void)snprintf(name, sizeof(name), "INTERP.%s", ids[i]);
         if (text_is(args[3], name)) {
@@ -249,11 +263,11 @@ static void docs_check(HMODULE module) {
     char expected[4][512] = {{0}}; docs_examples(module, expected);
     FILE *file = fopen("docs/excel-xll.md", "r");
     if (file == NULL) { (void)fprintf(stderr, "docs/excel-xll.md: cannot open document\n"); check(0); return; }
-    unsigned documented[17] = {0}; unsigned marker = 0; unsigned line_number = 0;
+    unsigned documented[UDF_COUNT] = {0}; unsigned marker = 0; unsigned line_number = 0;
     char line[1024];
     while (docs_line(file, line, sizeof(line))) {
         ++line_number;
-        for (size_t i = 0; i < 17; ++i) {
+        for (size_t i = 0; i < UDF_COUNT; ++i) {
             char name[80]; (void)snprintf(name, sizeof(name), "| `INTERP.%s` |", ids[i]);
             if (strncmp(line, name, strlen(name)) == 0) { ++documented[i]; }
         }
@@ -262,7 +276,7 @@ static void docs_check(HMODULE module) {
         }
     }
     check(ferror(file) == 0); check(fclose(file) == 0); check(marker == 1);
-    for (size_t i = 0; i < 17; ++i) {
+    for (size_t i = 0; i < UDF_COUNT; ++i) {
         if (seen[i] != 1 || documented[i] != 1) {
             (void)fprintf(stderr, "docs/excel-xll.md: INTERP.%s registered %u times, documented %u times\n",
                           ids[i], seen[i], documented[i]); check(0);
@@ -387,8 +401,8 @@ int main(int argc, char **argv) {
     LOAD(grid, module, "xll_check_grid"); LOAD(values, module, "xll_check_values");
     LOAD(interval, module, "xll_find_interval");
     if (open == NULL || close == NULL || grid == NULL || values == NULL || interval == NULL) { return 1; }
-    check(open() == 1); check(registrations == 17);
-    for (size_t i = 0; i < 17; ++i) {
+    check(open() == 1); check(registrations == UDF_COUNT);
+    for (size_t i = 0; i < UDF_COUNT; ++i) {
         if (seen[i] != 1 || GetProcAddress(module, procedures[i]) == NULL) { (void)fprintf(stderr, "missing UDF row: rm_interp_%s\n", procedures[i] + 4); check(0); }
     }
     docs_check(module);
