@@ -3,3 +3,4 @@ Go port done+committed (go/aaa.go). Next Ada.
 Ada written; building (gprbuild)
 wasm done. Next excel, then docs/changelog, then gate.
 excel done. Next docs/changelog/gate.
+docs done; running tools/gate.sh in background
