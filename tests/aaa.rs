@@ -116,7 +116,7 @@ fn constant_data_gives_one_support_point() {
 
 #[test]
 fn f32_fit_works() {
-    let z: Vec<f32> = (0..30).map(|i| -1.0 + i as f32 / 14.5).collect();
+    let z: Vec<f32> = (0..30_i16).map(|i| -1.0 + f32::from(i) / 14.5).collect();
     let f: Vec<f32> = z.iter().map(|x| 1.0 / (x + 2.0)).collect();
     let mut out = [0.0_f32; 12];
     let mut work = vec![0.0_f32; aaa_work_len(30, 4)];
@@ -128,11 +128,13 @@ fn f32_fit_works() {
 #[test]
 fn noisy_data_with_a_small_tolerance_still_fits_the_samples() {
     // Deterministic noise of about 1e-3 on a smooth function: the fit runs to max_degree.
-    let z: Vec<f64> = (0..200).map(|i| -1.0 + i as f64 / 99.5).collect();
+    let z: Vec<f64> = (0..200_i32).map(|i| -1.0 + f64::from(i) / 99.5).collect();
     let f: Vec<f64> = z
         .iter()
         .enumerate()
-        .map(|(i, x)| x.exp() + 1e-3 * (((i * 7919) % 101) as f64 / 50.0 - 1.0))
+        .map(|(i, x)| {
+            x.exp() + 1e-3 * (f64::from(u8::try_from((i * 7919) % 101).unwrap_or(0)) / 50.0 - 1.0)
+        })
         .collect();
     let mut out = [0.0; 90];
     let mut work = vec![0.0; aaa_work_len(200, 30)];
@@ -151,6 +153,10 @@ fn work_len_formula_and_saturation() {
 }
 
 #[test]
+#[expect(
+    clippy::cognitive_complexity,
+    reason = "one list of invalid inputs, one assert each"
+)]
 fn invalid_inputs_give_errors() {
     let z = [0.0, 1.0, 2.0, 3.0];
     let f = [1.0, 2.0, 3.0, 5.0];
