@@ -587,6 +587,52 @@ E : constant Plane.Evaluation := Plane.Bilinear (Axis, Axis, Z, [0.5, 0.5]);
 -- E.Value (0) is the value
 ```
 
+### Linear_Values_Sorted
+
+**In plain words:** Gives you the values of a `Linear` curve at many points that are already in order.
+
+**Ada call:** `Batch.Linear_Values_Sorted (X, Y, T : Vector; Rule : Extrapolate; Out_V : in out Vector; Result : out Check_Result)`
+
+**Inputs:**
+- `X`, `Y`: the knots (at least 2) and the values of the broken line.
+- `T`: the points, finite and in order from small to large; same unit as the knots.
+- `Rule`: `Error_Outside` or `End_Piece`.
+- `Out_V`: the output buffer, with the same length as `T`.
+
+**Result:** `Result.Ok` is true and the values are in `Out_V`. Each value is the value of the line at the point.
+
+**Errors:** Grid and value errors for `X` and `Y`, `Length_Mismatch` for `out`, `Invalid_Input` for `t` (a point is not finite or is smaller than the point before it), `Outside_Grid`, `Out_Of_Range`. The values before the first bad point are written.
+
+**Example:**
+
+```ada
+Batch.Linear_Values_Sorted ([0.0, 1.0, 3.0], [0.0, 2.0, 4.0], [0.5, 1.0, 1.5], End_Piece, Out_V, Result);
+-- Out_V is [1.0, 2.0, 2.5]
+```
+
+### Cubic_Values_Sorted
+
+**In plain words:** Gives you the values of a `PiecewiseCubic` curve at many points that are already in order.
+
+**Ada call:** `Batch.Cubic_Values_Sorted (X, Y, D, T : Vector; Rule : Extrapolate; Out_V : in out Vector; Result : out Check_Result)`
+
+**Inputs:**
+- `X`, `Y`, `D`: the knots (at least 2), the values and the slopes of the curve.
+- `T`: the points, finite and in order from small to large; same unit as the knots.
+- `Rule`: `Error_Outside` or `End_Piece`.
+- `Out_V`: the output buffer, with the same length as `T`.
+
+**Result:** `Result.Ok` is true and the values are in `Out_V`. Each value is the value that `Cubic.Eval` gives, with the same bits.
+
+**Errors:** Grid and value errors for `X`, `Y` and `D`, `Length_Mismatch` for `out`, `Invalid_Input` for `t` (a point is not finite or is smaller than the point before it), `Outside_Grid`, `Out_Of_Range`. The values before the first bad point are written.
+
+**Example:**
+
+```ada
+Batch.Cubic_Values_Sorted ([0.0, 1.0], [0.0, 1.0], [1.0, 1.0], [0.0, 0.5, 1.0], End_Piece, Out_V, Result);
+-- Out_V is [0.0, 0.5, 1.0]
+```
+
 ### bicubic_slopes
 
 **In plain words:** Makes the slopes that `bicubic` needs. Call it once for each grid.
@@ -631,9 +677,9 @@ B.Bicubic_Slopes (X, Y, Z, Work, Slopes, R);
 E : constant B.Evaluation := B.Bicubic (X, Y, Z, Slopes, [0.5, 0.5]);
 ```
 
-Not in this language: Linear::new, Linear::eval, Linear::value, Linear::derivative, Linear::integral, PiecewiseCubic::new, PiecewiseCubic::value, PiecewiseCubic::derivative, PiecewiseCubic::second_derivative, linear_values_sorted, cubic_values_sorted
+Not in this language: Linear::new, Linear::eval, Linear::value, Linear::derivative, Linear::integral, PiecewiseCubic::new, PiecewiseCubic::value, PiecewiseCubic::derivative, PiecewiseCubic::second_derivative
 
-The Ada library has no `Linear` type, no `PiecewiseCubic` type and no sorted batch functions. Use `Cubic.Eval` and `Cubic.Integral` with the slopes from the slope procedures. Loop over the scalar functions for many points.
+The Ada library has no `Linear` type and no `PiecewiseCubic` type. Use `Cubic.Eval` and `Cubic.Integral` with the slopes from the slope procedures. For many sorted points use `Batch.Linear_Values_Sorted` and `Batch.Cubic_Values_Sorted`.
 
 ## Finite-difference weights and derivatives of sampled data
 
@@ -661,7 +707,7 @@ Errors are the errors of the Rust functions: `Too_Few_Points`, `Not_Increasing`,
 
 ## Coverage of the C header
 
-The test `Each C function is in ada/src or has a reason` (`ada/tests/coverage_check.adb`) reads `capi/include/ricemath_interp.h` and fails with the name of each C function that Ada does not have. Some functions have another name in Ada: `bspline_value` is `Bspline.Value_At`, `aaa_fit` is `Aaa.Fit`, `cubic_eval` is `Cubic.Eval`, and `smoothing_spline_lambda`, `smoothing_spline_sse` and `smoothing_spline_gcv` are `Smoothing.Fit_Lambda`, `Fit_Sse` and `Fit_Gcv`. Ada does not have these, for the reason given: `version` (the constant `Version`), `status_name`, `error_kind` and `error_kind_name` (the `Error` record and `Message` give them), and `linear_eval`, `linear_integral`, `linear_values_sorted` and `cubic_values_sorted` (there is no one-dimensional linear package; `Bilinear` and `Grid.Locate` give the method, and a loop over `Cubic.Eval` gives the sorted values).
+The test `Each C function is in ada/src or has a reason` (`ada/tests/coverage_check.adb`) reads `capi/include/ricemath_interp.h` and fails with the name of each C function that Ada does not have. Some functions have another name in Ada: `bspline_value` is `Bspline.Value_At`, `aaa_fit` is `Aaa.Fit`, `cubic_eval` is `Cubic.Eval`, and `smoothing_spline_lambda`, `smoothing_spline_sse` and `smoothing_spline_gcv` are `Smoothing.Fit_Lambda`, `Fit_Sse` and `Fit_Gcv`. Ada does not have these, for the reason given: `version` (the constant `Version`), `status_name`, `error_kind` and `error_kind_name` (the `Error` record and `Message` give them), and `linear_eval` and `linear_integral` (there is no one-dimensional linear package; `Bilinear` and `Grid.Locate` give the method). `linear_values_sorted` and `cubic_values_sorted` are `Batch.Linear_Values_Sorted` and `Batch.Cubic_Values_Sorted`.
 
 ## Rational interpolation without poles
 
