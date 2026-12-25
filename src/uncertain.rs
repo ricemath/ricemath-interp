@@ -125,7 +125,9 @@ fn weights_cubic<T: Float>(
     check_scalar("xq", xq, false)?;
     let (e, rest) = work.split_at_mut(n);
     let (d, rest) = rest.split_at_mut(n);
-    let scr = rest.get_mut(..n).ok_or(Error::OutOfRange { name: "work" })?;
+    let scr = rest
+        .get_mut(..n)
+        .ok_or(Error::OutOfRange { name: "work" })?;
     e.fill(T::ZERO);
     cubic_spline_slopes(x, e, end, scr, d)?;
     let offset = PiecewiseCubic::new(x, e, d, Extrapolate::Error)?.value(xq)?;
@@ -361,13 +363,7 @@ pub fn linear_u_cov<T: Float>(x: &[T], y: &[T], cov: &[T], xq: T) -> Result<(T, 
 ///
 /// - [`cubic_u_xq`]: the cubic spline.
 /// - [`linear_u`]: an exact query point.
-pub fn linear_u_xq<T: Float>(
-    x: &[T],
-    y: &[T],
-    u_y: &[T],
-    xq: T,
-    u_xq: T,
-) -> Result<(T, T), Error> {
+pub fn linear_u_xq<T: Float>(x: &[T], y: &[T], u_y: &[T], xq: T, u_xq: T) -> Result<(T, T), Error> {
     check_grid("x", x, 2)?;
     let n = x.len();
     check_values("y", y, n)?;
@@ -411,12 +407,7 @@ pub fn linear_u_xq<T: Float>(
 ///
 /// - [`covariance_between_cubic`]: the cubic spline.
 /// - [`linear_u`]: the variance.
-pub fn covariance_between_linear<T: Float>(
-    x: &[T],
-    u_y: &[T],
-    xq1: T,
-    xq2: T,
-) -> Result<T, Error> {
+pub fn covariance_between_linear<T: Float>(x: &[T], u_y: &[T], xq1: T, xq2: T) -> Result<T, Error> {
     check_grid("x", x, 2)?;
     let n = x.len();
     check_u("u_y", u_y, n)?;
@@ -551,7 +542,9 @@ fn cubic_value<T: Float>(
 ) -> Result<(T, T), Error> {
     let n = x.len();
     let (d, rest) = scratch.split_at_mut(n);
-    let scr = rest.get_mut(..n).ok_or(Error::OutOfRange { name: "work" })?;
+    let scr = rest
+        .get_mut(..n)
+        .ok_or(Error::OutOfRange { name: "work" })?;
     cubic_spline_slopes(x, y, end, scr, d)?;
     let curve = PiecewiseCubic::new(x, y, d, Extrapolate::Error)?;
     Ok((curve.value(xq)?, curve.derivative(xq)?))
@@ -690,7 +683,9 @@ fn rule_u<T: Float>(
     need_work(work, 3 * n)?;
     let (yp, rest) = work.split_at_mut(n);
     let (d, rest) = rest.split_at_mut(n);
-    let d0 = rest.get_mut(..n).ok_or(Error::OutOfRange { name: "work" })?;
+    let d0 = rest
+        .get_mut(..n)
+        .ok_or(Error::OutOfRange { name: "work" })?;
     slopes_of(rule, x, y, d0)?;
     let base = PiecewiseCubic::new(x, y, d0, Extrapolate::Error)?;
     let s0 = base.value(xq)?;
@@ -717,7 +712,14 @@ fn rule_u<T: Float>(
         let (fwd, bwd) = ((sp - s0) / uj, (s0 - sm) / uj);
         let cen = (sp - sm) / (T::TWO * uj);
         acc = acc + (cen * uj) * (cen * uj);
-        let (diff, big) = ((fwd - bwd).abs(), if fwd.abs() > bwd.abs() { fwd.abs() } else { bwd.abs() });
+        let (diff, big) = (
+            (fwd - bwd).abs(),
+            if fwd.abs() > bwd.abs() {
+                fwd.abs()
+            } else {
+                bwd.abs()
+            },
+        );
         let floor = noise * (s0.abs() + sp.abs() + sm.abs()) / uj;
         if diff > tenth * big && diff > floor {
             switch = true;
