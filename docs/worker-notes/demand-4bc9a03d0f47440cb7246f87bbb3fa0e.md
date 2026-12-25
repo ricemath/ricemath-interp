@@ -5,3 +5,4 @@ wrote src/uncertain.rs; next compile, tests, specs, docs
 - 2026-12-25T01:55:29Z launcher: no commit for 60 s; 302 s elapsed. Files changed so far: docs/worker-notes/demand-4bc9a03d0f47440cb7246f87bbb3fa0e.md, src/lib.rs, src/uncertain.rs, tools/check_specs.py, tools/oracle/gen_interp_u.py.
 - 2026-12-25T01:57:00Z launcher: no commit for 60 s; 393 s elapsed. Files changed so far: docs/worker-notes/demand-4bc9a03d0f47440cb7246f87bbb3fa0e.md, src/lib.rs, src/uncertain.rs, tests/uncertain.rs, tools/check_specs.py, tools/oracle/gen_interp_u.py.
 module, tests, specs, docs written; waiting on generator for weights.tsv; then run tests + gate
+all tests pass; running gate
