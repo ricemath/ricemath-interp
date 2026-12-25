@@ -364,6 +364,231 @@ SPLINES = {
 }
 
 
+# Functions of mex_misc.h: name -> (summary, [(parameter, default or None, help)], call order, result).
+_P = {
+    "x": "x    real vector, abscissae, strictly increasing.",
+    "y": "y    real vector, values at x.",
+    "u_y": "u_y  real vector, standard uncertainty of each value of y (not negative).",
+    "cov": "cov  real vector or matrix, covariance of y, numel(x)-by-numel(x).",
+    "xq": "xq   real scalar, the query point (inside the grid).",
+    "u_xq": "u_xq  real scalar, standard uncertainty of xq.",
+    "kind": "kind  end rule: 0 not-a-knot, 1 natural, 2 clamped, 3 second derivative.",
+    "left": "left  slope or second derivative at the left end (kind 2 or 3).",
+    "right": "right  slope or second derivative at the right end (kind 2 or 3).",
+    "order": "order  derivative order, a whole number from 1.",
+    "points": "points  number of stencil points, a whole number.",
+    "dim": "dim  number of coordinates, 1 to 3.",
+    "pts": "pts  real vector, n*dim coordinates, point by point.",
+    "p": "p    real vector, the query point (dim or ndim values).",
+    "outside": "outside  0 error, 1 edge value, 2 extend.",
+    "axes": "axes  real vector, all axes one after the other.",
+    "axis_len": "axis_len  real vector, the length of each axis (1 to 8 axes).",
+    "z": "z    real vector, values, row-major, last axis fastest.",
+    "xyw": "x, y, w  real vectors, the three axes (strictly increasing).",
+}
+_E = ("kind", "left", "right")
+_UV = "Result: struct with value and uncertainty."
+_RS = "Result: struct with value, uncertainty and rule_switch (1 when the slope rule switches)."
+
+
+def _m(what, names, result, order=None, extra=None):
+    """Return one MISC entry; names without a default; extra: {name: help}."""
+    extra = extra or {}
+    params = [(n, None, extra.get(n, _P.get(n))) for n in names]
+    return (what, params, order or " ".join(names), result)
+
+
+MISC = {
+    "linear_u": _m("Linear interpolation with uncertainty", ("x", "y", "u_y", "xq"), _UV),
+    "linear_u_cov": _m(
+        "Linear interpolation with a covariance matrix", ("x", "y", "cov", "xq"), _UV
+    ),
+    "linear_u_xq": _m(
+        "Linear interpolation, uncertainty of the table and of xq",
+        ("x", "y", "u_y", "xq", "u_xq"),
+        _UV,
+    ),
+    "covariance_between_linear": _m(
+        "Covariance of linear values at two points",
+        ("x", "u_y", "xq1", "xq2"),
+        "Result: the covariance.",
+        extra={"xq1": "xq1  real scalar, first query point.", "xq2": "xq2  real scalar, second."},
+    ),
+    "cubic_u": _m(
+        "Cubic spline with uncertainty", ("x", "y", "u_y", *_E, "xq"), _UV
+    ),
+    "cubic_u_cov": _m(
+        "Cubic spline with a covariance matrix", ("x", "y", "cov", *_E, "xq"), _UV
+    ),
+    "cubic_u_xq": _m(
+        "Cubic spline, uncertainty of the table and of xq",
+        ("x", "y", "u_y", *_E, "xq", "u_xq"),
+        _UV,
+    ),
+    "covariance_between_cubic": _m(
+        "Covariance of cubic spline values at two points",
+        ("x", "u_y", *_E, "xq1", "xq2"),
+        "Result: the covariance.",
+        extra={"xq1": "xq1  real scalar, first query point.", "xq2": "xq2  real scalar, second."},
+    ),
+    "pchip_u": _m("PCHIP with uncertainty", ("x", "y", "u_y", "xq"), _RS),
+    "akima_u": _m("Akima interpolation with uncertainty", ("x", "y", "u_y", "xq"), _RS),
+    "pchip_u_xq": _m(
+        "PCHIP, uncertainty of the table and of xq", ("x", "y", "u_y", "xq", "u_xq"), _RS
+    ),
+    "akima_u_xq": _m(
+        "Akima, uncertainty of the table and of xq", ("x", "y", "u_y", "xq", "u_xq"), _RS
+    ),
+    "fd_weights": _m(
+        "Finite-difference weights at a point",
+        ("x0", "nodes", "order"),
+        "Result: row vector, one weight for each node.",
+        extra={"x0": "x0   real scalar, the point.", "nodes": "nodes  real vector, the nodes."},
+    ),
+    "fd_weights_all_orders": _m(
+        "Finite-difference weights of all orders",
+        ("x0", "nodes", "order"),
+        "Result: matrix, (order+1)-by-numel(nodes); row m holds the weights of order m.",
+        extra={
+            "x0": "x0   real scalar, the point.",
+            "nodes": "nodes  real vector, the nodes.",
+            "order": "order  highest derivative order, a whole number from 0.",
+        },
+    ),
+    "fd_stencil_uniform": _m(
+        "Weights of a standard stencil on spacing 1",
+        ("order", "accuracy", "kind"),
+        "Result: column vector of weights.",
+        extra={
+            "accuracy": "accuracy  accuracy order, a whole number from 1.",
+            "kind": "kind  0 central, 1 forward, 2 backward.",
+        },
+    ),
+    "noise_gain": _m(
+        "Noise gain of a weight table",
+        ("weights",),
+        "Result: sqrt(sum(weights.^2)).",
+        extra={"weights": "weights  real vector."},
+    ),
+    "derivative_sampled": _m(
+        "Derivative of sampled data at every sample",
+        ("x", "y", "order", "points"),
+        "Result: column vector, numel(x) elements.",
+    ),
+    "derivative_sampled_u": _m(
+        "Derivative of sampled data with uncertainty",
+        ("x", "y", "u_y", "order", "points"),
+        "Result: struct with value and uncertainty vectors.",
+    ),
+    "derivative_at": _m(
+        "Derivative of sampled data at one point",
+        ("x", "y", "xq", "order", "points"),
+        "Result: the derivative at xq.",
+    ),
+    "derivative_at_u": _m(
+        "Derivative of sampled data at one point, with uncertainty",
+        ("x", "y", "u_y", "xq", "order", "points"),
+        _UV,
+    ),
+    "influence_weights_linear": _m(
+        "Weights of the table values for linear interpolation",
+        ("x", "xq"),
+        "Result: column vector, numel(x) weights.",
+    ),
+    "influence_weights_cubic": _m(
+        "Weights of the table values for the cubic spline",
+        ("x", *_E, "xq"),
+        "Result: column vector, numel(x) weights.",
+    ),
+    "aaa_fit": _m(
+        "AAA rational approximation: fit",
+        ("z", "f", "tolerance", "max_degree"),
+        "Result: column vector fit, 3*m values (support points, values, weights).",
+        extra={
+            "z": "z    real vector, sample points (all different).",
+            "f": "f    real vector, values at z.",
+            "tolerance": "tolerance  relative error to reach, above 0.",
+            "max_degree": "max_degree  most support points, 1 to 60.",
+        },
+    ),
+    "aaa_eval": _m(
+        "AAA rational approximation: value",
+        ("fit", "x"),
+        "Result: the value at x.",
+        extra={"fit": "fit  real vector from aaa_fit.", "x": "x    real scalar, the point."},
+    ),
+    "linear3": _m(
+        "Trilinear interpolation",
+        ("x", "y", "w", "z", "p", "outside"),
+        "Result: column vector [value; d/dx; d/dy; d/dw]. z(i,j,k) is at (i*ny + j)*nw + k.",
+        extra={"x": _P["xyw"], "y": None, "w": None, "p": "p    real vector, 3 values."},
+    ),
+    "tricubic_slopes": _m(
+        "Slopes for tricubic interpolation",
+        ("x", "y", "w", "z"),
+        "Result: column vector of slopes; pass it to tricubic.",
+        extra={"x": _P["xyw"], "y": None, "w": None},
+    ),
+    "tricubic": _m(
+        "Tricubic interpolation",
+        ("x", "y", "w", "z", "slopes", "p", "outside"),
+        "Result: column vector [value; d/dx; d/dy; d/dw].",
+        extra={
+            "x": _P["xyw"],
+            "y": None,
+            "w": None,
+            "slopes": "slopes  real vector from tricubic_slopes.",
+            "p": "p    real vector, 3 values.",
+        },
+    ),
+    "linear_nd": _m(
+        "Multilinear interpolation on a grid",
+        ("axes", "axis_len", "z", "p", "outside"),
+        "Result: the value at p.",
+    ),
+    "linear_nd_grad": _m(
+        "Multilinear interpolation with gradient",
+        ("axes", "axis_len", "z", "p", "outside"),
+        "Result: struct with value and grad (ndim partial derivatives).",
+    ),
+    "nearest_nd": _m(
+        "Value of the nearest grid knot",
+        ("axes", "axis_len", "z", "p", "outside"),
+        "Result: the value of the nearest knot.",
+    ),
+    "idw_value": _m(
+        "Inverse-distance weighting",
+        ("dim", "pts", "y", "power", "p"),
+        "Result: the value at p.",
+        extra={
+            "y": "y    real vector, one value for each point.",
+            "power": "power  whole number from 1.",
+        },
+    ),
+    "rbf_fit": _m(
+        "Radial basis function fit",
+        ("kernel", "dim", "pts", "y", "shape", "smoothing"),
+        "Result: struct with coef (coefficients) and cond (condition estimate).",
+        extra={
+            "kernel": "kernel  0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric.",
+            "y": "y    real vector, one value for each point.",
+            "shape": "shape  shape parameter of the kernel.",
+            "smoothing": "smoothing  at least 0.",
+        },
+    ),
+    "rbf_value": _m(
+        "Radial basis function value",
+        ("kernel", "dim", "pts", "coef", "shape", "p"),
+        "Result: the value at p.",
+        extra={
+            "kernel": "kernel  0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric.",
+            "coef": "coef  real vector from rbf_fit.",
+            "shape": "shape  shape parameter of the kernel.",
+        },
+    ),
+}
+
+
 def spline_wrapper(name: str, spec: tuple) -> str:
     """Return the text of one spline wrapper file."""
     what, params, order, result = spec
@@ -423,7 +648,7 @@ def split(found: dict) -> tuple:
         if base != name or base in skipped or base in bound:
             continue
         words = {p.split()[-1].lstrip("*") for p in params}
-        if base in SPLINES or base in SPEC:
+        if base in SPLINES or base in SPEC or base in MISC:
             if base + "_f32" not in found:
                 sys.exit(f"gen_mex: the header lost rm_interp_{base}_f32")
             if base in SPEC:
@@ -636,7 +861,7 @@ def files() -> dict:
     res = {"ricemath_interp_mex_table.h": table(), "miss_hit.cfg": "enable: false\n"}
     for name in bound:
         res[f"+ricemath/+interp/{name}.m"] = wrapper(name, SPEC[name])
-    for name, spec in SPLINES.items():
+    for name, spec in {**SPLINES, **MISC}.items():
         res[f"+ricemath/+interp/{name}.m"] = spline_wrapper(name, spec)
     res["+ricemath/+interp/version.m"] = mstyle(
         "function [v, err] = version()\n%VERSION Version of the C library.\n"
