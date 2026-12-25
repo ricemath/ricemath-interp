@@ -239,14 +239,17 @@ MAIN.
         BY VALUE N1 BY REFERENCE INFO(1) BY REFERENCE RM-INTERP-ERROR-DETAIL
         RETURNING RC
     PERFORM CHECK-ERR
-    CALL "rm_interp_smoothing_spline_gcv" USING BY REFERENCE XS(1) LIN(1)
+    CALL "rm_interp_smoothing_spline_gcv" USING BY REFERENCE XS(1) NY(1)
         BY VALUE NULLP N5 LAM BY REFERENCE FIT(1) SLP(1) WORK(1)
         BY VALUE N200 BY REFERENCE INFO(1) BY REFERENCE RM-INTERP-ERROR-DETAIL
         RETURNING RC
     PERFORM CHECK-OK
-    MOVE 9 TO EXPECT
-    MOVE FIT(5) TO DIFF
-    PERFORM CHECK-NEAR
+    *> GCV on the noisy line: lambda is chosen, the fit at x = 4 stays near 4.1 (within 0.2) and lambda is above 0.
+    ADD 1 TO CHECKED
+    IF FIT(5) < 3.9 OR FIT(5) > 4.3 OR INFO(1) NOT > 0
+        ADD 1 TO FAILS
+        DISPLAY "spl: gcv result " FIT(5) " " INFO(1)
+    END-IF
     CALL "rm_interp_smoothing_spline_gcv" USING BY REFERENCE XS(1) LIN(1)
         BY VALUE NULLP N5 LAM BY REFERENCE FIT(1) SLP(1) WORK(1)
         BY VALUE N1 BY REFERENCE INFO(1) BY REFERENCE RM-INTERP-ERROR-DETAIL
