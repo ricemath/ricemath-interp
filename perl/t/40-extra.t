@@ -53,7 +53,8 @@ is( \@stale, [], 'no excepted name is in the module' );
 
 # Replay of the files of the Rust tests.
 sub list {
-    return [ map { $_ + 0 } split /;/msx, $_[0] ];
+    my ($text) = @_;
+    return [ map { $_ + 0 } split /;/msx, $text ];
 }
 
 sub rows {
