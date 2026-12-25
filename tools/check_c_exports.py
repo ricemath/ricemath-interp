@@ -14,6 +14,7 @@ Exit 0 when both lists are non-empty and equal. Exit 1 otherwise, printing each 
 is in one list only.
 """
 
+import platform
 import re
 import subprocess
 import sys
@@ -36,7 +37,7 @@ def export_names(library):
         if len(fields) != 3 or fields[1] != "T":
             continue
         name = fields[2]
-        if sys.platform == "darwin" and name.startswith("_"):
+        if platform.system() == "Darwin" and name.startswith("_"):
             name = name[1:]
         if name.startswith("rm_"):
             names.add(name)
@@ -45,7 +46,7 @@ def export_names(library):
 
 def strip_comments(text):
     """Remove block and line comments; keep newlines so that lines stay separate."""
-    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.DOTALL)
     return re.sub(r"//[^\n]*", "", text)
 
 
@@ -62,6 +63,16 @@ def strip_preprocessor(text):
     return "\n".join(lines)
 
 
+def _block_step(stack, char):
+    """Update the brace stack for one character inside a block; True when the outer block closes."""
+    if char == "{":
+        stack.append("block")
+    elif char == "}":
+        stack.pop()
+        return "block" not in stack
+    return False
+
+
 def file_level_statements(text):
     """Yield (statement, is_function_body) for each file-level statement of the text.
 
@@ -72,15 +83,10 @@ def file_level_statements(text):
     current = []
     paren = 0
     for char in text:
-        in_block = any(kind == "block" for kind in stack)
-        if in_block:
-            if char == "{":
-                stack.append("block")
-            elif char == "}":
-                stack.pop()
-                if not any(kind == "block" for kind in stack):
-                    yield "".join(current), True
-                    current = []
+        if "block" in stack:
+            if _block_step(stack, char):
+                yield "".join(current), True
+                current = []
             continue
         if char == "{":
             if "".join(current).strip() == 'extern "C"':
@@ -90,14 +96,10 @@ def file_level_statements(text):
                 stack.append("block")
                 paren = 0
         elif char == "}":
-            if stack:
-                stack.pop()
+            del stack[-1:]
             current = []
-        elif char == "(":
-            paren += 1
-            current.append(char)
-        elif char == ")":
-            paren -= 1
+        elif char in "()":
+            paren += 1 if char == "(" else -1
             current.append(char)
         elif char == ";" and paren == 0:
             yield "".join(current), False
