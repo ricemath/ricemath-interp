@@ -75,7 +75,7 @@ REPLAY_UNIT_SHARED static XLOPER12 *invoke_curve(HMODULE module, const char *nam
     int cubic = name[0] == 'c'; int integral = strstr(name, "_integral") != NULL; size_t offset = integral ? 2 : 1; size_t n = 0;
     char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", name);
     if (count < offset || !take_count(a, count, &offset, &n) || n > 1000) { check(0); return NULL; }
-    static _Thread_local XLOPER12 cells[3000]; static _Thread_local XLOPER12 sc[3]; XLOPER12 v[6]; size_t k = 0;
+    static _Thread_local XLOPER12 cells[3000]; static _Thread_local XLOPER12 sc[3]; static _Thread_local XLOPER12 v[6]; size_t k = 0;
     for (size_t i = 0; i < (cubic ? 3u : 2u); ++i) { v[k++] = take_operand(a, count, &offset, n, cells + i * n); }
     const double rule_value = (double)rule; v[k++] = operand(a, 1, sc);
     if (integral) { v[k++] = operand(a + 1, 1, sc + 1); }

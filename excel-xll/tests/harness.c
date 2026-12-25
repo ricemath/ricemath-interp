@@ -147,7 +147,7 @@ static XLOPER12 *invoke_curve(HMODULE module, const char *name, const double *a,
     int cubic = name[0] == 'c'; int integral = strstr(name, "_integral") != NULL; size_t offset = integral ? 2 : 1; size_t n = 0;
     char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", name);
     if (count < offset || !take_count(a, count, &offset, &n) || n > 1000) { check(0); return NULL; }
-    static _Thread_local XLOPER12 cells[3000]; static _Thread_local XLOPER12 sc[3]; XLOPER12 v[6]; size_t k = 0;
+    static _Thread_local XLOPER12 cells[3000]; static _Thread_local XLOPER12 sc[3]; static _Thread_local XLOPER12 v[6]; size_t k = 0;
     for (size_t i = 0; i < (cubic ? 3u : 2u); ++i) { v[k++] = take_operand(a, count, &offset, n, cells + i * n); }
     const double rule_value = (double)rule; v[k++] = operand(a, 1, sc);
     if (integral) { v[k++] = operand(a + 1, 1, sc + 1); }
@@ -457,8 +457,8 @@ static void more_reference(HMODULE module, const char *path, int influence) {
         char *f[6] = {NULL}; size_t k = 0; char *p = line;
         while (k < 6) { f[k++] = p; char *tab = strchr(p, '\t'); if (tab == NULL) { break; } *tab = '\0'; p = tab + 1; }
         if (k < 5) { check(0); continue; }
-        double a[2048]; double want[2048]; double scalar[2] = {0, 0}; XLOPER12 c1[2048]; XLOPER12 c3[3]; XLOPER12 s1; XLOPER12 s2;
-        XLOPER12 *got = NULL; ++rows;
+        double a[2048]; double want[2048]; double scalar[2] = {0, 0}; XLOPER12 c1[2048]; XLOPER12 s1; XLOPER12 s2;
+        const XLOPER12 *got = NULL; ++rows;
         if (!influence) {
             size_t nn = list_numbers(f[2], a, 2048); size_t nw = list_numbers(f[4], want, 2048);
             scalar[0] = strtod(f[1], NULL); scalar[1] = strtod(f[3], NULL);
@@ -471,7 +471,7 @@ static void more_reference(HMODULE module, const char *path, int influence) {
         size_t nx = list_numbers(f[2], a, 2048); size_t nw = list_numbers(f[4], want, 2048); scalar[0] = strtod(f[3], NULL);
         XLOPER12 x = operand(a, nx, c1); XLOPER12 q = operand(scalar, 1, &s1);
         if (strcmp(f[0], "linear") == 0) { XLOPER12 *v[] = {&x, &q}; got = call_any(module, "xll_influence_weights_linear", 2, v); }
-        else { const double e[] = {strcmp(f[0], "natural") == 0 ? 1.0 : 0.0, 0, 0}; XLOPER12 end = operand(e, 3, c3); XLOPER12 *v[] = {&x, &end, &q}; got = call_any(module, "xll_influence_weights_cubic", 3, v); }
+        else { const double e[] = {strcmp(f[0], "natural") == 0 ? 1.0 : 0.0, 0, 0}; XLOPER12 c3[3]; XLOPER12 end = operand(e, 3, c3); XLOPER12 *v[] = {&x, &end, &q}; got = call_any(module, "xll_influence_weights_cubic", 3, v); }
         double scale = 1; for (size_t i = 0; i < nw; ++i) { scale = fmax(scale, 1 + fabs(want[i])); }
         check(near_vector(got, want, nw, scale, 1e-12));
     }
