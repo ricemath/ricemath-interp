@@ -93,7 +93,7 @@ def _out_len(name: str, n: int, args: dict[str, Any]) -> int:
     return n
 
 
-def _pack(scalar: type, values: Sequence[float]) -> tuple[object, int, object]:
+def _pack(scalar: Any, values: Sequence[float]) -> tuple[object, int, object]:
     """Return (pointer, length, keep-alive) for an input array without a copy when possible."""
     ptr = ctypes.POINTER(scalar)
     if np is not None and isinstance(values, np.ndarray):
@@ -106,10 +106,10 @@ def _pack(scalar: type, values: Sequence[float]) -> tuple[object, int, object]:
 
 def _end(suffix: str, end: int | tuple[int, float, float]) -> object:
     kind, left, right = (int(end), 0.0, 0.0) if isinstance(end, int) else end
-    return STRUCTS[suffix]["end"](int(kind), left, right)
+    return STRUCTS[suffix]["end"](kind, left, right)
 
 
-def _scalar_call(name: str, suffix: str, args: dict[str, object]) -> object:
+def _scalar_call(name: str, suffix: str, args: dict[str, Any]) -> Any:
     params, ret, _ = _parse(name)
     scalar = SCALARS[suffix]
     packed = {p: _pack(scalar, args[p]) for k, p in params if k == "in"}
@@ -188,7 +188,7 @@ def _make(name: str, suffix: str) -> Callable[..., Any]:
         if len(args) > len(names) or any(p not in bound for p in names):
             msg = f"{name} takes the arguments {', '.join(names)}"
             raise TypeError(msg)
-        xq = bound.get("xq", ())
+        xq: Any = bound.get("xq", ())
         if not (many and hasattr(xq, "__len__")):
             return _scalar_call(name, suffix, bound)
         rows = [_scalar_call(name, suffix, {**bound, "xq": q}) for q in xq]

@@ -26,7 +26,7 @@ class HeaderNamesTest(unittest.TestCase):
         """Check name inside comment is ignored."""
         text = "/* rm_old_thing(double) was removed */\nint32_t rm_new_thing(double x);\n"
         assert self.names(text) == {"rm_new_thing"}
-        assert self.names("// rm_gone(void);\n") == set()
+        assert not self.names("// rm_gone(void);\n")
 
     def test_callback_parameter_is_not_a_declaration(self) -> None:
         """Check callback parameter is not a declaration."""
@@ -64,7 +64,7 @@ class HeaderNamesTest(unittest.TestCase):
 
     def test_non_prefixed_names_are_ignored(self) -> None:
         """Check non prefixed names are ignored."""
-        assert self.names("int32_t other_fn(void);\n") == set()
+        assert not self.names("int32_t other_fn(void);\n")
 
 
 if __name__ == "__main__":

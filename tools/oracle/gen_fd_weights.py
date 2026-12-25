@@ -27,7 +27,7 @@ OUT = (
 def solve(a: list[list[Fraction]], b: list[Fraction]) -> list[Fraction]:
     """Exact Gaussian elimination with row pivoting on Fractions: a x = b."""
     n = len(b)
-    rows = [[*list(r), v] for r, v in zip(a, b, strict=False)]
+    rows = [[*r, v] for r, v in zip(a, b, strict=False)]
     for col in range(n):
         pivot = next(r for r in range(col, n) if rows[r][col] != 0)
         rows[col], rows[pivot] = rows[pivot], rows[col]
