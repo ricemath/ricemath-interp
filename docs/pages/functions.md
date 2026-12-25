@@ -1378,7 +1378,6 @@ let y = [10.0, 20.0];
 assert_eq!(idw_value(1, &pts, &y, 2, &[0.5]).unwrap(), 15.0);
 ```
 
----
 ## Rational approximation (AAA)
 
 These functions are in the module `ricemath_interp::aaa`. They fit a rational function (a ratio of two polynomials) to samples with the AAA method. This suits a function that has poles. Use `use ricemath_interp::aaa::{...}`. Call `aaa_fit` once, then `aaa_eval` for each point. A tolerance that is below the noise of the data gives poles that mean nothing: the fit then shows false pole pairs, and this version does not remove them. This version has no `aaa_poles` function, because the crate has no code for eigenvalues.
@@ -1453,7 +1452,7 @@ use ricemath_interp::aaa::aaa_eval;
 assert_eq!(aaa_eval(&[1.0_f64, 5.0, 1.0], 3.0).unwrap(), 5.0);
 ```
 
-
+---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-APACHE), at your option.
