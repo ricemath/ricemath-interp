@@ -302,9 +302,43 @@ def _smooth_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
     return smoothing_spline_lambda, smoothing_spline_sse, smoothing_spline_gcv
 
 
+def _aaa_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
+    arr = ctx.arr
+    work_len = LIB.rm_interp_aaa_work_len
+    work_len.restype = _SIZE
+    work_len.argtypes = [_SIZE, _SIZE]
+    fit_c = _declare(ctx, "aaa_fit", "ppzTzpzpzs")
+    eval_c = _declare(ctx, "aaa_eval", "pzTp")
+
+    def aaa_work_len(n: int, max_degree: int) -> int:
+        """Length of the work array of `aaa_fit` for `n` samples."""
+        return int(work_len(n, max_degree))
+
+    def aaa_fit(
+        z: Sequence[float], f: Sequence[float], tolerance: float, max_degree: int
+    ) -> list[float]:
+        """Fit a rational function to `f(z)`; return support points, values and weights."""
+        out = arr(3 * max(max_degree, 1))
+        work = arr(int(work_len(len(z), max_degree)))
+        m = _SIZE(0)
+        _run(
+            fit_c,
+            [arr(z), arr(f), len(z), tolerance, max_degree, out, len(out), work, len(work), ctypes.byref(m)],
+        )
+        return list(out)[: 3 * m.value]
+
+    def aaa_eval(fit: Sequence[float], x: float) -> float:
+        """Value at `x` of the rational function that `aaa_fit` returned."""
+        res = arr(1)
+        _run(eval_c, [arr(fit), len(fit), x, res])
+        return float(res[0])
+
+    return aaa_work_len, aaa_fit, aaa_eval
+
+
 def _build(suffix: str) -> dict[str, Callable[..., object]]:
     ctx = _Ctx(suffix)
-    funcs = (*_eval_funcs(ctx), *_fit_funcs(ctx), *_smooth_funcs(ctx))
+    funcs = (*_eval_funcs(ctx), *_fit_funcs(ctx), *_smooth_funcs(ctx), *_aaa_funcs(ctx))
     result: dict[str, Callable[..., object]] = {}
     for f in funcs:
         f.__name__ += suffix
