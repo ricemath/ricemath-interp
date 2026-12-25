@@ -112,11 +112,13 @@ XLL counts are in 0..16777216; results contain 1..16384 numbers and work storage
 The XLL rejects text, blank and Boolean cells as numeric input.
 An interior knot uses the piece on its right for the second derivative.
 
+The functions for grids in 3 and more dimensions and for scattered points (LINEAR_ND to IDW_VALUE) are in the Office add-in; the XLL does not have them yet. In the Office add-in, give the axes of LINEAR_ND, LINEAR_ND_GRAD and NEAREST_ND as one range of knots and one range of axis lengths. Give scattered points one point per row.
+
 The class methods PiecewiseCubic::eval and PiecewiseCubic::integral are exposed as cubic_eval and cubic_integral.
 
 Not in this language: PiecewiseCubic::eval, PiecewiseCubic::integral, Linear::new, Linear::value, Linear::derivative, PiecewiseCubic::new, PiecewiseCubic::value, PiecewiseCubic::derivative, PiecewiseCubic::second_derivative
 
-[check_grid](#check_grid) | [check_values](#check_values) | [find_interval](#find_interval) | [cubic_spline_slopes](#cubic_spline_slopes) | [periodic_spline_slopes](#periodic_spline_slopes) | [pchip_slopes](#pchip_slopes) | [akima_slopes](#akima_slopes) | [makima_slopes](#makima_slopes) | [linear_eval](#linear_eval) | [cubic_eval](#cubic_eval) | [linear_integral](#linear_integral) | [cubic_integral](#cubic_integral) | [linear_values_sorted](#linear_values_sorted) | [cubic_values_sorted](#cubic_values_sorted) | [bilinear](#bilinear) | [bicubic_slopes](#bicubic_slopes) | [bicubic](#bicubic)
+[check_grid](#check_grid) | [check_values](#check_values) | [find_interval](#find_interval) | [cubic_spline_slopes](#cubic_spline_slopes) | [periodic_spline_slopes](#periodic_spline_slopes) | [pchip_slopes](#pchip_slopes) | [akima_slopes](#akima_slopes) | [makima_slopes](#makima_slopes) | [linear_eval](#linear_eval) | [cubic_eval](#cubic_eval) | [linear_integral](#linear_integral) | [cubic_integral](#cubic_integral) | [linear_values_sorted](#linear_values_sorted) | [cubic_values_sorted](#cubic_values_sorted) | [bilinear](#bilinear) | [bicubic_slopes](#bicubic_slopes) | [bicubic](#bicubic) | [linear_nd](#linear_nd) | [linear_nd_grad](#linear_nd_grad) | [nearest_nd](#nearest_nd) | [linear3](#linear3) | [tricubic_slopes](#tricubic_slopes) | [tricubic](#tricubic) | [rbf_fit](#rbf_fit) | [rbf_value](#rbf_value) | [idw_value](#idw_value)
 
 ### CHECK_GRID
 
@@ -1065,7 +1067,7 @@ Office add-in only. The XLL does not have this function yet.
 | Failure | Worksheet error |
 |---|---|
 | Core statuses 1..8: too few points, nonincreasing knots, nonfinite values, length mismatch, short work buffer, invalid input, outside grid, result out of range | `#NUM!` |
-| Other `InterpError` statuses, including bad selector codes (`bad_call`, status 100) | `#VALUE!` |
+| Other `InterpError` statuses, including two equal points or an ill-conditioned fit in `RBF_FIT` (status 11) and bad selector codes (`bad_call`, status 100) | `#VALUE!` |
 
 Hover over an error cell to inspect the message passed to `CustomFunctions.Error`:
 `<input>: <wrapper message>`. The wrapper message starts with the status name and
