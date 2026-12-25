@@ -71,6 +71,13 @@ use crate::{Error, Float, check_grid, check_values};
 /// - [`makima_slopes`](crate::makima_slopes): the modified Akima weights.
 /// - [`cubic_spline_slopes`](crate::cubic_spline_slopes): C2, may overshoot.
 /// - [`PiecewiseCubic::new`](crate::PiecewiseCubic::new): evaluates the curve from `d`.
+///
+/// # References
+///
+/// - Method: `docs/methods/pchip.md#pchip_slopes`.
+/// - Source: Fritsch and Carlson (1980), SIAM Journal on Numerical Analysis 17(2), 238-246, doi:10.1137/0717021. Role: formula. Locator: missing. Read: none, not read.
+/// - Source: Fritsch and Butland (1984), SIAM Journal on Scientific and Statistical Computing 5(2), 300-304, doi:10.1137/0905021. Role: formula. Locator: missing. Read: none, not read.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn pchip_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error> {
     check_grid("x", x, 2)?;
     let n = x.len();

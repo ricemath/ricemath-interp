@@ -242,6 +242,10 @@ fn deriv_local<T: Float>(
 /// # See also
 ///
 /// - [`bspline_interpolate`]: the plain interpolation call.
+///
+/// # References
+///
+/// - Method: `docs/methods/bspline.md#bspline_work_len`.
 #[must_use]
 pub fn bspline_work_len(n_coef: usize, k: usize) -> usize {
     n_coef * (3 * k + 2)
@@ -286,6 +290,12 @@ pub fn bspline_work_len(n_coef: usize, k: usize) -> usize {
 ///
 /// - [`bspline_basis_derivs`]: the derivatives of the basis.
 /// - [`bspline_value`]: the spline from the coefficients.
+///
+/// # References
+///
+/// - Method: `docs/methods/bspline.md#bspline_basis`.
+/// - Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn bspline_basis<T: Float>(t: &[T], k: usize, x: T, out: &mut [T]) -> Result<usize, Error> {
     let (_, i) = locate(t, k, x, Extrapolate::Error)?;
     if out.len() < k + 1 {
@@ -338,6 +348,12 @@ pub fn bspline_basis<T: Float>(t: &[T], k: usize, x: T, out: &mut [T]) -> Result
 /// # See also
 ///
 /// - [`bspline_basis`]: the values only.
+///
+/// # References
+///
+/// - Method: `docs/methods/bspline.md#bspline_basis_derivs`.
+/// - Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn bspline_basis_derivs<T: Float>(
     t: &[T],
     k: usize,
@@ -408,6 +424,12 @@ fn local_coef<T: Float>(c: &[T], k: usize, i: usize) -> Result<Loc<T>, Error> {
 ///
 /// - [`bspline_derivative`]: derivatives and extrapolation.
 /// - [`bspline_integral`]: the definite integral.
+///
+/// # References
+///
+/// - Method: `docs/methods/bspline.md#bspline_value`.
+/// - Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn bspline_value<T: Float>(t: &[T], c: &[T], k: usize, x: T) -> Result<T, Error> {
     bspline_derivative(t, c, k, x, 0, Extrapolate::Error)
 }
@@ -445,6 +467,12 @@ pub fn bspline_value<T: Float>(t: &[T], c: &[T], k: usize, x: T) -> Result<T, Er
 /// # See also
 ///
 /// - [`bspline_value`]: the plain value.
+///
+/// # References
+///
+/// - Method: `docs/methods/bspline.md#bspline_derivative`.
+/// - Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn bspline_derivative<T: Float>(
     t: &[T],
     c: &[T],
@@ -518,6 +546,12 @@ fn antiderivative<T: Float>(t: &[T], c: &[T], k: usize, n: usize, x: T) -> Resul
 /// # See also
 ///
 /// - [`bspline_value`]: the value.
+///
+/// # References
+///
+/// - Method: `docs/methods/bspline.md#bspline_integral`.
+/// - Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn bspline_integral<T: Float>(t: &[T], c: &[T], k: usize, a: T, b: T) -> Result<T, Error> {
     let n = check_knots(t, k)?;
     check_coef(c, n)?;
@@ -574,6 +608,12 @@ pub fn bspline_integral<T: Float>(t: &[T], c: &[T], k: usize, a: T, b: T) -> Res
 /// # See also
 ///
 /// - [`bspline_value`]: evaluates either curve.
+///
+/// # References
+///
+/// - Method: `docs/methods/bspline.md#bspline_insert_knot`.
+/// - Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn bspline_insert_knot<T: Float>(
     t: &[T],
     c: &[T],
@@ -826,6 +866,12 @@ fn interpolate_core<T: Float>(
 /// # See also
 ///
 /// - [`bspline_interpolate`]: builds the knots too.
+///
+/// # References
+///
+/// - Method: `docs/methods/bspline.md#bspline_interpolate_knots`.
+/// - Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn bspline_interpolate_knots<T: Float>(
     t: &[T],
     x: &[T],
@@ -882,6 +928,12 @@ pub fn bspline_interpolate_knots<T: Float>(
 /// # See also
 ///
 /// - [`bspline_interpolate_end`]: natural and clamped ends.
+///
+/// # References
+///
+/// - Method: `docs/methods/bspline.md#bspline_interpolate`.
+/// - Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn bspline_interpolate<T: Float>(
     x: &[T],
     y: &[T],
@@ -934,6 +986,12 @@ pub fn bspline_interpolate<T: Float>(
 /// # See also
 ///
 /// - [`bspline_interpolate`]: the plain call.
+///
+/// # References
+///
+/// - Method: `docs/methods/bspline.md#bspline_interpolate_end`.
+/// - Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn bspline_interpolate_end<T: Float>(
     x: &[T],
     y: &[T],
@@ -1048,6 +1106,12 @@ pub fn bspline_interpolate_end<T: Float>(
 /// # See also
 ///
 /// - [`bspline_interpolate_knots`]: the exact fit.
+///
+/// # References
+///
+/// - Method: `docs/methods/bspline.md#bspline_least_squares`.
+/// - Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn bspline_least_squares<T: Float>(
     t: &[T],
     x: &[T],

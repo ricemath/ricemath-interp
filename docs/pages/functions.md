@@ -120,6 +120,8 @@ These functions look at your numbers before you use them. They change nothing.
 
 **Method:** It counts the knots, then looks at each knot once.
 
+**Sources:** Method: `docs/methods/grid.md#check_grid`.
+
 ### check_values
 
 **In plain words:** Tells you if a list of values is good to use with a list of knots. Use it before you give the values to a function.
@@ -139,6 +141,8 @@ These functions look at your numbers before you use them. They change nothing.
 
 **Method:** It compares the length, then looks at each value once.
 
+**Sources:** Method: `docs/methods/grid.md#check_values`.
+
 ### find_interval
 
 **In plain words:** Tells you which piece of the knot list holds your point. Use it when you write your own code to pick a piece.
@@ -156,6 +160,8 @@ These functions look at your numbers before you use them. They change nothing.
 **It fails when:** it never fails. A point outside the knots, or a point that is not a number, still gives an end piece, so do not use the answer as proof that the point is inside.
 
 **Method:** It does a binary search (it halves the search range again and again).
+
+**Sources:** Method: `docs/methods/grid.md#find_interval`.
 
 ## Straight lines between points
 
@@ -180,6 +186,8 @@ These functions look at your numbers before you use them. They change nothing.
 
 **Method:** It checks the data and keeps it.
 
+**Sources:** not listed yet (next part).
+
 ### Linear::eval
 
 **In plain words:** Gives you the value and the steepness of the line at one point, in one call.
@@ -196,6 +204,8 @@ These functions look at your numbers before you use them. They change nothing.
 **It fails when:** `t` is not finite, or `t` is outside the knots and the rule is `Extrapolate::Error`, or the result is too large for the number type.
 
 **Method:** It finds the piece, then uses the line of that piece.
+
+**Sources:** not listed yet (next part).
 
 ### Linear::value
 
@@ -214,6 +224,8 @@ These functions look at your numbers before you use them. They change nothing.
 
 **Method:** It finds the piece, then adds the slope of the piece times the distance from its left knot.
 
+**Sources:** not listed yet (next part).
+
 ### Linear::derivative
 
 **In plain words:** Tells you how steep the line is at one point (the slope).
@@ -230,6 +242,8 @@ These functions look at your numbers before you use them. They change nothing.
 **It fails when:** `t` is not finite, or `t` is outside the knots and the rule is `Extrapolate::Error`, or the result is too large for the number type.
 
 **Method:** It divides the rise of the piece by its width.
+
+**Sources:** not listed yet (next part).
 
 ### Linear::integral
 
@@ -248,6 +262,8 @@ These functions look at your numbers before you use them. They change nothing.
 **It fails when:** `a` or `b` is not finite, a point is outside the knots and the rule is `Extrapolate::Error`, or the result is too large for the number type.
 
 **Method:** It adds the exact area of each piece (a trapezoid) between the two points.
+
+**Sources:** not listed yet (next part).
 
 ## Smooth curves from points and slopes
 
@@ -273,6 +289,8 @@ These functions look at your numbers before you use them. They change nothing.
 
 **Method:** It checks the data and keeps it.
 
+**Sources:** Method: `docs/methods/cubic.md#piecewisecubicnew`.
+
 ### PiecewiseCubic::eval
 
 **In plain words:** Gives you the value, the slope and the bend of the curve at one point, in one call.
@@ -289,6 +307,8 @@ These functions look at your numbers before you use them. They change nothing.
 **It fails when:** `t` is not finite, `t` is outside the knots and the rule is `Extrapolate::Error`, or the result is too large for the number type.
 
 **Method:** It finds the piece and evaluates its cubic and the derivatives of the cubic.
+
+**Sources:** Method: `docs/methods/cubic.md#piecewisecubiceval`.
 
 ### PiecewiseCubic::value
 
@@ -307,6 +327,8 @@ These functions look at your numbers before you use them. They change nothing.
 
 **Method:** It finds the piece and evaluates its cubic.
 
+**Sources:** Method: `docs/methods/cubic.md#piecewisecubicvalue`.
+
 ### PiecewiseCubic::derivative
 
 **In plain words:** Tells you how steep the curve is at one point.
@@ -323,6 +345,8 @@ These functions look at your numbers before you use them. They change nothing.
 **It fails when:** `t` is not finite, `t` is outside the knots and the rule is `Extrapolate::Error`, or the result is too large for the number type.
 
 **Method:** It evaluates the first derivative of the cubic of the piece.
+
+**Sources:** Method: `docs/methods/cubic.md#piecewisecubicderivative`.
 
 ### PiecewiseCubic::second_derivative
 
@@ -341,6 +365,8 @@ These functions look at your numbers before you use them. They change nothing.
 
 **Method:** It evaluates the second derivative of the cubic of the piece.
 
+**Sources:** Method: `docs/methods/cubic.md#piecewisecubicsecond_derivative`.
+
 ### PiecewiseCubic::integral
 
 **In plain words:** Tells you the area under the curve between two points.
@@ -358,6 +384,8 @@ These functions look at your numbers before you use them. They change nothing.
 **It fails when:** `a` or `b` is not finite, a point is outside the knots and the rule is `Extrapolate::Error`, or the result is too large for the number type.
 
 **Method:** It adds the exact integral of the cubic of each piece between the two points.
+
+**Sources:** Method: `docs/methods/cubic.md#piecewisecubicintegral`.
 
 ## Slopes for smooth curves
 
@@ -384,6 +412,8 @@ These functions work out the slope at each knot, so that you can build a `Piecew
 
 **Method:** It solves a tridiagonal system of equations for the slopes (the Thomas method).
 
+**Sources:** not listed yet (next part).
+
 ### periodic_spline_slopes
 
 **In plain words:** Makes the slopes for data that repeat, such as the hour of the day or an angle. The curve joins smoothly where the data wrap around.
@@ -404,6 +434,8 @@ These functions work out the slope at each knot, so that you can build a `Piecew
 
 **Method:** It solves a cyclic tridiagonal system of equations for the slopes.
 
+**Sources:** Method: `docs/methods/periodic.md#periodic_spline_slopes`. Note: The spec cites textbooks (de Boor; Moler), read none; no ref is made. Gap: source not read: the register has no read ref with a locator.
+
 ### pchip_slopes
 
 **In plain words:** Makes slopes that never let the curve overshoot your data. Use it when the data only go up or only go down, such as a running total.
@@ -422,6 +454,8 @@ These functions work out the slope at each knot, so that you can build a `Piecew
 **It fails when:** the data are wrong (too few knots, a value that is not finite, knots that do not increase, or a slice of the wrong length), or a computed slope is too large for the number type.
 
 **Method:** It uses a weighted mean of the neighbour secants (the lines between points), and it sets a slope to 0 where the data change direction.
+
+**Sources:** Method: `docs/methods/pchip.md#pchip_slopes`. Source: Fritsch and Carlson (1980), SIAM Journal on Numerical Analysis 17(2), 238-246, doi:10.1137/0717021. Role: formula. Locator: missing. Read: none, not read. Source: Fritsch and Butland (1984), SIAM Journal on Scientific and Statistical Computing 5(2), 300-304, doi:10.1137/0905021. Role: formula. Locator: missing. Read: none, not read. Gap: source not read: the register has no read ref with a locator.
 
 ### akima_slopes
 
@@ -442,6 +476,8 @@ These functions work out the slope at each knot, so that you can build a `Piecew
 
 **Method:** It uses the Akima (1970) weighted mean of the nearby secants.
 
+**Sources:** Method: `docs/methods/akima.md#akima_slopes`. Source: Akima (1970), Journal of the ACM 17(4), 589-602, doi:10.1145/321607.321609. Role: formula. Locator: missing. Read: none, not read. Gap: source not read: the register has no read ref with a locator.
+
 ### makima_slopes
 
 **In plain words:** Makes slopes like Akima, with less overshoot on flat parts. Use it for data with flat parts and bumps.
@@ -460,6 +496,8 @@ These functions work out the slope at each knot, so that you can build a `Piecew
 **It fails when:** the data are wrong (too few knots, a value that is not finite, knots that do not increase, or a slice of the wrong length), or a computed slope is too large for the number type.
 
 **Method:** It uses the modified Akima weights.
+
+**Sources:** Method: `docs/methods/akima.md#makima_slopes`. Note: The spec cites Moler (2019), a blog text, read none; no ref is made. Gap: source not read: the register has no read ref with a locator.
 
 ## Many points at once
 
@@ -484,6 +522,8 @@ Use these when you have a long sorted list of points. One pass is faster than a 
 
 **Method:** It walks forward along the knots once, so it needs time in proportion to the knots plus the points.
 
+**Sources:** Same method as `Linear::value`. Gap: same as a function of the next part.
+
 ### cubic_values_sorted
 
 **In plain words:** Gives you the values of a `PiecewiseCubic` curve at many points that are already in order.
@@ -502,6 +542,8 @@ Use these when you have a long sorted list of points. One pass is faster than a 
 **It fails when:** `out` has a different length from `t`, a point is not finite, the points are not in order, a point is outside the knots and the rule is `Extrapolate::Error`, or a value is too large for the number type. The values before the first bad point are written.
 
 **Method:** It walks forward along the knots once, so it needs time in proportion to the knots plus the points.
+
+**Sources:** Same method as `PiecewiseCubic::value`.
 
 ## B-splines of any degree
 
@@ -982,6 +1024,8 @@ These functions work with values on a rectangular grid, such as a table of heigh
 
 **Method:** It does linear interpolation in one direction, then in the other.
 
+**Sources:** Method: `docs/methods/bilinear.md#bilinear`.
+
 ### bicubic_slopes
 
 **In plain words:** Makes the slopes that `bicubic` needs. Call it once for each grid.
@@ -1002,6 +1046,8 @@ These functions work with values on a rectangular grid, such as a table of heigh
 **It fails when:** a grid or `z` is wrong, `work` or `slopes` has the wrong length, or a slope is too large for the number type.
 
 **Method:** It fits a not-a-knot cubic spline along each row and each column.
+
+**Sources:** Method: `docs/methods/bicubic.md#bicubic_slopes`. Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made. Gap: source not read: the register has no read ref with a locator.
 
 ### bicubic
 
@@ -1025,6 +1071,7 @@ These functions work with values on a rectangular grid, such as a table of heigh
 
 **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.
 
+**Sources:** Method: `docs/methods/bicubic.md#bicubic`. Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made. Gap: source not read: the register has no read ref with a locator.
 
 ## Grids in 3 and more dimensions
 

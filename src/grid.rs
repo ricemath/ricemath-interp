@@ -76,6 +76,10 @@ pub enum Extrapolate {
 ///
 /// - [`check_values`]: length and finiteness of the values on a grid.
 /// - [`find_interval`]: the piece of a point on a checked grid.
+///
+/// # References
+///
+/// - Method: `docs/methods/grid.md#check_grid`.
 pub fn check_grid<T: Float>(name: &'static str, x: &[T], min_points: usize) -> Result<(), Error> {
     if x.len() < min_points {
         return Err(Error::TooFewPoints {
@@ -140,6 +144,10 @@ pub fn check_grid<T: Float>(name: &'static str, x: &[T], min_points: usize) -> R
 /// # See also
 ///
 /// - [`check_grid`]: the checks of the knots.
+///
+/// # References
+///
+/// - Method: `docs/methods/grid.md#check_values`.
 pub fn check_values<T: Float>(name: &'static str, v: &[T], len: usize) -> Result<(), Error> {
     if v.len() != len {
         return Err(Error::LengthMismatch {
@@ -201,6 +209,10 @@ pub fn check_values<T: Float>(name: &'static str, v: &[T], len: usize) -> Result
 ///
 /// - [`check_grid`]: validates the grid first.
 /// - [`Extrapolate`]: the rule for points outside the grid in the evaluators.
+///
+/// # References
+///
+/// - Method: `docs/methods/grid.md#find_interval`.
 pub fn find_interval<T: Float>(x: &[T], t: T) -> usize {
     let n = x.len();
     if n < 2 || x.first().is_some_and(|&first| t < first) {

@@ -13,6 +13,7 @@ citations:
     locator: "missing"
     read: none
   - source: "Fornberg, B. (1988), Generation of finite difference formulas on arbitrarily spaced grids, Math. Comp. 51, 699-706 (not used, not read)"
+    work: "fornberg1988"
     locator: "missing"
     read: none
 validation:

@@ -314,14 +314,17 @@ def generate(root: Path, works: dict, funcs: dict, gaps: dict, found: dict) -> d
     if rd.exists():
         line = (f"Sources and methods: {n_complete} of {total} public functions have a complete source entry; the others are "
                 f"listed with a reason. See [docs/pages/bibliography.md](docs/pages/bibliography.md). {README_MARK}")
-        lines = [x for x in rd.read_text().splitlines() if README_MARK not in x]
-        at = next((i for i, x in enumerate(lines) if x.startswith("# ")), -1)
-        while at + 1 < len(lines) and not lines[at + 1].strip():
-            at += 1
-        at += 1
-        while at < len(lines) and lines[at].strip():
-            at += 1
-        lines[at:at] = ["", line]
+        lines = rd.read_text().splitlines()
+        hit = next((i for i, x in enumerate(lines) if README_MARK in x), None)
+        if hit is not None:
+            lines[hit] = line
+        else:
+            at = next((i for i, x in enumerate(lines) if x.startswith("# ")), -1) + 1
+            while at < len(lines) and not lines[at].strip():
+                at += 1
+            while at < len(lines) and lines[at].strip():
+                at += 1
+            lines[at:at] = ["", line]
         out["README.md"] = "\n".join(lines) + "\n"
     return out
 

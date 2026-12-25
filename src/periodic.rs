@@ -79,6 +79,12 @@ use crate::{Error, Float};
 /// - [`cubic_spline_slopes`](crate::cubic_spline_slopes): non-periodic end conditions.
 /// - [`PiecewiseCubic::new`](crate::PiecewiseCubic::new): evaluates the curve from `d`.
 /// - [`cubic_values_sorted`](crate::cubic_values_sorted): values at many sorted points.
+///
+/// # References
+///
+/// - Method: `docs/methods/periodic.md#periodic_spline_slopes`.
+/// - Note: The spec cites textbooks (de Boor; Moler), read none; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn periodic_spline_slopes<T: Float>(
     x: &[T],
     y: &[T],

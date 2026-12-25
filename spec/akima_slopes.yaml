@@ -10,6 +10,7 @@ fixture: "akima"
 formulas: "m_0..m_(n-2) the secants, m_(-1) = 2 m_0 - m_1, m_(-2) = 2 m_(-1) - m_0, m_(n-1) = 2 m_(n-2) - m_(n-3), m_n = 2 m_(n-1) - m_(n-2); w1 = |m_(i+1) - m_i|, w2 = |m_(i-1) - m_(i-2)|; d_i = m_(i-1) + (w2/(w1 + w2)) (m_i - m_(i-1)); w1 + w2 = 0 exactly: d_i = (m_(i-1) + m_i)/2; n = 2: the line. scipy Akima1DInterpolator uses a relative threshold for a small w1 + w2 and no extrapolation by default (route X uses extrapolate=True; no difference on the fixture cases)"
 citations:
   - source: "Akima, H. (1970), A new method of interpolation and smooth curve fitting based on local procedures, J. ACM"
+    work: "akima1970"
     locator: "missing"
     read: none
 validation:

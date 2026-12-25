@@ -237,6 +237,10 @@ fn linear_core<T: Float>(
 /// - [`linear_nd_grad`]: the same with the gradient.
 /// - [`linear3`]: 3 axes, value and gradient in one array.
 /// - [`nearest_nd`]: the value of the nearest knot.
+///
+/// # References
+///
+/// - Method: `docs/methods/ndgrid.md#linear_nd`.
 pub fn linear_nd<T: Float>(axes: &[&[T]], z: &[T], p: &[T], outside: Outside) -> Result<T, Error> {
     linear_core(axes, z, p, outside, None)
 }
@@ -285,6 +289,10 @@ pub fn linear_nd<T: Float>(axes: &[&[T]], z: &[T], p: &[T], outside: Outside) ->
 ///
 /// - [`linear_nd`]: value only.
 /// - [`linear3`]: 3 axes in one array.
+///
+/// # References
+///
+/// - Method: `docs/methods/ndgrid.md#linear_nd_grad`.
 pub fn linear_nd_grad<T: Float>(
     axes: &[&[T]],
     z: &[T],
@@ -333,6 +341,10 @@ pub fn linear_nd_grad<T: Float>(
 ///
 /// - [`linear_nd_grad`]: N axes.
 /// - [`tricubic`]: a smooth function on the same grid.
+///
+/// # References
+///
+/// - Same method as `linear_nd_grad`.
 pub fn linear3<T: Float>(
     x: &[T],
     y: &[T],
@@ -383,6 +395,10 @@ pub fn linear3<T: Float>(
 /// # See also
 ///
 /// - [`linear_nd`]: the smooth form.
+///
+/// # References
+///
+/// - Method: `docs/methods/ndgrid.md#nearest_nd`.
 pub fn nearest_nd<T: Float>(axes: &[&[T]], z: &[T], p: &[T], outside: Outside) -> Result<T, Error> {
     check_axes(axes, z)?;
     check_p(axes, p)?;
@@ -418,6 +434,10 @@ pub fn nearest_nd<T: Float>(axes: &[&[T]], z: &[T], p: &[T], outside: Outside) -
 /// # See also
 ///
 /// - [`tricubic_slopes`]: fills the slice.
+///
+/// # References
+///
+/// - Method: `docs/methods/ndgrid.md#tricubic_slopes_len`.
 #[must_use]
 pub fn tricubic_slopes_len(nx: usize, ny: usize, nw: usize) -> usize {
     7 * nx * ny * nw
@@ -503,6 +523,12 @@ fn along<T: Float>(
 ///
 /// - [`tricubic`]: uses the slopes.
 /// - [`bicubic_slopes`](crate::bicubic_slopes): the 2-D form.
+///
+/// # References
+///
+/// - Method: `docs/methods/ndgrid.md#tricubic_slopes`.
+/// - Note: The spec derives it from the bicubic method; de Boor was not read; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn tricubic_slopes<T: Float>(
     x: &[T],
     y: &[T],
@@ -594,6 +620,12 @@ pub fn tricubic_slopes<T: Float>(
 ///
 /// - [`tricubic_slopes`]: makes `slopes`.
 /// - [`linear3`]: the linear form.
+///
+/// # References
+///
+/// - Method: `docs/methods/ndgrid.md#tricubic`.
+/// - Note: The spec derives it from the bicubic method; de Boor was not read; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn tricubic<T: Float>(
     x: &[T],
     y: &[T],

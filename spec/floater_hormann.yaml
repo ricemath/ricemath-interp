@@ -10,9 +10,9 @@ fixture: "all"
 formulas: "weights as floater_hormann_weights; value as barycentric_rational_eval"
 citations:
   - source: "Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315"
+    work: "floater2007"
     locator: "task text, item 1 (weights, r(t) and r'(t) formulas)"
-    read: via
-    via: "the text that asked for this function; the source was not read"
+    read: none
 validation:
   - route: O
     what: "exact polynomial values: a cubic on 7 uneven points is reproduced exactly with d = 3; a quadratic on 3 points with d = 2; the exact derivative of the cubic"
