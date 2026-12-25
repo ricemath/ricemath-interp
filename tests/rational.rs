@@ -8,6 +8,11 @@ use ricemath_interp::rational::{
 };
 use ricemath_interp::{Error, Extrapolate};
 
+// Exact conversion of a small count to f64 (the tests use counts far below 2^32).
+fn f(k: usize) -> f64 {
+    f64::from(u32::try_from(k).unwrap())
+}
+
 // The cubic p(t) = 1 - 2 t + t^2/2 - t^3 and its derivative.
 fn p(t: f64) -> f64 {
     1.0 - 2.0 * t + 0.5 * t * t - t * t * t
@@ -72,7 +77,7 @@ fn derivative_of_the_cubic_is_exact() {
 fn smooth_function_error_falls_with_order_when_step_is_halved() {
     // exp on [0, 1] with d = 3: the error should fall roughly with order 4 in the step.
     let err = |n: usize| {
-        let x: Vec<f64> = (0..=n).map(|k| k as f64 / n as f64).collect();
+        let x: Vec<f64> = (0..=n).map(|k| f(k) / f(n)).collect();
         let y: Vec<f64> = x.iter().map(|&t| t.exp()).collect();
         let mut w = vec![0.0; n + 1];
         let v = floater_hormann(&x, &y, 3, &mut w, 0.37, Extrapolate::Error).unwrap();
@@ -91,13 +96,13 @@ fn runge_function_with_equal_steps_has_no_swing_at_the_ends() {
     // 1/(1 + 25 x^2) on [-1, 1] with 21 equal points and d = 3: a polynomial through the same
     // points swings near the ends; the rational interpolant must stay close to the function.
     let n = 20;
-    let x: Vec<f64> = (0..=n).map(|k| -1.0 + 2.0 * k as f64 / n as f64).collect();
+    let x: Vec<f64> = (0..=n).map(|k| -1.0 + 2.0 * f(k) / f(n)).collect();
     let y: Vec<f64> = x.iter().map(|&t| 1.0 / (1.0 + 25.0 * t * t)).collect();
     let mut w = vec![0.0; n + 1];
     floater_hormann_weights(&x, 3, &mut w).unwrap();
     let mut worst = 0.0_f64;
     for j in 0..=400 {
-        let t = -1.0 + 2.0 * j as f64 / 400.0;
+        let t = -1.0 + 2.0 * f(j) / 400.0;
         let v = barycentric_rational_eval(&x, &y, &w, t, Extrapolate::Error).unwrap();
         worst = worst.max((v - 1.0 / (1.0 + 25.0 * t * t)).abs());
     }
@@ -107,7 +112,7 @@ fn runge_function_with_equal_steps_has_no_swing_at_the_ends() {
 #[test]
 fn constant_data_is_reproduced_for_tiny_and_huge_steps() {
     for scale in [1e-200_f64, 1e150] {
-        let x: Vec<f64> = (0..6).map(|k| k as f64 * scale).collect();
+        let x: Vec<f64> = (0..6).map(|k| f(k) * scale).collect();
         let y = [1.0; 6];
         let mut w = [0.0; 6];
         let v = floater_hormann(&x, &y, 3, &mut w, 2.5 * scale, Extrapolate::Error).unwrap();
