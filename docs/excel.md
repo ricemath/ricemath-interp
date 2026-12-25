@@ -1532,6 +1532,143 @@ Office only. The XLL file does not have this function.
 
 **Method:** It scores the smoothing numbers by cross-validation (how well the curve predicts a point that it did not see), scans 2 values per power of 10, then refines the best interval 30 times.
 
+### FLOATER_HORMANN_WEIGHTS
+
+**In plain words:** Finds the weights of a rational curve that passes through your points and has no poles. Use the weights with BARYCENTRIC_RATIONAL_EVAL.
+
+**Call:** `=INTERP.FLOATER_HORMANN_WEIGHTS(x, d)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes; at least 2. |
+| `d` | integer | none | Blending degree from 0 to the node count minus 1. A value of 3 is a good start. |
+
+**Result:** A column of one weight for each node.
+
+**Errors:**
+
+`#NUM!`: Fewer than 2 nodes, nodes not increasing, a value that is not finite, or `d` above the node count minus 1.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.FLOATER_HORMANN_WEIGHTS({0,1,2,3,4},4)
+```
+
+```text
+0.0416666666667; -0.166666666667; 0.250000000000; -0.166666666667; 0.0416666666667
+```
+
+**Method:** Floater and Hormann (2007): the weights are sums of products of 1/(x_k - x_j).
+
+### BARYCENTRIC_RATIONAL_EVAL
+
+**In plain words:** Gives the value of the rational curve at a point, for weights that you give.
+
+**Call:** `=INTERP.BARYCENTRIC_RATIONAL_EVAL(x, y, w, t, extrapolate)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes; at least 2. |
+| `y` | numeric range; vector | V | Finite values; same count as x. |
+| `w` | numeric range; vector | none | Finite weights, one for each node, from FLOATER_HORMANN_WEIGHTS. |
+| `t` | number | U | Finite point to evaluate. |
+| `extrapolate` | integer | none | 0 gives an error outside the nodes. 1 uses the rational function there. Default 0. |
+
+**Result:** The value, in the unit of y.
+
+**Errors:**
+
+`#NUM!`: Fewer than 2 nodes, nodes not increasing, a value that is not finite, a length mismatch, or `t` outside the nodes with extrapolate 0. `#VALUE!`: extrapolate is not 0 or 1.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BARYCENTRIC_RATIONAL_EVAL({0,1,2,3,4},{0,1,4,9,16},{0.0416666666666667,-0.166666666666667,0.25,-0.166666666666667,0.0416666666666667},2.5,0)
+```
+
+```text
+6.25000000000
+```
+
+**Method:** Barycentric form of the second kind. At a node the result is the value at that node.
+
+### BARYCENTRIC_RATIONAL_DERIVATIVE
+
+**In plain words:** Gives the slope of the rational curve at a point, for weights that you give.
+
+**Call:** `=INTERP.BARYCENTRIC_RATIONAL_DERIVATIVE(x, y, w, t, extrapolate)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes; at least 2. |
+| `y` | numeric range; vector | V | Finite values; same count as x. |
+| `w` | numeric range; vector | none | Finite weights, one for each node, from FLOATER_HORMANN_WEIGHTS. |
+| `t` | number | U | Finite point to evaluate. |
+| `extrapolate` | integer | none | 0 gives an error outside the nodes. 1 uses the rational function there. Default 0. |
+
+**Result:** The slope, in the unit of y per unit of x.
+
+**Errors:**
+
+`#NUM!`: Fewer than 2 nodes, nodes not increasing, a value that is not finite, a length mismatch, or `t` outside the nodes with extrapolate 0. `#VALUE!`: extrapolate is not 0 or 1.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BARYCENTRIC_RATIONAL_DERIVATIVE({0,1,2,3,4},{0,1,4,9,16},{0.0416666666666667,-0.166666666666667,0.25,-0.166666666666667,0.0416666666666667},2.5,0)
+```
+
+```text
+5.00000000000
+```
+
+**Method:** Exact derivative of the barycentric form.
+
+### FLOATER_HORMANN
+
+**In plain words:** Gives the value of a rational curve through your points at one point. The curve has no poles. This does the weights and the value in one call.
+
+**Call:** `=INTERP.FLOATER_HORMANN(x, y, d, t, extrapolate)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes; at least 2. |
+| `y` | numeric range; vector | V | Finite values; same count as x. |
+| `d` | integer | none | Blending degree from 0 to the node count minus 1. A value of 3 is a good start. |
+| `t` | number | U | Finite point to evaluate. |
+| `extrapolate` | integer | none | 0 gives an error outside the nodes. 1 uses the rational function there. Default 0. |
+
+**Result:** The value, in the unit of y.
+
+**Errors:**
+
+`#NUM!`: Fewer than 2 nodes, nodes not increasing, a value that is not finite, a length mismatch, or `t` outside the nodes with extrapolate 0. `#VALUE!`: extrapolate is not 0 or 1. `#NUM!` also when d is above the node count minus 1.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.FLOATER_HORMANN({0,1,2,3,4},{0,1,4,9,16},4,2.5,0)
+```
+
+```text
+6.25000000000
+```
+
+**Method:** FLOATER_HORMANN_WEIGHTS followed by BARYCENTRIC_RATIONAL_EVAL.
+
 ## Errors
 
 | Failure | Worksheet error |

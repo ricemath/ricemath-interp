@@ -6,9 +6,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import * as basic from "../src/functions.ts";
+import * as rational from "../src/rational.ts";
 import * as splines from "../src/splines.ts";
 
-const functions = { ...basic, ...splines };
+const functions = { ...basic, ...splines, ...rational };
 
 const wasmPath = process.env.RICEMATH_INTERP_WASM;
 assert.ok(wasmPath);
@@ -33,7 +34,7 @@ await test("Given JSDoc, when checked, then metadata matches every exported func
   ) as {
     functions: { id: string; parameters: { type: string; dimensionality: string }[] }[];
   };
-  assert.equal(metadata.functions.length, 39);
+  assert.equal(metadata.functions.length, 43);
   assert.deepEqual(
     metadata.functions[0]?.parameters.map((p) => [p.type, p.dimensionality]),
     [

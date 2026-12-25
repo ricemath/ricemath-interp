@@ -192,8 +192,8 @@ mod tests {
     #[test] fn names_and_version() {
         assert_eq!(status_name(100), c"bad_call");
         assert_eq!(version().to_str().unwrap(), ricemath_interp::VERSION);
-        assert_eq!(FUNCTION_NAMES.len(), 39); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
-        assert_eq!(rm_interp_wasm_function_count(), 39); assert_eq!(rm_interp_wasm_function_name(39), 0);
+        assert_eq!(FUNCTION_NAMES.len(), 43); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
+        assert_eq!(rm_interp_wasm_function_count(), 43); assert_eq!(rm_interp_wasm_function_name(43), 0);
     }
 }
 
@@ -246,7 +246,7 @@ pub fn error_record(e: &Error) -> RmInterpError { let mut r = RmInterpError { st
     text(&mut r.name, name); r }
 
 /// Function numbers for the interpolation core.
-pub const FUNCTION_NAMES: [&CStr; 39] = [
+pub const FUNCTION_NAMES: [&CStr; 43] = [
     c"check_grid",
     c"check_values",
     c"find_interval",
@@ -286,6 +286,10 @@ pub const FUNCTION_NAMES: [&CStr; 39] = [
     c"smoothing_spline_lambda",
     c"smoothing_spline_sse",
     c"smoothing_spline_gcv",
+    c"floater_hormann_weights",
+    c"barycentric_rational_eval",
+    c"barycentric_rational_derivative",
+    c"floater_hormann",
 ];
 /// Invalid function, outside rule, count or argument header.
 pub const RM_INTERP_WASM_BAD_CALL: i32 = 100;
@@ -353,6 +357,9 @@ pub fn call<T: Float>(
         // The spline functions are numbered 26 to 38 in the call table; the code below counts them from 17.
         return call_splines::<T>(function - 9, code, args, out);
     }
+    if (39..=42).contains(&function) {
+        return call_rational::<T>(function, code, args, out);
+    }
     let fixed = match function {
         0 | 2 => 1,
         1 => 0,
@@ -395,6 +402,52 @@ pub fn call<T: Float>(
                     out.push(curve.integral(a, T::from_f64(arg(1)))?.to_f64());
                 }
             }
+        }
+    }
+    Ok(())
+}
+/// Functions 39 to 42: Floater-Hormann rational interpolation. The header is `d, n` (30),
+/// `t, n` (40 and 41) or `t, d, n` (42), then `x`, `y` and `w` as the function needs.
+/// The result is the weights (39), or the value or slope.
+fn call_rational<T: Float>(
+    function: u32,
+    code: i32,
+    args: &[f64],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    use ricemath_interp::rational as r;
+    let fixed = if function == 42 { 3 } else { 2 };
+    if args.len() < fixed {
+        return Err(Fault::BadCall("too few fixed arguments"));
+    }
+    length(Some(args.len()))?;
+    let arg = |i: usize| args.get(i).copied().unwrap_or(0.0);
+    let values: Vec<T> = args.iter().skip(fixed).map(|&v| T::from_f64(v)).collect();
+    let (x, rest) = take(&values, count(arg(fixed - 1))?);
+    let n = x.len();
+    let (y, rest) = take(rest, n);
+    let t = T::from_f64(arg(0));
+    match function {
+        39 => {
+            // The header is `d, n`, then only `x`: `y` and `w` are not read.
+            let mut w = vec![T::ZERO; n];
+            r::floater_hormann_weights(x, count(arg(0))?, &mut w)?;
+            out.extend(w.into_iter().map(T::to_f64));
+        }
+        40 | 41 => {
+            let w = take(rest, n).0;
+            let ext = outside_rule(code)?;
+            let v = if function == 40 {
+                r::barycentric_rational_eval(x, y, w, t, ext)?
+            } else {
+                r::barycentric_rational_derivative(x, y, w, t, ext)?
+            };
+            out.push(v.to_f64());
+        }
+        _ => {
+            let ext = outside_rule(code)?;
+            let mut w = vec![T::ZERO; n];
+            out.push(r::floater_hormann(x, y, count(arg(1))?, &mut w, t, ext)?.to_f64());
         }
     }
     Ok(())

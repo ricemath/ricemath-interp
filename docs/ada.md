@@ -632,6 +632,10 @@ Not in this language: Linear::new, Linear::eval, Linear::value, Linear::derivati
 
 The Ada library has no `Linear` type, no `PiecewiseCubic` type and no sorted batch functions. Use `Cubic.Eval` and `Cubic.Integral` with the slopes from the slope procedures. Loop over the scalar functions for many points.
 
+## Rational interpolation without poles
+
+The child package `RiceMath_Interp.Rational` has `Floater_Hormann_Weights (X, D, W)`, `Barycentric_Rational_Eval`, `Barycentric_Rational_Derivative` and `Floater_Hormann`. `X` is strictly increasing with at least 2 nodes; `D` is from 0 to N-1, and 3 is a good start. `W` has one weight for each node. The errors are the same as for the Rust functions: too few nodes, nodes that do not increase, a value that is not finite, `D` above N-1, and a `W` that is too short (`Buffer_Too_Short`). The tests are in `Check_Rational` of `ada/tests`.
+
 ## Errors
 
 An error is a value of the type `Error`. The field `Kind` tells which one it is. `Message` gives the text.
