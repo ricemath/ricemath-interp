@@ -1,0 +1,8 @@
+INTERP-USER-PAGES-HAVE-NO-INTERNAL-TEXT: remove task names and plan rows from user text
+
+Citation fields of spec/ and doc comments of src/aaa.rs and src/rational.rs no
+longer name tasks, plan rows or private files. Add tools/check_user_text.py with
+a self-test and a gate step that fails on "plan row", task names and "Row" or
+"task" before a task name.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
