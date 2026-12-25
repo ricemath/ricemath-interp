@@ -2,6 +2,10 @@
 
 This file lists what is new in each release for a user of `ricemath-interp`.
 
+## C, C#, Java and Python (unreleased)
+
+- New in the C library, C#, Java and Python: grids in 3 and more dimensions (`linear_nd`, `linear_nd_grad`, `linear3`, `nearest_nd`, `tricubic_slopes`, `tricubic`) and scattered points (`rbf_fit`, `rbf_value`, `idw_value`), each with a `float` form. No present function changed.
+
 ## Perl and Excel (unreleased)
 
 - New in Perl: `linear_values_sorted` and `cubic_values_sorted` (and `_f32`). New in Excel: `INTERP.LINEAR_VALUES_SORTED` and `INTERP.CUBIC_VALUES_SORTED`. They evaluate many sorted points in one call. R has a user page now.
