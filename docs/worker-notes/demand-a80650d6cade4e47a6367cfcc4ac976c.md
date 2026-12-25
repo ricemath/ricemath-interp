@@ -1,1 +1,2 @@
 Plan: port src/aaa.rs to Go first, then Ada, wasm, excel; replay tests/aaa_data/aaa.tsv; docs+changelog; commit per language.
+Go port done+committed (go/aaa.go). Next Ada.
