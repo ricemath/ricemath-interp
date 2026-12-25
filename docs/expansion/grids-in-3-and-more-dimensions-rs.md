@@ -65,4 +65,4 @@ bit for bit. New tests run in under 1 s.
 
 ## Languages that have the functions now
 
-Rust, Go (`go/ndgrid.go`, a native port) and Ada (`ada/src/ricemath_interp-ndgrid.ads`, a native port; the result is a record, not an exception). WebAssembly and the Excel add-in: not yet; they are the next task. The other languages: later rows.
+Rust, Go (`go/ndgrid.go`, `go/scattered.go`; native ports), Ada (`ada/src/ricemath_interp-ndgrid.ads`, `ada/src/ricemath_interp-scattered.ads`; native ports; the result is a record, not an exception), WebAssembly and JavaScript (`wasm/src/grids.rs` calls 17 to 25, `wasm/js/interp.js`; Excel: `excel/src/functions.ts`; the Office add-in, not the XLL). The length helpers are not in JavaScript or Excel; the fit and slopes calls size their own lists. The other languages: later rows.

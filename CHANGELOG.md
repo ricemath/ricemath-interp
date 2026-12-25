@@ -6,9 +6,9 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 - New in Perl: `linear_values_sorted` and `cubic_values_sorted` (and `_f32`). New in Excel: `INTERP.LINEAR_VALUES_SORTED` and `INTERP.CUBIC_VALUES_SORTED`. They evaluate many sorted points in one call. R has a user page now.
 
-## Go and Ada (unreleased)
+## Go, Ada, WebAssembly and Excel (unreleased)
 
-- New in Go and Ada: interpolation on grids with 1 to 8 axes and tricubic interpolation in 3 dimensions (`LinearND`, `LinearNDGrad`, `Linear3`, `NearestND`, `TricubicSlopes`, `Tricubic`) and interpolation between scattered points (`RBFFit`, `RBFValue`, `IDWValue`). Ada has the new error values `Duplicate_Points` and `Ill_Conditioned`. WebAssembly and Excel do not have these functions yet.
+- New in Go, Ada, WebAssembly (JavaScript) and the Excel add-in: interpolation on grids with 1 to 8 axes and tricubic interpolation in 3 dimensions (`LinearND`, `LinearNDGrad`, `Linear3`, `NearestND`, `TricubicSlopes`, `Tricubic`) and interpolation between scattered points (`RBFFit`, `RBFValue`, `IDWValue`; in JavaScript `linearNd`, `rbfFit` and the like; in Excel `LINEAR_ND`, `RBF_FIT` and the like; wasm calls 17 to 25). Ada has the new error values `Duplicate_Points` and `Ill_Conditioned`. The XLL does not have them yet.
 
 ## Rust (unreleased)
 
