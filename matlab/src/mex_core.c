@@ -362,7 +362,9 @@ static const struct { const char *name; size_t nargs; } sp_list[] = {
     {"bspline_derivative", 6}, {"bspline_integral", 5}, {"bspline_insert_knot", 4},
     {"bspline_interpolate_knots", 4}, {"bspline_interpolate", 3},
     {"bspline_interpolate_end", 6}, {"bspline_least_squares", 4},
-    {"smoothing_spline_lambda", 4}, {"smoothing_spline_sse", 4}, {"smoothing_spline_gcv", 4}};
+    {"smoothing_spline_lambda", 4}, {"smoothing_spline_sse", 4}, {"smoothing_spline_gcv", 4},
+    {"floater_hormann_weights", 2}, {"barycentric_rational_eval", 5},
+    {"barycentric_rational_derivative", 5}, {"floater_hormann", 5}};
 
 static int is_spline(const char *name, size_t *nargs)
 {

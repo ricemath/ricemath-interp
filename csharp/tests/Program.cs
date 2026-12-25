@@ -25,6 +25,7 @@ internal static class Tests
             case "replay": Replay.Run(args[1]); break;
             case "coverage": Coverage(args[1], args[2]); break;
             case "splines": Splines.Run(args[1]); break;
+            case "rational": Rational.Run(); break;
             case "grids": Grids.Run(args[1], args[2]); break;
             case "errors": Errors(); break;
             case "threads": Threads(); break;

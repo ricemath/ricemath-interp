@@ -265,6 +265,38 @@ internal static unsafe partial class Native
 
     [LibraryImport(Lib)]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_floater_hormann_weights(double* x, nuint n, nuint d, double* w, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_barycentric_rational_eval(double* x, double* y, double* w, nuint n, double t, int extrapolate, double* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_barycentric_rational_derivative(double* x, double* y, double* w, nuint n, double t, int extrapolate, double* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_floater_hormann(double* x, double* y, nuint n, nuint d, double* w, double t, int extrapolate, double* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_floater_hormann_weights_f32(float* x, nuint n, nuint d, float* w, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_barycentric_rational_eval_f32(float* x, float* y, float* w, nuint n, float t, int extrapolate, float* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_barycentric_rational_derivative_f32(float* x, float* y, float* w, nuint n, float t, int extrapolate, float* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_floater_hormann_f32(float* x, float* y, nuint n, nuint d, float* w, float t, int extrapolate, float* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial int rm_interp_linear_nd(double* axes, nuint* axis_len, nuint ndim, double* z, nuint nz, double* p, nuint np, int outside, double* outv, ErrorDetail* detail);
 
     [LibraryImport(Lib)]

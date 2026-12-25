@@ -670,6 +670,31 @@ Not in this language: Linear::new, Linear::value, Linear::derivative, PiecewiseC
 
 R has no curve object and no function that returns a value with its slopes. Use `linear_eval`, `cubic_eval` and the `*_values_sorted` functions for values, and compute a slope from `cubic_spline_slopes`, `pchip_slopes`, `akima_slopes` or `makima_slopes`. Single precision is not offered: all numbers are double precision.
 
+## Rational interpolation without poles
+
+**In plain words:** A Floater-Hormann curve passes through your points and has no pole, for any spacing of the points. Make the weights once from the knots `x` (strictly increasing, in one unit) and the degree `d` (a whole number from 0 to n - 1; 3 is a good start). Then read the value or the first derivative at a point `t` (the unit of `x`). The value has the unit of `y`; the derivative has the unit of `y` per unit of `x`; the weights have no unit. A point `t` outside the knots is an `outside_grid` error unless you ask to extrapolate; `d` above n - 1 or vectors of different length are errors too.
+
+| Call | Result |
+|---|---|
+| `floater_hormann_weights(x, d)` | numeric vector of n weights |
+| `barycentric_rational_eval(x, y, w, t, extrapolate = "error")` | the value at `t` |
+| `barycentric_rational_derivative(x, y, w, t, extrapolate = "error")` | the first derivative at `t` |
+| `floater_hormann(x, y, d, t, extrapolate = "error")` | the value at `t`, weights made inside |
+
+[1] 6.25
+```r
+library(ricemathinterp)
+print(round(floater_hormann(0:4, c(0, 1, 4, 9, 16), 4, 2.5), 9))
+```
+
+**Example:**
+
+`extrapolate` is `"error"` or `"end_piece"` as in the other R functions. Doubles only; a single-precision call is not offered in R, which has no single type.
+
+```text
+Errors are R conditions of the classes `ricemath_interp_outside_grid` and `ricemath_interp_error`. The tests are in `r/tests/testthat/test-rational.R`.
+```
+
 ## Errors
 
 A rejected input stops with a condition of class `c("ricemath_interp_<kind>", "ricemath_interp_error", "error", "condition")`. Catch it with `tryCatch`. The condition has these fields:

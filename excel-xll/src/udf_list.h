@@ -12,3 +12,7 @@ UDF(bicubic_slopes, BICUBIC_SLOPES, GRID_SLOPE, "Row-major zx, zy, zxy blocks in
 UDF(bicubic, BICUBIC, BICUBIC, "Value, dx, dy in z, z/x, z/y units; slopes=[zx,zy,zxy]; p=[px,py]; extrapolate integer 0 or 1.")
 UDF(linear_values_sorted, LINEAR_VALUES_SORTED, LINEAR_SORTED, "Values at sorted points in y units; x knots and t points share one unit; extrapolate integer 0 or 1.")
 UDF(cubic_values_sorted, CUBIC_VALUES_SORTED, CUBIC_SORTED, "Values at sorted points in y units; d slopes in y/x units; extrapolate integer 0 or 1.")
+UDF(floater_hormann_weights, FLOATER_HORMANN_WEIGHTS, RATIONAL_WEIGHTS, "Weights (no unit) of a pole-free rational curve; x knots in one unit; d blending degree, integer 0 to n-1.")
+UDF(barycentric_rational_eval, BARYCENTRIC_RATIONAL_EVAL, RATIONAL_EVAL, "Value in y units at t; x, t share one unit; w from FLOATER_HORMANN_WEIGHTS; extrapolate integer 0 or 1.")
+UDF(barycentric_rational_derivative, BARYCENTRIC_RATIONAL_DERIVATIVE, RATIONAL_EVAL, "Derivative in y/x units at t; w from FLOATER_HORMANN_WEIGHTS; extrapolate integer 0 or 1.")
+UDF(floater_hormann, FLOATER_HORMANN, RATIONAL_FH, "Value in y units at t of a pole-free rational curve; d integer 0 to n-1 (3 is a good start); extrapolate integer 0 or 1.")

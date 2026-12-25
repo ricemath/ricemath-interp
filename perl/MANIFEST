@@ -19,4 +19,5 @@ t/21-dist.t
 t/22-pod.t
 t/30-sorted.t
 t/30-splines.t
+t/31-rational.t
 t/lib/Replay.pm

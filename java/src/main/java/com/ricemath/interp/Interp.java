@@ -957,6 +957,112 @@ public final class Interp {
     }
 
     /**
+     * Floater-Hormann weights of blending degree d for the nodes x.
+     *
+     * @param x the nodes, strictly increasing
+     * @param d the blending degree, 0 to x.length - 1
+     * @return the weights, as many as x
+     */
+    public static double[] floaterHormannWeights(double[] x, int d) {
+        return (double[]) RationalImpl.weights(x, d);
+    }
+
+    /**
+     * The value of the rational interpolant with weights w at t.
+     *
+     * @param x the nodes
+     * @param y the values at the nodes
+     * @param w the weights of floaterHormannWeights
+     * @param t the point
+     * @param ext what to do outside the nodes
+     * @return the value
+     */
+    public static double barycentricRationalEval(double[] x, double[] y, double[] w, double t, Extrapolate ext) {
+        return RationalImpl.eval(0, x, y, w, 0, t, ext);
+    }
+
+    /**
+     * The first derivative of the rational interpolant with weights w at t.
+     *
+     * @param x the nodes
+     * @param y the values at the nodes
+     * @param w the weights of floaterHormannWeights
+     * @param t the point
+     * @param ext what to do outside the nodes
+     * @return the derivative
+     */
+    public static double barycentricRationalDerivative(double[] x, double[] y, double[] w, double t, Extrapolate ext) {
+        return RationalImpl.eval(1, x, y, w, 0, t, ext);
+    }
+
+    /**
+     * The Floater-Hormann interpolant at t (weights and value in one call).
+     *
+     * @param x the nodes, strictly increasing
+     * @param y the values at the nodes
+     * @param d the blending degree, 0 to x.length - 1
+     * @param t the point
+     * @param ext what to do outside the nodes
+     * @return the value
+     */
+    public static double floaterHormann(double[] x, double[] y, int d, double t, Extrapolate ext) {
+        return RationalImpl.eval(2, x, y, null, d, t, ext);
+    }
+
+    /**
+     * Floater-Hormann weights of blending degree d for the nodes x.
+     *
+     * @param x the nodes, strictly increasing
+     * @param d the blending degree, 0 to x.length - 1
+     * @return the weights, as many as x
+     */
+    public static float[] floaterHormannWeights(float[] x, int d) {
+        return (float[]) RationalImpl.weights(x, d);
+    }
+
+    /**
+     * The value of the rational interpolant with weights w at t.
+     *
+     * @param x the nodes
+     * @param y the values at the nodes
+     * @param w the weights of floaterHormannWeights
+     * @param t the point
+     * @param ext what to do outside the nodes
+     * @return the value
+     */
+    public static double barycentricRationalEval(float[] x, float[] y, float[] w, float t, Extrapolate ext) {
+        return RationalImpl.eval(0, x, y, w, 0, t, ext);
+    }
+
+    /**
+     * The first derivative of the rational interpolant with weights w at t.
+     *
+     * @param x the nodes
+     * @param y the values at the nodes
+     * @param w the weights of floaterHormannWeights
+     * @param t the point
+     * @param ext what to do outside the nodes
+     * @return the derivative
+     */
+    public static double barycentricRationalDerivative(float[] x, float[] y, float[] w, float t, Extrapolate ext) {
+        return RationalImpl.eval(1, x, y, w, 0, t, ext);
+    }
+
+    /**
+     * The Floater-Hormann interpolant at t (weights and value in one call).
+     *
+     * @param x the nodes, strictly increasing
+     * @param y the values at the nodes
+     * @param d the blending degree, 0 to x.length - 1
+     * @param t the point
+     * @param ext what to do outside the nodes
+     * @return the value
+     */
+    public static double floaterHormann(float[] x, float[] y, int d, float t, Extrapolate ext) {
+        return RationalImpl.eval(2, x, y, null, d, t, ext);
+    }
+
+    /**
      * The multilinear value at p on a grid of 1 to 8 axes.
      *
      * @param axes one array of rising knots for each axis

@@ -17,7 +17,7 @@ custom-function runtime is available. The XLL runs in Windows desktop Excel,
 needs no web server and avoids the JavaScript/WebAssembly boundary on large
 sheets. It is intended to be faster there; no benchmark is claimed here.
 Both routes use the same names `INTERP.<ID>`, so load only one at a time.
-The XLL currently exposes the eleven functions below; the Office.js route also
+The XLL currently exposes the functions below; the Office.js route also
 has curve evaluation, integration and sorted batch functions.
 
 ## Functions
@@ -58,11 +58,21 @@ value units. Counts, indices and enum numbers are dimensionless.
 | `INTERP.BICUBIC` | `x,y,z,slopes,p,extrapolate` (2-D rules) | `[value,dx,dy]` (`Z,Z/X,Z/Y`) | `rm_interp_bicubic` |
 | `INTERP.LINEAR_VALUES_SORTED` | `x,y,t,extrapolate` (`U,V,U`, `t` finite and sorted up, `extrapolate` 0 or 1) | One row of `m` values (`V`), one for each point of `t` | `rm_interp_linear_values_sorted` |
 | `INTERP.CUBIC_VALUES_SORTED` | `x,y,d,t,extrapolate` (`U,V,V/U,U`, `d` one slope for each knot) | One row of `m` values (`V`), one for each point of `t` | `rm_interp_cubic_values_sorted` |
+| `INTERP.FLOATER_HORMANN_WEIGHTS` | `x,d` (`U`, 1-D knots; `d` integer `0..n-1`) | `n` weights (no unit) | `rm_interp_floater_hormann_weights` |
+| `INTERP.BARYCENTRIC_RATIONAL_EVAL` | `x,y,w,t,extrapolate` (`U,V`, weights from `FLOATER_HORMANN_WEIGHTS`, `t` in `U`) | Value (`V`) | `rm_interp_barycentric_rational_eval` |
+| `INTERP.BARYCENTRIC_RATIONAL_DERIVATIVE` | `x,y,w,t,extrapolate` (`U,V`, weights as above) | First derivative (`V/U`) | `rm_interp_barycentric_rational_derivative` |
+| `INTERP.FLOATER_HORMANN` | `x,y,d,t,extrapolate` (`U,V`; `d` integer `0..n-1`, 3 is a good start) | Value (`V`) | `rm_interp_floater_hormann` |
 
 Example: `=INTERP.LINEAR_VALUES_SORTED({0,1,2},{12,14,18},{0.5,1.5},0)` gives the row `13, 16`.
 `=INTERP.CUBIC_VALUES_SORTED({0,1,2},{12,14,18},{1,3,5},{0.5,1.5},0)` gives the row `12.75, 15.75`.
 An unsorted `t`, a point outside the knots with `extrapolate` 0, a wrong length or an `extrapolate` other than 0 or 1
 gives `#NUM!`. The row can have at most 16384 cells.
+
+The rational functions give a smooth curve through the points with no pole, for any spacing of the points.
+Make the weights once with `FLOATER_HORMANN_WEIGHTS`, then call `BARYCENTRIC_RATIONAL_EVAL` or `BARYCENTRIC_RATIONAL_DERIVATIVE` for each point `t`; `FLOATER_HORMANN` does both in one call.
+`x` is strictly increasing, and `x`, `y` and `w` have the same length. Example: `=INTERP.FLOATER_HORMANN({0,1,2,3,4},{0,1,4,9,16},4,2.5,0)` gives `6.25`.
+A point outside the knots with `extrapolate` 0, a `d` above `n-1`, a wrong length or an `extrapolate` other than 0 or 1 gives `#NUM!`.
+The tests are in `excel-xll/tests/harness.c`. The single-precision C functions are not offered: Excel works in double.
 
 `FIND_INTERVAL` validates its grid. An interior knot belongs to the piece on
 its right; outside points select the first or last piece.

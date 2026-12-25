@@ -8,4 +8,6 @@ export(interp_version, check_grid, check_values, find_interval,
        bspline_basis, bspline_basis_derivs, bspline_value, bspline_derivative,
        bspline_integral, bspline_insert_knot, bspline_interpolate_knots,
        bspline_interpolate, bspline_interpolate_end, bspline_least_squares,
-       smoothing_spline_lambda, smoothing_spline_sse, smoothing_spline_gcv)
+       smoothing_spline_lambda, smoothing_spline_sse, smoothing_spline_gcv,
+       floater_hormann_weights, barycentric_rational_eval,
+       barycentric_rational_derivative, floater_hormann)

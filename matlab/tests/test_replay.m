@@ -23,7 +23,9 @@ function test_replay()
     end
     names = ricemath_interp_mex('functions');
     % The spline commands have no trace lines; test_splines.m covers them.
-    names = names(cellfun('isempty', regexp(names, '^(bspline_|smoothing_spline_)', 'once')));
+    % The Floater-Hormann commands have no trace lines either; test_rational.m covers them.
+    skip = '^(bspline_|smoothing_spline_|floater_hormann|barycentric_rational_)';
+    names = names(cellfun('isempty', regexp(names, skip, 'once')));
     functions = cellfun(@(name) str2func(['ricemath.interp.' name]), names, ...
                         'UniformOutput', false);
     seen = false(2, numel(names));

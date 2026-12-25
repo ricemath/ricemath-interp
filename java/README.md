@@ -411,6 +411,30 @@ The output is `0.25`.
 
 **Options:** `smoothingSplineSse(x, y, w, target)` finds the `lambda` that gives the squared error `target`. `smoothingSplineGcv(x, y, w)` picks `lambda` by cross-validation.
 
+## Rational interpolation without poles
+
+**In plain words:** A Floater-Hormann curve passes through your points and has no pole, for any spacing of the points. Make the weights once from the knots `x` (strictly increasing, in one unit) and the degree `d` (a whole number from 0 to n - 1; 3 is a good start). Then read the value or the first derivative at a point `t` (the unit of `x`). The value has the unit of `y`; the derivative has the unit of `y` per unit of `x`; the weights have no unit. A point `t` outside the knots is an `outside_grid` error unless you ask to extrapolate; `d` above n - 1 or vectors of different length are errors too.
+
+| Call | Result |
+|---|---|
+| `double[] floaterHormannWeights(double[] x, int d)` | the n weights |
+| `double barycentricRationalEval(double[] x, double[] y, double[] w, double t, Extrapolate ext)` | the value at `t` |
+| `double barycentricRationalDerivative(double[] x, double[] y, double[] w, double t, Extrapolate ext)` | the first derivative at `t` |
+| `double floaterHormann(double[] x, double[] y, int d, double t, Extrapolate ext)` | the value at `t`, weights made inside |
+
+6.250000
+```java
+System.out.printf("%.6f%n", Interp.floaterHormann(new double[]{0, 1, 2, 3, 4}, new double[]{0, 1, 4, 9, 16}, 4, 2.5, Extrapolate.ERROR));
+```
+
+**Example:**
+
+Each call has an overload for `float[]` (single precision). `ext` is `Extrapolate.ERROR` or `Extrapolate.END_PIECE`.
+
+```text
+Errors throw `InterpException`, as the other calls do. The tests are in `java/src/test/java/RationalTest.java`.
+```
+
 ### Grids in 3 and more dimensions
 
 A grid has 1 to 8 axes. Each axis rises and has at least 2 knots. `z` holds the values with the last axis changing fastest: for axes of 2, 3 and 2 knots, `z[(i * 3 + j) * 2 + k]`. `Outside` is `ERROR` (a point outside the grid throws), `EDGE` (the nearest edge value) or `EXTEND` (the end cell goes on). Each method has a `double` form and a `float` form.

@@ -59,6 +59,7 @@ catch (InterpException ex)
 ```text
 value 15.625000000000002, slope 18.750000000000004, curvature 15
 area 20
+rational 15.625
 error NotIncreasing in x at index 2
 ```
 
@@ -246,6 +247,28 @@ Console.WriteLine(Interp.BsplineValue(t, c, 1, 0.25));
 ```
 
 The output is `0.25`.
+
+### Rational interpolation without poles (Floater-Hormann)
+
+A rational curve through your points that has no poles for any real `t`. Use it when a polynomial swings at the ends. The blending degree `d` is 0 to `x.Length - 1`; 3 is a good start. Each method has a `double` form and a `float` form.
+
+### `FloaterHormann`
+
+**In plain words:** Draws a rational curve through your points and reads it at one point. Call this first; the others come after.
+
+`FloaterHormann(x, y, d, t, extrapolate)`. The `x` values rise (at least 2 values); `y` has the same length. Result: the value at `t`, in the unit of `y`. `Extrapolate.Error` throws `OutsideGrid` when `t` is outside `x`; `Extrapolate.EndPiece` continues the formula. It throws `InvalidInput` when `d` is too large.
+
+### `FloaterHormannWeights`
+
+`FloaterHormannWeights(x, d)`. Result: one weight for each node. Keep them to read many points.
+
+### `BarycentricRationalEval`
+
+`BarycentricRationalEval(x, y, w, t, extrapolate)`. Reads the curve with the weights `w` of `FloaterHormannWeights`. Result: the value at `t`.
+
+### `BarycentricRationalDerivative`
+
+`BarycentricRationalDerivative(x, y, w, t, extrapolate)`. Like `BarycentricRationalEval`. Result: the slope at `t`, in the unit of `y` per unit of `x`.
 
 ### `SmoothingSplineLambda`
 
