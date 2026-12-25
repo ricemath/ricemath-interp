@@ -6,7 +6,8 @@ with Ada.Text_IO;
 package body Coverage_Check is
 
    type Name_Access is access constant String;
-   type Entry_Type (Kind : Character) is record
+   type Entry_Type is record
+      Kind   : Character;
       C_Name : Name_Access;
       File   : Name_Access;  --  the child package, for example "bspline"; "" for any
       Ada    : Name_Access;  --  the Ada subprogram, or the reason for Kind 'R'
@@ -18,7 +19,7 @@ package body Coverage_Check is
    --  option of another Ada function (the uncertain query point is 0). Kind 'R':
    --  Ada has no such function; the text is the reason (also named on docs/ada.md).
    Table : constant array (Positive range <>) of Entry_Type :=
-     [(('M'), N ("aaa_eval"), N ("aaa"), N ("eval")),
+     [('M', N ("aaa_eval"), N ("aaa"), N ("eval")),
       ('M', N ("aaa_fit"), N ("aaa"), N ("fit")),
       ('M', N ("aaa_work_len"), N ("aaa"), N ("work_len")),
       ('M', N ("bspline_basis"), N ("bspline"), N ("basis")),
