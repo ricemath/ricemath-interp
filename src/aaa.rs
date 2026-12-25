@@ -60,7 +60,7 @@ const MAX_SWEEPS: usize = 40;
 /// - source: `Y. Nakatsukasa, O. Sete, L. N. Trefethen, The AAA algorithm for rational approximation, https://arxiv.org/abs/1612.00337 (copy: docs/sources/aaa-1612.00337.pdf)`
 /// - locator: `Section 3 (Core AAA algorithm)`
 /// - read: `via`
-/// - via: `INTERP-AAA-RATIONAL-APPROXIMATION-RS task text (the equations given there)`
+/// - via: the text that asked for this function; the source was not read
 ///
 /// # Examples
 ///
@@ -364,7 +364,7 @@ fn check_fit<T: Float>(
 /// - source: `Y. Nakatsukasa, O. Sete, L. N. Trefethen, The AAA algorithm for rational approximation, https://arxiv.org/abs/1612.00337 (copy: docs/sources/aaa-1612.00337.pdf)`
 /// - locator: `Section 3 (Core AAA algorithm)`
 /// - read: `via`
-/// - via: `INTERP-AAA-RATIONAL-APPROXIMATION-RS task text (the equations given there)`
+/// - via: the text that asked for this function; the source was not read
 ///
 /// # Examples
 ///
@@ -450,7 +450,7 @@ pub fn aaa_fit<T: Float>(
 /// - source: `Y. Nakatsukasa, O. Sete, L. N. Trefethen, The AAA algorithm for rational approximation, https://arxiv.org/abs/1612.00337 (copy: docs/sources/aaa-1612.00337.pdf)`
 /// - locator: `Section 3 (Core AAA algorithm)`
 /// - read: `via`
-/// - via: `INTERP-AAA-RATIONAL-APPROXIMATION-RS task text (the equations given there)`
+/// - via: the text that asked for this function; the source was not read
 ///
 /// # Examples
 ///
