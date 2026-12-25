@@ -37,6 +37,6 @@ def test_invalid_inputs() -> None:
     y = [p(t) for t in X]
     with pytest.raises(rm.OutsideGridError):
         rm.floater_hormann(X, y, 3, 9.0)
-    assert abs(rm.floater_hormann(X, y, 3, 9.0, 1) - p(9.0)) < 1e-6
+    assert abs(rm.floater_hormann(X, y, 3, 9.0, rm.Extrapolate.END_PIECE) - p(9.0)) < 1e-6
     with pytest.raises(rm.InvalidInputError):
         rm.floater_hormann_weights(X, 7)

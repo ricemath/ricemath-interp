@@ -315,29 +315,32 @@ def _rational_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
         _run(weights_c, [arr(x), len(x), d, w])
         return list(w)
 
-    def barycentric_rational_eval(
-        x: Sequence[float],
-        y: Sequence[float],
-        w: Sequence[float],
-        t: float,
-        extrapolate: int = 0,
-    ) -> float:
-        """Return the rational interpolant with the weights `w` at `t`."""
-        out = arr(1)
-        _run(eval_c, [arr(x), arr(y), arr(w), len(x), t, int(extrapolate), out])
-        return out[0]
+    def _bary(c: Callable[..., int], name: str, doc: str) -> Callable[..., float]:
+        def run(
+            x: Sequence[float],
+            y: Sequence[float],
+            w: Sequence[float],
+            t: float,
+            extrapolate: int = 0,
+        ) -> float:
+            out = arr(1)
+            _run(c, [arr(x), arr(y), arr(w), len(x), t, extrapolate, out])
+            return out[0]
 
-    def barycentric_rational_derivative(
-        x: Sequence[float],
-        y: Sequence[float],
-        w: Sequence[float],
-        t: float,
-        extrapolate: int = 0,
-    ) -> float:
-        """Return the first derivative of the rational interpolant at `t`."""
-        out = arr(1)
-        _run(deriv_c, [arr(x), arr(y), arr(w), len(x), t, int(extrapolate), out])
-        return out[0]
+        run.__name__ = name
+        run.__doc__ = doc
+        return run
+
+    barycentric_rational_eval = _bary(
+        eval_c,
+        "barycentric_rational_eval",
+        "Return the rational interpolant with the weights `w` at `t`.",
+    )
+    barycentric_rational_derivative = _bary(
+        deriv_c,
+        "barycentric_rational_derivative",
+        "Return the first derivative of the rational interpolant at `t`.",
+    )
 
     def floater_hormann(
         x: Sequence[float],
@@ -348,7 +351,7 @@ def _rational_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
     ) -> float:
         """Return the Floater-Hormann interpolant of blending degree `d` at `t`."""
         out, work = arr(1), arr(len(x))
-        _run(fh_c, [arr(x), arr(y), len(x), d, work, t, int(extrapolate), out])
+        _run(fh_c, [arr(x), arr(y), len(x), d, work, t, extrapolate, out])
         return out[0]
 
     return (
