@@ -301,7 +301,7 @@ A grid has 1 to 8 axes. Each axis rises and has at least 2 knots. `z` holds the 
 
 **In plain words:** Reads a straight-line blend of the grid values at one point, for any number of axes. Call it first; the options come after.
 
-`LinearNd(axes, z, p)`. `axes` is an array with one array of knots for each axis, and `p` has one coordinate for each axis. Result: the value. `LinearNdGrad(axes, z, p)` also gives the slope along each axis, as a tuple `(Value, Gradient)`. `NearestNd(axes, z, p)` gives the value of the nearest knot. A point outside the grid throws `InterpException` with the kind `OutsideGrid`, unless `outside` says otherwise.
+`LinearNd(axes, z, p)`. `axes` is an array with one array of knots for each axis, and `p` has one coordinate for each axis. Result: the value. The method `LinearNdGrad` also gives the slope along each axis, as a tuple `(Value, Gradient)`. The method `NearestNd` gives the value of the nearest knot. A point outside the grid throws `InterpException` with the kind `OutsideGrid`, unless `outside` says otherwise.
 
 ```csharp
 double[][] axes = [[0.0, 1.0], [0.0, 2.0]];
@@ -309,6 +309,14 @@ Console.WriteLine(Interp.LinearNd(axes, [0.0, 1.0, 2.0, 3.0], [0.5, 1.0]));
 ```
 
 The output is `1.5`.
+
+### `LinearNdGrad`
+
+`LinearNdGrad(axes, z, p)`. Like `LinearNd`; the tuple `(Value, Gradient)` has one slope for each axis.
+
+### `NearestNd`
+
+`NearestNd(axes, z, p)`. The value of the knot nearest to `p`. At a tie the lower knot is taken.
 
 ### `Linear3`
 
