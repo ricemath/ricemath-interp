@@ -26,3 +26,4 @@ obj/
 # R build output: R CMD INSTALL writes these into the source folder.
 r/src/*.o
 r/src/*.so
+fortran/build/

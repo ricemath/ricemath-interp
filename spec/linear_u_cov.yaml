@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: linear_u_cov
+kind: fn
+module: uncertain
+status: implemented
+row: INTERP-VALUES-WITH-UNCERTAINTY-RS
+signature: "pub fn linear_u_cov<T: Float>(x: &[T], y: &[T], cov: &[T], xq: T) -> Result<(T, T), Error>"
+summary: "Like [`linear_u`], with a table covariance matrix `cov` (row-major, `n * n`, unit of `y`."
+fixture: "all"
+formulas: "u^2 = L' V L"
+citations:
+  - source: "First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "hand cases of the task text (exact binary numbers) in tests/uncertain.rs"
+    test: tests/uncertain.rs
+  - route: S
+    what: "influence weights from the Python reference of tools/oracle/methods.py on unit vectors in mpmath at 40 digits: tests/uncertain_data/weights.tsv; a Monte Carlo run for PCHIP and Akima"
+    test: tests/uncertain.rs
+  - route: P
+    what: "the weights sum to 1 and are the unit vector at a node; a straight line is reproduced; the variance equals the covariance of a point with itself; invalid inputs give errors"
+    test: tests/uncertain.rs
+types: [f32, f64]

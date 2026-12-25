@@ -475,6 +475,29 @@ Smooth.Fit_Lambda (X, Y, No_Weight, 0.0, Fit, Slope, Work, Fit_Info, R);
 
 The program of the Example section above prints `degrees of freedom: 5.000` for five points and `Lambda` 0.
 
+### Grids in 3 and more dimensions (package Ndgrid)
+
+**In plain words:** Gives the value between the knots of a table with 1 to 8 axes, and for 3 axes also the slopes and a smooth tricubic form.
+
+Make the package with `package Nd is new Ricemath_Interp.Ndgrid (Long_Float, Grids);`. You pass the knots of all axes one after the other in `Axes`, and the number of knots of each axis in `Counts` (for example `[2, 3, 2]`). `Z` has the last axis changing fastest: `Z ((I * NY + J) * NW + K)` is the value at knot `(I, J, K)`. `P` has one coordinate for each axis, in the units of the axes. The calls are `Linear_ND` (value), `Linear_ND_Grad` (value and one slope for each axis in `Grad`), `Linear3` (`[value, d/dx, d/dy, d/dw]`), `Nearest_ND` (the nearest knot), `Tricubic_Slopes_Len`, `Tricubic_Slopes` (`Work` has 3 times the longest axis) and `Tricubic`. The last argument `Rule` is `Outside_Error` (the default, gives `Outside_Grid`), `Outside_Edge` or `Outside_Extend`. A result is a record with `Ok` and a `Value` or an `Err`; no exception is raised.
+
+```ada
+declare
+   A : constant Vector := [0.0, 1.0];
+   Z : constant Vector := [0.0, 3.0, 2.0, 5.0, 1.0, 4.0, 3.0, 6.0];  --  z = x + 2 y + 3 w
+   R : constant Nd.Quad_Result := Nd.Linear3 (A, A, A, Z, [0.5, 0.5, 0.5]);
+begin
+   --  R.Values = [3.0, 1.0, 2.0, 3.0]
+   null;
+end;
+```
+
+### Scattered points (package Scattered)
+
+**In plain words:** Gives a smooth value between points that do not lie on a grid, by radial basis functions or by inverse-distance weighting.
+
+Make the package with `package Sc is new Ricemath_Interp.Scattered (Long_Float, Grids);`. `Pts` holds the points one after the other (`Pts (I * Dim + K)`), `Dim` is 1, 2 or 3, and `Y` holds one value for each point. Call `RBF_Fit` once with a `Kernel` (`Thin_Plate` is the plain call; `Cubic`, `Gaussian` and `Multiquadric` are options), `Shape` (used by `Gaussian` and `Multiquadric`, above 0) and `Smoothing` (0 passes through every point). `Work` has `RBF_Work_Len` values and `Coef` has `RBF_Coef_Len` values; the call also gives the condition estimate. Then call `RBF_Value` for each point. `IDW_Value` is inverse-distance weighting with a whole-number `Power` (2 is usual). Two equal points give `Duplicate_Points` with both indices; a system that is too badly conditioned gives `Ill_Conditioned` and no result.
+
 ### pchip_slopes
 
 **In plain words:** Makes slopes that never let the curve overshoot your data. Use it when the data only go up or only go down, such as a running total.

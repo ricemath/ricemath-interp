@@ -192,10 +192,35 @@ Not offered here: the B-spline functions (`rm_interp_bspline_*`) and the smoothi
 
 **COBOL:** `CALL "rm_interp_bicubic"` (and `"rm_interp_bicubic_f32"` for single precision). See `cobol/copybooks/ricemath-structs.cpy` for the structs and `cobol/test/replay.cob` for a call. A function returns a status in `BINARY-LONG`; 0 is good. Read an error as shown above.
 
+### floater_hormann_weights
+
+**In plain words:** Makes the weights of a smooth rational curve that has no pole for any spacing of the points. Call it once for each set of knots. The input `d` (0 to n - 1) is the blending degree; 3 is a good start.
+
+**COBOL:** `CALL "rm_interp_floater_hormann_weights"` (and `"rm_interp_floater_hormann_weights_f32"` for single precision). Pass `size_t` counts as `BINARY-DOUBLE UNSIGNED BY VALUE`, `t` as `COMP-2 BY VALUE`, and `extrapolate` as `BINARY-LONG BY VALUE`. See `cobol/test/rational.cob` for a call with a check of the value (1e-11), the derivative (1e-9) and two invalid inputs. A function returns a status in `BINARY-LONG`; 0 is good. Read an error as shown above.
+
+### barycentric_rational_eval
+
+**In plain words:** Gives the value of the rational curve at one point, from the knots, the values and the weights. With `extrapolate` 0 a point outside the knots is an `outside_grid` error; with 1 the formula continues past the ends.
+
+**COBOL:** `CALL "rm_interp_barycentric_rational_eval"` (and `"rm_interp_barycentric_rational_eval_f32"` for single precision). Pass `size_t` counts as `BINARY-DOUBLE UNSIGNED BY VALUE`, `t` as `COMP-2 BY VALUE`, and `extrapolate` as `BINARY-LONG BY VALUE`. See `cobol/test/rational.cob` for a call with a check of the value (1e-11), the derivative (1e-9) and two invalid inputs. A function returns a status in `BINARY-LONG`; 0 is good. Read an error as shown above.
+
+### barycentric_rational_derivative
+
+**In plain words:** Gives the first derivative of the rational curve at one point. The unit is the unit of the values per unit of the knots.
+
+**COBOL:** `CALL "rm_interp_barycentric_rational_derivative"` (and `"rm_interp_barycentric_rational_derivative_f32"` for single precision). Pass `size_t` counts as `BINARY-DOUBLE UNSIGNED BY VALUE`, `t` as `COMP-2 BY VALUE`, and `extrapolate` as `BINARY-LONG BY VALUE`. See `cobol/test/rational.cob` for a call with a check of the value (1e-11), the derivative (1e-9) and two invalid inputs. A function returns a status in `BINARY-LONG`; 0 is good. Read an error as shown above.
+
+### floater_hormann
+
+**In plain words:** Gives the value of the rational curve at one point in one call. You give a work array `w` of n numbers; the function fills it with the weights.
+
+**COBOL:** `CALL "rm_interp_floater_hormann"` (and `"rm_interp_floater_hormann_f32"` for single precision). Pass `size_t` counts as `BINARY-DOUBLE UNSIGNED BY VALUE`, `t` as `COMP-2 BY VALUE`, and `extrapolate` as `BINARY-LONG BY VALUE`. See `cobol/test/rational.cob` for a call with a check of the value (1e-11), the derivative (1e-9) and two invalid inputs. A function returns a status in `BINARY-LONG`; 0 is good. Read an error as shown above.
+
 Not in this language: Linear::new, Linear::value, Linear::derivative, PiecewiseCubic::new, PiecewiseCubic::value, PiecewiseCubic::derivative, PiecewiseCubic::second_derivative
 
 ## Release notes
 
+- Floater-Hormann rational functions (`floater_hormann_weights`, `barycentric_rational_eval`, `barycentric_rational_derivative`, `floater_hormann`) are in COBOL, for `double` and `float`.
 - 0.1.1: first release of the COBOL binding. It covers the same functions as the C library, except the two that take a struct by value.
 
 ## Source

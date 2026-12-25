@@ -11,6 +11,9 @@ Console.WriteLine($"value {e.Value}, slope {e.Derivative}, curvature {e.SecondDe
 // The area under the curve from 1 to 3.
 Console.WriteLine($"area {Interp.CubicIntegral(x, y, d, Extrapolate.Error, 1.0, 3.0)}");
 
+// A rational interpolant without poles through the same points; a cubic is reproduced with d = 3.
+Console.WriteLine($"rational {Math.Round(Interp.FloaterHormann(x, y, 3, 2.5, Extrapolate.Error), 9)}");
+
 // Points that do not increase: the call throws, and the program goes on.
 try
 {

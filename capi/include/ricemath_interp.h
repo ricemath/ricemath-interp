@@ -270,6 +270,71 @@ int32_t rm_interp_aaa_eval(const double *fit, size_t nfit, double x, double *out
 int32_t rm_interp_aaa_fit_f32(const float *z, const float *f, size_t n, float tolerance, size_t max_degree, float *out, size_t nout, float *work, size_t nwork, size_t *m, rm_interp_error_detail *detail);
 int32_t rm_interp_aaa_eval_f32(const float *fit, size_t nfit, float x, float *out, rm_interp_error_detail *detail);
 
+/* Floater-Hormann rational interpolation (double): x/y/w: n each; no poles for any real t. extrapolate: 0 error, 1 formula past the ends. */
+/* x: n; w: n (output); d: blending degree, d <= n-1. */
+int32_t rm_interp_floater_hormann_weights(const double *x, size_t n, size_t d, double *w, rm_interp_error_detail *detail);
+/* x/y/w: n each; out: 1. */
+int32_t rm_interp_barycentric_rational_eval(const double *x, const double *y, const double *w, size_t n, double t, int32_t extrapolate, double *out, rm_interp_error_detail *detail);
+/* x/y/w: n each; out: 1 (first derivative). */
+int32_t rm_interp_barycentric_rational_derivative(const double *x, const double *y, const double *w, size_t n, double t, int32_t extrapolate, double *out, rm_interp_error_detail *detail);
+/* x/y: n each; w: n (work, receives the weights); out: 1. */
+int32_t rm_interp_floater_hormann(const double *x, const double *y, size_t n, size_t d, double *w, double t, int32_t extrapolate, double *out, rm_interp_error_detail *detail);
+/* Floater-Hormann rational interpolation (float): x/y/w: n each; no poles for any real t. extrapolate: 0 error, 1 formula past the ends. */
+/* x: n; w: n (output); d: blending degree, d <= n-1. */
+int32_t rm_interp_floater_hormann_weights_f32(const float *x, size_t n, size_t d, float *w, rm_interp_error_detail *detail);
+/* x/y/w: n each; out: 1. */
+int32_t rm_interp_barycentric_rational_eval_f32(const float *x, const float *y, const float *w, size_t n, float t, int32_t extrapolate, float *out, rm_interp_error_detail *detail);
+/* x/y/w: n each; out: 1 (first derivative). */
+int32_t rm_interp_barycentric_rational_derivative_f32(const float *x, const float *y, const float *w, size_t n, float t, int32_t extrapolate, float *out, rm_interp_error_detail *detail);
+/* x/y: n each; w: n (work, receives the weights); out: 1. */
+int32_t rm_interp_floater_hormann_f32(const float *x, const float *y, size_t n, size_t d, float *w, float t, int32_t extrapolate, float *out, rm_interp_error_detail *detail);
+
+/* Lengths for the grid and scattered functions (no status; SIZE_MAX on overflow or a bad kernel code). */
+size_t rm_interp_tricubic_slopes_len(size_t nx, size_t ny, size_t nw);
+size_t rm_interp_rbf_tail_len(int32_t kernel, size_t dim);
+size_t rm_interp_rbf_coef_len(int32_t kernel, size_t dim, size_t n);
+size_t rm_interp_rbf_work_len(int32_t kernel, size_t dim, size_t n);
+/* Grids in 3 and more dimensions (T): axes holds every axis one after the other; axis_len has ndim lengths (1 to 8 axes).
+ * z: row-major, last axis fastest. outside: 0 error, 1 edge, 2 extend. p: ndim values. */
+int32_t rm_interp_linear_nd(const double *axes, const size_t *axis_len, size_t ndim, const double *z, size_t nz, const double *p, size_t np, int32_t outside, double *out, rm_interp_error_detail *detail);
+/* As rm_interp_linear_nd; grad: ngrad = ndim partial derivatives. */
+int32_t rm_interp_linear_nd_grad(const double *axes, const size_t *axis_len, size_t ndim, const double *z, size_t nz, const double *p, size_t np, int32_t outside, double *out, double *grad, size_t ngrad, rm_interp_error_detail *detail);
+/* p: 3 values; out: 4 values (value, d/dx, d/dy, d/dw). z[(i*ny + j)*nw + k]. */
+int32_t rm_interp_linear3(const double *x, size_t nx, const double *y, size_t ny, const double *w, size_t nw, const double *z, size_t nz, const double *p, int32_t outside, double *out, rm_interp_error_detail *detail);
+/* Value of the nearest knot; out: 1. */
+int32_t rm_interp_nearest_nd(const double *axes, const size_t *axis_len, size_t ndim, const double *z, size_t nz, const double *p, size_t np, int32_t outside, double *out, rm_interp_error_detail *detail);
+/* slopes: nslopes >= rm_interp_tricubic_slopes_len(nx, ny, nw); work: nwork >= 3 * longest axis. */
+int32_t rm_interp_tricubic_slopes(const double *x, size_t nx, const double *y, size_t ny, const double *w, size_t nw, const double *z, size_t nz, double *work, size_t nwork, double *slopes, size_t nslopes, rm_interp_error_detail *detail);
+/* p: 3 values; out: 4 values (value, d/dx, d/dy, d/dw). */
+int32_t rm_interp_tricubic(const double *x, size_t nx, const double *y, size_t ny, const double *w, size_t nw, const double *z, size_t nz, const double *slopes, size_t nslopes, const double *p, int32_t outside, double *out, rm_interp_error_detail *detail);
+/* Scattered points (T): kernel 0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric; dim 1 to 3; pts: n*dim, point by point.
+ * work: nwork >= rm_interp_rbf_work_len; coef: ncoef >= rm_interp_rbf_coef_len; cond: 1 (condition estimate). */
+int32_t rm_interp_rbf_fit(int32_t kernel, size_t dim, const double *pts, const double *y, size_t n, double shape, double smoothing, double *work, size_t nwork, double *coef, size_t ncoef, double *cond, rm_interp_error_detail *detail);
+/* coef from rm_interp_rbf_fit; p: dim values; out: 1. */
+int32_t rm_interp_rbf_value(int32_t kernel, size_t dim, const double *pts, size_t n, const double *coef, size_t ncoef, double shape, const double *p, double *out, rm_interp_error_detail *detail);
+/* Inverse-distance weighting; power: 1 or more; out: 1. */
+int32_t rm_interp_idw_value(size_t dim, const double *pts, const double *y, size_t n, uint32_t power, const double *p, double *out, rm_interp_error_detail *detail);
+/* Grids in 3 and more dimensions (float): axes holds every axis one after the other; axis_len has ndim lengths (1 to 8 axes).
+ * z: row-major, last axis fastest. outside: 0 error, 1 edge, 2 extend. p: ndim values. */
+int32_t rm_interp_linear_nd_f32(const float *axes, const size_t *axis_len, size_t ndim, const float *z, size_t nz, const float *p, size_t np, int32_t outside, float *out, rm_interp_error_detail *detail);
+/* As rm_interp_linear_nd; grad: ngrad = ndim partial derivatives. */
+int32_t rm_interp_linear_nd_grad_f32(const float *axes, const size_t *axis_len, size_t ndim, const float *z, size_t nz, const float *p, size_t np, int32_t outside, float *out, float *grad, size_t ngrad, rm_interp_error_detail *detail);
+/* p: 3 values; out: 4 values (value, d/dx, d/dy, d/dw). z[(i*ny + j)*nw + k]. */
+int32_t rm_interp_linear3_f32(const float *x, size_t nx, const float *y, size_t ny, const float *w, size_t nw, const float *z, size_t nz, const float *p, int32_t outside, float *out, rm_interp_error_detail *detail);
+/* Value of the nearest knot; out: 1. */
+int32_t rm_interp_nearest_nd_f32(const float *axes, const size_t *axis_len, size_t ndim, const float *z, size_t nz, const float *p, size_t np, int32_t outside, float *out, rm_interp_error_detail *detail);
+/* slopes: nslopes >= rm_interp_tricubic_slopes_len(nx, ny, nw); work: nwork >= 3 * longest axis. */
+int32_t rm_interp_tricubic_slopes_f32(const float *x, size_t nx, const float *y, size_t ny, const float *w, size_t nw, const float *z, size_t nz, float *work, size_t nwork, float *slopes, size_t nslopes, rm_interp_error_detail *detail);
+/* p: 3 values; out: 4 values (value, d/dx, d/dy, d/dw). */
+int32_t rm_interp_tricubic_f32(const float *x, size_t nx, const float *y, size_t ny, const float *w, size_t nw, const float *z, size_t nz, const float *slopes, size_t nslopes, const float *p, int32_t outside, float *out, rm_interp_error_detail *detail);
+/* Scattered points (float): kernel 0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric; dim 1 to 3; pts: n*dim, point by point.
+ * work: nwork >= rm_interp_rbf_work_len; coef: ncoef >= rm_interp_rbf_coef_len; cond: 1 (condition estimate). */
+int32_t rm_interp_rbf_fit_f32(int32_t kernel, size_t dim, const float *pts, const float *y, size_t n, float shape, float smoothing, float *work, size_t nwork, float *coef, size_t ncoef, float *cond, rm_interp_error_detail *detail);
+/* coef from rm_interp_rbf_fit; p: dim values; out: 1. */
+int32_t rm_interp_rbf_value_f32(int32_t kernel, size_t dim, const float *pts, size_t n, const float *coef, size_t ncoef, float shape, const float *p, float *out, rm_interp_error_detail *detail);
+/* Inverse-distance weighting; power: 1 or more; out: 1. */
+int32_t rm_interp_idw_value_f32(size_t dim, const float *pts, const float *y, size_t n, uint32_t power, const float *p, float *out, rm_interp_error_detail *detail);
+
 #ifdef __cplusplus
 }
 #endif

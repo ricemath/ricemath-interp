@@ -59,6 +59,7 @@ catch (InterpException ex)
 ```text
 value 15.625000000000002, slope 18.750000000000004, curvature 15
 area 20
+rational 15.625
 error NotIncreasing in x at index 2
 ```
 
@@ -247,6 +248,28 @@ Console.WriteLine(Interp.BsplineValue(t, c, 1, 0.25));
 
 The output is `0.25`.
 
+### Rational interpolation without poles (Floater-Hormann)
+
+A rational curve through your points that has no poles for any real `t`. Use it when a polynomial swings at the ends. The blending degree `d` is 0 to `x.Length - 1`; 3 is a good start. Each method has a `double` form and a `float` form.
+
+### `FloaterHormann`
+
+**In plain words:** Draws a rational curve through your points and reads it at one point. Call this first; the others come after.
+
+`FloaterHormann(x, y, d, t, extrapolate)`. The `x` values rise (at least 2 values); `y` has the same length. Result: the value at `t`, in the unit of `y`. `Extrapolate.Error` throws `OutsideGrid` when `t` is outside `x`; `Extrapolate.EndPiece` continues the formula. It throws `InvalidInput` when `d` is too large.
+
+### `FloaterHormannWeights`
+
+`FloaterHormannWeights(x, d)`. Result: one weight for each node. Keep them to read many points.
+
+### `BarycentricRationalEval`
+
+`BarycentricRationalEval(x, y, w, t, extrapolate)`. Reads the curve with the weights `w` of `FloaterHormannWeights`. Result: the value at `t`.
+
+### `BarycentricRationalDerivative`
+
+`BarycentricRationalDerivative(x, y, w, t, extrapolate)`. Like `BarycentricRationalEval`. Result: the slope at `t`, in the unit of `y` per unit of `x`.
+
 ### `SmoothingSplineLambda`
 
 **In plain words:** Draws a smooth curve near noisy points. A larger `lambda` gives a smoother curve.
@@ -292,6 +315,67 @@ The output is `0.25`.
 ### `SmoothingSplineGcv`
 
 `SmoothingSplineGcv(x, y, w)`. Picks `lambda` by generalized cross-validation. Result: a `SmoothingFit`.
+
+### Grids in 3 and more dimensions
+
+A grid has 1 to 8 axes. Each axis rises and has at least 2 knots. `z` holds the values row by row, with the last axis changing fastest: for axes of 2, 3 and 2 knots, `z[(i * 3 + j) * 2 + k]`. `outside` is `Outside.Error` (the default), `Edge` (the nearest edge value) or `Extend` (the end cell goes on). Each method comes in a `double` form and a `float` form.
+
+### `LinearNd`
+
+**In plain words:** Reads a straight-line blend of the grid values at one point, for any number of axes. Call it first; the options come after.
+
+`LinearNd(axes, z, p)`. `axes` is an array with one array of knots for each axis, and `p` has one coordinate for each axis. Result: the value. The method `LinearNdGrad` also gives the slope along each axis, as a tuple `(Value, Gradient)`. The method `NearestNd` gives the value of the nearest knot. A point outside the grid throws `InterpException` with the kind `OutsideGrid`, unless `outside` says otherwise.
+
+```csharp
+double[][] axes = [[0.0, 1.0], [0.0, 2.0]];
+Console.WriteLine(Interp.LinearNd(axes, [0.0, 1.0, 2.0, 3.0], [0.5, 1.0]));
+```
+
+The output is `1.5`.
+
+### `LinearNdGrad`
+
+`LinearNdGrad(axes, z, p)`. Like `LinearNd`; the tuple `(Value, Gradient)` has one slope for each axis.
+
+### `NearestNd`
+
+`NearestNd(axes, z, p)`. The value of the knot nearest to `p`. At a tie the lower knot is taken.
+
+### `Linear3`
+
+**In plain words:** The same for 3 axes. It gives the value and the 3 slopes.
+
+`Linear3(x, y, w, z, p)`. Result: `[value, d/dx, d/dy, d/dw]`.
+
+### `TricubicSlopes`
+
+**In plain words:** Prepares a smooth 3-axis surface. Call it once, then call `Tricubic` as often as you like.
+
+`TricubicSlopes(x, y, w, z)`. Each axis needs at least 4 knots to reproduce a cubic exactly. Result: `7 * nx * ny * nw` slopes. `Tricubic(x, y, w, z, slopes, p)` gives `[value, d/dx, d/dy, d/dw]`.
+
+### `Tricubic`
+
+`Tricubic(x, y, w, z, slopes, p)`. See `TricubicSlopes`.
+
+### Scattered points
+
+Points are given one after the other: `pts[i * dim + k]`, for `dim` 1, 2 or 3. `RbfKernel` is `ThinPlate`, `Cubic`, `Gaussian` or `Multiquadric`.
+
+### `RbfFit`
+
+**In plain words:** Fits a smooth surface through scattered points. Call it once, then read the surface with `RbfValue`.
+
+`RbfFit(kernel, dim, pts, y, shape, smoothing)`. `shape` sets the width of the `Gaussian` and `Multiquadric` kernels; the other kernels ignore it. `smoothing` is 0 for a surface through every point. Result: the tuple `(Coefficients, Condition)`. A very large `Condition` means the answer is not reliable; the library then throws `InterpException`. Two equal points also throw. About 1000 points is the largest sensible size for `double`.
+
+### `RbfValue`
+
+`RbfValue(kernel, dim, pts, coef, shape, p)`. `coef` comes from `RbfFit`. Result: the value at `p`.
+
+### `IdwValue`
+
+**In plain words:** Averages the values of the points, with the near points counting more.
+
+`IdwValue(dim, pts, y, power, p)`. `power` is 1 or more; a larger value favours the nearest points. At a given point the result is its own value.
 
 ### The version
 

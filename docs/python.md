@@ -95,6 +95,15 @@ An argument that is a sequence of numbers is copied to a C array; a result array
 | `smoothing_spline_sse`, `smoothing_spline_sse_f32` | `rm_interp_smoothing_spline_sse` | `SmoothingFit` |
 | `smoothing_spline_gcv`, `smoothing_spline_gcv_f32` | `rm_interp_smoothing_spline_gcv` | `SmoothingFit` |
 | `aaa_work_len`, `aaa_fit`, `aaa_eval` (and `_f32`) | `rm_interp_aaa_work_len`, `rm_interp_aaa_fit`, `rm_interp_aaa_eval` | list of numbers, float |
+| `linear_nd`, `linear_nd_f32` | `rm_interp_linear_nd` | `float` |
+| `linear_nd_grad`, `linear_nd_grad_f32` | `rm_interp_linear_nd_grad` | `tuple` (value, gradient list) |
+| `nearest_nd`, `nearest_nd_f32` | `rm_interp_nearest_nd` | `float` |
+| `linear3`, `linear3_f32` | `rm_interp_linear3` | `list` of value, d/dx, d/dy, d/dw |
+| `tricubic_slopes`, `tricubic_slopes_f32` | `rm_interp_tricubic_slopes` | `list` of `7 * nx * ny * nw` slopes |
+| `tricubic`, `tricubic_f32` | `rm_interp_tricubic` | `list` of value, d/dx, d/dy, d/dw |
+| `rbf_fit`, `rbf_fit_f32` | `rm_interp_rbf_fit` | `RbfFit` |
+| `rbf_value`, `rbf_value_f32` | `rm_interp_rbf_value` | `float` |
+| `idw_value`, `idw_value_f32` | `rm_interp_idw_value` | `float` |
 
 Result and option types:
 
@@ -104,6 +113,9 @@ Result and option types:
 | `EndKind` | `NOT_A_KNOT`, `NATURAL`, `CLAMPED`, `SECOND_DERIVATIVE`. |
 | `SmoothingFit` | Named tuple `fit`, `slopes`, `lam`, `edf`, `sse` of a smoothing spline. |
 | `Extrapolate` | `ERROR`, `END_PIECE`. |
+| `Outside` | `ERROR`, `EDGE`, `EXTEND`: what a grid function does outside the grid. |
+| `Kernel` | `THIN_PLATE`, `CUBIC`, `GAUSSIAN`, `MULTIQUADRIC`. |
+| `RbfFit` | Frozen dataclass with `coefficients` and `condition` of a fit. |
 | `LibraryNotFoundError` | The C library was not found at import. |
 
 Errors. Every error of the C library is an `InterpError`. A failed call raises the class of its kind:
@@ -171,3 +183,18 @@ bilinear value, dx, dy: 4.5 -1 3
 outside: code=7 kind=7 outside_grid position=-1
 outside detail: code=7 field= reason=
 ```
+
+## Grids in 3 and more dimensions, and scattered points
+
+These functions use the C library in both backends; the pyo3 module does not have them yet, so with a wheel you set `RICEMATH_INTERP_LIB` to the C library. Each has a `_f32` form.
+
+`linear_nd(axes, z, p)` reads a straight-line blend of the grid values at the point `p`. `axes` is a list with one list of rising knots for each axis (1 to 8 axes). `z` holds the values with the last axis changing fastest. A point outside the grid raises `OutsideGridError`; give `outside=Outside.EDGE` or `Outside.EXTEND` to change that.
+
+```python
+import pyrmathinterp as rm
+print(rm.linear_nd([[0, 1], [0, 2]], [0, 1, 2, 3], [0.5, 1]))
+```
+
+The output is `1.5`.
+
+`linear_nd_grad` also gives the slope along each axis. `nearest_nd` gives the value of the nearest knot. `linear3` is the form for 3 axes. `tricubic_slopes` prepares a smooth 3-axis surface once; `tricubic` then reads it. `rbf_fit(kernel, dim, pts, y)` fits a smooth surface through scattered points (`dim` is 1, 2 or 3, `pts` holds the points one after the other); read it with `rbf_value`. `idw_value(dim, pts, y, power, p)` averages the values with the near points counting more. Two equal points, or a fit that is too ill-conditioned, raise an `InterpError`.

@@ -9,19 +9,23 @@ our @EXPORT_OK;
 
 # Argument kinds: a array, z size_t, T scalar, i sint32, S size_t out, d detail (last).
 my %KINDS = (
-    bspline_basis             => 'azzTazS',
-    bspline_basis_derivs      => 'azzTzazS',
-    bspline_value             => 'azazzTa',
-    bspline_derivative        => 'azazzTzia',
-    bspline_integral          => 'azazzTTa',
-    bspline_insert_knot       => 'azazzTazaz',
-    bspline_interpolate_knots => 'azaazzazaz',
-    bspline_interpolate       => 'aazzazazaz',
-    bspline_interpolate_end   => 'aazziaazazazaz',
-    bspline_least_squares     => 'azaazzazaz',
-    smoothing_spline_lambda   => 'aaazTaaaza',
-    smoothing_spline_sse      => 'aaazTaaaza',
-    smoothing_spline_gcv      => 'aaazTaaaza',
+    bspline_basis                   => 'azzTazS',
+    bspline_basis_derivs            => 'azzTzazS',
+    bspline_value                   => 'azazzTa',
+    bspline_derivative              => 'azazzTzia',
+    bspline_integral                => 'azazzTTa',
+    bspline_insert_knot             => 'azazzTazaz',
+    bspline_interpolate_knots       => 'azaazzazaz',
+    bspline_interpolate             => 'aazzazazaz',
+    bspline_interpolate_end         => 'aazziaazazazaz',
+    bspline_least_squares           => 'azaazzazaz',
+    smoothing_spline_lambda         => 'aaazTaaaza',
+    smoothing_spline_sse            => 'aaazTaaaza',
+    smoothing_spline_gcv            => 'aaazTaaaza',
+    floater_hormann_weights         => 'azza',
+    barycentric_rational_eval       => 'aaazTia',
+    barycentric_rational_derivative => 'aaazTia',
+    floater_hormann                 => 'aazzaTia',
 );
 
 sub _pack { my ( $single, @v ) = @_; return pack( $single ? 'f*' : 'd*', @v ) }
@@ -185,6 +189,38 @@ sub _impl {
             );
             return [ unpack $w, ${ $cb->[0] } ];
         },
+        floater_hormann_weights => sub {
+            my ( $x, $d ) = @_;
+            my $n = @{$x};
+            my ( $xb, $wb ) = _bufs( $single, $x, $n );
+            _call( $name, $single, $xb->[1], $n, $d, $wb->[1] );
+            return [ unpack $w, ${ $wb->[0] } ];
+        },
+        barycentric_rational_eval => sub {
+            my ( $x, $y, $wt, $t, $ext ) = @_;
+            my ( $xb, $yb, $wb, $ob ) = _bufs( $single, $x, $y, $wt, 1 );
+            _call(
+                $name,        $single, $xb->[1],  $yb->[1], $wb->[1],
+                scalar @{$x}, $t,      $ext // 0, $ob->[1]
+            );
+            return ( unpack $w, ${ $ob->[0] } )[0];
+        },
+        barycentric_rational_derivative => sub {
+            my ( $x, $y, $wt, $t, $ext ) = @_;
+            my ( $xb, $yb, $wb, $ob ) = _bufs( $single, $x, $y, $wt, 1 );
+            _call(
+                $name,        $single, $xb->[1],  $yb->[1], $wb->[1],
+                scalar @{$x}, $t,      $ext // 0, $ob->[1]
+            );
+            return ( unpack $w, ${ $ob->[0] } )[0];
+        },
+        floater_hormann => sub {
+            my ( $x, $y, $d, $t, $ext ) = @_;
+            my $n = @{$x};
+            my ( $xb, $yb, $wb, $ob ) = _bufs( $single, $x, $y, $n, 1 );
+            _call( $name, $single, $xb->[1], $yb->[1], $n, $d, $wb->[1], $t, $ext // 0, $ob->[1] );
+            return ( unpack $w, ${ $ob->[0] } )[0];
+        },
     };
     for my $kind (qw(lambda sse gcv)) {
         $subs->{"smoothing_spline_$kind"} = sub {
@@ -308,6 +344,28 @@ C<$target>. Same result as L</smoothing_spline_lambda>.
 =head2 smoothing_spline_gcv
 
 C<smoothing_spline_gcv($x, $y, $w)> picks lambda by generalized cross-validation.
+
+=head2 floater_hormann_weights
+
+C<floater_hormann_weights($x, $d)> returns an array reference of the Floater-Hormann weights
+for the nodes C<$x> (strictly increasing) with blending degree C<$d> (0 to C<n-1>).
+Errors: C<TooFewPoints>, C<NotIncreasing>, C<InvalidInput>.
+
+=head2 barycentric_rational_eval
+
+C<barycentric_rational_eval($x, $y, $w, $t, $ext)> returns the value at C<$t> of the rational
+interpolant with the weights C<$w>. C<$ext> is 0 (error outside the nodes, the default) or 1
+(continue the formula). Errors: C<OutsideGrid>, C<LengthMismatch>, C<NotFinite>.
+
+=head2 barycentric_rational_derivative
+
+C<barycentric_rational_derivative($x, $y, $w, $t, $ext)> returns the first derivative of the same
+interpolant at C<$t>.
+
+=head2 floater_hormann
+
+C<floater_hormann($x, $y, $d, $t, $ext)> computes the weights and returns the value at C<$t>
+in one call.
 
 The C<_f32> names of every function above compute in single precision.
 

@@ -39,6 +39,8 @@ export class InterpError extends Error {
 
 /** @typedef {ArrayLike<number>} Numbers */
 /** @typedef {"error" | "endPiece" | 0 | 1} Extrapolate */
+/** @typedef {"error" | "edge" | "extend" | 0 | 1 | 2} Outside */
+/** @typedef {"thinPlate" | "cubic" | "gaussian" | "multiquadric" | 0 | 1 | 2 | 3} Kernel */
 /** @typedef {"notAKnot" | "natural" | {kind: "clamped" | "secondDerivative", left: number, right: number}} End */
 /** @typedef {"notAKnot" | "natural" | {kind: "clamped", left: Numbers, right: Numbers}} BsplineEnd */
 /** @typedef {{fit: Float64Array, slopes: Float64Array, lambda: number, edf: number, sse: number}} SmoothingFit */
@@ -136,6 +138,24 @@ function functions(e, names, text, single) {
     if (value === "endPiece" || value === 1) return 1;
     return bad("extrapolate must be error, endPiece, 0 or 1");
   };
+  /** @param {Outside} [value] @returns {number} */
+  const outside3 = (value = "error") => {
+    const index = ["error", "edge", "extend"].indexOf(/** @type {string} */ (value));
+    if (index >= 0) return index;
+    if (value === 0 || value === 1 || value === 2) return value;
+    return bad("outside must be error, edge, extend, 0, 1 or 2");
+  };
+  /** @param {Kernel} value @returns {number} */
+  const kernelCode = (value) => {
+    const index = ["thinPlate", "cubic", "gaussian", "multiquadric"].indexOf(/** @type {string} */ (value));
+    if (index >= 0) return index;
+    if (value === 0 || value === 1 || value === 2 || value === 3) return value;
+    return bad("kernel must be thinPlate, cubic, gaussian, multiquadric or 0 to 3");
+  };
+  /** @param {ArrayLike<ArrayLike<number>>} axes @returns {void} */
+  const checkAxes = (axes) => {
+    if (!axes || typeof axes.length !== "number") bad("axes must be a list of lists");
+  };
   /** @param {string} name ABI function name. @param {Numbers} args ABI arguments. @param {number} code Rule code. @returns {Float64Array} Owned results. */
   const call = (name, args, code = 0) => {
     const number = names.indexOf(name);
@@ -225,6 +245,47 @@ function functions(e, names, text, single) {
     bicubic(x, y, z, slopes, px, py, extrapolate) {
       const [value, dx, dy] = call("bicubic", pack([px, py, x.length, y.length], x, y, z, slopes), outside(extrapolate));
       return { value, dx, dy };
+    },
+    /** @param {ArrayLike<Numbers>} axes @param {Numbers} z @param {Numbers} p @param {Outside} [outsideRule] @returns {number} */
+    linearNd(axes, z, p, outsideRule) {
+      checkAxes(axes);
+      return call("linear_nd", pack([axes.length], Array.from(axes, (a) => a.length), p, ...Array.from(axes), z), outside3(outsideRule))[0];
+    },
+    /** @param {ArrayLike<Numbers>} axes @param {Numbers} z @param {Numbers} p @param {Outside} [outsideRule] @returns {{value: number, grad: Float64Array}} */
+    linearNdGrad(axes, z, p, outsideRule) {
+      checkAxes(axes);
+      const r = call("linear_nd_grad", pack([axes.length], Array.from(axes, (a) => a.length), p, ...Array.from(axes), z), outside3(outsideRule));
+      return { value: r[0], grad: r.slice(1) };
+    },
+    /** @param {ArrayLike<Numbers>} axes @param {Numbers} z @param {Numbers} p @param {Outside} [outsideRule] @returns {number} */
+    nearestNd(axes, z, p, outsideRule) {
+      checkAxes(axes);
+      return call("nearest_nd", pack([axes.length], Array.from(axes, (a) => a.length), p, ...Array.from(axes), z), outside3(outsideRule))[0];
+    },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} w @param {Numbers} z @param {Numbers} p @param {Outside} [outsideRule] @returns {{value: number, dx: number, dy: number, dw: number}} */
+    linear3(x, y, w, z, p, outsideRule) {
+      const [value, dx, dy, dw] = call("linear3", pack(p, [x.length, y.length, w.length], x, y, w, z), outside3(outsideRule));
+      return { value, dx, dy, dw };
+    },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} w @param {Numbers} z @returns {Float64Array} */
+    tricubicSlopes(x, y, w, z) { return call("tricubic_slopes", pack([x.length, y.length, w.length], x, y, w, z)); },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} w @param {Numbers} z @param {Numbers} slopes @param {Numbers} p @param {Outside} [outsideRule] @returns {{value: number, dx: number, dy: number, dw: number}} */
+    tricubic(x, y, w, z, slopes, p, outsideRule) {
+      const [value, dx, dy, dw] = call("tricubic", pack(p, [x.length, y.length, w.length], x, y, w, z, slopes), outside3(outsideRule));
+      return { value, dx, dy, dw };
+    },
+    /** @param {Kernel} kernel @param {number} dim @param {Numbers} pts @param {Numbers} y @param {number} [shape] @param {number} [smoothing] @returns {{condition: number, coef: Float64Array}} */
+    rbfFit(kernel, dim, pts, y, shape = 1, smoothing = 0) {
+      const r = call("rbf_fit", pack([dim, y.length, shape, smoothing], pts, y), kernelCode(kernel));
+      return { condition: r[0], coef: r.slice(1) };
+    },
+    /** @param {Kernel} kernel @param {number} dim @param {Numbers} pts @param {Numbers} coef @param {Numbers} p @param {number} [shape] @returns {number} */
+    rbfValue(kernel, dim, pts, coef, p, shape = 1) {
+      return call("rbf_value", pack([dim, dim > 0 ? Math.floor(pts.length / dim) : 0, shape], p, pts, coef), kernelCode(kernel))[0];
+    },
+    /** @param {number} dim @param {Numbers} pts @param {Numbers} y @param {Numbers} p @param {number} [power] @returns {number} */
+    idwValue(dim, pts, y, p, power = 2) {
+      return call("idw_value", pack([dim, y.length, power], p, pts, y))[0];
     },
     /** @param {Numbers} t @param {number} k @param {number} x @returns {{span: number, values: Float64Array}} */
     bsplineBasis(t, k, x) {

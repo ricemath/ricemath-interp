@@ -112,11 +112,13 @@ XLL counts are in 0..16777216; results contain 1..16384 numbers and work storage
 The XLL rejects text, blank and Boolean cells as numeric input.
 An interior knot uses the piece on its right for the second derivative.
 
+The functions for grids in 3 and more dimensions and for scattered points (LINEAR_ND to IDW_VALUE) are in the Office add-in; the XLL does not have them yet. In the Office add-in, give the axes of LINEAR_ND, LINEAR_ND_GRAD and NEAREST_ND as one range of knots and one range of axis lengths. Give scattered points one point per row.
+
 The class methods PiecewiseCubic::eval and PiecewiseCubic::integral are exposed as cubic_eval and cubic_integral.
 
 Not in this language: PiecewiseCubic::eval, PiecewiseCubic::integral, Linear::new, Linear::value, Linear::derivative, PiecewiseCubic::new, PiecewiseCubic::value, PiecewiseCubic::derivative, PiecewiseCubic::second_derivative
 
-[check_grid](#check_grid) | [check_values](#check_values) | [find_interval](#find_interval) | [cubic_spline_slopes](#cubic_spline_slopes) | [periodic_spline_slopes](#periodic_spline_slopes) | [pchip_slopes](#pchip_slopes) | [akima_slopes](#akima_slopes) | [makima_slopes](#makima_slopes) | [linear_eval](#linear_eval) | [cubic_eval](#cubic_eval) | [linear_integral](#linear_integral) | [cubic_integral](#cubic_integral) | [linear_values_sorted](#linear_values_sorted) | [cubic_values_sorted](#cubic_values_sorted) | [bilinear](#bilinear) | [bicubic_slopes](#bicubic_slopes) | [bicubic](#bicubic)
+[check_grid](#check_grid) | [check_values](#check_values) | [find_interval](#find_interval) | [cubic_spline_slopes](#cubic_spline_slopes) | [periodic_spline_slopes](#periodic_spline_slopes) | [pchip_slopes](#pchip_slopes) | [akima_slopes](#akima_slopes) | [makima_slopes](#makima_slopes) | [linear_eval](#linear_eval) | [cubic_eval](#cubic_eval) | [linear_integral](#linear_integral) | [cubic_integral](#cubic_integral) | [linear_values_sorted](#linear_values_sorted) | [cubic_values_sorted](#cubic_values_sorted) | [bilinear](#bilinear) | [bicubic_slopes](#bicubic_slopes) | [bicubic](#bicubic) | [linear_nd](#linear_nd) | [linear_nd_grad](#linear_nd_grad) | [nearest_nd](#nearest_nd) | [linear3](#linear3) | [tricubic_slopes](#tricubic_slopes) | [tricubic](#tricubic) | [rbf_fit](#rbf_fit) | [rbf_value](#rbf_value) | [idw_value](#idw_value)
 
 ### CHECK_GRID
 
@@ -723,6 +725,343 @@ Office and XLL. XLL requires every argument, including extrapolate.
 
 **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.
 
+### LINEAR_ND
+
+**In plain words:** Tells you the value of a function at one point when you know the values on a grid with 1 to 8 axes. It is a straight-line blend between the grid corners.
+
+**Call:** `=INTERP.LINEAR_ND(lengths, knots, z, p, outside)`
+
+Office add-in only. The XLL does not have this function yet.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `lengths` | numeric range; vector, one entry per axis | none | Whole numbers, 2 or more each; 1 to 8 axes. |
+| `knots` | numeric range; vector, sum of lengths entries | axis units | Finite, increasing knots of axis 1, then axis 2, and so on. |
+| `z` | numeric range; vector, product of lengths entries | Z | Finite values. The last axis changes fastest. |
+| `p` | numeric range; vector, one entry per axis | axis units | Finite coordinates; inside every axis for rule 0. |
+| `outside` | numeric cell | none | Optional: 0 rejects points outside the grid (default); 1 moves the point to the edge; 2 continues the end cell. No other code. |
+
+**Result:** One number in Z.
+
+**Errors:**
+
+`#NUM!`: An axis has too few knots, or knots repeat or decrease. A value or point is NaN or infinite. `z` has the wrong count. The point is outside the grid for rule 0. `#VALUE!`: The outside code is not 0, 1 or 2.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.LINEAR_ND({2,2,2},{0,1,0,1,0,1},{0,3,2,5,1,4,3,6},{0.5,0.5,0.5},0)
+```
+
+```text
+3.00000000000
+```
+
+**Method:** It does linear interpolation along one axis at a time, from the last axis to the first.
+
+### LINEAR_ND_GRAD
+
+**In plain words:** Tells you the value at one point and how fast it changes along each axis, on a grid with 1 to 8 axes.
+
+**Call:** `=INTERP.LINEAR_ND_GRAD(lengths, knots, z, p, outside)`
+
+Office add-in only. The XLL does not have this function yet.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `lengths` | numeric range; vector, one entry per axis | none | Whole numbers, 2 or more each; 1 to 8 axes. |
+| `knots` | numeric range; vector, sum of lengths entries | axis units | Finite, increasing knots of axis 1, then axis 2, and so on. |
+| `z` | numeric range; vector, product of lengths entries | Z | Finite values. The last axis changes fastest. |
+| `p` | numeric range; vector, one entry per axis | axis units | Finite coordinates; inside every axis for rule 0. |
+| `outside` | numeric cell | none | Optional: 0 rejects points outside the grid (default); 1 moves the point to the edge; 2 continues the end cell. No other code. |
+
+**Result:** One row: the value (Z), then one slope per axis (Z per axis unit). A point moved to the edge has slope 0 on that axis.
+
+**Errors:**
+
+`#NUM!`: An axis has too few knots, or knots repeat or decrease. A value or point is NaN or infinite. `z` has the wrong count. The point is outside the grid for rule 0. `#VALUE!`: The outside code is not 0, 1 or 2.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.LINEAR_ND_GRAD({2,2,2},{0,1,0,1,0,1},{0,3,2,5,1,4,3,6},{0.5,0.5,0.5},0)
+```
+
+```text
+3.00000000000, 1.00000000000, 2.00000000000, 3.00000000000
+```
+
+**Method:** It does the same blend as LINEAR_ND and keeps the slope of each step.
+
+### NEAREST_ND
+
+**In plain words:** Gives the value of the grid knot that is nearest to a point. Use it for values that must not be blended, such as codes.
+
+**Call:** `=INTERP.NEAREST_ND(lengths, knots, z, p, outside)`
+
+Office add-in only. The XLL does not have this function yet.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `lengths` | numeric range; vector, one entry per axis | none | Whole numbers, 2 or more each; 1 to 8 axes. |
+| `knots` | numeric range; vector, sum of lengths entries | axis units | Finite, increasing knots of axis 1, then axis 2, and so on. |
+| `z` | numeric range; vector, product of lengths entries | Z | Finite values. The last axis changes fastest. |
+| `p` | numeric range; vector, one entry per axis | axis units | Finite coordinates; inside every axis for rule 0. |
+| `outside` | numeric cell | none | Optional: 0 rejects points outside the grid (default); 1 moves the point to the edge; 2 continues the end cell. No other code. |
+
+**Result:** One number in Z. At a tie the lower knot is used.
+
+**Errors:**
+
+`#NUM!`: An axis has too few knots, or knots repeat or decrease. A value or point is NaN or infinite. `z` has the wrong count. The point is outside the grid for rule 0. `#VALUE!`: The outside code is not 0, 1 or 2.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.NEAREST_ND({2,2,2},{0,1,0,1,0,1},{0,3,2,5,1,4,3,6},{0.25,0.75,0.5},0)
+```
+
+```text
+2.00000000000
+```
+
+**Method:** It picks the nearest knot on each axis and reads that value.
+
+### LINEAR3
+
+**In plain words:** Tells you the value and the slopes of a function at one point when you know the values on a 3-axis grid.
+
+**Call:** `=INTERP.LINEAR3(x, y, w, z, p, outside)`
+
+Office add-in only. The XLL does not have this function yet.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector, nx entries | X | Finite, increasing knots; nx >= 2. |
+| `y` | numeric range; vector, ny entries | Y | Finite, increasing knots; ny >= 2. |
+| `w` | numeric range; vector, nw entries | W | Finite, increasing knots; nw >= 2. |
+| `z` | numeric range; vector, nx*ny*nw entries | Z | Finite values; z(i,j,k) is at index (i*ny+j)*nw+k. |
+| `p` | numeric range; vector, 3 entries | X, Y, W | Finite coordinates; inside all axes for rule 0. |
+| `outside` | numeric cell | none | Optional: 0 rejects points outside the grid (default); 1 moves the point to the edge; 2 continues the end cell. No other code. |
+
+**Result:** One row: value (Z), dx (Z/X), dy (Z/Y), dw (Z/W).
+
+**Errors:**
+
+`#NUM!`: An axis has too few knots, or knots repeat or decrease. A value or point is NaN or infinite. `z` has the wrong count. The point is outside the grid for rule 0. `#VALUE!`: The outside code is not 0, 1 or 2.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.LINEAR3({0,1},{0,1},{0,1},{0,3,2,5,1,4,3,6},{0.5,0.5,0.5},0)
+```
+
+```text
+3.00000000000, 1.00000000000, 2.00000000000, 3.00000000000
+```
+
+**Method:** It is LINEAR_ND_GRAD for exactly 3 axes.
+
+### TRICUBIC_SLOPES
+
+**In plain words:** Makes the slopes that `TRICUBIC` needs. Call it once for each 3-axis grid.
+
+**Call:** `=INTERP.TRICUBIC_SLOPES(x, y, w, z)`
+
+Office add-in only. The XLL does not have this function yet.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector, nx entries | X | Finite, increasing knots; nx >= 2. |
+| `y` | numeric range; vector, ny entries | Y | Finite, increasing knots; ny >= 2. |
+| `w` | numeric range; vector, nw entries | W | Finite, increasing knots; nw >= 2. |
+| `z` | numeric range; vector, nx*ny*nw entries | Z | Finite values; z(i,j,k) is at index (i*ny+j)*nw+k. |
+
+**Result:** One column of 7*nx*ny*nw numbers in 7 blocks: zx, zy, zxy, zw, zxw, zyw, zxyw.
+
+**Errors:**
+
+`#NUM!`: An axis has too few knots, or knots repeat or decrease. A value or point is NaN or infinite. `z` has the wrong count.`
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.TRICUBIC_SLOPES({0,1},{0,1},{0,1},{0,3,2,5,1,4,3,6})
+```
+
+```text
+1.00000000000; 1.00000000000; 1.00000000000; 1.00000000000; 1.00000000000; 1.00000000000; 1.00000000000; 1.00000000000; 2.00000000000; 2.00000000000; 2.00000000000; 2.00000000000; 2.00000000000; 2.00000000000; 2.00000000000; 2.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000
+```
+
+**Method:** It fits a spline along each axis in turn and stores the slopes of every step.
+
+### TRICUBIC
+
+**In plain words:** Tells you the value and the slopes of a smooth function at one point when you know the values on a 3-axis grid. Use it when LINEAR3 is not smooth enough.
+
+**Call:** `=INTERP.TRICUBIC(x, y, w, z, slopes, p, outside)`
+
+Office add-in only. The XLL does not have this function yet.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector, nx entries | X | Finite, increasing knots; nx >= 2. |
+| `y` | numeric range; vector, ny entries | Y | Finite, increasing knots; ny >= 2. |
+| `w` | numeric range; vector, nw entries | W | Finite, increasing knots; nw >= 2. |
+| `z` | numeric range; vector, nx*ny*nw entries | Z | Finite values; z(i,j,k) is at index (i*ny+j)*nw+k. |
+| `slopes` | numeric range; vector, 7*nx*ny*nw entries | mixed | The result of TRICUBIC_SLOPES for the same grid. |
+| `p` | numeric range; vector, 3 entries | X, Y, W | Finite coordinates; inside all axes for rule 0. |
+| `outside` | numeric cell | none | Optional: 0 rejects points outside the grid (default); 1 moves the point to the edge; 2 continues the end cell. No other code. |
+
+**Result:** One row: value (Z), dx (Z/X), dy (Z/Y), dw (Z/W).
+
+**Errors:**
+
+`#NUM!`: An axis has too few knots, or knots repeat or decrease. A value or point is NaN or infinite. `z` has the wrong count. The point is outside the grid for rule 0. `#VALUE!`: The outside code is not 0, 1 or 2.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.TRICUBIC({0,1},{0,1},{0,1},{0,3,2,5,1,4,3,6},INTERP.TRICUBIC_SLOPES({0,1},{0,1},{0,1},{0,3,2,5,1,4,3,6}),{0.5,0.5,0.5},0)
+```
+
+```text
+3.00000000000, 1.00000000000, 2.00000000000, 3.00000000000
+```
+
+**Method:** It uses cubic pieces along x, then y, then w.
+
+### RBF_FIT
+
+**In plain words:** Fits a smooth surface through scattered points. Call it once for each set of points, then use `RBF_VALUE`.
+
+**Call:** `=INTERP.RBF_FIT(kernel, dim, pts, y, shape, smoothing)`
+
+Office add-in only. The XLL does not have this function yet.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `kernel` | numeric cell | none | 0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric. |
+| `dim` | numeric cell | none | 1, 2 or 3: the number of coordinates of a point. |
+| `pts` | numeric range; n rows, dim columns | point units | Finite points, one per row; no two equal. |
+| `y` | numeric range; vector, n entries | Y | Finite values, one per point. |
+| `shape` | numeric cell | 1 / point unit | Optional, for kernels 2 and 3: finite and above 0 (default 1). |
+| `smoothing` | numeric cell | none | Optional: 0 or more (default 0; 0 passes through every point). |
+
+**Result:** One column: the condition estimate, then the weights and tail terms. At most 4096 points.
+
+**Errors:**
+
+`#NUM!`: Too few points, a value is NaN or infinite, or the lengths do not match. `#VALUE!`: The kernel code is not 0 to 3, two points are equal, or the fit is too ill-conditioned to trust.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.RBF_FIT(1,1,{0;1;2},{0;1;4},1,0)
+```
+
+```text
+32.0000000000; 0.250000000000; -0.500000000000; 0.250000000000; -1.50000000000; 2.00000000000
+```
+
+**Method:** It solves a dense linear system for the weights. A large condition estimate means a poor fit.
+
+### RBF_VALUE
+
+**In plain words:** Gives the value of a fitted surface at one point.
+
+**Call:** `=INTERP.RBF_VALUE(kernel, dim, pts, coef, p, shape)`
+
+Office add-in only. The XLL does not have this function yet.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `kernel` | numeric cell | none | 0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric. |
+| `dim` | numeric cell | none | 1, 2 or 3: the number of coordinates of a point. |
+| `pts` | numeric range; n rows, dim columns | point units | Finite points, one per row; no two equal. |
+| `coef` | numeric range; vector | none | The result of RBF_FIT without its first entry (the condition estimate). |
+| `p` | numeric range; vector, dim entries | point units | Finite point. |
+| `shape` | numeric cell | 1 / point unit | The shape used in RBF_FIT (default 1). |
+
+**Result:** One number in Y.
+
+**Errors:**
+
+`#NUM!`: Too few points, a value is NaN or infinite, or the lengths do not match. `#VALUE!`: The kernel code is not 0 to 3, two points are equal, or the fit is too ill-conditioned to trust.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.RBF_VALUE(1,1,{0;1;2},{0.25;-0.5;0.25;-1.5;2},{1.5},1)
+```
+
+```text
+2.31250000000
+```
+
+**Method:** It adds the weighted kernel of the distance to each point, plus the tail terms.
+
+### IDW_VALUE
+
+**In plain words:** Estimates the value at one point from scattered points. Nearer points count more. It needs no fit and never gives a value outside the range of the data.
+
+**Call:** `=INTERP.IDW_VALUE(dim, pts, y, p, power)`
+
+Office add-in only. The XLL does not have this function yet.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `dim` | numeric cell | none | 1, 2 or 3: the number of coordinates of a point. |
+| `pts` | numeric range; n rows, dim columns | point units | Finite points, one per row. |
+| `y` | numeric range; vector, n entries | Y | Finite values, one per point. |
+| `p` | numeric range; vector, dim entries | point units | Finite point. |
+| `power` | numeric cell | none | Optional: whole number, 1 or more (default 2). A higher power follows the nearest point more. |
+
+**Result:** One number in Y.
+
+**Errors:**
+
+`#NUM!`: Too few points, a value is NaN or infinite, or the lengths do not match. `#VALUE!`: The power is 0.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.IDW_VALUE(1,{0;1},{10;20},{0.5},2)
+```
+
+```text
+15.0000000000
+```
+
+**Method:** It averages the values with weights 1 / distance to the power.
+
 ### BSPLINE_BASIS
 
 **In plain words:** Gives the B-spline basis functions that are not zero at a point. They are the weights of the coefficients, and they add up to 1.
@@ -1198,7 +1537,7 @@ Office only. The XLL file does not have this function.
 | Failure | Worksheet error |
 |---|---|
 | Core statuses 1..8: too few points, nonincreasing knots, nonfinite values, length mismatch, short work buffer, invalid input, outside grid, result out of range | `#NUM!` |
-| Other `InterpError` statuses, including bad selector codes (`bad_call`, status 100) | `#VALUE!` |
+| Other `InterpError` statuses, including two equal points or an ill-conditioned fit in `RBF_FIT` (status 11) and bad selector codes (`bad_call`, status 100) | `#VALUE!` |
 
 Hover over an error cell to inspect the message passed to `CustomFunctions.Error`:
 `<input>: <wrapper message>`. The wrapper message starts with the status name and
