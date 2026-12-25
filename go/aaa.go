@@ -219,6 +219,19 @@ func aaaCheckFit[T Float](z, f []T, tolerance T, maxDegree, outLen, workLen int)
 	return nil
 }
 
+// aaaStats returns max|f| and the mean of f.
+func aaaStats[T Float](f []T) (fmax, mean T) {
+	var count T
+	for _, x := range f {
+		if abs(x) > fmax {
+			fmax = abs(x)
+		}
+		mean += x
+		count++
+	}
+	return fmax, mean / count
+}
+
 // AaaFit fits a rational approximation (AAA method) to the samples (z[i], f[i]) and returns the
 // number m of support points. z are finite, all different, at least 2; f are finite with the
 // same length; tolerance is finite and 0 or more (the fit stops when the largest error is at
@@ -246,14 +259,7 @@ func AaaFit[T Float](z, f []T, tolerance T, maxDegree int, out, work []T) (int, 
 	v := rest[dd : 2*dd]
 	wAll := rest[2*dd : 2*dd+maxDegree]
 
-	var fmax, mean T
-	for _, x := range f {
-		if abs(x) > fmax {
-			fmax = abs(x)
-		}
-		mean += x
-	}
-	mean /= fromU32[T](uint32(n))
+	fmax, mean := aaaStats(f)
 	for i := range r {
 		r[i] = mean
 	}
