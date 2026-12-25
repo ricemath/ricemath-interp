@@ -25,6 +25,7 @@ export RICEMATH_INTERP_LIB="$LIB"
 dotnet "$TESTS" replay tests/fixtures
 dotnet "$TESTS" coverage capi/include/ricemath_interp.h csharp/README.md
 dotnet "$TESTS" splines tests
+dotnet "$TESTS" grids tests csharp/README.md
 dotnet "$TESTS" errors
 dotnet "$TESTS" threads
 
