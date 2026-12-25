@@ -1484,6 +1484,238 @@ let v = floater_hormann(&x, &y, 3, &mut w, 1.5, Extrapolate::Error)?;
 assert!((v - 4.75).abs() < 1e-12);
 ```
 
+## Slopes of measured data (finite differences)
+
+These functions are in the module `ricemath_interp::fd_weights`. They give the slope (or a higher derivative) of measured or tabulated data, on any grid. Use `use ricemath_interp::fd_weights::{...}`. A weight is a number that you multiply by a value; the slope is the sum of the weights times the values. The number of points is at most 32. The functions work with `f32` and `f64`. The Rust crate has them; other languages come later. A function that gives the weights as exact fractions is not built: the crate has no exact number type.
+
+#### fd_weights
+
+**In plain words:** Gives the weights that turn values at your points into a slope (or a higher derivative) at a place that you choose.
+
+**More detail:** The result is exact for every polynomial that has fewer coefficients than there are points. The place can be on a point, between points or outside them. The points need not be equally spaced.
+
+**How it fits:** For equal spacing use [fd_stencil_uniform](#fd_stencil_uniform). To differentiate a table in one call use [derivative_sampled](#derivative_sampled).
+
+**Inputs:**
+- `x0`: the place, finite, in the unit of `nodes`.
+- `nodes`: 1 to 32 different points, in any order.
+- `derivative_order`: 0 for the value, 1 for the slope; it must be less than the number of points.
+- `out` (output): one weight for each point; the unit is 1 over the unit of `nodes` to the power `derivative_order`.
+- `work`: at least as many values as there are points.
+
+**Result:** Nothing (`Ok`); the weights are in `out`.
+
+**It fails when:** there are no points or more than 32, two points are equal, a value is not finite, `derivative_order` is too large, a slice has the wrong length, or a weight is too large for the number type.
+
+**Method:** It writes each Lagrange polynomial in powers of `x - x0` and takes the coefficient of the wanted power times the factorial of the order.
+
+**Example:**
+
+```rust
+use ricemath_interp::fd_weights::fd_weights;
+let mut c = [0.0_f64; 3];
+fd_weights(0.0, &[-1.0, 0.0, 1.0], 1, &mut c, &mut [0.0; 3])?;
+assert_eq!(c, [-0.5, 0.0, 0.5]);
+```
+
+#### fd_weights_all_orders
+
+**In plain words:** Gives the weights for every order from 0 up to the order that you choose, in one table.
+
+**More detail:** Order 0 gives the weights of interpolation: they sum to 1. Row `m` of the table is the weights of order `m`.
+
+**How it fits:** It is [fd_weights](#fd_weights) for all orders at once.
+
+**Inputs:**
+- `x0`, `nodes`: as for [fd_weights](#fd_weights).
+- `max_order`: less than the number of points.
+- `out` (output): `(max_order + 1)` rows of one weight for each point.
+
+**Result:** Nothing (`Ok`); the table is in `out`.
+
+**It fails when:** the points are wrong as for [fd_weights](#fd_weights), `max_order` is too large, or `out` has the wrong length.
+
+**Method:** The same as [fd_weights](#fd_weights); the work memory is on the stack.
+
+**Example:**
+
+```rust
+use ricemath_interp::fd_weights::fd_weights_all_orders;
+let mut table = [0.0_f64; 9];
+fd_weights_all_orders(0.0, &[-1.0, 0.0, 1.0], 2, &mut table)?;
+assert_eq!(table, [0.0, 1.0, 0.0, -0.5, 0.0, 0.5, 1.0, -2.0, 1.0]);
+```
+
+#### fd_stencil_uniform
+
+**In plain words:** Gives the standard weights for equally spaced points, centred, or looking forward or backward.
+
+**More detail:** The spacing is 1: for the spacing `h` divide the weights by `h` to the power of the order. A larger `accuracy_order` uses more points. A centred stencil has an odd number of points; a one-sided one has `derivative_order + accuracy_order` points.
+
+**How it fits:** Use it for data on an equally spaced grid, and the forward or backward kind at the two ends. For any other grid use [fd_weights](#fd_weights).
+
+**Inputs:**
+- `derivative_order`: 1 or more.
+- `accuracy_order`: 1 or more.
+- `kind`: `StencilKind::Central`, `StencilKind::Forward` or `StencilKind::Backward`.
+- `out` (output): room for the weights (at most 32).
+
+**Result:** The number of weights, which are in `out`.
+
+**It fails when:** an order is 0, the stencil needs more than 32 points, or `out` is too short.
+
+**Method:** It calls the method of [fd_weights](#fd_weights) for the points `-k..k`, `0..n-1` or `-(n-1)..0`.
+
+**Example:**
+
+```rust
+use ricemath_interp::fd_weights::{StencilKind, fd_stencil_uniform};
+let mut c = [0.0_f64; 8];
+let count = fd_stencil_uniform(2, 2, StencilKind::Central, &mut c)?;
+assert_eq!(&c[..count], &[1.0, -2.0, 1.0]);
+```
+
+#### derivative_sampled
+
+**In plain words:** Gives the slope of your data at every sample, for example the speed from measured positions.
+
+**More detail:** At each sample it uses the window of the `points` samples nearest to it. At the two ends the window moves to stay inside the data, so the answer has as many values as the input. The slope is exact for a polynomial with fewer than `points` coefficients.
+
+**How it fits:** Use [derivative_sampled_u](#derivative_sampled_u) when each value has an uncertainty, and [derivative_at](#derivative_at) for a place between samples.
+
+**Inputs:**
+- `x`: the places of the samples, strictly increasing, at least 2.
+- `y`: the values, one for each place, in any unit.
+- `derivative_order`: less than `points`.
+- `points`: the window size, at most 32 and at most the number of samples.
+- `out` (output): the derivatives; the unit is the unit of `y` over the unit of `x` to the power `derivative_order`.
+
+**Result:** Nothing (`Ok`); the derivatives are in `out`.
+
+**It fails when:** `x` does not increase, a value is not finite, `points` is more than the number of samples or more than 32, `derivative_order` is not less than `points`, or a slice has the wrong length.
+
+**Method:** It takes the weights of [fd_weights](#fd_weights) for each window and sums the weights times the values.
+
+**Example:**
+
+```rust
+use ricemath_interp::fd_weights::derivative_sampled;
+let x = [0.0_f64, 1.0, 2.0, 3.0];
+let y = [0.0, 1.0, 4.0, 9.0];
+let mut d = [0.0; 4];
+derivative_sampled(&x, &y, 1, 3, &mut d)?;
+assert_eq!(d, [0.0, 2.0, 4.0, 6.0]);
+```
+
+#### derivative_sampled_u
+
+**In plain words:** Gives the slope at every sample, and how uncertain each slope is.
+
+**More detail:** The slope is a sum of weights times values. If the errors of the values are independent, the uncertainty of the slope is the square root of the sum of (weight times uncertainty) squared. Noise in the values grows in the slope: see [noise_gain](#noise_gain).
+
+**How it fits:** It is [derivative_sampled](#derivative_sampled) with one more input and one more output.
+
+**Inputs:**
+- `x`, `y`, `derivative_order`, `points`, `out`: as for [derivative_sampled](#derivative_sampled).
+- `u_y`: the uncertainty of each value, 0 or more, in the unit of `y`.
+- `out_u` (output): the uncertainty of each derivative.
+
+**Result:** Nothing (`Ok`); the derivatives and their uncertainties are in `out` and `out_u`.
+
+**It fails when:** the inputs of [derivative_sampled](#derivative_sampled) are wrong, an uncertainty is negative or not finite, or a slice has the wrong length.
+
+**Method:** It sums the squares of weight times uncertainty and takes the square root.
+
+**Example:**
+
+```rust
+use ricemath_interp::fd_weights::derivative_sampled_u;
+let x = [0.0_f64, 1.0, 2.0];
+let y = [0.0, 1.0, 2.0];
+let (mut d, mut u) = ([0.0; 3], [0.0; 3]);
+derivative_sampled_u(&x, &y, &[0.1; 3], 1, 3, &mut d, &mut u)?;
+assert_eq!(d, [1.0; 3]);
+assert!((u[1] - 0.1 * 0.5_f64.sqrt()).abs() < 1e-15);
+```
+
+#### derivative_at
+
+**In plain words:** Gives the slope of your data at a place between samples.
+
+**More detail:** It uses the window of `points` samples nearest to the place. The place must be inside the data.
+
+**How it fits:** For every sample at once use [derivative_sampled](#derivative_sampled).
+
+**Inputs:**
+- `x`, `y`, `derivative_order`, `points`: as for [derivative_sampled](#derivative_sampled).
+- `xq`: the place, finite, from the first to the last of `x`.
+
+**Result:** The derivative at `xq`.
+
+**It fails when:** the inputs of [derivative_sampled](#derivative_sampled) are wrong, `xq` is not finite, or `xq` is outside the data.
+
+**Method:** It takes the weights of [fd_weights](#fd_weights) at `xq` for the window and sums the weights times the values.
+
+**Example:**
+
+```rust
+use ricemath_interp::fd_weights::derivative_at;
+let x = [0.0_f64, 1.0, 2.0, 4.0];
+let y = [0.0, 1.0, 8.0, 64.0];
+let d = derivative_at(&x, &y, 1.5, 1, 4)?;
+assert!((d - 6.75).abs() < 1e-12);
+```
+
+#### derivative_at_u
+
+**In plain words:** Gives the slope at a place between samples, and how uncertain it is.
+
+**More detail:** The uncertainty is found as for [derivative_sampled_u](#derivative_sampled_u).
+
+**How it fits:** It is [derivative_at](#derivative_at) with an uncertainty for each value.
+
+**Inputs:**
+- `x`, `y`, `u_y`, `xq`, `derivative_order`, `points`: as for [derivative_at](#derivative_at) and [derivative_sampled_u](#derivative_sampled_u).
+
+**Result:** The derivative and its uncertainty, as a pair.
+
+**It fails when:** the inputs of [derivative_at](#derivative_at) are wrong, or an uncertainty is negative or not finite.
+
+**Method:** The weights of [fd_weights](#fd_weights) at `xq`; the uncertainty is the square root of the sum of (weight times uncertainty) squared.
+
+**Example:**
+
+```rust
+use ricemath_interp::fd_weights::derivative_at_u;
+let (d, u) = derivative_at_u(&[0.0_f64, 1.0], &[0.0, 2.0], &[0.1, 0.1], 0.5, 1, 2)?;
+assert_eq!(d, 2.0);
+assert!((u - 0.1 * 2.0_f64.sqrt()).abs() < 1e-15);
+```
+
+#### noise_gain
+
+**In plain words:** Tells how much random noise in the values grows in the slope.
+
+**More detail:** It is the square root of the sum of the squared weights. If every value has the uncertainty `u`, the slope has the uncertainty `noise_gain * u`. For equally spaced points with spacing `h` it grows as 1 over `h` to the power of the order, so a finer spacing gives a noisier slope.
+
+**How it fits:** Give it the weights of [fd_weights](#fd_weights) or [fd_stencil_uniform](#fd_stencil_uniform).
+
+**Inputs:**
+- `weights`: any number of weights; an empty list gives 0.
+
+**Result:** The factor, in the unit of the weights.
+
+**It fails when:** it never fails.
+
+**Method:** The square root of the sum of squares.
+
+**Example:**
+
+```rust
+use ricemath_interp::fd_weights::noise_gain;
+assert_eq!(noise_gain(&[3.0_f64, 4.0]), 5.0);
+```
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
