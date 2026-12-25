@@ -121,11 +121,17 @@ The program does not stop. Catch the exception, look at `kind()`, and go on. A l
 
 Every function of the C library has a method of the class `Interp`. Only the AAA functions are left out for now. No other function of the C header takes a callback, and none cannot be called from Java. The four AAA functions have no Java method yet because the Java binding of them is not written; use the C library or Python.
 
-No Java method: aaa_fit, aaa_eval, aaa_fit_f32, aaa_eval_f32.
+No Java method: aaa_fit, aaa_eval, aaa_fit_f32, aaa_eval_f32, fd_stencil_uniform_f32.
+
+The function `fd_stencil_uniform_f32` takes no input array, so a `float` form would have the same name and arguments as the `double` form. Java gives the `double` form only; cast the weights if you need `float`.
 
 The types of the results are these. `Eval2(value, derivative)`, `Eval3(value, derivative, secondDerivative)` and `Surface(value, dx, dy)` are records. `End` is the end condition of a spline, with `EndKind`. The class `Interp` has also `version()`, `errorKind(int)`, `errorKindName(int)` and `statusName(int)` to read the names that the C library gives to its codes.
 
 Methods keep no state and may run on several threads at once. Each call uses its own memory and frees it before it returns.
+
+### Derivatives and uncertainty
+
+The class `Interp` has a method for each function of the module `fd_weights` and `uncertain` of the C library, in camel case: `fdWeights`, `fdWeightsAllOrders`, `fdStencilUniform`, `derivativeSampled`, `derivativeAt`, `derivativeSampledU`, `derivativeAtU`, `noiseGain`, `influenceWeightsLinear`, `influenceWeightsCubic`, `linearU`, `linearUCov`, `linearUXq`, `covarianceBetweenLinear`, `cubicU`, `cubicUCov`, `cubicUXq`, `covarianceBetweenCubic`, `pchipU`, `pchipUXq`, `akimaU` and `akimaUXq`. A result with an uncertainty is a record `UncertainValue(value, uncertainty, ruleSwitch)`. `derivativeSampledU` gives two arrays. Each method has a `double` and a `float` form, except `fdStencilUniform`, which has the `double` form only. A bad input throws `InterpException`. The test `DerivTest` replays `tests/fd_weights_data` and `tests/uncertain_data`.
 
 ### checkGrid
 

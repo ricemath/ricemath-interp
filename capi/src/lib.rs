@@ -1705,6 +1705,908 @@ spline_exports!(
     rm_interp_smoothing_spline_sse_f32,
     rm_interp_smoothing_spline_gcv_f32
 );
+// ---- Derivatives and values with uncertainty ----------------------------------------------
+/// Generates the finite-difference and uncertainty exports for one float type.
+macro_rules! deriv_exports {
+    ($t:ty, $fd_weights:ident, $fd_weights_all_orders:ident, $fd_stencil_uniform:ident, $derivative_sampled:ident, $derivative_at:ident, $derivative_sampled_u:ident, $derivative_at_u:ident, $noise_gain:ident, $influence_weights_linear:ident, $influence_weights_cubic:ident, $linear_u:ident, $linear_u_cov:ident, $linear_u_xq:ident, $covariance_between_linear:ident, $cubic_u:ident, $cubic_u_cov:ident, $cubic_u_xq:ident, $covariance_between_cubic:ident) => {
+        /// Weights of the derivative of order `derivative_order` at x0 for the nodes: out has `n_nodes` values.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $fd_weights(
+            x0: $t,
+            nodes: *const $t,
+            n_nodes: usize,
+            derivative_order: usize,
+            out: *mut $t,
+            n_out: usize,
+            work: *mut $t,
+            n_work: usize,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = [
+                "x0",
+                "nodes",
+                "n_nodes",
+                "derivative_order",
+                "out",
+                "n_out",
+                "work",
+                "n_work",
+            ];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let nodes = spl_rd(nodes, n_nodes, "nodes", &names)?;
+                    let out = spl_wr(out, n_out, "out", &names)?;
+                    let work = spl_wr(work, n_work, "work", &names)?;
+                    spl_core(
+                        &names,
+                        ricemath_interp::fd_weights::fd_weights(
+                            x0,
+                            nodes,
+                            derivative_order,
+                            out,
+                            work,
+                        ),
+                    )?;
+                    Ok(())
+                })
+            }
+        }
+        /// Weights of all orders 0..=`max_order`: out has (`max_order`+1)*`n_nodes` values, row m for order m.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $fd_weights_all_orders(
+            x0: $t,
+            nodes: *const $t,
+            n_nodes: usize,
+            max_order: usize,
+            out: *mut $t,
+            n_out: usize,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = ["x0", "nodes", "n_nodes", "max_order", "out", "n_out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let nodes = spl_rd(nodes, n_nodes, "nodes", &names)?;
+                    let out = spl_wr(out, n_out, "out", &names)?;
+                    spl_core(
+                        &names,
+                        ricemath_interp::fd_weights::fd_weights_all_orders(
+                            x0, nodes, max_order, out,
+                        ),
+                    )?;
+                    Ok(())
+                })
+            }
+        }
+        /// Weights of a standard stencil on spacing 1 (kind 0 central, 1 forward, 2 backward); *count gets the number of points.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $fd_stencil_uniform(
+            derivative_order: usize,
+            accuracy_order: usize,
+            kind: i32,
+            out: *mut $t,
+            n_out: usize,
+            count: *mut usize,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = [
+                "derivative_order",
+                "accuracy_order",
+                "kind",
+                "out",
+                "n_out",
+                "count",
+            ];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let out = spl_wr(out, n_out, "out", &names)?;
+                    spl_out(count, "count", &names)?;
+                    let kind = match kind {
+                        0 => ricemath_interp::fd_weights::StencilKind::Central,
+                        1 => ricemath_interp::fd_weights::StencilKind::Forward,
+                        2 => ricemath_interp::fd_weights::StencilKind::Backward,
+                        _ => {
+                            return spl_core(
+                                &names,
+                                Err(Error::InvalidInput {
+                                    name: "kind",
+                                    reason: "must be 0 (central), 1 (forward) or 2 (backward)",
+                                }),
+                            );
+                        }
+                    };
+                    let m = spl_core(
+                        &names,
+                        ricemath_interp::fd_weights::fd_stencil_uniform(
+                            derivative_order,
+                            accuracy_order,
+                            kind,
+                            out,
+                        ),
+                    )?;
+                    count.write(m);
+                    Ok(())
+                })
+            }
+        }
+        /// Derivative of sampled data at every sample: out has `n_x` values.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $derivative_sampled(
+            x: *const $t,
+            n_x: usize,
+            y: *const $t,
+            n_y: usize,
+            derivative_order: usize,
+            points: usize,
+            out: *mut $t,
+            n_out: usize,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = [
+                "x",
+                "n_x",
+                "y",
+                "n_y",
+                "derivative_order",
+                "points",
+                "out",
+                "n_out",
+            ];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let y = spl_rd(y, n_y, "y", &names)?;
+                    let out = spl_wr(out, n_out, "out", &names)?;
+                    spl_core(
+                        &names,
+                        ricemath_interp::fd_weights::derivative_sampled(
+                            x,
+                            y,
+                            derivative_order,
+                            points,
+                            out,
+                        ),
+                    )?;
+                    Ok(())
+                })
+            }
+        }
+        /// Derivative of sampled data at xq (inside the data); out: 1 value.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $derivative_at(
+            x: *const $t,
+            n_x: usize,
+            y: *const $t,
+            n_y: usize,
+            xq: $t,
+            derivative_order: usize,
+            points: usize,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = [
+                "x",
+                "n_x",
+                "y",
+                "n_y",
+                "xq",
+                "derivative_order",
+                "points",
+                "out",
+            ];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let y = spl_rd(y, n_y, "y", &names)?;
+                    spl_out(out, "out", &names)?;
+                    let r = spl_core(
+                        &names,
+                        ricemath_interp::fd_weights::derivative_at(
+                            x,
+                            y,
+                            xq,
+                            derivative_order,
+                            points,
+                        ),
+                    )?;
+                    out.write(r);
+                    Ok(())
+                })
+            }
+        }
+        /// Derivative and its uncertainty at every sample: out and `out_u` have `n_x` values.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $derivative_sampled_u(
+            x: *const $t,
+            n_x: usize,
+            y: *const $t,
+            n_y: usize,
+            u_y: *const $t,
+            n_u_y: usize,
+            derivative_order: usize,
+            points: usize,
+            out: *mut $t,
+            n_out: usize,
+            out_u: *mut $t,
+            n_out_u: usize,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = [
+                "x",
+                "n_x",
+                "y",
+                "n_y",
+                "u_y",
+                "n_u_y",
+                "derivative_order",
+                "points",
+                "out",
+                "n_out",
+                "out_u",
+                "n_out_u",
+            ];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let y = spl_rd(y, n_y, "y", &names)?;
+                    let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
+                    let out = spl_wr(out, n_out, "out", &names)?;
+                    let out_u = spl_wr(out_u, n_out_u, "out_u", &names)?;
+                    spl_core(
+                        &names,
+                        ricemath_interp::fd_weights::derivative_sampled_u(
+                            x,
+                            y,
+                            u_y,
+                            derivative_order,
+                            points,
+                            out,
+                            out_u,
+                        ),
+                    )?;
+                    Ok(())
+                })
+            }
+        }
+        /// Derivative and its uncertainty at xq; out: 2 values (value, uncertainty).
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $derivative_at_u(
+            x: *const $t,
+            n_x: usize,
+            y: *const $t,
+            n_y: usize,
+            u_y: *const $t,
+            n_u_y: usize,
+            xq: $t,
+            derivative_order: usize,
+            points: usize,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = [
+                "x",
+                "n_x",
+                "y",
+                "n_y",
+                "u_y",
+                "n_u_y",
+                "xq",
+                "derivative_order",
+                "points",
+                "out",
+            ];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let y = spl_rd(y, n_y, "y", &names)?;
+                    let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
+                    spl_out(out, "out", &names)?;
+                    let r = spl_core(
+                        &names,
+                        ricemath_interp::fd_weights::derivative_at_u(
+                            x,
+                            y,
+                            u_y,
+                            xq,
+                            derivative_order,
+                            points,
+                        ),
+                    )?;
+                    out.write(r.0);
+                    out.add(1).write(r.1);
+                    Ok(())
+                })
+            }
+        }
+        /// Noise gain sqrt(sum w^2) of a weight table; out: 1 value.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $noise_gain(
+            weights: *const $t,
+            n_weights: usize,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = ["weights", "n_weights", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let weights = spl_rd(weights, n_weights, "weights", &names)?;
+                    spl_out(out, "out", &names)?;
+                    out.write(ricemath_interp::fd_weights::noise_gain(weights));
+                    Ok(())
+                })
+            }
+        }
+        /// Weights of the table values for linear interpolation at xq: out has `n_x` values.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $influence_weights_linear(
+            x: *const $t,
+            n_x: usize,
+            xq: $t,
+            out: *mut $t,
+            n_out: usize,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = ["x", "n_x", "xq", "out", "n_out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let out = spl_wr(out, n_out, "out", &names)?;
+                    spl_core(
+                        &names,
+                        ricemath_interp::uncertain::influence_weights_linear(x, xq, out),
+                    )?;
+                    Ok(())
+                })
+            }
+        }
+        /// Weights of the table values for the cubic spline at xq: out has `n_x` values; work needs 3*`n_x`.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $influence_weights_cubic(
+            x: *const $t,
+            n_x: usize,
+            end: RmInterpEnd<$t>,
+            xq: $t,
+            out: *mut $t,
+            n_out: usize,
+            work: *mut $t,
+            n_work: usize,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = ["x", "n_x", "end", "xq", "out", "n_out", "work", "n_work"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let end =
+                        end_from_code(end.kind, end.left, end.right).ok_or(Error::InvalidInput {
+                            name: "end",
+                            reason: "kind must be 0 to 3",
+                        });
+                    let end = spl_core(&names, end)?;
+                    let out = spl_wr(out, n_out, "out", &names)?;
+                    let work = spl_wr(work, n_work, "work", &names)?;
+                    spl_core(
+                        &names,
+                        ricemath_interp::uncertain::influence_weights_cubic(x, end, xq, out, work),
+                    )?;
+                    Ok(())
+                })
+            }
+        }
+        /// Linear interpolation with uncertainty from independent `u_y`; out: 2 values (value, uncertainty).
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $linear_u(
+            x: *const $t,
+            n_x: usize,
+            y: *const $t,
+            n_y: usize,
+            u_y: *const $t,
+            n_u_y: usize,
+            xq: $t,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = ["x", "n_x", "y", "n_y", "u_y", "n_u_y", "xq", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let y = spl_rd(y, n_y, "y", &names)?;
+                    let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
+                    spl_out(out, "out", &names)?;
+                    let r = spl_core(&names, ricemath_interp::uncertain::linear_u(x, y, u_y, xq))?;
+                    out.write(r.0);
+                    out.add(1).write(r.1);
+                    Ok(())
+                })
+            }
+        }
+        /// Linear interpolation with uncertainty from a covariance matrix (`n_x`*`n_x`, row-major); out: 2 values.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $linear_u_cov(
+            x: *const $t,
+            n_x: usize,
+            y: *const $t,
+            n_y: usize,
+            cov: *const $t,
+            n_cov: usize,
+            xq: $t,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = ["x", "n_x", "y", "n_y", "cov", "n_cov", "xq", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let y = spl_rd(y, n_y, "y", &names)?;
+                    let cov = spl_rd(cov, n_cov, "cov", &names)?;
+                    spl_out(out, "out", &names)?;
+                    let r = spl_core(
+                        &names,
+                        ricemath_interp::uncertain::linear_u_cov(x, y, cov, xq),
+                    )?;
+                    out.write(r.0);
+                    out.add(1).write(r.1);
+                    Ok(())
+                })
+            }
+        }
+        /// Linear interpolation with uncertainty of the table and of xq; out: 2 values.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $linear_u_xq(
+            x: *const $t,
+            n_x: usize,
+            y: *const $t,
+            n_y: usize,
+            u_y: *const $t,
+            n_u_y: usize,
+            xq: $t,
+            u_xq: $t,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = ["x", "n_x", "y", "n_y", "u_y", "n_u_y", "xq", "u_xq", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let y = spl_rd(y, n_y, "y", &names)?;
+                    let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
+                    spl_out(out, "out", &names)?;
+                    let r = spl_core(
+                        &names,
+                        ricemath_interp::uncertain::linear_u_xq(x, y, u_y, xq, u_xq),
+                    )?;
+                    out.write(r.0);
+                    out.add(1).write(r.1);
+                    Ok(())
+                })
+            }
+        }
+        /// Covariance of the linear values at xq1 and xq2; out: 1 value.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $covariance_between_linear(
+            x: *const $t,
+            n_x: usize,
+            u_y: *const $t,
+            n_u_y: usize,
+            xq1: $t,
+            xq2: $t,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = ["x", "n_x", "u_y", "n_u_y", "xq1", "xq2", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
+                    spl_out(out, "out", &names)?;
+                    let r = spl_core(
+                        &names,
+                        ricemath_interp::uncertain::covariance_between_linear(x, u_y, xq1, xq2),
+                    )?;
+                    out.write(r);
+                    Ok(())
+                })
+            }
+        }
+        /// Cubic spline value with uncertainty; work needs 4*`n_x`; out: 2 values.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $cubic_u(
+            x: *const $t,
+            n_x: usize,
+            y: *const $t,
+            n_y: usize,
+            u_y: *const $t,
+            n_u_y: usize,
+            end: RmInterpEnd<$t>,
+            xq: $t,
+            work: *mut $t,
+            n_work: usize,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = [
+                "x", "n_x", "y", "n_y", "u_y", "n_u_y", "end", "xq", "work", "n_work", "out",
+            ];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let y = spl_rd(y, n_y, "y", &names)?;
+                    let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
+                    let end =
+                        end_from_code(end.kind, end.left, end.right).ok_or(Error::InvalidInput {
+                            name: "end",
+                            reason: "kind must be 0 to 3",
+                        });
+                    let end = spl_core(&names, end)?;
+                    let work = spl_wr(work, n_work, "work", &names)?;
+                    spl_out(out, "out", &names)?;
+                    let r = spl_core(
+                        &names,
+                        ricemath_interp::uncertain::cubic_u(x, y, u_y, end, xq, work),
+                    )?;
+                    out.write(r.0);
+                    out.add(1).write(r.1);
+                    Ok(())
+                })
+            }
+        }
+        /// Cubic spline value with uncertainty from a covariance matrix (`n_x`*`n_x`); work needs 4*`n_x`; out: 2 values.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $cubic_u_cov(
+            x: *const $t,
+            n_x: usize,
+            y: *const $t,
+            n_y: usize,
+            cov: *const $t,
+            n_cov: usize,
+            end: RmInterpEnd<$t>,
+            xq: $t,
+            work: *mut $t,
+            n_work: usize,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = [
+                "x", "n_x", "y", "n_y", "cov", "n_cov", "end", "xq", "work", "n_work", "out",
+            ];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let y = spl_rd(y, n_y, "y", &names)?;
+                    let cov = spl_rd(cov, n_cov, "cov", &names)?;
+                    let end =
+                        end_from_code(end.kind, end.left, end.right).ok_or(Error::InvalidInput {
+                            name: "end",
+                            reason: "kind must be 0 to 3",
+                        });
+                    let end = spl_core(&names, end)?;
+                    let work = spl_wr(work, n_work, "work", &names)?;
+                    spl_out(out, "out", &names)?;
+                    let r = spl_core(
+                        &names,
+                        ricemath_interp::uncertain::cubic_u_cov(x, y, cov, end, xq, work),
+                    )?;
+                    out.write(r.0);
+                    out.add(1).write(r.1);
+                    Ok(())
+                })
+            }
+        }
+        /// Cubic spline value with uncertainty of the table and of xq; work needs 4*`n_x`; out: 2 values.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $cubic_u_xq(
+            x: *const $t,
+            n_x: usize,
+            y: *const $t,
+            n_y: usize,
+            u_y: *const $t,
+            n_u_y: usize,
+            end: RmInterpEnd<$t>,
+            xq: $t,
+            u_xq: $t,
+            work: *mut $t,
+            n_work: usize,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = [
+                "x", "n_x", "y", "n_y", "u_y", "n_u_y", "end", "xq", "u_xq", "work", "n_work",
+                "out",
+            ];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let y = spl_rd(y, n_y, "y", &names)?;
+                    let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
+                    let end =
+                        end_from_code(end.kind, end.left, end.right).ok_or(Error::InvalidInput {
+                            name: "end",
+                            reason: "kind must be 0 to 3",
+                        });
+                    let end = spl_core(&names, end)?;
+                    let work = spl_wr(work, n_work, "work", &names)?;
+                    spl_out(out, "out", &names)?;
+                    let r = spl_core(
+                        &names,
+                        ricemath_interp::uncertain::cubic_u_xq(x, y, u_y, end, xq, u_xq, work),
+                    )?;
+                    out.write(r.0);
+                    out.add(1).write(r.1);
+                    Ok(())
+                })
+            }
+        }
+        /// Covariance of the cubic spline values at xq1 and xq2; work needs 5*`n_x`; out: 1 value.
+        /// Null pointers return kind 9; the core reports length and value errors.
+        /// # Safety
+        /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $covariance_between_cubic(
+            x: *const $t,
+            n_x: usize,
+            u_y: *const $t,
+            n_u_y: usize,
+            end: RmInterpEnd<$t>,
+            xq1: $t,
+            xq2: $t,
+            work: *mut $t,
+            n_work: usize,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = [
+                "x", "n_x", "u_y", "n_u_y", "end", "xq1", "xq2", "work", "n_work", "out",
+            ];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
+                    let end =
+                        end_from_code(end.kind, end.left, end.right).ok_or(Error::InvalidInput {
+                            name: "end",
+                            reason: "kind must be 0 to 3",
+                        });
+                    let end = spl_core(&names, end)?;
+                    let work = spl_wr(work, n_work, "work", &names)?;
+                    spl_out(out, "out", &names)?;
+                    let r = spl_core(
+                        &names,
+                        ricemath_interp::uncertain::covariance_between_cubic(
+                            x, u_y, end, xq1, xq2, work,
+                        ),
+                    )?;
+                    out.write(r);
+                    Ok(())
+                })
+            }
+        }
+    };
+}
+
+deriv_exports!(
+    f64,
+    rm_interp_fd_weights,
+    rm_interp_fd_weights_all_orders,
+    rm_interp_fd_stencil_uniform,
+    rm_interp_derivative_sampled,
+    rm_interp_derivative_at,
+    rm_interp_derivative_sampled_u,
+    rm_interp_derivative_at_u,
+    rm_interp_noise_gain,
+    rm_interp_influence_weights_linear,
+    rm_interp_influence_weights_cubic,
+    rm_interp_linear_u,
+    rm_interp_linear_u_cov,
+    rm_interp_linear_u_xq,
+    rm_interp_covariance_between_linear,
+    rm_interp_cubic_u,
+    rm_interp_cubic_u_cov,
+    rm_interp_cubic_u_xq,
+    rm_interp_covariance_between_cubic
+);
+/// Generates the PCHIP and Akima value-with-uncertainty exports (`plain`: table uncertainty; `xq`: also of xq).
+macro_rules! uq_export {
+    (@body [$(#[$m:meta])*] $name:ident, $t:ty, $core:ident, [$($u:ident)?]) => {
+        $(#[$m])*
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(
+            x: *const $t, n_x: usize, y: *const $t, n_y: usize, u_y: *const $t, n_u_y: usize,
+            xq: $t, $($u: $t,)? work: *mut $t, n_work: usize, out: *mut $t,
+            rule_switch: *mut i32, detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = [
+                "x", "n_x", "y", "n_y", "u_y", "n_u_y", "xq", $(stringify!($u),)?
+                "work", "n_work", "out", "rule_switch",
+            ];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let y = spl_rd(y, n_y, "y", &names)?;
+                    let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
+                    let work = spl_wr(work, n_work, "work", &names)?;
+                    spl_out(out, "out", &names)?;
+                    spl_out(rule_switch, "rule_switch", &names)?;
+                    let r = spl_core(&names, ricemath_interp::uncertain::$core(x, y, u_y, xq, $($u,)? work))?;
+                    out.write(r.0);
+                    out.add(1).write(r.1);
+                    rule_switch.write(i32::from(r.2));
+                    Ok(())
+                })
+            }
+        }
+    };
+    ($(#[$m:meta])* plain, $name:ident, $t:ty, $core:ident) => { uq_export!(@body [$(#[$m])*] $name, $t, $core, []); };
+    ($(#[$m:meta])* xq, $name:ident, $t:ty, $core:ident) => { uq_export!(@body [$(#[$m])*] $name, $t, $core, [u_xq]); };
+}
+uq_export!(
+    /// PCHIP value with uncertainty; work needs 3*`n_x`; out: 2 values; *`rule_switch` is 1 when the slope rule switches.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    plain,
+    rm_interp_pchip_u,
+    f64,
+    pchip_u
+);
+uq_export!(
+    /// PCHIP value with uncertainty of the table and of xq; out: 2 values; *`rule_switch` as for `pchip_u`.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    xq,
+    rm_interp_pchip_u_xq,
+    f64,
+    pchip_u_xq
+);
+uq_export!(
+    /// Akima value with uncertainty; work needs 3*`n_x`; out: 2 values; *`rule_switch` is 1 when the slope rule switches.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    plain,
+    rm_interp_akima_u,
+    f64,
+    akima_u
+);
+uq_export!(
+    /// Akima value with uncertainty of the table and of xq; out: 2 values; *`rule_switch` as for `akima_u`.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    xq,
+    rm_interp_akima_u_xq,
+    f64,
+    akima_u_xq
+);
+deriv_exports!(
+    f32,
+    rm_interp_fd_weights_f32,
+    rm_interp_fd_weights_all_orders_f32,
+    rm_interp_fd_stencil_uniform_f32,
+    rm_interp_derivative_sampled_f32,
+    rm_interp_derivative_at_f32,
+    rm_interp_derivative_sampled_u_f32,
+    rm_interp_derivative_at_u_f32,
+    rm_interp_noise_gain_f32,
+    rm_interp_influence_weights_linear_f32,
+    rm_interp_influence_weights_cubic_f32,
+    rm_interp_linear_u_f32,
+    rm_interp_linear_u_cov_f32,
+    rm_interp_linear_u_xq_f32,
+    rm_interp_covariance_between_linear_f32,
+    rm_interp_cubic_u_f32,
+    rm_interp_cubic_u_cov_f32,
+    rm_interp_cubic_u_xq_f32,
+    rm_interp_covariance_between_cubic_f32
+);
+uq_export!(
+    /// PCHIP value with uncertainty; work needs 3*`n_x`; out: 2 values; *`rule_switch` is 1 when the slope rule switches.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    plain,
+    rm_interp_pchip_u_f32,
+    f32,
+    pchip_u
+);
+uq_export!(
+    /// PCHIP value with uncertainty of the table and of xq; out: 2 values; *`rule_switch` as for `pchip_u`.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    xq,
+    rm_interp_pchip_u_xq_f32,
+    f32,
+    pchip_u_xq
+);
+uq_export!(
+    /// Akima value with uncertainty; work needs 3*`n_x`; out: 2 values; *`rule_switch` is 1 when the slope rule switches.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    plain,
+    rm_interp_akima_u_f32,
+    f32,
+    akima_u
+);
+uq_export!(
+    /// Akima value with uncertainty of the table and of xq; out: 2 values; *`rule_switch` as for `akima_u`.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    xq,
+    rm_interp_akima_u_xq_f32,
+    f32,
+    akima_u_xq
+);
 
 // ---- Floater-Hormann rational interpolation ------------------------------------------------
 // Each array has n elements; w is n weights (output of the weights call or the work array).

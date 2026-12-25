@@ -94,6 +94,28 @@ An argument that is a sequence of numbers is copied to a C array; a result array
 | `smoothing_spline_lambda`, `smoothing_spline_lambda_f32` | `rm_interp_smoothing_spline_lambda` | `SmoothingFit` |
 | `smoothing_spline_sse`, `smoothing_spline_sse_f32` | `rm_interp_smoothing_spline_sse` | `SmoothingFit` |
 | `smoothing_spline_gcv`, `smoothing_spline_gcv_f32` | `rm_interp_smoothing_spline_gcv` | `SmoothingFit` |
+| `fd_weights`, `fd_weights_f32` | `rm_interp_fd_weights` | `list` of numbers |
+| `fd_weights_all_orders`, `fd_weights_all_orders_f32` | `rm_interp_fd_weights_all_orders` | `list` of numbers |
+| `fd_stencil_uniform`, `fd_stencil_uniform_f32` | `rm_interp_fd_stencil_uniform` | `list` of weights |
+| `derivative_sampled`, `derivative_sampled_f32` | `rm_interp_derivative_sampled` | `list` of numbers |
+| `derivative_at`, `derivative_at_f32` | `rm_interp_derivative_at` | `float` |
+| `derivative_sampled_u`, `derivative_sampled_u_f32` | `rm_interp_derivative_sampled_u` | `tuple` of two lists (values, uncertainties) |
+| `derivative_at_u`, `derivative_at_u_f32` | `rm_interp_derivative_at_u` | `tuple` (value, uncertainty); two lists for many `xq` |
+| `noise_gain`, `noise_gain_f32` | `rm_interp_noise_gain` | `float` |
+| `influence_weights_linear`, `influence_weights_linear_f32` | `rm_interp_influence_weights_linear` | `list` of numbers |
+| `influence_weights_cubic`, `influence_weights_cubic_f32` | `rm_interp_influence_weights_cubic` | `list` of numbers |
+| `linear_u`, `linear_u_f32` | `rm_interp_linear_u` | `tuple` (value, uncertainty); two lists for many `xq` |
+| `linear_u_cov`, `linear_u_cov_f32` | `rm_interp_linear_u_cov` | `tuple` (value, uncertainty); two lists for many `xq` |
+| `linear_u_xq`, `linear_u_xq_f32` | `rm_interp_linear_u_xq` | `tuple` (value, uncertainty); two lists for many `xq` |
+| `covariance_between_linear`, `covariance_between_linear_f32` | `rm_interp_covariance_between_linear` | `float` |
+| `cubic_u`, `cubic_u_f32` | `rm_interp_cubic_u` | `tuple` (value, uncertainty); two lists for many `xq` |
+| `cubic_u_cov`, `cubic_u_cov_f32` | `rm_interp_cubic_u_cov` | `tuple` (value, uncertainty); two lists for many `xq` |
+| `cubic_u_xq`, `cubic_u_xq_f32` | `rm_interp_cubic_u_xq` | `tuple` (value, uncertainty); two lists for many `xq` |
+| `covariance_between_cubic`, `covariance_between_cubic_f32` | `rm_interp_covariance_between_cubic` | `float` |
+| `pchip_u`, `pchip_u_f32` | `rm_interp_pchip_u` | `tuple` (value, uncertainty, rule switch) |
+| `pchip_u_xq`, `pchip_u_xq_f32` | `rm_interp_pchip_u_xq` | `tuple` (value, uncertainty, rule switch) |
+| `akima_u`, `akima_u_f32` | `rm_interp_akima_u` | `tuple` (value, uncertainty, rule switch) |
+| `akima_u_xq`, `akima_u_xq_f32` | `rm_interp_akima_u_xq` | `tuple` (value, uncertainty, rule switch) |
 | `aaa_work_len`, `aaa_fit`, `aaa_eval` (and `_f32`) | `rm_interp_aaa_work_len`, `rm_interp_aaa_fit`, `rm_interp_aaa_eval` | list of numbers, float |
 | `linear_nd`, `linear_nd_f32` | `rm_interp_linear_nd` | `float` |
 | `linear_nd_grad`, `linear_nd_grad_f32` | `rm_interp_linear_nd_grad` | `tuple` (value, gradient list) |
@@ -104,6 +126,8 @@ An argument that is a sequence of numbers is copied to a C array; a result array
 | `rbf_fit`, `rbf_fit_f32` | `rm_interp_rbf_fit` | `RbfFit` |
 | `rbf_value`, `rbf_value_f32` | `rm_interp_rbf_value` | `float` |
 | `idw_value`, `idw_value_f32` | `rm_interp_idw_value` | `float` |
+
+The derivative and uncertainty functions take lists or NumPy arrays (a NumPy array of the right type is not copied). A query point `xq` may be a number or a sequence. The `end` argument is an `EndKind` number or a tuple `(kind, left, right)`. Each call checks its input and raises the error class of the failure. Weights come from `tests/fd_weights_data` and `tests/uncertain_data` in the tests. No callback is used. The pyo3 module does not have these functions yet.
 
 Result and option types:
 

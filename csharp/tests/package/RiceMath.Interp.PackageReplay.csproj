@@ -13,6 +13,7 @@
     <Compile Include="../Program.cs" />
     <Compile Include="../Splines.cs" />
     <Compile Include="../Rational.cs" />
+    <Compile Include="../Derivs.cs" />
 
     <Compile Include="../Grids.cs" />
     <PackageReference Include="RiceMath.Interp" Version="$(PackageVersion)" />

@@ -347,6 +347,7 @@ JAVA_LIB="-Dricemath.interp.lib=$PWD/target/release/libricemath_interp_capi.so"
 $JAVA_RUN "$JAVA_LIB" ReplayTest tests/fixtures
 $JAVA_RUN "$JAVA_LIB" CoverageTest capi/include/ricemath_interp.h java/README.md
 $JAVA_RUN "$JAVA_LIB" SplineTest tests
+$JAVA_RUN "$JAVA_LIB" DerivTest tests
 $JAVA_RUN "$JAVA_LIB" RationalTest
 
 $JAVA_RUN "$JAVA_LIB" GridTest tests

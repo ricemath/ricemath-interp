@@ -67,12 +67,16 @@ try:
 except LibraryNotFoundError:
     SPLINE_FUNCTIONS = {}
     SmoothingFit = None  # type: ignore[assignment,misc]
+try:
+    from ._derivs import DERIVATIVE_FUNCTIONS
+except LibraryNotFoundError:
+    DERIVATIVE_FUNCTIONS = {}
 # The grid and scattered-point functions use the C library in both backends.
 try:
     from ._grids import GRID_FUNCTIONS
 except LibraryNotFoundError:
     GRID_FUNCTIONS = {}
-FUNCTIONS = {**FUNCTIONS, **SPLINE_FUNCTIONS, **GRID_FUNCTIONS}
+FUNCTIONS = {**FUNCTIONS, **SPLINE_FUNCTIONS, **DERIVATIVE_FUNCTIONS, **GRID_FUNCTIONS}
 
 globals().update(FUNCTIONS)
 

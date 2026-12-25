@@ -377,6 +377,14 @@ Points are given one after the other: `pts[i * dim + k]`, for `dim` 1, 2 or 3. `
 
 `IdwValue(dim, pts, y, power, p)`. `power` is 1 or more; a larger value favours the nearest points. At a given point the result is its own value.
 
+### Derivatives and uncertainty
+
+**In plain words:** Finds the weights of a finite-difference derivative, the derivative of sampled data, and an interpolated value together with its uncertainty.
+
+The class `Interp` has a method for each function of the modules `fd_weights` and `uncertain` of the C library: `FdWeights`, `FdWeightsAllOrders`, `FdStencilUniform`, `DerivativeSampled`, `DerivativeAt`, `DerivativeSampledU`, `DerivativeAtU`, `NoiseGain`, `InfluenceWeightsLinear`, `InfluenceWeightsCubic`, `LinearU`, `LinearUCov`, `LinearUXq`, `CovarianceBetweenLinear`, `CubicU`, `CubicUCov`, `CubicUXq`, `CovarianceBetweenCubic`, `PchipU`, `PchipUXq`, `AkimaU` and `AkimaUXq`. Each has a `double` form and a `float` form. The `float` form of `FdStencilUniform` takes a `Span<float>` for the weights and returns the number of points.
+
+Inputs are spans of knots `x`, values `y` and uncertainties `uY` (units of `y`), or a covariance matrix `cov` of n*n values, row-major. `xq` is the query point in the units of `x`. A result with an uncertainty is a tuple `(Value, Uncertainty)`; `PchipU` and `AkimaU` add `RuleSwitch`, true when the slope rule switches. `DerivativeSampledU` gives two arrays. A bad input throws `InterpException`. The test mode `derivs` replays `tests/fd_weights_data` and `tests/uncertain_data`.
+
 ### The version
 
 #### `Version`
