@@ -32,7 +32,10 @@ fn triple<T: Float>(out: &mut Vec<f64>, (v, u, s): (T, T, bool)) {
 }
 
 /// Run one of the functions 43 to 64.
-#[expect(clippy::too_many_lines, reason = "one dispatch table over the function numbers")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one dispatch table over the function numbers"
+)]
 pub(crate) fn call<T: Float>(
     function: u32,
     code: i32,
