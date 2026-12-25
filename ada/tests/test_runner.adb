@@ -251,6 +251,7 @@ procedure Test_Runner is
       Grid_F32.Check_Splines;
       Grid_F32.Check_Rational;
       Grid_F32.Check_Aaa;
+      Grid_F32.Check_Batch;
       Grid_F32.Check_Ndgrid;
       Grid_F32.Check_Uncertain;
    end Test_Bicubic_F32;
@@ -262,6 +263,7 @@ procedure Test_Runner is
       Grid_F64.Check_Splines;
       Grid_F64.Check_Rational;
       Grid_F64.Check_Aaa;
+      Grid_F64.Check_Batch;
       Grid_F64.Check_Ndgrid;
       Grid_F64.Check_Uncertain;
    end Test_Bicubic_F64;

@@ -60,6 +60,23 @@ const registrations = {
   AAA_EVAL: aaa.aaa_eval,
   FD_WEIGHTS: derivatives.fd_weights,
   INTERPOLATE_U: derivatives.interpolate_u,
+  FD_WEIGHTS_ALL_ORDERS: derivatives.fd_weights_all_orders,
+  FD_STENCIL_UNIFORM: derivatives.fd_stencil_uniform,
+  DERIVATIVE_SAMPLED: derivatives.derivative_sampled,
+  DERIVATIVE_SAMPLED_U: derivatives.derivative_sampled_u,
+  DERIVATIVE_AT: derivatives.derivative_at,
+  DERIVATIVE_AT_U: derivatives.derivative_at_u,
+  NOISE_GAIN: derivatives.noise_gain,
+  INFLUENCE_WEIGHTS_LINEAR: derivatives.influence_weights_linear,
+  INFLUENCE_WEIGHTS_CUBIC: derivatives.influence_weights_cubic,
+  LINEAR_U_COV: derivatives.linear_u_cov,
+  LINEAR_U_XQ: derivatives.linear_u_xq,
+  COVARIANCE_BETWEEN_LINEAR: derivatives.covariance_between_linear,
+  CUBIC_U_COV: derivatives.cubic_u_cov,
+  CUBIC_U_XQ: derivatives.cubic_u_xq,
+  COVARIANCE_BETWEEN_CUBIC: derivatives.covariance_between_cubic,
+  PCHIP_U_XQ: derivatives.pchip_u_xq,
+  AKIMA_U_XQ: derivatives.akima_u_xq,
 };
 Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("./ricemath_interp_wasm.wasm", import.meta.url));

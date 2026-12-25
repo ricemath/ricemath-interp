@@ -103,7 +103,7 @@ A second derivative is the change in slope per unit distance.
 An integral is the area under a curve. A cubic uses the third power of distance.
 A spline joins cubic pieces smoothly. A secant is the straight line between two points.
 
-The add-in has two functions for derivatives and uncertainty: FD_WEIGHTS and INTERPOLATE_U. A worksheet cell holds one value, and a function that returns a table of unknown size does not fit a cell well. So these functions of the library are not in the add-in: `fd_weights_all_orders`, `fd_stencil_uniform`, `derivative_sampled`, `derivative_at`, `derivative_sampled_u`, `derivative_at_u`, `noise_gain`, `influence_weights_linear`, `influence_weights_cubic`, `linear_u_cov`, `linear_u_xq`, `covariance_between_linear`, `cubic_u_cov`, `cubic_u_xq`, `covariance_between_cubic`, `pchip_u_xq` and `akima_u_xq`. The wasm module and the JavaScript page have all of them. INTERPOLATE_U covers `linear_u`, `cubic_u`, `pchip_u` and `akima_u` (method 0 to 3); the rule-switch flag of PCHIP and Akima is not returned.
+The add-in has the functions for derivatives and uncertainty of the library. A table result fills the cells next to the formula (a spill). `INTERPOLATE_U` covers `linear_u`, `cubic_u`, `pchip_u` and `akima_u` (method 0 to 3); the rule-switch flag of PCHIP and Akima is not returned. The cubic functions have an `end` option: 0 for not-a-knot ends, 1 for natural ends.
 
 Use numeric cells or rectangular ranges. Ranges are read row by row.
 Leave spill cells empty. Slopes and batches spill down a column in Office; XLL slopes spill across a row.
@@ -1768,7 +1768,7 @@ Office only. The XLL file does not have this function.
 -0.500000000000, 0.00000000000, 0.500000000000
 ```
 
-**Method:** The weights are the derivatives at `x0` of the Lagrange polynomials of the nodes. The derivative of data on a grid is in the other languages (`derivative_sampled`); the sheet needs only the weights.
+**Method:** The weights are the derivatives at `x0` of the Lagrange polynomials of the nodes. The derivative of data on a grid is `DERIVATIVE_SAMPLED`.
 
 ### INTERPOLATE_U
 
@@ -1805,7 +1805,581 @@ Office only. The XLL file does not have this function.
 4.00000000000, 0.0707106781187
 ```
 
-**Method:** The result is a sum of the table values times influence weights, so its uncertainty is the square root of the sum of weight squared times uncertainty squared. The other functions of the library (covariance, uncertain query point, the weights) are in the other languages.
+**Method:** The result is a sum of the table values times influence weights, so its uncertainty is the square root of the sum of weight squared times uncertainty squared.
+
+### FD_WEIGHTS_ALL_ORDERS
+
+**In plain words:** Gives the weights for every order from 0 up to the order that you choose, in one table.
+
+**Call:** `=INTERP.FD_WEIGHTS_ALL_ORDERS(x0, nodes, max_order)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x0` | number | U | The point where you want the derivatives. |
+| `nodes` | numeric range; vector | U | Finite, different nodes in any order; 1 to 32 values. |
+| `max_order` | integer | none | Largest derivative order, from 0 to the node count minus 1. |
+
+**Result:** A table with one row for each order from 0 to `max_order` and one column for each node, in the order of the nodes. A weight of order m is in 1/U^m. The table spills into the cells below and to the right.
+
+**Errors:**
+
+`#NUM!`: No nodes, more than 32 nodes, two equal nodes, a value that is not finite, or `max_order` not below the node count.
+
+**Example:**
+
+```excel
+=INTERP.FD_WEIGHTS_ALL_ORDERS(0,{-1,0,1},2)
+```
+
+```text
+Row 1: 0, 1, 0. Row 2: -0.5, 0, 0.5. Row 3: 1, -2, 1.
+```
+
+**Method:** It is `FD_WEIGHTS` for each order from 0 to `max_order`.
+
+### FD_STENCIL_UNIFORM
+
+**In plain words:** Gives the standard weights for equally spaced points, centred, or looking forward or backward.
+
+**Call:** `=INTERP.FD_STENCIL_UNIFORM(order, accuracy, kind)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `order` | integer | none | Derivative order, at least 1. |
+| `accuracy` | integer | none | Accuracy order, at least 1. |
+| `kind` | integer | none | 0 central, 1 forward, 2 backward. |
+
+**Result:** A row of weights for spacing 1. Central nodes are -k to k, forward nodes are 0 to count-1, backward nodes are -(count-1) to 0. For spacing h, divide the weights by h^order.
+
+**Errors:**
+
+`#NUM!`: `order` or `accuracy` is 0, or the stencil has more than 32 points.
+
+`#VALUE!`: `kind` is not 0, 1 or 2.
+
+**Example:**
+
+```excel
+=INTERP.FD_STENCIL_UNIFORM(2,2,0)
+```
+
+```text
+1, -2, 1
+```
+
+**Method:** The weights are those of `FD_WEIGHTS` at the stencil nodes.
+
+### DERIVATIVE_SAMPLED
+
+**In plain words:** Gives the slope of your data at every sample, for example the speed from measured positions.
+
+**Call:** `=INTERP.DERIVATIVE_SAMPLED(x, y, order, points)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes. |
+| `y` | numeric range; vector | V | One sampled value for each node. |
+| `order` | integer | none | Derivative order, at least 1. |
+| `points` | integer | none | Stencil size, from order+1 to 32 and not more than the node count. |
+
+**Result:** A row with the derivative at each node, in V per U^order.
+
+**Errors:**
+
+`#NUM!`: Fewer than 2 nodes, nodes not increasing, a value that is not finite, lists of different length, `points` above the node count or above 32, or `order` not below `points`.
+
+**Example:**
+
+```excel
+=INTERP.DERIVATIVE_SAMPLED({0,1,2,3,4},{0,1,4,9,16},1,3)
+```
+
+```text
+0, 2, 4, 6, 8
+```
+
+**Method:** At each node it takes the `points` nearest nodes and multiplies the weights of `FD_WEIGHTS` by their values.
+
+### DERIVATIVE_SAMPLED_U
+
+**In plain words:** Gives the slope at every sample, and how uncertain each slope is.
+
+**Call:** `=INTERP.DERIVATIVE_SAMPLED_U(x, y, u, order, points)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes. |
+| `y` | numeric range; vector | V | One sampled value for each node. |
+| `u` | numeric range; vector | V | Standard uncertainty of each `y`; finite and not negative. |
+| `order` | integer | none | Derivative order, at least 1. |
+| `points` | integer | none | Stencil size, from order+1 to 32 and not more than the node count. |
+
+**Result:** Two rows: the derivative at each node, then its standard uncertainty, in V per U^order. The errors of the values must be independent.
+
+**Errors:**
+
+`#NUM!`: As `DERIVATIVE_SAMPLED`, or a negative uncertainty.
+
+**Example:**
+
+```excel
+=INTERP.DERIVATIVE_SAMPLED_U({0,1,2,3,4},{0,1,4,9,16},{0.1,0.1,0.1,0.1,0.1},1,3)
+```
+
+```text
+Two rows of five cells; the first row is 0, 2, 4, 6, 8.
+```
+
+**Method:** The uncertainty is the square root of the sum of weight squared times uncertainty squared.
+
+### DERIVATIVE_AT
+
+**In plain words:** Gives the slope of your data at a place between samples.
+
+**Call:** `=INTERP.DERIVATIVE_AT(x, y, xq, order, points)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes. |
+| `y` | numeric range; vector | V | One sampled value for each node. |
+| `xq` | number | U | Query point, from the first node to the last node. |
+| `order` | integer | none | Derivative order, at least 1. |
+| `points` | integer | none | Stencil size, from order+1 to 32 and not more than the node count. |
+
+**Result:** One number: the derivative at `xq`, in V per U^order.
+
+**Errors:**
+
+`#NUM!`: As `DERIVATIVE_SAMPLED`, or `xq` outside the nodes.
+
+**Example:**
+
+```excel
+=INTERP.DERIVATIVE_AT({0,1,2,3,4},{0,1,4,9,16},2.5,1,3)
+```
+
+```text
+5
+```
+
+**Method:** It takes the `points` nodes nearest to `xq` and multiplies the weights of `FD_WEIGHTS` by their values.
+
+### DERIVATIVE_AT_U
+
+**In plain words:** Gives the slope at a place between samples, and how uncertain it is.
+
+**Call:** `=INTERP.DERIVATIVE_AT_U(x, y, u, xq, order, points)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes. |
+| `y` | numeric range; vector | V | One sampled value for each node. |
+| `u` | numeric range; vector | V | Standard uncertainty of each `y`; finite and not negative. |
+| `xq` | number | U | Query point, from the first node to the last node. |
+| `order` | integer | none | Derivative order, at least 1. |
+| `points` | integer | none | Stencil size, from order+1 to 32 and not more than the node count. |
+
+**Result:** A row of two cells: the derivative at `xq`, then its standard uncertainty, both in V per U^order.
+
+**Errors:**
+
+`#NUM!`: As `DERIVATIVE_AT`, or a negative uncertainty.
+
+**Example:**
+
+```excel
+=INTERP.DERIVATIVE_AT_U({0,1,2,3,4},{0,1,4,9,16},{0.1,0.1,0.1,0.1,0.1},2.5,1,3)
+```
+
+```text
+5, then a positive uncertainty.
+```
+
+**Method:** The uncertainty is the square root of the sum of weight squared times uncertainty squared.
+
+### NOISE_GAIN
+
+**In plain words:** Tells how much random noise in the values grows in the slope.
+
+**Call:** `=INTERP.NOISE_GAIN(weights)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `weights` | numeric range; vector | none | Finite weights, for example from `FD_WEIGHTS`. |
+
+**Result:** One number: the square root of the sum of the squares of the weights. For samples with the same uncertainty u, the uncertainty of the weighted sum is this number times u.
+
+**Errors:**
+
+`#NUM!`: A weight is not finite, or the range is empty.
+
+**Example:**
+
+```excel
+=INTERP.NOISE_GAIN({3,4})
+```
+
+```text
+5
+```
+
+**Method:** The square root of the sum of the squared weights.
+
+### INFLUENCE_WEIGHTS_LINEAR
+
+**In plain words:** Tells you how much each table point counts in a linearly interpolated value.
+
+**Call:** `=INTERP.INFLUENCE_WEIGHTS_LINEAR(x, xq)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes. |
+| `xq` | number | U | Query point, from the first node to the last node. |
+
+**Result:** A row with one weight for each node. The weights sum to 1.
+
+**Errors:**
+
+`#NUM!`: Fewer than 2 nodes, nodes not increasing, a value that is not finite, or `xq` outside the nodes.
+
+**Example:**
+
+```excel
+=INTERP.INFLUENCE_WEIGHTS_LINEAR({0,1},0.25)
+```
+
+```text
+0.75, 0.25
+```
+
+**Method:** Only the two nodes of the piece of `xq` have a weight.
+
+### INFLUENCE_WEIGHTS_CUBIC
+
+**In plain words:** Tells you how much each table point counts in a cubic spline value.
+
+**Call:** `=INTERP.INFLUENCE_WEIGHTS_CUBIC(x, xq, end)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes; at least 3. |
+| `xq` | number | U | Query point, from the first node to the last node. |
+| `end` | integer, optional | none | 0 not-a-knot ends (the default), 1 natural ends. |
+
+**Result:** A row with one weight for each node. The weights sum to 1.
+
+**Errors:**
+
+`#NUM!`: Fewer than 3 nodes, nodes not increasing, a value that is not finite, or `xq` outside the nodes.
+
+`#VALUE!`: `end` is not 0 or 1.
+
+**Example:**
+
+```excel
+=INTERP.INFLUENCE_WEIGHTS_CUBIC({0,1,2},1)
+```
+
+```text
+0, 1, 0
+```
+
+**Method:** The spline value is a sum of weights times table values; the weights are the spline value for unit table values.
+
+### LINEAR_U_COV
+
+**In plain words:** Interpolates linearly and gives the uncertainty of the result when the errors of the table values are linked (a covariance matrix).
+
+**Call:** `=INTERP.LINEAR_U_COV(x, y, cov, xq)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes. |
+| `y` | numeric range; vector | V | One table value for each node. |
+| `cov` | numeric range; square matrix | V squared | Covariance matrix of the `y` values, n by n for n nodes, symmetric, with a diagonal that is not negative. |
+| `xq` | number | U | Query point, from the first node to the last node. |
+
+**Result:** A row of two cells: the value, then its standard uncertainty, both in V.
+
+**Errors:**
+
+`#NUM!`: Fewer than 2 nodes, nodes not increasing, a value that is not finite, `cov` not n by n, a negative variance on its diagonal, or `xq` outside the nodes.
+
+**Example:**
+
+```excel
+=INTERP.LINEAR_U_COV({0,1},{10,20},{0.04,0;0,0.04},0.5)
+```
+
+```text
+15, 0.141421356237
+```
+
+**Method:** The variance is the weight vector times the matrix times the weight vector.
+
+### LINEAR_U_XQ
+
+**In plain words:** Interpolates linearly and gives the uncertainty of the result when the query point is also uncertain.
+
+**Call:** `=INTERP.LINEAR_U_XQ(x, y, u, xq, u_xq)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes. |
+| `y` | numeric range; vector | V | One table value for each node. |
+| `u` | numeric range; vector | V | Standard uncertainty of each `y`; finite and not negative. |
+| `xq` | number | U | Query point, from the first node to the last node. |
+| `u_xq` | number | U | Standard uncertainty of the query point; finite and not negative. |
+
+**Result:** A row of two cells: the value, then its standard uncertainty, both in V.
+
+**Errors:**
+
+`#NUM!`: Fewer than 2 nodes, nodes not increasing, a value that is not finite, a negative uncertainty, `xq` outside the nodes, lists of different length, or a `u_xq` that is negative or not finite.
+
+**Example:**
+
+```excel
+=INTERP.LINEAR_U_XQ({0,1},{10,20},{0.2,0.2},0.5,0)
+```
+
+```text
+15, 0.141421356237
+```
+
+**Method:** The variance of the table values and the variance from the slope times `u_xq` add.
+
+### COVARIANCE_BETWEEN_LINEAR
+
+**In plain words:** Tells you how two linearly interpolated values at two query points vary together.
+
+**Call:** `=INTERP.COVARIANCE_BETWEEN_LINEAR(x, u, xq1, xq2)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes. |
+| `u` | numeric range; vector | V | Standard uncertainty of each table value; finite and not negative. |
+| `xq1` | number | U | First query point, from the first node to the last node. |
+| `xq2` | number | U | Second query point, from the first node to the last node. |
+
+**Result:** One number: the covariance, in V squared. The errors of the table values must be independent.
+
+**Errors:**
+
+`#NUM!`: Fewer than 2 nodes, nodes not increasing, a value that is not finite, a negative uncertainty, or a query point outside the nodes.
+
+**Example:**
+
+```excel
+=INTERP.COVARIANCE_BETWEEN_LINEAR({0,1,2},{0.1,0.1,0.1},0.5,0.5)
+```
+
+```text
+0.005
+```
+
+**Method:** It is the sum over the nodes of weight 1 times weight 2 times uncertainty squared.
+
+### CUBIC_U_COV
+
+**In plain words:** Interpolates with a cubic spline and gives the uncertainty of the result when the errors of the table values are linked (a covariance matrix).
+
+**Call:** `=INTERP.CUBIC_U_COV(x, y, cov, xq, end)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes; at least 3. |
+| `y` | numeric range; vector | V | One table value for each node. |
+| `cov` | numeric range; square matrix | V squared | Covariance matrix of the `y` values, n by n for n nodes, symmetric, with a diagonal that is not negative. |
+| `xq` | number | U | Query point, from the first node to the last node. |
+| `end` | integer, optional | none | 0 not-a-knot ends (the default), 1 natural ends. |
+
+**Result:** A row of two cells: the value, then its standard uncertainty, both in V.
+
+**Errors:**
+
+`#NUM!`: Fewer than 3 nodes, nodes not increasing, a value that is not finite, `cov` not n by n, a negative variance on its diagonal, or `xq` outside the nodes.
+
+`#VALUE!`: `end` is not 0 or 1.
+
+**Example:**
+
+```excel
+=INTERP.CUBIC_U_COV({0,1,2,3},{0,1,8,27},{0.01,0,0,0;0,0.01,0,0;0,0,0.01,0;0,0,0,0.01},1.5)
+```
+
+```text
+A value, then a positive uncertainty.
+```
+
+**Method:** The variance is the influence weight vector times the matrix times the weight vector.
+
+### CUBIC_U_XQ
+
+**In plain words:** Interpolates with a cubic spline and gives the uncertainty of the result when the query point is also uncertain.
+
+**Call:** `=INTERP.CUBIC_U_XQ(x, y, u, xq, u_xq, end)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes; at least 3. |
+| `y` | numeric range; vector | V | One table value for each node. |
+| `u` | numeric range; vector | V | Standard uncertainty of each `y`; finite and not negative. |
+| `xq` | number | U | Query point, from the first node to the last node. |
+| `u_xq` | number | U | Standard uncertainty of the query point; finite and not negative. |
+| `end` | integer, optional | none | 0 not-a-knot ends (the default), 1 natural ends. |
+
+**Result:** A row of two cells: the value, then its standard uncertainty, both in V.
+
+**Errors:**
+
+`#NUM!`: Fewer than 3 nodes, nodes not increasing, a value that is not finite, a negative uncertainty, `xq` outside the nodes, lists of different length, or a `u_xq` that is negative or not finite.
+
+`#VALUE!`: `end` is not 0 or 1.
+
+**Example:**
+
+```excel
+=INTERP.CUBIC_U_XQ({0,1,2,3},{0,1,8,27},{0.1,0.1,0.1,0.1},1.5,0.05)
+```
+
+```text
+A value, then a positive uncertainty.
+```
+
+**Method:** The variance of the table values and the variance from the slope times `u_xq` add.
+
+### COVARIANCE_BETWEEN_CUBIC
+
+**In plain words:** Tells you how two cubic spline values at two query points vary together.
+
+**Call:** `=INTERP.COVARIANCE_BETWEEN_CUBIC(x, u, xq1, xq2, end)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes; at least 3. |
+| `u` | numeric range; vector | V | Standard uncertainty of each table value; finite and not negative. |
+| `xq1` | number | U | First query point, from the first node to the last node. |
+| `xq2` | number | U | Second query point, from the first node to the last node. |
+| `end` | integer, optional | none | 0 not-a-knot ends (the default), 1 natural ends. |
+
+**Result:** One number: the covariance, in V squared. The errors of the table values must be independent.
+
+**Errors:**
+
+`#NUM!`: Fewer than 3 nodes, nodes not increasing, a value that is not finite, a negative uncertainty, or a query point outside the nodes.
+
+`#VALUE!`: `end` is not 0 or 1.
+
+**Example:**
+
+```excel
+=INTERP.COVARIANCE_BETWEEN_CUBIC({0,1,2,3},{0.1,0.1,0.1,0.1},1.5,1.5)
+```
+
+```text
+A positive number.
+```
+
+**Method:** It is the sum over the nodes of influence weight 1 times influence weight 2 times uncertainty squared.
+
+### PCHIP_U_XQ
+
+**In plain words:** Interpolates with PCHIP and gives the uncertainty of the result when the query point is also uncertain.
+
+**Call:** `=INTERP.PCHIP_U_XQ(x, y, u, xq, u_xq)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes. |
+| `y` | numeric range; vector | V | One table value for each node. |
+| `u` | numeric range; vector | V | Standard uncertainty of each `y`; finite and not negative. |
+| `xq` | number | U | Query point, from the first node to the last node. |
+| `u_xq` | number | U | Standard uncertainty of the query point; finite and not negative. |
+
+**Result:** A row of two cells: the value, then its standard uncertainty, both in V.
+
+**Errors:**
+
+`#NUM!`: Fewer than 2 nodes, nodes not increasing, a value that is not finite, a negative uncertainty, `xq` outside the nodes, lists of different length, or a `u_xq` that is negative or not finite.
+
+**Example:**
+
+```excel
+=INTERP.PCHIP_U_XQ({0,1,2,3},{1,3,5,7},{0.1,0.1,0.1,0.1},1.5,0.05)
+```
+
+```text
+A value, then a positive uncertainty.
+```
+
+**Method:** The variance of the table values and the variance from the slope times `u_xq` add. The rule-switch flag is not returned.
+
+### AKIMA_U_XQ
+
+**In plain words:** Interpolates with the Akima method and gives the uncertainty of the result when the query point is also uncertain.
+
+**Call:** `=INTERP.AKIMA_U_XQ(x, y, u, xq, u_xq)`
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, strictly increasing nodes. |
+| `y` | numeric range; vector | V | One table value for each node. |
+| `u` | numeric range; vector | V | Standard uncertainty of each `y`; finite and not negative. |
+| `xq` | number | U | Query point, from the first node to the last node. |
+| `u_xq` | number | U | Standard uncertainty of the query point; finite and not negative. |
+
+**Result:** A row of two cells: the value, then its standard uncertainty, both in V.
+
+**Errors:**
+
+`#NUM!`: Fewer than 2 nodes, nodes not increasing, a value that is not finite, a negative uncertainty, `xq` outside the nodes, lists of different length, or a `u_xq` that is negative or not finite.
+
+**Example:**
+
+```excel
+=INTERP.AKIMA_U_XQ({0,1,2,3,4},{1,3,5,7,9},{0.1,0.1,0.1,0.1,0.1},1.5,0.05)
+```
+
+```text
+A value, then a positive uncertainty.
+```
+
+**Method:** The variance of the table values and the variance from the slope times `u_xq` add. The rule-switch flag is not returned.
 
 ## Errors
 
