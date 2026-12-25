@@ -10,14 +10,29 @@
 #include <inttypes.h>
 #include <stdint.h>
 #include "ricemath_interp.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 static unsigned failures, registrations, frees;
-static const char *const ids[] = {"CHECK_GRID", "CHECK_VALUES", "FIND_INTERVAL", "AKIMA_SLOPES", "MAKIMA_SLOPES", "BILINEAR", "PCHIP_SLOPES", "PERIODIC_SPLINE_SLOPES", "CUBIC_SPLINE_SLOPES", "BICUBIC_SLOPES", "BICUBIC", "LINEAR_VALUES_SORTED", "CUBIC_VALUES_SORTED", "FLOATER_HORMANN_WEIGHTS", "BARYCENTRIC_RATIONAL_EVAL", "BARYCENTRIC_RATIONAL_DERIVATIVE", "FLOATER_HORMANN"};
-static const char *const types[] = {"QC%QB$", "QC%QB$", "QQB$", "QQQ$", "QQQ$", "QQQQQB$", "QQQ$", "QQQ$", "QQQQ$", "QQQQ$", "QQQQQQB$", "QQQQB$", "QQQQQB$", "QQB$", "QQQQBB$", "QQQQBB$", "QQQBBB$"};
-static const char *const procedures[] = {"xll_check_grid", "xll_check_values", "xll_find_interval", "xll_akima_slopes", "xll_makima_slopes", "xll_bilinear", "xll_pchip_slopes", "xll_periodic_spline_slopes", "xll_cubic_spline_slopes", "xll_bicubic_slopes", "xll_bicubic", "xll_linear_values_sorted", "xll_cubic_values_sorted", "xll_floater_hormann_weights", "xll_barycentric_rational_eval", "xll_barycentric_rational_derivative", "xll_floater_hormann"};
-static unsigned seen[17];
+#include "xll_shapes.h" /* IWYU pragma: keep */
+#define UDF(fn, id, shape, help) #id,
+static const char *const ids[] = {
+#include "udf_list.h"
+};
+#undef UDF
+#define UDF(fn, id, shape, help) TYPES_##shape,
+static const char *const types[] = {
+#include "udf_list.h"
+};
+#undef UDF
+#define UDF(fn, id, shape, help) "xll_" #fn,
+static const char *const procedures[] = {
+#include "udf_list.h"
+};
+#undef UDF
+#define UDF_COUNT (sizeof(ids) / sizeof(ids[0]))
+static unsigned seen[UDF_COUNT];
 static void check(int ok) { if (!ok) { ++failures; (void)fprintf(stderr, "check failed\n"); } }
 static int text_is(const XLOPER12 *v, const char *s) {
     size_t n = strlen(s);
@@ -33,7 +48,7 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *out) {
     if (fn == xlCoerce && count == 2) { *out = *args[0]; return xlretSuccess; }
     if (fn != xlfRegister || count < 12) { return 1; }
     ++registrations;
-    for (size_t i = 0; i < 17; ++i) {
+    for (size_t i = 0; i < UDF_COUNT; ++i) {
         char name[64];
         (void)snprintf(name, sizeof(name), "INTERP.%s", ids[i]);
         if (text_is(args[3], name)) {
@@ -127,8 +142,26 @@ static XLOPER12 *invoke_batch(HMODULE module, const char *name, const double *a,
     if (cubic) { CubicBatch fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1], &v[2], &v[3], (double)rule); }
     LinearBatch fn = NULL; LOAD(fn, module, symbol); return fn == NULL ? NULL : fn(&v[0], &v[1], &v[2], (double)rule);
 }
+/* Trace line of a curve call: [a, b,] or [t,] then n, x (n), y (n), [d (n)]; the rule is the extrapolate code of the evaluations. */
+static XLOPER12 *invoke_curve(HMODULE module, const char *name, const double *a, size_t count, int rule) {
+    int cubic = name[0] == 'c'; int integral = strstr(name, "_integral") != NULL; size_t offset = integral ? 2 : 1; size_t n = 0;
+    char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", name);
+    if (count < offset || !take_count(a, count, &offset, &n) || n > 1000) { check(0); return NULL; }
+    static _Thread_local XLOPER12 cells[3000]; static _Thread_local XLOPER12 sc[3]; static _Thread_local XLOPER12 v[6]; size_t k = 0;
+    for (size_t i = 0; i < (cubic ? 3u : 2u); ++i) { v[k++] = take_operand(a, count, &offset, n, cells + i * n); }
+    const double rule_value = (double)rule; v[k++] = operand(a, 1, sc);
+    if (integral) { v[k++] = operand(a + 1, 1, sc + 1); }
+    v[k++] = operand(&rule_value, 1, sc + 2);
+    FARPROC proc = GetProcAddress(module, symbol); check(proc != NULL); if (proc == NULL) { return NULL; }
+    if (cubic && integral) { typedef XLOPER12 *(WINAPI *F6)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *); F6 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(&v[0], &v[1], &v[2], &v[3], &v[4], &v[5]); }
+    if (cubic || integral) { typedef XLOPER12 *(WINAPI *F5)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *); F5 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(&v[0], &v[1], &v[2], &v[3], &v[4]); }
+    typedef XLOPER12 *(WINAPI *F4)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *); F4 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(&v[0], &v[1], &v[2], &v[3]);
+}
 static XLOPER12 *invoke(HMODULE module, const char *name, const double *a, size_t count, int rule) {
     if (strstr(name, "_values_sorted") != NULL) { return invoke_batch(module, name, a, count, rule); }
+    if (strcmp(name, "linear_eval") == 0 || strcmp(name, "cubic_eval") == 0 || strcmp(name, "linear_integral") == 0 || strcmp(name, "cubic_integral") == 0) {
+        return invoke_curve(module, name, a, count, rule);
+    }
     if (strncmp(name, "check_", 6) == 0) { return invoke_check(module, name, a, count); }
     if (strcmp(name, "find_interval") == 0) { return invoke_interval(module, a, count); }
     XLOPER12 cells[8192]; XLOPER12 v[5]; size_t n = 0; size_t ny = 0;
@@ -249,11 +282,11 @@ static void docs_check(HMODULE module) {
     char expected[4][512] = {{0}}; docs_examples(module, expected);
     FILE *file = fopen("docs/excel-xll.md", "r");
     if (file == NULL) { (void)fprintf(stderr, "docs/excel-xll.md: cannot open document\n"); check(0); return; }
-    unsigned documented[17] = {0}; unsigned marker = 0; unsigned line_number = 0;
+    unsigned documented[UDF_COUNT] = {0}; unsigned marker = 0; unsigned line_number = 0;
     char line[1024];
     while (docs_line(file, line, sizeof(line))) {
         ++line_number;
-        for (size_t i = 0; i < 17; ++i) {
+        for (size_t i = 0; i < UDF_COUNT; ++i) {
             char name[80]; (void)snprintf(name, sizeof(name), "| `INTERP.%s` |", ids[i]);
             if (strncmp(line, name, strlen(name)) == 0) { ++documented[i]; }
         }
@@ -262,7 +295,7 @@ static void docs_check(HMODULE module) {
         }
     }
     check(ferror(file) == 0); check(fclose(file) == 0); check(marker == 1);
-    for (size_t i = 0; i < 17; ++i) {
+    for (size_t i = 0; i < UDF_COUNT; ++i) {
         if (seen[i] != 1 || documented[i] != 1) {
             (void)fprintf(stderr, "docs/excel-xll.md: INTERP.%s registered %u times, documented %u times\n",
                           ids[i], seen[i], documented[i]); check(0);
@@ -375,6 +408,114 @@ static void rational_udfs(HMODULE module) {
     result(weights_fn(&vx, 7), 0, xlerrNum);
     result(derivative_fn(&vx, &vy, NULL, t, 0), 0, xlerrNum);
 }
+/* The array functions: one call of every function with a missing first operand (#NUM!), the reference weights of
+ * tests/fd_weights_data and tests/uncertain_data read in place at the tolerance of their Rust tests, and parity
+ * with the C library for one call of each family. */
+typedef XLOPER12 *(WINAPI *Any1)(XLOPER12 *);
+typedef XLOPER12 *(WINAPI *Any2)(XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *Any3)(XLOPER12 *, XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *Any4)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *Any5)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *Any6)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *Any7)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *);
+static XLOPER12 *call_any(HMODULE module, const char *symbol, size_t k, XLOPER12 **v) {
+    FARPROC proc = GetProcAddress(module, symbol); check(proc != NULL); if (proc == NULL) { return NULL; }
+    switch (k) {
+    case 1: { Any1 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(v[0]); }
+    case 2: { Any2 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(v[0], v[1]); }
+    case 3: { Any3 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(v[0], v[1], v[2]); }
+    case 4: { Any4 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(v[0], v[1], v[2], v[3]); }
+    case 5: { Any5 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(v[0], v[1], v[2], v[3], v[4]); }
+    case 6: { Any6 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(v[0], v[1], v[2], v[3], v[4], v[5]); }
+    default: { Any7 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(v[0], v[1], v[2], v[3], v[4], v[5], v[6]); }
+    }
+}
+static size_t list_numbers(char *text, double *out, size_t capacity) {
+    size_t n = 0; char *next = text;
+    while (next != NULL && *next != '\0' && n < capacity) {
+        char *semi = strchr(next, ';'); if (semi != NULL) { *semi = '\0'; }
+        out[n++] = strtod(next, NULL); next = semi == NULL ? NULL : semi + 1;
+    }
+    return n;
+}
+static int near_vector(const XLOPER12 *out, const double *want, size_t n, double scale, double tol) {
+    if (out == NULL) { return 0; }
+    if (n == 1 && out->xltype == xltypeNum) { return fabs(out->val.num - want[0]) <= tol * scale; }
+    if (out->xltype != xltypeMulti || out->val.array.columns != (int32_t)n) { return 0; }
+    for (size_t i = 0; i < n; ++i) {
+        const XLOPER12 *cell = &out->val.array.lparray[i];
+        if (cell->xltype != xltypeNum || !(fabs(cell->val.num - want[i]) <= tol * scale)) { return 0; }
+    }
+    return 1;
+}
+/* Split a tab-separated line in place into at most 6 fields; the result is the field count. */
+static size_t split_tabs(char *line, char **f) {
+    size_t k = 0; char *p = line;
+    while (k < 6) { f[k++] = p; char *tab = strchr(p, '\t'); if (tab == NULL) { break; } *tab = '\0'; p = tab + 1; }
+    return k;
+}
+/* One row of tests/fd_weights_data/fd_weights.tsv: x0, nodes, order, weights. */
+static void fd_row(HMODULE module, char **f) {
+    double a[2048]; double want[2048]; double scalar[2] = {0, 0}; XLOPER12 c1[2048]; XLOPER12 s1; XLOPER12 s2;
+    size_t nn = list_numbers(f[2], a, 2048); size_t nw = list_numbers(f[4], want, 2048);
+    scalar[0] = strtod(f[1], NULL); scalar[1] = strtod(f[3], NULL);
+    XLOPER12 x0 = operand(scalar, 1, &s1); XLOPER12 nodes = operand(a, nn, c1); XLOPER12 order = operand(scalar + 1, 1, &s2);
+    XLOPER12 *v[] = {&x0, &nodes, &order}; const XLOPER12 *got = call_any(module, "xll_fd_weights", 3, v);
+    double big = 0; for (size_t i = 0; i < nw; ++i) { big = fmax(big, fabs(want[i])); }
+    check(near_vector(got, want, nw, big, 1e-12));
+}
+/* One row of tests/uncertain_data/weights.tsv: kind, nodes, query, weights. */
+static void influence_row(HMODULE module, char **f) {
+    double a[2048]; double want[2048]; double scalar[2] = {0, 0}; XLOPER12 c1[2048]; XLOPER12 s1;
+    const XLOPER12 *got = NULL;
+    size_t nx = list_numbers(f[2], a, 2048); size_t nw = list_numbers(f[4], want, 2048); scalar[0] = strtod(f[3], NULL);
+    XLOPER12 x = operand(a, nx, c1); XLOPER12 q = operand(scalar, 1, &s1);
+    if (strcmp(f[0], "linear") == 0) { XLOPER12 *v[] = {&x, &q}; got = call_any(module, "xll_influence_weights_linear", 2, v); }
+    else { const double e[] = {strcmp(f[0], "natural") == 0 ? 1.0 : 0.0, 0, 0}; XLOPER12 c3[3]; XLOPER12 end = operand(e, 3, c3); XLOPER12 *v[] = {&x, &end, &q}; got = call_any(module, "xll_influence_weights_cubic", 3, v); }
+    double scale = 1; for (size_t i = 0; i < nw; ++i) { scale = fmax(scale, 1 + fabs(want[i])); }
+    check(near_vector(got, want, nw, scale, 1e-12));
+}
+static void more_reference(HMODULE module, const char *path, int influence) {
+    FILE *file = fopen(path, "r"); check(file != NULL); if (file == NULL) { return; }
+    static char line[65536]; unsigned rows = 0;
+    while (fgets(line, sizeof(line), file) != NULL) {
+        if (line[0] == '#') { continue; }
+        char *eol = strpbrk(line, "\r\n"); if (eol != NULL) { *eol = '\0'; }
+        char *f[6] = {NULL};
+        if (split_tabs(line, f) < 5) { check(0); continue; }
+        ++rows;
+        if (!influence) { fd_row(module, f); continue; }
+        if (strcmp(f[0], "linear") == 0 || strcmp(f[0], "not_a_knot") == 0 || strcmp(f[0], "natural") == 0) { influence_row(module, f); }
+    }
+    check(rows >= 60 || !influence); check(rows >= 100 || influence); check(fclose(file) == 0);
+}
+static void more_udfs(HMODULE module) {
+    unsigned called = 0;
+    for (size_t i = 0; i < UDF_COUNT; ++i) {
+        if (strncmp(types[i], "QQ", 2) != 0 || strchr(types[i], 'C') != NULL || strchr(types[i], 'B') != NULL) { continue; }
+        size_t k = strlen(types[i]) - 2; if (k < 1 || k > 7) { continue; }
+        XLOPER12 *none[7] = {NULL, NULL, NULL, NULL, NULL, NULL, NULL};
+        const XLOPER12 *answer = call_any(module, procedures[i], k, none);
+        if (answer == NULL || answer->xltype != xltypeErr || answer->val.err != xlerrNum) { (void)fprintf(stderr, "no error for %s\n", procedures[i]); check(0); }
+        ++called;
+    }
+    check(called >= 50);
+    more_reference(module, "tests/fd_weights_data/fd_weights.tsv", 0);
+    more_reference(module, "tests/uncertain_data/weights.tsv", 1);
+    const double x[] = {0, 1, 2, 3, 4}; const double y[] = {1, 3, 2, 5, 4}; const double u[] = {0.1, 0.1, 0.2, 0.1, 0.1};
+    const double q[] = {2.5}; double want[3]; double work[20]; int32_t sw = 0; XLOPER12 cx[5]; XLOPER12 cy[5]; XLOPER12 cu[5]; XLOPER12 cq[1];
+    XLOPER12 vx = operand(x, 5, cx); XLOPER12 vy = operand(y, 5, cy); XLOPER12 vu = operand(u, 5, cu); XLOPER12 vq = operand(q, 1, cq);
+    check(rm_interp_pchip_u(x, 5, y, 5, u, 5, q[0], work, 20, want, &sw, NULL) == 0); want[2] = (double)sw;
+    XLOPER12 *w4[] = {&vx, &vy, &vu, &vq}; check(equal_output(call_any(module, "xll_pchip_u", 4, w4), 0, want, 3));
+    check(rm_interp_linear_u(x, 5, y, 5, u, 5, q[0], want, NULL) == 0);
+    check(equal_output(call_any(module, "xll_linear_u", 4, w4), 0, want, 2));
+    double sum = 0; check(rm_interp_noise_gain(u, 5, &sum, NULL) == 0);
+    XLOPER12 *w1[] = {&vu}; check(equal_output(call_any(module, "xll_noise_gain", 1, w1), 0, &sum, 1));
+    /* A length mismatch and a bad count give #NUM! or #VALUE! in the way of the other functions. */
+    XLOPER12 short_u = operand(u, 3, cu); XLOPER12 *bad[] = {&vx, &vy, &short_u, &vq};
+    const XLOPER12 *answer = call_any(module, "xll_linear_u", 4, bad);
+    check(answer != NULL && answer->xltype == xltypeErr);
+}
 int main(int argc, char **argv) {
     if (argc < 3) { return 1; }
     WCHAR path[1024];
@@ -387,14 +528,15 @@ int main(int argc, char **argv) {
     LOAD(grid, module, "xll_check_grid"); LOAD(values, module, "xll_check_values");
     LOAD(interval, module, "xll_find_interval");
     if (open == NULL || close == NULL || grid == NULL || values == NULL || interval == NULL) { return 1; }
-    check(open() == 1); check(registrations == 17);
-    for (size_t i = 0; i < 17; ++i) {
+    check(open() == 1); check(registrations == UDF_COUNT);
+    for (size_t i = 0; i < UDF_COUNT; ++i) {
         if (seen[i] != 1 || GetProcAddress(module, procedures[i]) == NULL) { (void)fprintf(stderr, "missing UDF row: rm_interp_%s\n", procedures[i] + 4); check(0); }
     }
     docs_check(module);
     new_udfs(module);
     sorted_udfs(module);
     rational_udfs(module);
+    more_udfs(module);
     XLOPER12 cells[4] = {0}; XLOPER12 array = {0}; const double x[] = {0, 1, 2, 3};
     for (size_t i = 0; i < 4; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = x[i]; }
     array.xltype = xltypeMulti; array.val.array.lparray = cells;

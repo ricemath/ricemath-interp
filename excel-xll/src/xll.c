@@ -68,6 +68,7 @@ static XLOPER12 *vector_result(int32_t status, const double *data, size_t n) {
     output.xltype = xltypeMulti; output.val.array.rows = 1; output.val.array.columns = (int32_t)n;
     output.val.array.lparray = result_cells; return &output;
 }
+#include "xll_more.h"
 static int32_t slope_call(enum Operation op, double **a, size_t n, double *work, double *d) {
     switch (op) {
     case akima_slopes: return rm_interp_akima_slopes(a[0], a[1], n, d, NULL);
@@ -190,31 +191,8 @@ static XLOPER12 *rational(enum Operation op, XLOPER12 **inputs, size_t count, do
 #define UDF(fn, id, shape, help) shape(fn)
 #include "udf_list.h"
 #undef UDF
+#include "xll_shapes.h" /* IWYU pragma: keep */
 struct Registration { const char *procedure, *types, *name, *args, *help; };
-#define TYPES_CHECK "QC%QB$"
-#define TYPES_INTERVAL "QQB$"
-#define TYPES_SLOPE "QQQ$"
-#define TYPES_SPLINE "QQQQ$"
-#define TYPES_GRID_SLOPE "QQQQ$"
-#define TYPES_GRID "QQQQQB$"
-#define TYPES_BICUBIC "QQQQQQB$"
-#define TYPES_LINEAR_SORTED "QQQQB$"
-#define TYPES_CUBIC_SORTED "QQQQQB$"
-#define TYPES_RATIONAL_WEIGHTS "QQB$"
-#define TYPES_RATIONAL_EVAL "QQQQBB$"
-#define TYPES_RATIONAL_FH "QQQBBB$"
-#define ARGS_RATIONAL_WEIGHTS "x,d"
-#define ARGS_RATIONAL_EVAL "x,y,w,t,extrapolate"
-#define ARGS_RATIONAL_FH "x,y,d,t,extrapolate"
-#define ARGS_SLOPE "x,y"
-#define ARGS_SPLINE "x,y,end"
-#define ARGS_GRID_SLOPE "x,y,z"
-#define ARGS_GRID "x,y,z,p,extrapolate"
-#define ARGS_BICUBIC "x,y,z,slopes,p,extrapolate"
-#define ARGS_LINEAR_SORTED "x,y,t,extrapolate"
-#define ARGS_CUBIC_SORTED "x,y,d,t,extrapolate"
-#define ARGS_CHECK "name,values,count"
-#define ARGS_INTERVAL "x,t"
 #define UDF(fn, id, shape, help) {"xll_" #fn, TYPES_##shape, "INTERP." #id, ARGS_##shape, help},
 static const struct Registration registrations[] = {
 #include "udf_list.h"
