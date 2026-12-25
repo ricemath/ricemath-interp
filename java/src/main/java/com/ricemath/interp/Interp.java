@@ -955,4 +955,839 @@ public final class Interp {
         Object[] r = SplineImpl.smoothing("smoothing_spline_gcv", x, y, w, 0);
         return new SmoothingF32((float[]) r[0], (float[]) r[1], (double) r[2], (double) r[3], (double) r[4]);
     }
+
+    /**
+     * Weights of the derivative of order derivative_order at x0 for the nodes: out has n_nodes values.
+     *
+     * @param x0 a number
+     * @param nodes an array of numbers
+     * @param derivativeOrder a count or order
+     * @return the table of numbers
+     */
+    public static double[] fdWeights(double x0, double[] nodes, int derivativeOrder) {
+        try (Call c = new Call(false)) {
+            int n = nodes.length;
+            MemorySegment outSeg = c.out(n);
+            MemorySegment workSeg = c.out(n);
+            c.run("fd_weights", c.scalar(x0), c.in(nodes), (long) nodes.length, (long) derivativeOrder, outSeg, (long) n, workSeg, (long) n);
+            return (double[]) c.read(outSeg, n);
+        }
+    }
+
+    /**
+     * Weights of all orders 0..=max_order: out has (max_order+1)*n_nodes values, row m for order m.
+     *
+     * @param x0 a number
+     * @param nodes an array of numbers
+     * @param maxOrder a count or order
+     * @return the table of numbers
+     */
+    public static double[] fdWeightsAllOrders(double x0, double[] nodes, int maxOrder) {
+        try (Call c = new Call(false)) {
+            int n = nodes.length;
+            MemorySegment outSeg = c.out((maxOrder + 1) * n);
+            c.run("fd_weights_all_orders", c.scalar(x0), c.in(nodes), (long) nodes.length, (long) maxOrder, outSeg, (long) (maxOrder + 1) * n);
+            return (double[]) c.read(outSeg, (maxOrder + 1) * n);
+        }
+    }
+
+    /**
+     * Weights of a standard stencil on spacing 1 (kind 0 central, 1 forward, 2 backward); *count gets the number of points.
+     *
+     * @param derivativeOrder a count or order
+     * @param accuracyOrder a count or order
+     * @param kind the kind: 0 central, 1 forward, 2 backward
+     * @return the weights, one for each point
+     */
+    public static double[] fdStencilUniform(int derivativeOrder, int accuracyOrder, int kind) {
+        try (Call c = new Call(false)) {
+            int n = 0;
+            MemorySegment outSeg = c.out(derivativeOrder + accuracyOrder + 2);
+            MemorySegment cnt = c.arenaLong();
+            c.run("fd_stencil_uniform", (long) derivativeOrder, (long) accuracyOrder, kind, outSeg, (long) derivativeOrder + accuracyOrder + 2, cnt);
+            int m = (int) cnt.get(ValueLayout.JAVA_LONG, 0);
+            return java.util.Arrays.copyOf((double[]) c.read(outSeg, derivativeOrder + accuracyOrder + 2), m);
+        }
+    }
+
+    /**
+     * Derivative of sampled data at every sample: out has n_x values.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param derivativeOrder a count or order
+     * @param points a count or order
+     * @return the table of numbers
+     */
+    public static double[] derivativeSampled(double[] x, double[] y, int derivativeOrder, int points) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment outSeg = c.out(n);
+            c.run("derivative_sampled", c.in(x), (long) x.length, c.in(y), (long) y.length, (long) derivativeOrder, (long) points, outSeg, (long) n);
+            return (double[]) c.read(outSeg, n);
+        }
+    }
+
+    /**
+     * Derivative of sampled data at xq (inside the data); out: 1 value.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param xq a number
+     * @param derivativeOrder a count or order
+     * @param points a count or order
+     * @return the number
+     */
+    public static double derivativeAt(double[] x, double[] y, double xq, int derivativeOrder, int points) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment res = c.out(1);
+            c.run("derivative_at", c.in(x), (long) x.length, c.in(y), (long) y.length, c.scalar(xq), (long) derivativeOrder, (long) points, res);
+            return (double) c.readDoubles(res, 1)[0];
+        }
+    }
+
+    /**
+     * Derivative and its uncertainty at every sample: out and out_u have n_x values.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param derivativeOrder a count or order
+     * @param points a count or order
+     * @return the values and their uncertainties, two arrays
+     */
+    public static double[][] derivativeSampledU(double[] x, double[] y, double[] uY, int derivativeOrder, int points) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment outSeg = c.out(n);
+            MemorySegment outUSeg = c.out(n);
+            c.run("derivative_sampled_u", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, (long) derivativeOrder, (long) points, outSeg, (long) n, outUSeg, (long) n);
+            return new double[][] {(double[]) c.read(outSeg, n), (double[]) c.read(outUSeg, n)};
+        }
+    }
+
+    /**
+     * Derivative and its uncertainty at xq; out: 2 values (value, uncertainty).
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param xq a number
+     * @param derivativeOrder a count or order
+     * @param points a count or order
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue derivativeAtU(double[] x, double[] y, double[] uY, double xq, int derivativeOrder, int points) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment res = c.out(2);
+            c.run("derivative_at_u", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.scalar(xq), (long) derivativeOrder, (long) points, res);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], false);
+        }
+    }
+
+    /**
+     * Noise gain sqrt(sum w^2) of a weight table; out: 1 value.
+     *
+     * @param weights an array of numbers
+     * @return the number
+     */
+    public static double noiseGain(double[] weights) {
+        try (Call c = new Call(false)) {
+            int n = weights.length;
+            MemorySegment res = c.out(1);
+            c.run("noise_gain", c.in(weights), (long) weights.length, res);
+            return (double) c.readDoubles(res, 1)[0];
+        }
+    }
+
+    /**
+     * Weights of the table values for linear interpolation at xq: out has n_x values.
+     *
+     * @param x an array of numbers
+     * @param xq a number
+     * @return the table of numbers
+     */
+    public static double[] influenceWeightsLinear(double[] x, double xq) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment outSeg = c.out(n);
+            c.run("influence_weights_linear", c.in(x), (long) x.length, c.scalar(xq), outSeg, (long) n);
+            return (double[]) c.read(outSeg, n);
+        }
+    }
+
+    /**
+     * Weights of the table values for the cubic spline at xq: out has n_x values; work needs 3*n_x.
+     *
+     * @param x an array of numbers
+     * @param end the end condition
+     * @param xq a number
+     * @return the table of numbers
+     */
+    public static double[] influenceWeightsCubic(double[] x, End end, double xq) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment outSeg = c.out(n);
+            MemorySegment workSeg = c.out(3 * n);
+            c.run("influence_weights_cubic", c.in(x), (long) x.length, c.end(end), c.scalar(xq), outSeg, (long) n, workSeg, (long) 3 * n);
+            return (double[]) c.read(outSeg, n);
+        }
+    }
+
+    /**
+     * Linear interpolation with uncertainty from independent u_y; out: 2 values (value, uncertainty).
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param xq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue linearU(double[] x, double[] y, double[] uY, double xq) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment res = c.out(2);
+            c.run("linear_u", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.scalar(xq), res);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], false);
+        }
+    }
+
+    /**
+     * Linear interpolation with uncertainty from a covariance matrix (n_x*n_x, row-major); out: 2 values.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param cov an array of numbers
+     * @param xq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue linearUCov(double[] x, double[] y, double[] cov, double xq) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment res = c.out(2);
+            c.run("linear_u_cov", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(cov), (long) cov.length, c.scalar(xq), res);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], false);
+        }
+    }
+
+    /**
+     * Linear interpolation with uncertainty of the table and of xq; out: 2 values.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param xq a number
+     * @param uXq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue linearUXq(double[] x, double[] y, double[] uY, double xq, double uXq) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment res = c.out(2);
+            c.run("linear_u_xq", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.scalar(xq), c.scalar(uXq), res);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], false);
+        }
+    }
+
+    /**
+     * Covariance of the linear values at xq1 and xq2; out: 1 value.
+     *
+     * @param x an array of numbers
+     * @param uY an array of numbers
+     * @param xq1 a number
+     * @param xq2 a number
+     * @return the number
+     */
+    public static double covarianceBetweenLinear(double[] x, double[] uY, double xq1, double xq2) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment res = c.out(1);
+            c.run("covariance_between_linear", c.in(x), (long) x.length, c.in(uY), (long) uY.length, c.scalar(xq1), c.scalar(xq2), res);
+            return (double) c.readDoubles(res, 1)[0];
+        }
+    }
+
+    /**
+     * Cubic spline value with uncertainty; work needs 4*n_x; out: 2 values.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param end the end condition
+     * @param xq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue cubicU(double[] x, double[] y, double[] uY, End end, double xq) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(4 * n);
+            MemorySegment res = c.out(2);
+            c.run("cubic_u", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.end(end), c.scalar(xq), workSeg, (long) 4 * n, res);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], false);
+        }
+    }
+
+    /**
+     * Cubic spline value with uncertainty from a covariance matrix (n_x*n_x); work needs 4*n_x; out: 2 values.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param cov an array of numbers
+     * @param end the end condition
+     * @param xq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue cubicUCov(double[] x, double[] y, double[] cov, End end, double xq) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(4 * n);
+            MemorySegment res = c.out(2);
+            c.run("cubic_u_cov", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(cov), (long) cov.length, c.end(end), c.scalar(xq), workSeg, (long) 4 * n, res);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], false);
+        }
+    }
+
+    /**
+     * Cubic spline value with uncertainty of the table and of xq; work needs 4*n_x; out: 2 values.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param end the end condition
+     * @param xq a number
+     * @param uXq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue cubicUXq(double[] x, double[] y, double[] uY, End end, double xq, double uXq) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(4 * n);
+            MemorySegment res = c.out(2);
+            c.run("cubic_u_xq", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.end(end), c.scalar(xq), c.scalar(uXq), workSeg, (long) 4 * n, res);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], false);
+        }
+    }
+
+    /**
+     * Covariance of the cubic spline values at xq1 and xq2; work needs 5*n_x; out: 1 value.
+     *
+     * @param x an array of numbers
+     * @param uY an array of numbers
+     * @param end the end condition
+     * @param xq1 a number
+     * @param xq2 a number
+     * @return the number
+     */
+    public static double covarianceBetweenCubic(double[] x, double[] uY, End end, double xq1, double xq2) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(5 * n);
+            MemorySegment res = c.out(1);
+            c.run("covariance_between_cubic", c.in(x), (long) x.length, c.in(uY), (long) uY.length, c.end(end), c.scalar(xq1), c.scalar(xq2), workSeg, (long) 5 * n, res);
+            return (double) c.readDoubles(res, 1)[0];
+        }
+    }
+
+    /**
+     * PCHIP value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param xq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue pchipU(double[] x, double[] y, double[] uY, double xq) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(3 * n);
+            MemorySegment res = c.out(2);
+            MemorySegment flag = c.arenaLong();
+            c.run("pchip_u", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.scalar(xq), workSeg, (long) 3 * n, res, flag);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], flag.get(ValueLayout.JAVA_INT, 0) != 0);
+        }
+    }
+
+    /**
+     * PCHIP value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for pchip_u.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param xq a number
+     * @param uXq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue pchipUXq(double[] x, double[] y, double[] uY, double xq, double uXq) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(3 * n);
+            MemorySegment res = c.out(2);
+            MemorySegment flag = c.arenaLong();
+            c.run("pchip_u_xq", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.scalar(xq), c.scalar(uXq), workSeg, (long) 3 * n, res, flag);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], flag.get(ValueLayout.JAVA_INT, 0) != 0);
+        }
+    }
+
+    /**
+     * Akima value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param xq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue akimaU(double[] x, double[] y, double[] uY, double xq) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(3 * n);
+            MemorySegment res = c.out(2);
+            MemorySegment flag = c.arenaLong();
+            c.run("akima_u", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.scalar(xq), workSeg, (long) 3 * n, res, flag);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], flag.get(ValueLayout.JAVA_INT, 0) != 0);
+        }
+    }
+
+    /**
+     * Akima value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for akima_u.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param xq a number
+     * @param uXq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue akimaUXq(double[] x, double[] y, double[] uY, double xq, double uXq) {
+        try (Call c = new Call(false)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(3 * n);
+            MemorySegment res = c.out(2);
+            MemorySegment flag = c.arenaLong();
+            c.run("akima_u_xq", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.scalar(xq), c.scalar(uXq), workSeg, (long) 3 * n, res, flag);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], flag.get(ValueLayout.JAVA_INT, 0) != 0);
+        }
+    }
+
+    /**
+     * Weights of the derivative of order derivative_order at x0 for the nodes: out has n_nodes values.
+     *
+     * @param x0 a number
+     * @param nodes an array of numbers
+     * @param derivativeOrder a count or order
+     * @return the table of numbers
+     */
+    public static float[] fdWeights(float x0, float[] nodes, int derivativeOrder) {
+        try (Call c = new Call(true)) {
+            int n = nodes.length;
+            MemorySegment outSeg = c.out(n);
+            MemorySegment workSeg = c.out(n);
+            c.run("fd_weights", c.scalar(x0), c.in(nodes), (long) nodes.length, (long) derivativeOrder, outSeg, (long) n, workSeg, (long) n);
+            return (float[]) c.read(outSeg, n);
+        }
+    }
+
+    /**
+     * Weights of all orders 0..=max_order: out has (max_order+1)*n_nodes values, row m for order m.
+     *
+     * @param x0 a number
+     * @param nodes an array of numbers
+     * @param maxOrder a count or order
+     * @return the table of numbers
+     */
+    public static float[] fdWeightsAllOrders(float x0, float[] nodes, int maxOrder) {
+        try (Call c = new Call(true)) {
+            int n = nodes.length;
+            MemorySegment outSeg = c.out((maxOrder + 1) * n);
+            c.run("fd_weights_all_orders", c.scalar(x0), c.in(nodes), (long) nodes.length, (long) maxOrder, outSeg, (long) (maxOrder + 1) * n);
+            return (float[]) c.read(outSeg, (maxOrder + 1) * n);
+        }
+    }
+
+    /**
+     * Derivative of sampled data at every sample: out has n_x values.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param derivativeOrder a count or order
+     * @param points a count or order
+     * @return the table of numbers
+     */
+    public static float[] derivativeSampled(float[] x, float[] y, int derivativeOrder, int points) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment outSeg = c.out(n);
+            c.run("derivative_sampled", c.in(x), (long) x.length, c.in(y), (long) y.length, (long) derivativeOrder, (long) points, outSeg, (long) n);
+            return (float[]) c.read(outSeg, n);
+        }
+    }
+
+    /**
+     * Derivative of sampled data at xq (inside the data); out: 1 value.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param xq a number
+     * @param derivativeOrder a count or order
+     * @param points a count or order
+     * @return the number
+     */
+    public static float derivativeAt(float[] x, float[] y, float xq, int derivativeOrder, int points) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment res = c.out(1);
+            c.run("derivative_at", c.in(x), (long) x.length, c.in(y), (long) y.length, c.scalar(xq), (long) derivativeOrder, (long) points, res);
+            return (float) c.readDoubles(res, 1)[0];
+        }
+    }
+
+    /**
+     * Derivative and its uncertainty at every sample: out and out_u have n_x values.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param derivativeOrder a count or order
+     * @param points a count or order
+     * @return the values and their uncertainties, two arrays
+     */
+    public static float[][] derivativeSampledU(float[] x, float[] y, float[] uY, int derivativeOrder, int points) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment outSeg = c.out(n);
+            MemorySegment outUSeg = c.out(n);
+            c.run("derivative_sampled_u", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, (long) derivativeOrder, (long) points, outSeg, (long) n, outUSeg, (long) n);
+            return new float[][] {(float[]) c.read(outSeg, n), (float[]) c.read(outUSeg, n)};
+        }
+    }
+
+    /**
+     * Derivative and its uncertainty at xq; out: 2 values (value, uncertainty).
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param xq a number
+     * @param derivativeOrder a count or order
+     * @param points a count or order
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue derivativeAtU(float[] x, float[] y, float[] uY, float xq, int derivativeOrder, int points) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment res = c.out(2);
+            c.run("derivative_at_u", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.scalar(xq), (long) derivativeOrder, (long) points, res);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], false);
+        }
+    }
+
+    /**
+     * Noise gain sqrt(sum w^2) of a weight table; out: 1 value.
+     *
+     * @param weights an array of numbers
+     * @return the number
+     */
+    public static float noiseGain(float[] weights) {
+        try (Call c = new Call(true)) {
+            int n = weights.length;
+            MemorySegment res = c.out(1);
+            c.run("noise_gain", c.in(weights), (long) weights.length, res);
+            return (float) c.readDoubles(res, 1)[0];
+        }
+    }
+
+    /**
+     * Weights of the table values for linear interpolation at xq: out has n_x values.
+     *
+     * @param x an array of numbers
+     * @param xq a number
+     * @return the table of numbers
+     */
+    public static float[] influenceWeightsLinear(float[] x, float xq) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment outSeg = c.out(n);
+            c.run("influence_weights_linear", c.in(x), (long) x.length, c.scalar(xq), outSeg, (long) n);
+            return (float[]) c.read(outSeg, n);
+        }
+    }
+
+    /**
+     * Weights of the table values for the cubic spline at xq: out has n_x values; work needs 3*n_x.
+     *
+     * @param x an array of numbers
+     * @param end the end condition
+     * @param xq a number
+     * @return the table of numbers
+     */
+    public static float[] influenceWeightsCubic(float[] x, End end, float xq) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment outSeg = c.out(n);
+            MemorySegment workSeg = c.out(3 * n);
+            c.run("influence_weights_cubic", c.in(x), (long) x.length, c.end(end), c.scalar(xq), outSeg, (long) n, workSeg, (long) 3 * n);
+            return (float[]) c.read(outSeg, n);
+        }
+    }
+
+    /**
+     * Linear interpolation with uncertainty from independent u_y; out: 2 values (value, uncertainty).
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param xq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue linearU(float[] x, float[] y, float[] uY, float xq) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment res = c.out(2);
+            c.run("linear_u", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.scalar(xq), res);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], false);
+        }
+    }
+
+    /**
+     * Linear interpolation with uncertainty from a covariance matrix (n_x*n_x, row-major); out: 2 values.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param cov an array of numbers
+     * @param xq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue linearUCov(float[] x, float[] y, float[] cov, float xq) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment res = c.out(2);
+            c.run("linear_u_cov", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(cov), (long) cov.length, c.scalar(xq), res);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], false);
+        }
+    }
+
+    /**
+     * Linear interpolation with uncertainty of the table and of xq; out: 2 values.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param xq a number
+     * @param uXq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue linearUXq(float[] x, float[] y, float[] uY, float xq, float uXq) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment res = c.out(2);
+            c.run("linear_u_xq", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.scalar(xq), c.scalar(uXq), res);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], false);
+        }
+    }
+
+    /**
+     * Covariance of the linear values at xq1 and xq2; out: 1 value.
+     *
+     * @param x an array of numbers
+     * @param uY an array of numbers
+     * @param xq1 a number
+     * @param xq2 a number
+     * @return the number
+     */
+    public static float covarianceBetweenLinear(float[] x, float[] uY, float xq1, float xq2) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment res = c.out(1);
+            c.run("covariance_between_linear", c.in(x), (long) x.length, c.in(uY), (long) uY.length, c.scalar(xq1), c.scalar(xq2), res);
+            return (float) c.readDoubles(res, 1)[0];
+        }
+    }
+
+    /**
+     * Cubic spline value with uncertainty; work needs 4*n_x; out: 2 values.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param end the end condition
+     * @param xq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue cubicU(float[] x, float[] y, float[] uY, End end, float xq) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(4 * n);
+            MemorySegment res = c.out(2);
+            c.run("cubic_u", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.end(end), c.scalar(xq), workSeg, (long) 4 * n, res);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], false);
+        }
+    }
+
+    /**
+     * Cubic spline value with uncertainty from a covariance matrix (n_x*n_x); work needs 4*n_x; out: 2 values.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param cov an array of numbers
+     * @param end the end condition
+     * @param xq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue cubicUCov(float[] x, float[] y, float[] cov, End end, float xq) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(4 * n);
+            MemorySegment res = c.out(2);
+            c.run("cubic_u_cov", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(cov), (long) cov.length, c.end(end), c.scalar(xq), workSeg, (long) 4 * n, res);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], false);
+        }
+    }
+
+    /**
+     * Cubic spline value with uncertainty of the table and of xq; work needs 4*n_x; out: 2 values.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param end the end condition
+     * @param xq a number
+     * @param uXq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue cubicUXq(float[] x, float[] y, float[] uY, End end, float xq, float uXq) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(4 * n);
+            MemorySegment res = c.out(2);
+            c.run("cubic_u_xq", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.end(end), c.scalar(xq), c.scalar(uXq), workSeg, (long) 4 * n, res);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], false);
+        }
+    }
+
+    /**
+     * Covariance of the cubic spline values at xq1 and xq2; work needs 5*n_x; out: 1 value.
+     *
+     * @param x an array of numbers
+     * @param uY an array of numbers
+     * @param end the end condition
+     * @param xq1 a number
+     * @param xq2 a number
+     * @return the number
+     */
+    public static float covarianceBetweenCubic(float[] x, float[] uY, End end, float xq1, float xq2) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(5 * n);
+            MemorySegment res = c.out(1);
+            c.run("covariance_between_cubic", c.in(x), (long) x.length, c.in(uY), (long) uY.length, c.end(end), c.scalar(xq1), c.scalar(xq2), workSeg, (long) 5 * n, res);
+            return (float) c.readDoubles(res, 1)[0];
+        }
+    }
+
+    /**
+     * PCHIP value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param xq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue pchipU(float[] x, float[] y, float[] uY, float xq) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(3 * n);
+            MemorySegment res = c.out(2);
+            MemorySegment flag = c.arenaLong();
+            c.run("pchip_u", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.scalar(xq), workSeg, (long) 3 * n, res, flag);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], flag.get(ValueLayout.JAVA_INT, 0) != 0);
+        }
+    }
+
+    /**
+     * PCHIP value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for pchip_u.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param xq a number
+     * @param uXq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue pchipUXq(float[] x, float[] y, float[] uY, float xq, float uXq) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(3 * n);
+            MemorySegment res = c.out(2);
+            MemorySegment flag = c.arenaLong();
+            c.run("pchip_u_xq", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.scalar(xq), c.scalar(uXq), workSeg, (long) 3 * n, res, flag);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], flag.get(ValueLayout.JAVA_INT, 0) != 0);
+        }
+    }
+
+    /**
+     * Akima value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param xq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue akimaU(float[] x, float[] y, float[] uY, float xq) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(3 * n);
+            MemorySegment res = c.out(2);
+            MemorySegment flag = c.arenaLong();
+            c.run("akima_u", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.scalar(xq), workSeg, (long) 3 * n, res, flag);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], flag.get(ValueLayout.JAVA_INT, 0) != 0);
+        }
+    }
+
+    /**
+     * Akima value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for akima_u.
+     *
+     * @param x an array of numbers
+     * @param y an array of numbers
+     * @param uY an array of numbers
+     * @param xq a number
+     * @param uXq a number
+     * @return the value, its uncertainty and the rule switch
+     */
+    public static UncertainValue akimaUXq(float[] x, float[] y, float[] uY, float xq, float uXq) {
+        try (Call c = new Call(true)) {
+            int n = x.length;
+            MemorySegment workSeg = c.out(3 * n);
+            MemorySegment res = c.out(2);
+            MemorySegment flag = c.arenaLong();
+            c.run("akima_u_xq", c.in(x), (long) x.length, c.in(y), (long) y.length, c.in(uY), (long) uY.length, c.scalar(xq), c.scalar(uXq), workSeg, (long) 3 * n, res, flag);
+            double[] r = c.readDoubles(res, 2);
+            return new UncertainValue(r[0], r[1], flag.get(ValueLayout.JAVA_INT, 0) != 0);
+        }
+    }
 }
