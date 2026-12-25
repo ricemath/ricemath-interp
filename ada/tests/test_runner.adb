@@ -10,6 +10,7 @@ with Ada.Text_IO;
 with Ada.Exceptions;
 with Ada.Unchecked_Conversion;
 with Fixture;
+with Coverage_Check;
 with Grid_Tests;
 with Interfaces;
 with Libm_Vectors;
@@ -57,6 +58,14 @@ procedure Test_Runner is
    begin
       Assert (Version = Cargo_Version, "Version differs from Cargo.toml");
    end Test_Version;
+
+   --  Given the C header, when the Ada sources are read, then no C function is missing.
+   procedure Test_Coverage (F : in out Fixture) is
+      pragma Unreferenced (F);
+      Gone : constant String := Coverage_Check.Missing ("../capi/include/ricemath_interp.h", "src");
+   begin
+      Assert (Gone = "", "C functions that are not in ada/src: " & Gone);
+   end Test_Coverage;
 
    procedure Check (E : Error; Want : String) is
    begin
@@ -243,6 +252,7 @@ procedure Test_Runner is
       Grid_F32.Check_Rational;
       Grid_F32.Check_Aaa;
       Grid_F32.Check_Ndgrid;
+      Grid_F32.Check_Uncertain;
    end Test_Bicubic_F32;
 
    procedure Test_Bicubic_F64 (F : in out Fixture) is
@@ -253,6 +263,7 @@ procedure Test_Runner is
       Grid_F64.Check_Rational;
       Grid_F64.Check_Aaa;
       Grid_F64.Check_Ndgrid;
+      Grid_F64.Check_Uncertain;
    end Test_Bicubic_F64;
 
    --  Replay of the linear rows: 195 rows, 27 of them error rows.
@@ -272,6 +283,8 @@ procedure Test_Runner is
    begin
       S.Add_Test (Caller.Create ("Version equals Cargo.toml",
                                  Test_Version'Unrestricted_Access));
+      S.Add_Test (Caller.Create ("Each C function is in ada/src or has a reason",
+                                 Test_Coverage'Unrestricted_Access));
       S.Add_Test (Caller.Create ("Error texts equal the Rust Display text",
                                  Test_Messages'Unrestricted_Access));
       S.Add_Test (Caller.Create ("Constants for Float",

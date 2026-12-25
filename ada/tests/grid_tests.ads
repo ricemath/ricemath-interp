@@ -22,6 +22,8 @@ package Grid_Tests is
    procedure Check_Aaa;
    --  Replay N-dimensional grid and scattered-point reference files; check invalid input.
    procedure Check_Ndgrid;
+   --  Replay the influence weights file; check the uncertainty functions and invalid input.
+   procedure Check_Uncertain;
    --  The checks of a grid, in order (Rust test grid_checks_in_order).
    procedure Check_Order;
 
