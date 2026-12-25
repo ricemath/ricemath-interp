@@ -33,7 +33,7 @@ export function splitArguments(source: string, delimiter = ","): string[] {
 type Value = number | boolean | string | number[][];
 export function evaluateFormula(source: string): Value {
   source = source.trim().replace(/^=/, "");
-  const call = /^INTERP\.([A-Z_]+)\((.*)\)$/.exec(source);
+  const call = /^INTERP\.([A-Z0-9_]+)\((.*)\)$/.exec(source);
   if (call) {
     const id = call[1]?.toLowerCase();
     assert.ok(id && Object.hasOwn(functions, id), "known public formula");
