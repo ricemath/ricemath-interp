@@ -48,6 +48,14 @@ const MAX_SWEEPS: usize = 40;
 /// `max_degree` support points: `n + n * D + 2 * D * D + D` with `D = max_degree`
 /// (saturating).
 ///
+/// # Usage
+/// Allocate `work` with this length before [`aaa_fit`].
+///
+/// ```
+/// use ricemath_interp::aaa::aaa_work_len;
+/// assert_eq!(aaa_work_len(10, 3), 10 + 30 + 18 + 3);
+/// ```
+///
 /// # Citation
 /// - source: `Nakatsukasa, Sete, Trefethen, The AAA algorithm for rational approximation, https://arxiv.org/abs/1612.00337`
 /// - locator: `missing`
@@ -55,10 +63,12 @@ const MAX_SWEEPS: usize = 40;
 /// - via: `INTERP-AAA-RATIONAL-APPROXIMATION-RS task text (the equations given there)`
 ///
 /// # Examples
-/// ```
-/// use ricemath_interp::aaa::aaa_work_len;
-/// assert_eq!(aaa_work_len(10, 3), 10 + 30 + 18 + 3);
-/// ```
+///
+/// The example under Usage is run as a test.
+///
+/// # See also
+///
+/// - [`aaa_fit`]: the fit that uses `work`.
 #[must_use]
 pub fn aaa_work_len(n: usize, max_degree: usize) -> usize {
     n.saturating_add(n.saturating_mul(max_degree))
@@ -178,6 +188,22 @@ fn smallest_vector<T: Float>(u: &mut [T], v: &mut [T], m: usize) -> usize {
 ///   values, weights).
 /// - `work`: at least [`aaa_work_len`]`(z.len(), max_degree)` numbers.
 ///
+/// # Usage
+/// Call once, then pass `&out[..3 * m]` to [`aaa_eval`].
+///
+/// ```
+/// use ricemath_interp::aaa::{aaa_eval, aaa_fit, aaa_work_len};
+/// // f(x) = 1 / (x + 2) at 20 points of [-1, 1].
+/// let z: Vec<f64> = (0..20).map(|i| -1.0 + i as f64 / 9.5).collect();
+/// let f: Vec<f64> = z.iter().map(|x| 1.0 / (x + 2.0)).collect();
+/// let mut out = [0.0; 12];
+/// let mut work = vec![0.0; aaa_work_len(20, 4)];
+/// let m = aaa_fit(&z, &f, 1e-13, 4, &mut out, &mut work)?;
+/// let v = aaa_eval(&out[..3 * m], 0.25)?;
+/// assert!((v - 1.0 / 2.25).abs() < 1e-12);
+/// # Ok::<(), ricemath_interp::Error>(())
+/// ```
+///
 /// # Errors
 /// [`Error::LengthMismatch`] (`f` or `z` length), [`Error::TooFewPoints`] (fewer than 2
 /// samples), [`Error::NotFinite`], [`Error::InvalidInput`] (equal sample points, `tolerance`
@@ -191,18 +217,13 @@ fn smallest_vector<T: Float>(u: &mut [T], v: &mut [T], m: usize) -> usize {
 /// - via: `INTERP-AAA-RATIONAL-APPROXIMATION-RS task text (the equations given there)`
 ///
 /// # Examples
-/// ```
-/// use ricemath_interp::aaa::{aaa_eval, aaa_fit, aaa_work_len};
-/// // f(x) = 1 / (x + 2) at 20 points of [-1, 1]: one support point pair is enough.
-/// let z: Vec<f64> = (0..20).map(|i| -1.0 + i as f64 / 9.5).collect();
-/// let f: Vec<f64> = z.iter().map(|x| 1.0 / (x + 2.0)).collect();
-/// let mut out = [0.0; 12];
-/// let mut work = vec![0.0; aaa_work_len(20, 4)];
-/// let m = aaa_fit(&z, &f, 1e-13, 4, &mut out, &mut work)?;
-/// let v = aaa_eval(&out[..3 * m], 0.25)?;
-/// assert!((v - 1.0 / 2.25).abs() < 1e-12);
-/// # Ok::<(), ricemath_interp::Error>(())
-/// ```
+///
+/// The example under Usage is run as a test.
+///
+/// # See also
+///
+/// - [`aaa_eval`]: the value of the fit.
+/// - [`aaa_work_len`]: the length of `work`.
 pub fn aaa_fit<T: Float>(
     z: &[T],
     f: &[T],
@@ -342,6 +363,16 @@ pub fn aaa_fit<T: Float>(
 /// numbers: the support points, the values, the weights. At a support point the stored value
 /// is returned.
 ///
+/// # Usage
+/// Cut `out` of [`aaa_fit`] to `3 * m` numbers.
+///
+/// ```
+/// use ricemath_interp::aaa::aaa_eval;
+/// // One support point (z = 1, f = 5, w = 1): the constant 5.
+/// assert_eq!(aaa_eval(&[1.0_f64, 5.0, 1.0], 3.0)?, 5.0);
+/// # Ok::<(), ricemath_interp::Error>(())
+/// ```
+///
 /// # Errors
 /// [`Error::InvalidInput`] when `out` is empty or its length is not a multiple of 3, or `x` is
 /// not finite; [`Error::OutOfRange`] when the value is not finite (`x` is at a pole).
@@ -353,12 +384,12 @@ pub fn aaa_fit<T: Float>(
 /// - via: `INTERP-AAA-RATIONAL-APPROXIMATION-RS task text (the equations given there)`
 ///
 /// # Examples
-/// ```
-/// use ricemath_interp::aaa::aaa_eval;
-/// // One support point (z = 1, f = 5, w = 1): the constant 5.
-/// assert_eq!(aaa_eval(&[1.0_f64, 5.0, 1.0], 3.0)?, 5.0);
-/// # Ok::<(), ricemath_interp::Error>(())
-/// ```
+///
+/// The example under Usage is run as a test.
+///
+/// # See also
+///
+/// - [`aaa_fit`]: makes `out`.
 pub fn aaa_eval<T: Float>(out: &[T], x: T) -> Result<T, Error> {
     if out.is_empty() || out.len() % 3 != 0 {
         return Err(invalid("out", "length must be 3 * m with m at least 1"));
