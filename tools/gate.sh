@@ -44,7 +44,7 @@ else
   for scratch_f in ./**; do
     [ -f "$scratch_f" ] || continue
     scratch_f=${scratch_f#./}
-    case $scratch_f in .git/*|target/*|*/target/*|__pycache__/*|*/__pycache__/*|obj/*|*/obj/*) continue ;; esac
+    case $scratch_f in .git/*|target/*|*/target/*|__pycache__/*|*/__pycache__/*|obj/*|*/obj/*|fortran/build/*) continue ;; esac
     scratch_list+=("$scratch_f")
   done
   shopt -u globstar dotglob nullglob
@@ -348,6 +348,9 @@ $JAVA_RUN "$JAVA_LIB" ReplayTest tests/fixtures
 $JAVA_RUN "$JAVA_LIB" CoverageTest capi/include/ricemath_interp.h java/README.md
 $JAVA_RUN "$JAVA_LIB" SplineTest tests
 $JAVA_RUN "$JAVA_LIB" DerivTest tests
+$JAVA_RUN "$JAVA_LIB" RationalTest
+
+$JAVA_RUN "$JAVA_LIB" GridTest tests
 $JAVA_RUN "$JAVA_LIB" ErrorTest
 $JAVA_RUN "$JAVA_LIB" ThreadTest
 env -u RICEMATH_INTERP_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH $JAVA_RUN -Djava.library.path= -Dricemath.interp.lib=/nonexistent/libricemath_interp_capi.so LoaderTest

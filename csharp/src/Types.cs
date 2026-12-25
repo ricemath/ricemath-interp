@@ -209,3 +209,20 @@ internal unsafe struct NativeGridF32
     public nuint Ny;
     public float* Z;
 }
+
+/// <summary>What a grid function does outside the grid.</summary>
+public enum Outside
+{
+    Error = 0,
+    Edge = 1,
+    Extend = 2,
+}
+
+/// <summary>The kernel of a radial basis function fit.</summary>
+public enum RbfKernel
+{
+    ThinPlate = 0,
+    Cubic = 1,
+    Gaussian = 2,
+    Multiquadric = 3,
+}

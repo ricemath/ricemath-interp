@@ -766,6 +766,30 @@ printf("%d: %g %g %g\n", (int)status, out[0], out[1], out[2]);
 The header has 44 more functions (22 for `double`, 22 with the suffix `_f32`). They give finite-difference weights (`rm_interp_fd_weights`, `rm_interp_fd_weights_all_orders`, `rm_interp_fd_stencil_uniform`), derivatives of sampled data (`rm_interp_derivative_sampled`, `rm_interp_derivative_at`, and the forms `_u` with uncertainty), `rm_interp_noise_gain`, the influence weights of linear and cubic interpolation, and linear, cubic, PCHIP and Akima values with uncertainty (`rm_interp_linear_u`, `rm_interp_cubic_u`, `rm_interp_pchip_u`, `rm_interp_akima_u` with the forms `_cov` and `_xq`), and the covariance of two values.
 
 Every array has its own length `n_<name>`. The function returns a status code and fills `detail` as the other functions do. A result with an uncertainty goes to `out` with 2 values (value, uncertainty). PCHIP and Akima also write `*rule_switch` (1 when the slope rule switches). A null pointer gives kind 9. The units are those of the Rust functions: a derivative of order `m` is in `Y/X^m`. The tests `capi/tests/derivs_uncertain.rs` replay `tests/fd_weights_data` and `tests/uncertain_data`.
+## Rational interpolation without poles
+
+**In plain words:** A Floater-Hormann curve passes through your points and has no pole, for any spacing of the points. Make the weights once from the knots `x` (strictly increasing, in one unit) and the degree `d` (a whole number from 0 to n - 1; 3 is a good start). Then read the value or the first derivative at a point `t` (the unit of `x`). The value has the unit of `y`; the derivative has the unit of `y` per unit of `x`; the weights have no unit. A point `t` outside the knots is an `outside_grid` error unless you ask to extrapolate; `d` above n - 1 or vectors of different length are errors too.
+
+| C function | Result |
+|---|---|
+| `rm_interp_floater_hormann_weights(x, n, d, w, detail)` | fills `w[n]` |
+| `rm_interp_barycentric_rational_eval(x, y, w, n, t, extrapolate, out, detail)` | `*out` is the value at `t` |
+| `rm_interp_barycentric_rational_derivative(x, y, w, n, t, extrapolate, out, detail)` | `*out` is the first derivative |
+| `rm_interp_floater_hormann(x, y, n, d, w, t, extrapolate, out, detail)` | `*out` is the value; `w[n]` is work space |
+
+Each function has an `_f32` version with `float`. `extrapolate` is 0 or 1. A function returns a status; 0 is good. `detail` may be NULL. The tests are in `capi/tests/rational.rs`.
+
+**Example:**
+
+```c
+double x[] = {0, 1, 2, 3, 4}, y[] = {0, 1, 4, 9, 16}, w[5], v;
+rm_interp_floater_hormann(x, y, 5, 4, w, 2.5, 0, &v, NULL);
+printf("%.6f\n", v);
+```
+
+```text
+6.250000
+```
 
 ## Errors
 

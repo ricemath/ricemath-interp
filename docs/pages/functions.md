@@ -1030,6 +1030,8 @@ These functions work with values on a rectangular grid, such as a table of heigh
 
 These functions are in the module `ricemath_interp::ndgrid`. They work like the 2-D functions above, with any number of axes from 1 to 8 for linear and nearest lookup, and 3 axes for the smooth tricubic method. Use `use ricemath_interp::ndgrid::{...}`.
 
+The same functions are in the C library (`rm_interp_linear_nd`, `rm_interp_linear_nd_grad`, `rm_interp_linear3`, `rm_interp_nearest_nd`, `rm_interp_tricubic_slopes`, `rm_interp_tricubic`), C#, Java and Python. In C the axes go in one array with one length for each axis. Perl, R, MATLAB, Octave, Fortran, COBOL and Excel do not have them yet.
+
 #### linear_nd
 
 **In plain words:** Tells you the value of a table with 1 to 8 axes at one point, with straight-line steps.
@@ -1235,6 +1237,8 @@ assert!((r[0] - 2.5).abs() < 1e-12);
 ## Scattered points
 
 These functions are in the module `ricemath_interp::scattered`. They give a smooth surface through points that do not lie on a grid, in 1, 2 or 3 dimensions. Use `use ricemath_interp::scattered::{...}`. Fit once with `rbf_fit`, then call `rbf_value` for each point. `idw_value` needs no fit. The choice `Kernel` is `ThinPlate`, `Cubic`, `Gaussian` or `Multiquadric`.
+
+The same functions are in the C library (`rm_interp_rbf_fit`, `rm_interp_rbf_value`, `rm_interp_idw_value`), C#, Java and Python. Perl, R, MATLAB, Octave, Fortran, COBOL and Excel do not have them yet.
 
 #### rbf_tail_len
 

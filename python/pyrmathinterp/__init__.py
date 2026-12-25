@@ -6,7 +6,15 @@ the same names, parameter names, defaults, error classes, fields and messages.
 
 from __future__ import annotations
 
-from ._types import EndKind, Extrapolate, Gradient, LibraryNotFoundError
+from ._types import (
+    EndKind,
+    Extrapolate,
+    Gradient,
+    Kernel,
+    LibraryNotFoundError,
+    Outside,
+    RbfFit,
+)
 
 try:
     from . import _native_pyo3 as _impl  # pyright: ignore[reportAttributeAccessIssue]
@@ -63,7 +71,12 @@ try:
     from ._derivs import DERIVATIVE_FUNCTIONS
 except LibraryNotFoundError:
     DERIVATIVE_FUNCTIONS = {}
-FUNCTIONS = {**FUNCTIONS, **SPLINE_FUNCTIONS, **DERIVATIVE_FUNCTIONS}
+# The grid and scattered-point functions use the C library in both backends.
+try:
+    from ._grids import GRID_FUNCTIONS
+except LibraryNotFoundError:
+    GRID_FUNCTIONS = {}
+FUNCTIONS = {**FUNCTIONS, **SPLINE_FUNCTIONS, **DERIVATIVE_FUNCTIONS, **GRID_FUNCTIONS}
 
 globals().update(FUNCTIONS)
 
@@ -74,14 +87,17 @@ __all__ = [
     "Gradient",
     "InterpError",
     "InvalidInputError",
+    "Kernel",
     "LengthMismatchError",
     "LibraryNotFoundError",
     "NotFiniteError",
     "NotIncreasingError",
     "NullPointerError",
     "OutOfRangeError",
+    "Outside",
     "OutsideGridError",
     "PanicError",
+    "RbfFit",
     "SmoothingFit",
     "TooFewPointsError",
     "UnknownError",

@@ -2,7 +2,7 @@
 
 Module `ricemath_interp::ndgrid` (`src/ndgrid.rs`). Later tasks for other languages read the
 signatures below. No item is re-exported at the crate root (design point I14). No present function,
-type or result changed. `capi/` and the other language folders are not changed.
+type or result changed. the C library and some other languages have them now (see the end of this note).
 
 ## Signatures
 
@@ -61,4 +61,4 @@ bit for bit. New tests run in under 1 s.
 - N-dimensional tricubic (more than 3 axes): the task asks for the tensor form of the bicubic method
   in 3 dimensions; each axis adds a factor 2 in the number of slope blocks (`2^N - 1`).
 - Gradient of `tricubic` on an axis moved by `Edge` is 0 (the edge value is a constant extension).
-- Other languages and `capi/`: later tasks.
+- Other languages: the C library (`capi/`), C#, Java and Python have these functions now. Perl, R, MATLAB, Octave, Fortran, COBOL and Excel do not have them yet.

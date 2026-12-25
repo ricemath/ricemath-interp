@@ -102,6 +102,33 @@ static int32_t SP_RUN(const char *name, const mxArray *const *a, mxArray **res,
                                                       n[2] != 0U ? r : NULL, n[2], t, nt, c, nc, w, nw, d)
                       : SP_FN(bspline_interpolate)(x, y, n[0], k, t, nt, c, nc, w, nw, d);
         *res = SP_STRUCT2("t", SP_OUT(t, nt, nt), "c", SP_OUT(c, nc, nc));
+    } else if (strcmp(name, "floater_hormann_weights") == 0) {
+        const SP_T *x = SP_VEC(a[0], &n[0]);
+        SP_T *w = (SP_T *)mxCalloc(n[0] + 1U, sizeof(SP_T));
+        st = SP_FN(floater_hormann_weights)(x, n[0], sp_size(a[1]), w, d);
+        *res = SP_OUT(w, n[0], n[0]);
+    } else if (strcmp(name, "barycentric_rational_eval") == 0 ||
+               strcmp(name, "barycentric_rational_derivative") == 0) {
+        const SP_T *x = SP_VEC(a[0], &n[0]);
+        const SP_T *y = SP_VEC(a[1], &n[1]);
+        const SP_T *w = SP_VEC(a[2], &n[2]);
+        const SP_T t = (SP_T)mxGetScalar(a[3]);
+        const int32_t ex = (int32_t)mxGetScalar(a[4]);
+        SP_T o = 0;
+        if (n[1] != n[0] || n[2] != n[0]) { fail("length_mismatch", "x, y and w must have the same length"); }
+        st = strcmp(name, "barycentric_rational_eval") == 0
+                 ? SP_FN(barycentric_rational_eval)(x, y, w, n[0], t, ex, &o, d)
+                 : SP_FN(barycentric_rational_derivative)(x, y, w, n[0], t, ex, &o, d);
+        *res = mxCreateDoubleScalar((double)o);
+    } else if (strcmp(name, "floater_hormann") == 0) {
+        const SP_T *x = SP_VEC(a[0], &n[0]);
+        const SP_T *y = SP_VEC(a[1], &n[1]);
+        SP_T *w = (SP_T *)mxCalloc(n[0] + 1U, sizeof(SP_T));
+        SP_T o = 0;
+        if (n[1] != n[0]) { fail("length_mismatch", "x and y must have the same length"); }
+        st = SP_FN(floater_hormann)(x, y, n[0], sp_size(a[2]), w, (SP_T)mxGetScalar(a[3]),
+                                    (int32_t)mxGetScalar(a[4]), &o, d);
+        *res = mxCreateDoubleScalar((double)o);
     } else {
         const SP_T *x = SP_VEC(a[0], &n[0]);
         const SP_T *y = SP_VEC(a[1], &n[1]);

@@ -303,6 +303,38 @@ SEXP rm_r_smooth(SEXP op, SEXP x, SEXP y, SEXP w, SEXP param)
     return make_result(st, &det, lst);
 }
 
+/* op: 0 weights (x, d), 1 value, 2 derivative (x, y, w, t, ext), 3 one call (x, y, d, t, ext). */
+SEXP rm_r_rational(SEXP op, SEXP x, SEXP y, SEXP w, SEXP d, SEXP t, SEXP ext)
+{
+    rm_interp_error_detail det;
+    size_t n = (size_t)XLENGTH(x);
+    double out = 0.0;
+    int32_t st;
+    SEXP res;
+    memset(&det, 0, sizeof det);
+    switch (asInteger(op)) {
+    case 0:
+        res = PROTECT(allocVector(REALSXP, (R_xlen_t)n));
+        st = rm_interp_floater_hormann_weights(REAL(x), n, (size_t)asInteger(d), REAL(res), &det);
+        UNPROTECT(1);
+        return make_result(st, &det, res);
+    case 1:
+        st = rm_interp_barycentric_rational_eval(REAL(x), REAL(y), REAL(w), n, asReal(t), asInteger(ext), &out, &det);
+        break;
+    case 2:
+        st = rm_interp_barycentric_rational_derivative(REAL(x), REAL(y), REAL(w), n, asReal(t), asInteger(ext), &out,
+                                                       &det);
+        break;
+    default: {
+        double *work = (double *)R_alloc(n ? n : 1, sizeof(double));
+        st = rm_interp_floater_hormann(REAL(x), REAL(y), n, (size_t)asInteger(d), work, asReal(t), asInteger(ext),
+                                       &out, &det);
+        break;
+    }
+    }
+    return make_result(st, &det, ScalarReal(out));
+}
+
 SEXP rm_r_version(void) { return mkString(rm_interp_version()); }
 
 static const R_CallMethodDef calls[] = {
@@ -316,6 +348,7 @@ static const R_CallMethodDef calls[] = {
     {"rm_r_bs_insert", (DL_FUNC)&rm_r_bs_insert, 4},
     {"rm_r_bs_fit", (DL_FUNC)&rm_r_bs_fit, 8},
     {"rm_r_smooth", (DL_FUNC)&rm_r_smooth, 5},
+    {"rm_r_rational", (DL_FUNC)&rm_r_rational, 7},
     {"rm_r_version", (DL_FUNC)&rm_r_version, 0},
     {NULL, NULL, 0}};
 
