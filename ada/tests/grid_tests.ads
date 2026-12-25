@@ -18,6 +18,8 @@ package Grid_Tests is
    procedure Check_Splines;
    --  Check the rational interpolant on exact cubic data and invalid input.
    procedure Check_Rational;
+   --  Replay the AAA reference file and check invalid input.
+   procedure Check_Aaa;
    --  Replay N-dimensional grid and scattered-point reference files; check invalid input.
    procedure Check_Ndgrid;
    --  The checks of a grid, in order (Rust test grid_checks_in_order).
