@@ -3,6 +3,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, NamedTuple, TypeAlias
 
+import numpy.typing as npt
+
 __version__: str
 __all__ = [
     "BufferTooShortError",
@@ -66,7 +68,7 @@ class Gradient:
     dx: float
     dy: float
 
-_Floats: TypeAlias = Sequence[float]
+_Floats: TypeAlias = Sequence[float] | npt.NDArray[Any]
 _End: TypeAlias = EndKind | int | tuple[int, float, float]
 
 def check_grid(x: _Floats, min_points: int) -> None: ...
