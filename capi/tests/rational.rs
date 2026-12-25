@@ -16,12 +16,7 @@ fn detail() -> RmInterpErrorDetail {
 }
 
 fn narrow(t: f64) -> f32 {
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "the f32 path needs the narrowed grid"
-    )]
-    let r = t as f32;
-    r
+    t.to_string().parse().unwrap_or(f32::NAN)
 }
 type Det = RmInterpErrorDetail;
 
