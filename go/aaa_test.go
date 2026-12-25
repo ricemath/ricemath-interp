@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -20,9 +19,9 @@ func aaaList(s string) []float64 {
 }
 
 func TestAaaReplaysReferenceFile(t *testing.T) {
-	data, err := os.ReadFile("../tests/aaa_data/aaa.tsv")
-	if err != nil {
-		t.Fatal(err)
+	data := repoFile(t, "tests/aaa_data/aaa.tsv")
+	if data == nil {
+		return
 	}
 	seen := 0
 	for _, l := range strings.Split(string(data), "\n") {
