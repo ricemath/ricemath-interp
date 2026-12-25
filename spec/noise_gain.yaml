@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: noise_gain
+kind: fn
+module: fd_weights
+status: implemented
+row: INTERP-FINITE-DIFFERENCE-WEIGHTS-RS
+signature: "pub fn noise_gain<T: Float>(weights: &[T]) -> T"
+summary: "sqrt(sum c_j^2): the factor by which white noise in y grows in the derivative."
+fixture: "all"
+formulas: "sqrt(sum_j c_j^2) (derived for this module: independent samples of equal uncertainty)."
+citations:
+  - source: "Propagation of independent uncertainties through a linear sum: derived for this module; no outside source read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact value for the weights (3, -4): 5; the weights of tests/fd_weights_data/fd_weights.tsv give the same gain as the code"
+    test: tests/fd_weights.rs
+  - route: S
+    what: "an empty slice gives 0"
+    test: tests/fd_weights.rs
+  - route: P
+    what: "halving the spacing multiplies the gain of order m by 2^m"
+    test: tests/fd_weights.rs
+types: [f32, f64]
