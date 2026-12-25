@@ -10,6 +10,7 @@ and three for PCHIP and Akima (the third has the rule switches).
 from __future__ import annotations
 
 import ctypes
+import inspect
 from typing import TYPE_CHECKING, Any
 
 from ._errors import check
@@ -191,6 +192,9 @@ def _make(name: str, suffix: str) -> Callable[..., Any]:
             return tuple(cols)
         return _scalar_call(name, suffix, params, ret, bound)
 
+    function.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
+        [inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD) for p in names]
+    )
     function.__name__ = f"{name}{suffix}"
     function.__doc__ = text
     return function
