@@ -1,4 +1,5 @@
 with Ricemath_Interp.Float_Ops;
+
 package body Ricemath_Interp.Aaa
   with SPARK_Mode => Off  --  Float arithmetic is outside SPARK.
 is
@@ -12,7 +13,9 @@ is
    is (N + N * Max_Degree + 2 * Max_Degree * Max_Degree + Max_Degree);
 
    --  Dot product of Len entries of A from IA and of B from IB (absolute indices).
-   function Dot (A : Vector; IA : Natural; B : Vector; IB : Natural; Len : Natural) return Real
+   function Dot
+     (A : Vector; IA : Natural; B : Vector; IB : Natural; Len : Natural)
+      return Real
    is
       S : Real := 0.0;
    begin
@@ -24,9 +27,7 @@ is
 
    --  Householder factorisation of the N x M column-major matrix at OA of W (leading
    --  dimension LD) into the M x M upper triangular matrix at OU of W.
-   procedure Triangular
-     (W : in out Vector; OA, LD, N, M, OU : Natural)
-   is
+   procedure Triangular (W : in out Vector; OA, LD, N, M, OU : Natural) is
       Norm, Head, Alpha, VV, S, X : Real;
    begin
       for K in 0 .. Natural'Min (N, M) - 1 loop
@@ -71,11 +72,14 @@ is
 
    --  One-sided Jacobi rotations on the columns of U (at OU) with V (at OV) from the
    --  identity. Returns the index of the column of smallest norm.
-   function Smallest_Vector (W : in out Vector; OU, OV, M : Natural) return Natural is
-      Eps : constant Real := Real'Model_Epsilon * 2.0;
-      Rotated : Boolean;
+   function Smallest_Vector
+     (W : in out Vector; OU, OV, M : Natural) return Natural
+   is
+      Eps                                                     :
+        constant Real := Real'Model_Epsilon * 2.0;
+      Rotated                                                 : Boolean;
       Alpha, Beta, Gamma, Zeta, T, C, Cs, A, B, Nj, Best_Norm : Real;
-      Best : Natural := 0;
+      Best                                                    : Natural := 0;
    begin
       for I in 0 .. M * M - 1 loop
          W (OV + I) := (if I mod (M + 1) = 0 then 1.0 else 0.0);
@@ -92,7 +96,8 @@ is
                   Beta := Dot (W, CQ, W, CQ, M);
                   Gamma := Dot (W, CP, W, CQ, M);
                   if Gamma /= 0.0
-                    and then abs Gamma > Eps * Ops.Sqrt (Alpha) * Ops.Sqrt (Beta)
+                    and then abs Gamma
+                             > Eps * Ops.Sqrt (Alpha) * Ops.Sqrt (Beta)
                   then
                      Rotated := True;
                      Zeta := (Beta - Alpha) / (2.0 * Gamma);
@@ -147,8 +152,10 @@ is
 
    --  Checks every argument of Fit; Ok = True when all are valid.
    function Check_Fit
-     (Z, F : Vector; Tolerance : Real; Max_Degree : Natural; Out_Len, Work_Length : Natural)
-      return Fit_Result
+     (Z, F                 : Vector;
+      Tolerance            : Real;
+      Max_Degree           : Natural;
+      Out_Len, Work_Length : Natural) return Fit_Result
    is
       N : constant Natural := Z'Length;
    begin
@@ -175,11 +182,16 @@ is
          return Invalid ("max_degree", "must be 1 to 60");
       end if;
       if Out_Len < 3 * Max_Degree then
-         return Fail ((Buffer_Too_Short, To_Text ("out"), 3 * Max_Degree, Out_Len));
+         return
+           Fail ((Buffer_Too_Short, To_Text ("out"), 3 * Max_Degree, Out_Len));
       end if;
       if Work_Length < Work_Len (N, Max_Degree) then
-         return Fail
-           ((Buffer_Too_Short, To_Text ("work"), Work_Len (N, Max_Degree), Work_Length));
+         return
+           Fail
+             ((Buffer_Too_Short,
+               To_Text ("work"),
+               Work_Len (N, Max_Degree),
+               Work_Length));
       end if;
       for I in Z'First + 1 .. Z'Last loop
          for J in Z'First .. I - 1 loop
@@ -208,18 +220,27 @@ is
          return;
       end if;
       declare
-         DMax : constant Natural := Natural'Min (Max_Degree, N - 1);
-         DD   : constant Natural := Max_Degree * Max_Degree;
-         OR_0 : constant Natural := Work'First;
-         OA   : constant Natural := OR_0 + N;
-         OU   : constant Natural := OA + N * Max_Degree;
-         OV   : constant Natural := OU + DD;
-         OW   : constant Natural := OV + DD;
-         Idx  : Index_List := [others => 0];
-         M    : Natural := 0;
+         DMax                                                     :
+           constant Natural := Natural'Min (Max_Degree, N - 1);
+         DD                                                       :
+           constant Natural := Max_Degree * Max_Degree;
+         OR_0                                                     :
+           constant Natural := Work'First;
+         OA                                                       :
+           constant Natural := OR_0 + N;
+         OU                                                       :
+           constant Natural := OA + N * Max_Degree;
+         OV                                                       :
+           constant Natural := OU + DD;
+         OW                                                       :
+           constant Natural := OV + DD;
+         Idx                                                      :
+           Index_List := [others => 0];
+         M                                                        : Natural :=
+           0;
          Fmax, Mean, Threshold, Err, Worst, E, Num, Den, C, Value : Real;
-         Pick, Rows, Best : Natural;
-         Count : Natural;
+         Pick, Rows, Best                                         : Natural;
+         Count                                                    : Natural;
       begin
          Fmax := 0.0;
          Mean := 0.0;
@@ -270,13 +291,18 @@ is
                   Num := 0.0;
                   Den := 0.0;
                   for J in 0 .. M - 1 loop
-                     C := Work (OW + J) / (Z (Z'First + I) - Z (Z'First + Idx (J)));
+                     C :=
+                       Work (OW + J)
+                       / (Z (Z'First + I) - Z (Z'First + Idx (J)));
                      Num := Num + C * F (F'First + Idx (J));
                      Den := Den + C;
                   end loop;
                   Value := Num / Den;
                   if not Ops.Is_Finite (Value) then
-                     Result := Fail ((Kind => Out_Of_Range, OR_Name => To_Text ("value")));
+                     Result :=
+                       Fail
+                         ((Kind    => Out_Of_Range,
+                           OR_Name => To_Text ("value")));
                      return;
                   end if;
                   Work (OR_0 + I) := Value;
@@ -296,7 +322,7 @@ is
    end Fit;
 
    function Eval (Output : Vector; X : Real) return Evaluation is
-      M        : constant Natural := Output'Length / 3;
+      M                  : constant Natural := Output'Length / 3;
       Num, Den, C, Value : Real := 0.0;
    begin
       if Output'Length = 0 or else Output'Length mod 3 /= 0 then
