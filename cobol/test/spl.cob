@@ -226,14 +226,14 @@ MAIN.
     PERFORM CHECK-ERR
     *> smoothing_spline_sse on noisy data of a line (x 0 to 4, y 0.1 0.9 2.2 2.9 4.1), target 0.01: the result has sse 0.01.
     MOVE 0.01 TO LAM
-    CALL "rm_interp_smoothing_spline_sse" USING BY REFERENCE XS(1) LIN(1)
+    CALL "rm_interp_smoothing_spline_sse" USING BY REFERENCE XS(1) NY(1)
         BY VALUE NULLP N5 LAM BY REFERENCE FIT(1) SLP(1) WORK(1)
         BY VALUE N200 BY REFERENCE INFO(1) BY REFERENCE RM-INTERP-ERROR-DETAIL
         RETURNING RC
     PERFORM CHECK-OK
-    MOVE 9 TO EXPECT
     MOVE 0.01 TO EXPECT
     MOVE INFO(3) TO DIFF
+    PERFORM CHECK-NEAR
     CALL "rm_interp_smoothing_spline_sse" USING BY REFERENCE XS(1) LIN(1)
         BY VALUE NULLP N5 LAM BY REFERENCE FIT(1) SLP(1) WORK(1)
         BY VALUE N1 BY REFERENCE INFO(1) BY REFERENCE RM-INTERP-ERROR-DETAIL
