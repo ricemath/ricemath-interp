@@ -18,7 +18,7 @@ fn list(s: &str) -> Vec<f64> {
 
 #[test]
 fn linear_hand_cases() {
-    let (x, y, u) = ([0.0, 1.0], [10.0, 20.0], [0.2, 0.2]);
+    let (x, y, u) = ([0.0_f64, 1.0], [10.0_f64, 20.0], [0.2_f64, 0.2]);
     let (v, s) = linear_u(&x, &y, &u, 0.5).unwrap();
     assert_eq!(v, 15.0);
     assert!((s - 0.1414213562373095).abs() < 1e-15);
