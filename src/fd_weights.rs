@@ -30,7 +30,7 @@ pub const MAX_NODES: usize = 32;
 /// The kind of a stencil for uniform spacing.
 ///
 /// # Citation
-/// - source: `no formula: a selector of fd_stencil_uniform (spec/stencil_kind.yaml)`
+/// - source: `no formula: a selector of fd_stencil_uniform`
 /// - locator: `missing`
 /// - read: `none`
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -153,10 +153,10 @@ fn weights_core<T: Float>(
 /// rounded once to `f32`.
 ///
 /// # Citation
-/// - source: `Lagrange basis polynomial derivative at x0 (derived for this module from the definition; spec/fd_weights.yaml)`
+/// - source: `Lagrange basis polynomial derivative at x0: derived from the definition; no outside source read`
 /// - locator: `missing`
 /// - read: `none`
-/// - source: `Fornberg, B. (1988), Generation of finite difference formulas on arbitrarily spaced grids, Math. Comp. 51, 699-706`
+/// - source: `Fornberg, B. (1988), Generation of finite difference formulas on arbitrarily spaced grids, Math. Comp. 51, 699-706 (not used, not read)`
 /// - locator: `missing`
 /// - read: `none`
 ///
@@ -235,7 +235,7 @@ pub fn fd_weights<T: Float>(
 /// Runs in the caller's number type `T` (`f32` or `f64`).
 ///
 /// # Citation
-/// - source: `Lagrange basis polynomial derivative at x0 (derived for this module from the definition; spec/fd_weights_all_orders.yaml)`
+/// - source: `Lagrange basis polynomial derivative at x0: derived from the definition; no outside source read`
 /// - locator: `missing`
 /// - read: `none`
 ///
@@ -309,7 +309,7 @@ pub fn fd_weights_all_orders<T: Float>(
 /// Runs in the caller's number type `T` (`f32` or `f64`).
 ///
 /// # Citation
-/// - source: `Lagrange basis polynomial derivative at x0 (derived for this module from the definition; spec/fd_stencil_uniform.yaml)`
+/// - source: `Lagrange basis polynomial derivative at x0: derived from the definition; no outside source read`
 /// - locator: `missing`
 /// - read: `none`
 ///
@@ -464,7 +464,7 @@ fn centered_start(i: usize, n: usize, points: usize) -> usize {
 /// Runs in the caller's number type `T` (`f32` or `f64`).
 ///
 /// # Citation
-/// - source: `Lagrange basis polynomial derivative at x0 (derived for this module from the definition; spec/derivative_sampled.yaml)`
+/// - source: `Lagrange basis polynomial derivative at x0: derived from the definition; no outside source read`
 /// - locator: `missing`
 /// - read: `none`
 ///
@@ -533,7 +533,7 @@ pub fn derivative_sampled<T: Float>(
 /// Runs in the caller's number type `T` (`f32` or `f64`).
 ///
 /// # Citation
-/// - source: `Propagation of independent uncertainties through a linear sum (derived for this module; spec/derivative_sampled_u.yaml)`
+/// - source: `Propagation of independent uncertainties through a linear sum: derived for this module; no outside source read`
 /// - locator: `missing`
 /// - read: `none`
 ///
@@ -638,7 +638,7 @@ fn at_start<T: Float>(
 /// Runs in the caller's number type `T` (`f32` or `f64`).
 ///
 /// # Citation
-/// - source: `Lagrange basis polynomial derivative at x0 (derived for this module from the definition; spec/derivative_at.yaml)`
+/// - source: `Lagrange basis polynomial derivative at x0: derived from the definition; no outside source read`
 /// - locator: `missing`
 /// - read: `none`
 ///
@@ -689,7 +689,7 @@ pub fn derivative_at<T: Float>(
 /// Runs in the caller's number type `T` (`f32` or `f64`).
 ///
 /// # Citation
-/// - source: `Propagation of independent uncertainties through a linear sum (derived for this module; spec/derivative_at_u.yaml)`
+/// - source: `Propagation of independent uncertainties through a linear sum: derived for this module; no outside source read`
 /// - locator: `missing`
 /// - read: `none`
 ///
@@ -746,7 +746,7 @@ pub fn derivative_at_u<T: Float>(
 /// Runs in the caller's number type `T` (`f32` or `f64`).
 ///
 /// # Citation
-/// - source: `Propagation of independent uncertainties through a linear sum (derived for this module; spec/noise_gain.yaml)`
+/// - source: `Propagation of independent uncertainties through a linear sum: derived for this module; no outside source read`
 /// - locator: `missing`
 /// - read: `none`
 ///
