@@ -10,7 +10,8 @@ import unittest
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _SPEC = importlib.util.spec_from_file_location(
     "check_c_exports", os.path.join(_HERE, "check_c_exports.py"))
-assert _SPEC is not None and _SPEC.loader is not None
+assert _SPEC is not None
+assert _SPEC.loader is not None
 check_c_exports = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(check_c_exports)
 
