@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import pyrmathinterp as rm
@@ -28,7 +29,7 @@ def test_reference_rows() -> None:
 
 def test_single_precision() -> None:
     z = [i / 29 for i in range(30)]
-    fit = rm.aaa_fit_f32(z, [2.718281828**x for x in z], 1e-5, 8)
+    fit = rm.aaa_fit_f32(z, [math.e**x for x in z], 1e-5, 8)
     assert abs(rm.aaa_eval_f32(fit, 0.5) - 1.6487212) < 1e-3
 
 
