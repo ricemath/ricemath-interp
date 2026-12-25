@@ -755,86 +755,6 @@ console.log(m.f64.idwValue(1, [0, 1], [10, 20], [0.5], 2)); // 15
 
 - **Method:** It averages the values with weights of 1 over the distance to the power.
 
-### `call`
-
-- **In plain words:** Runs one function of the module by its ABI name (the name of the module function), such as `linear_eval`. Use it only when no other function fits.
-- **Call:** `m.f64.call(name, args, code?)`. Returns a `Float64Array`.
-- **Inputs:**
-
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `name` | `string` | none | The ABI name. `m.functionNames` lists the names. | One of the 26 names. |
-| `args` | `ArrayLike<number>` | by function | The arguments in the order of the ABI. | At most 16777216 numbers. |
-| `code` | `number` | none | The outside rule or the end kind, for the functions that read it. | Default 0. |
-
-- **Result:** `Float64Array` with the results of the function.
-- **Errors:** `bad_call` (unknown name, bad code or bad count: correct the call), and the errors of the function that you call.
-- **Example:**
-
-```js
-console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); // 3.5 1.5
-```
-
-- **Method:** It copies the arguments into the memory of the module, runs the function and copies the result out.
-
-## Errors
-
-Each module failure throws `InterpError`. It has `status`, `code`, `input`, `reason`, `expected`, `found` and `index`.
-`status` is the number, `code` is the name, `input` is the name of the argument, `reason` is a short text, `expected` and `found` are counts, and `index` is the position of the first bad element. The `STATUS` export holds the numeric codes.
-
-| Status | Code | Cause |
-|---|---|---|
-| 0 | `ok` | No error. |
-| 1 | `too_few_points` | Too few knots. |
-| 2 | `not_increasing` | The knots do not increase. |
-| 3 | `not_finite` | A number is `NaN` or infinite. |
-| 4 | `length_mismatch` | An array has the wrong length. |
-| 5 | `buffer_too_short` | Not given by this package. |
-| 6 | `invalid_input` | A point, count or end value is bad, or the points are not in order. |
-| 7 | `outside_grid` | A point is outside the knots and the rule is `"error"`. |
-| 8 | `out_of_range` | A result is too large for the number type. |
-| 9 | `null_pointer` | Not given by this package. |
-| 10 | `panic` | Not given by this package: a Rust panic is a `WebAssembly.RuntimeError`. |
-| 11 | `unknown_error` | Another error of the core. |
-| 100 | `bad_call` | An unknown function name, outside rule or end kind, or a bad count. |
-
-A Rust panic in the module is a `WebAssembly.RuntimeError` (a trap).
-
-## Number types
-
-All arguments and results are JavaScript numbers. Array results are `Float64Array` copies.
-The `f64` object uses double precision (about 16 digits). The `f32` object rounds each argument to single precision (about 7 digits) and gives single precision values, widened to JavaScript numbers.
-A count must be a whole number from 0 to 16777216.
-One instance is for one thread.
-
-## Accuracy
-
-The module gives the same bits as the native Rust build on every platform, because all math that is not exact in IEEE 754 goes through `libm`. The tests replay the reference results for `f64` and `f32` through the module and compare every bit. The largest error against the reference values is in the [validation report](https://github.com/ricemath/ricemath-interp/blob/main/docs/validation-report.json).
-
-## Release notes
-
-Newest first. The [full list](https://github.com/ricemath/ricemath-interp/blob/main/CHANGELOG.md) is in `CHANGELOG.md`.
-
-- Next release: plain-language pages for the library and for every function. New: grids in 3 and more dimensions (`linearNd`, `linearNdGrad`, `nearestNd`, `linear3`, `tricubicSlopes`, `tricubic`) and scattered points (`rbfFit`, `rbfValue`, `idwValue`).
-- 0.1.1 (2026-12-10): the package `@ricemath/interp` is on npm. It wraps a WebAssembly build of the library. Results have the same bits as the native Rust build.
-
-## Help
-
-Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-interp/issues).
-
-## Technical notes
-
-The functions, the argument rules and the module ABI are in
-[the full document](https://github.com/ricemath/ricemath-interp/blob/main/docs/wasm.md).
-The wrapper `interp.js` copies the arguments into the memory of the module, calls an exported function, and reads the result or the error record. It computes nothing itself.
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 B-splines and smoothing splines (every function of the Rust modules `bspline` and `smoothing`, in the same order). These examples share this set-up. Knots `kn` and coefficients `co` give a cubic curve (degree 3) on the interval 0 to 1.
 
 ```js
@@ -1142,3 +1062,84 @@ console.log(show([r3.edf])); // 2
 ```
 
 - **Method:** It scores the smoothing numbers by cross-validation (how well the curve predicts a point that it did not see), scans 2 values per power of 10, then refines the best interval 30 times.
+
+### `call`
+
+- **In plain words:** Runs one function of the module by its ABI name (the name of the module function), such as `linear_eval`. Use it only when no other function fits.
+- **Call:** `m.f64.call(name, args, code?)`. Returns a `Float64Array`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `name` | `string` | none | The ABI name. `m.functionNames` lists the names. | One of the 26 names. |
+| `args` | `ArrayLike<number>` | by function | The arguments in the order of the ABI. | At most 16777216 numbers. |
+| `code` | `number` | none | The outside rule or the end kind, for the functions that read it. | Default 0. |
+
+- **Result:** `Float64Array` with the results of the function.
+- **Errors:** `bad_call` (unknown name, bad code or bad count: correct the call), and the errors of the function that you call.
+- **Example:**
+
+```js
+console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); // 3.5 1.5
+```
+
+- **Method:** It copies the arguments into the memory of the module, runs the function and copies the result out.
+
+## Errors
+
+Each module failure throws `InterpError`. It has `status`, `code`, `input`, `reason`, `expected`, `found` and `index`.
+`status` is the number, `code` is the name, `input` is the name of the argument, `reason` is a short text, `expected` and `found` are counts, and `index` is the position of the first bad element. The `STATUS` export holds the numeric codes.
+
+| Status | Code | Cause |
+|---|---|---|
+| 0 | `ok` | No error. |
+| 1 | `too_few_points` | Too few knots. |
+| 2 | `not_increasing` | The knots do not increase. |
+| 3 | `not_finite` | A number is `NaN` or infinite. |
+| 4 | `length_mismatch` | An array has the wrong length. |
+| 5 | `buffer_too_short` | Not given by this package. |
+| 6 | `invalid_input` | A point, count or end value is bad, or the points are not in order. |
+| 7 | `outside_grid` | A point is outside the knots and the rule is `"error"`. |
+| 8 | `out_of_range` | A result is too large for the number type. |
+| 9 | `null_pointer` | Not given by this package. |
+| 10 | `panic` | Not given by this package: a Rust panic is a `WebAssembly.RuntimeError`. |
+| 11 | `unknown_error` | Another error of the core. |
+| 100 | `bad_call` | An unknown function name, outside rule or end kind, or a bad count. |
+
+A Rust panic in the module is a `WebAssembly.RuntimeError` (a trap).
+
+## Number types
+
+All arguments and results are JavaScript numbers. Array results are `Float64Array` copies.
+The `f64` object uses double precision (about 16 digits). The `f32` object rounds each argument to single precision (about 7 digits) and gives single precision values, widened to JavaScript numbers.
+A count must be a whole number from 0 to 16777216.
+One instance is for one thread.
+
+## Accuracy
+
+The module gives the same bits as the native Rust build on every platform, because all math that is not exact in IEEE 754 goes through `libm`. The tests replay the reference results for `f64` and `f32` through the module and compare every bit. The largest error against the reference values is in the [validation report](https://github.com/ricemath/ricemath-interp/blob/main/docs/validation-report.json).
+
+## Release notes
+
+Newest first. The [full list](https://github.com/ricemath/ricemath-interp/blob/main/CHANGELOG.md) is in `CHANGELOG.md`.
+
+- Next release: plain-language pages for the library and for every function. New: grids in 3 and more dimensions (`linearNd`, `linearNdGrad`, `nearestNd`, `linear3`, `tricubicSlopes`, `tricubic`) and scattered points (`rbfFit`, `rbfValue`, `idwValue`).
+- 0.1.1 (2026-12-10): the package `@ricemath/interp` is on npm. It wraps a WebAssembly build of the library. Results have the same bits as the native Rust build.
+
+## Help
+
+Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-interp/issues).
+
+## Technical notes
+
+The functions, the argument rules and the module ABI are in
+[the full document](https://github.com/ricemath/ricemath-interp/blob/main/docs/wasm.md).
+The wrapper `interp.js` copies the arguments into the memory of the module, calls an exported function, and reads the result or the error record. It computes nothing itself.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
+
