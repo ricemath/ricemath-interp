@@ -23,6 +23,7 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 ## C, Java and Python (unreleased)
 
 - New in the C library, Java and Python (ctypes): the functions of `ricemath_interp::fd_weights` and `ricemath_interp::uncertain` (finite-difference weights, derivatives of sampled data and interpolated values with uncertainty), for `double` and `float`. The other languages follow.
+- New in C and Python: AAA rational approximation (`rm_interp_aaa_fit`, `rm_interp_aaa_eval`, `rm_interp_aaa_work_len`; Python `aaa_fit`, `aaa_eval`, `aaa_work_len`, and `_f32` forms).
 
 ## Go, Ada, WebAssembly and Excel (unreleased)
 

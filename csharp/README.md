@@ -402,6 +402,10 @@ These functions of the C library have no method. Each has a reason.
 - `rm_interp_error_kind`: it turns a status number into an error kind; the library does it for you and throws `InterpException`, so no number reaches you.
 - `rm_interp_error_kind_name`: it names an error kind from a status number; `ErrorKind` and `InterpException.Kind` give the name.
 - `rm_interp_status_name`: it names a status number; no status number reaches you, because every failure is an `InterpException`.
+- `rm_interp_aaa_fit`: the C# binding of the AAA fit is not written yet; use the C library or Python.
+- `rm_interp_aaa_eval`: the C# binding of the AAA evaluation is not written yet; use the C library or Python.
+- `rm_interp_aaa_fit_f32`: the C# binding of the single-precision AAA fit is not written yet; use the C library or Python.
+- `rm_interp_aaa_eval_f32`: the C# binding of the single-precision AAA evaluation is not written yet; use the C library or Python.
 
 ## Release notes
 

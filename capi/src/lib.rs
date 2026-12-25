@@ -3098,3 +3098,91 @@ nd_exports!(
     rm_interp_rbf_value_f32,
     rm_interp_idw_value_f32
 );
+
+/// Length of the work array of the AAA fit (`n + n D + 2 D^2 + D`; `usize::MAX` on overflow).
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_interp_aaa_work_len(n: usize, max_degree: usize) -> usize {
+    if max_degree > 60 {
+        return usize::MAX;
+    }
+    ricemath_interp::aaa::aaa_work_len(n, max_degree)
+}
+
+macro_rules! aaa_exports {
+    ($t:ty, $fit:ident, $eval:ident) => {
+        /// AAA rational fit: z and f have n values; out has nout >= `3 * max_degree`; work has nwork
+        /// >= `rm_interp_aaa_work_len`. *m gets the number of support points.
+        /// # Safety
+        /// Pointers are valid for the counts given; out and work overlap no other array.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $fit(
+            z: *const $t,
+            f: *const $t,
+            n: usize,
+            tolerance: $t,
+            max_degree: usize,
+            out: *mut $t,
+            nout: usize,
+            work: *mut $t,
+            nwork: usize,
+            m: *mut usize,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = [
+                "z",
+                "f",
+                "n",
+                "tolerance",
+                "max_degree",
+                "out",
+                "nout",
+                "work",
+                "nwork",
+                "m",
+            ];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let z = spl_rd(z, n, "z", &names)?;
+                    let f = spl_rd(f, n, "f", &names)?;
+                    let out = spl_wr(out, nout, "out", &names)?;
+                    let work = spl_wr(work, nwork, "work", &names)?;
+                    spl_out(m, "m", &names)?;
+                    let r = spl_core(
+                        &names,
+                        ricemath_interp::aaa::aaa_fit(z, f, tolerance, max_degree, out, work),
+                    )?;
+                    m.write(r);
+                    Ok(())
+                })
+            }
+        }
+        /// Value of the fitted rational at x: fit has nfit = 3*m values (support points, values, weights).
+        /// # Safety
+        /// fit is readable for nfit values; out is writable.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $eval(
+            fit: *const $t,
+            nfit: usize,
+            x: $t,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = ["fit", "nfit", "x", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let fit = spl_rd(fit, nfit, "fit", &names)?;
+                    spl_out(out, "out", &names)?;
+                    let v = spl_core(&names, ricemath_interp::aaa::aaa_eval(fit, x))?;
+                    out.write(v);
+                    Ok(())
+                })
+            }
+        }
+    };
+}
+#[rustfmt::skip]
+aaa_exports!(f64, rm_interp_aaa_fit, rm_interp_aaa_eval);
+#[rustfmt::skip]
+aaa_exports!(f32, rm_interp_aaa_fit_f32, rm_interp_aaa_eval_f32);
