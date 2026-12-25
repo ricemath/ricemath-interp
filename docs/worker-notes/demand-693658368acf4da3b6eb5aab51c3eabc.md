@@ -1,0 +1,1 @@
+- Plan: Go and Ada fd weights already exist (commits ce6e11bf, b126d0ba); Go uncertain exists. Check what remains (Ada uncertain, wasm, excel, docs) and do it in order.
