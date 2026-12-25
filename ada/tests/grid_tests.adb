@@ -265,6 +265,7 @@ package body Grid_Tests is
    procedure Check_Spline is separate;
    procedure Check_Bicubic is separate;
    procedure Check_Splines is separate;
+   procedure Check_Ndgrid is separate;
 
    type Method is access procedure (X, Y : Vector; D : in out Vector; Result : out Check_Result);
    Methods : constant array (Boolean) of Method :=
