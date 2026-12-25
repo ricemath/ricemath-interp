@@ -41,7 +41,27 @@ export interface Functions {
   bilinear(x: ArrayLike<number>, y: ArrayLike<number>, z: ArrayLike<number>, px: number, py: number, extrapolate?: Extrapolate): GridPoint;
   bicubicSlopes(x: ArrayLike<number>, y: ArrayLike<number>, z: ArrayLike<number>): Float64Array;
   bicubic(x: ArrayLike<number>, y: ArrayLike<number>, z: ArrayLike<number>, slopes: ArrayLike<number>, px: number, py: number, extrapolate?: Extrapolate): GridPoint;
+  bsplineBasis(t: ArrayLike<number>, k: number, x: number): BsplineBasis;
+  bsplineBasisDerivs(t: ArrayLike<number>, k: number, x: number, order: number): BsplineBasis;
+  bsplineValue(t: ArrayLike<number>, c: ArrayLike<number>, k: number, x: number): number;
+  bsplineDerivative(t: ArrayLike<number>, c: ArrayLike<number>, k: number, x: number, order?: number, extrapolate?: Extrapolate): number;
+  bsplineIntegral(t: ArrayLike<number>, c: ArrayLike<number>, k: number, a: number, b: number): number;
+  bsplineInsertKnot(t: ArrayLike<number>, c: ArrayLike<number>, k: number, x: number): BsplineCurve;
+  bsplineInterpolateKnots(t: ArrayLike<number>, x: ArrayLike<number>, y: ArrayLike<number>, k: number): Float64Array;
+  bsplineInterpolate(x: ArrayLike<number>, y: ArrayLike<number>, k: number): BsplineCurve;
+  bsplineInterpolateEnd(x: ArrayLike<number>, y: ArrayLike<number>, k: number, end?: BsplineEnd): BsplineCurve;
+  bsplineLeastSquares(t: ArrayLike<number>, x: ArrayLike<number>, y: ArrayLike<number>, k: number): Float64Array;
+  smoothingSplineLambda(x: ArrayLike<number>, y: ArrayLike<number>, lambda: number, w?: ArrayLike<number>): SmoothingFit;
+  smoothingSplineSse(x: ArrayLike<number>, y: ArrayLike<number>, target: number, w?: ArrayLike<number>): SmoothingFit;
+  smoothingSplineGcv(x: ArrayLike<number>, y: ArrayLike<number>, w?: ArrayLike<number>): SmoothingFit;
 }
+/** Knot interval index and the basis values (one row per derivative order for the derivatives). */
+export interface BsplineBasis { span: number; values: Float64Array; }
+/** Knots and coefficients of a spline. */
+export interface BsplineCurve { t: Float64Array; c: Float64Array; }
+export type BsplineEnd = "notAKnot" | "natural" | { kind: "clamped"; left: ArrayLike<number>; right: ArrayLike<number> };
+/** Fitted values and slopes at the nodes, and the smoothing parameter, effective degrees of freedom and squared error. */
+export interface SmoothingFit { fit: Float64Array; slopes: Float64Array; lambda: number; edf: number; sse: number; }
 export interface Interp {
   version: string;
   exports: WebAssembly.Exports;
