@@ -31,6 +31,7 @@ MODULES = [
     "ndgrid",
     "scattered",
     "uncertain",
+    "aaa",
     "fd_weights",
 ]
 KEYS = [

@@ -84,6 +84,7 @@
 mod error;
 mod float;
 
+pub mod aaa;
 pub mod akima;
 pub mod batch;
 pub mod bicubic;

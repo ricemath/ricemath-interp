@@ -7,3 +7,5 @@ extend = "ruff.toml"
 "tools/oracle/gen_fd_weights.py" = ["ANN001", "ANN201", "ANN204", "B905", "D102", "D107", "D401", "E501", "N817", "RUF005"]
 "tools/matlab/gen_mex.py" = ["E501"]
 "tools/oracle/gen_interp_u.py" = ["E501"]
+"tools/check_c_exports.py" = ["ANN001", "ANN201", "D103", "PTH123", "S603", "S607"]
+"tools/test_check_c_exports.py" = ["ANN001", "ANN201", "D101", "D102", "PT009", "PTH100", "PTH118", "PTH120"]
