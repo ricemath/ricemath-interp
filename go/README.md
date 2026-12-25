@@ -113,6 +113,8 @@ Each name links to its section. A method of `Linear` or `PiecewiseCubic` is writ
 | [`PiecewiseCubic.Derivative`](#piecewisecubicderivative) | Tells you how steep the curve is at one point. |
 | [`PiecewiseCubic.SecondDerivative`](#piecewisecubicsecondderivative) | Tells you how fast the steepness changes at one point. |
 | [`PiecewiseCubic.Integral`](#piecewisecubicintegral) | Tells you the area under the curve between two points. |
+| [`LinearValuesSorted`](#linearvaluessorted) | Gives you the values of a `Linear` curve at many points that are already in order. |
+| [`CubicValuesSorted`](#cubicvaluessorted) | Gives you the values of a `PiecewiseCubic` curve at many points that are already in order. |
 | [`PchipSlopes`](#pchipslopes) | Makes slopes that never let the curve overshoot your data. |
 | [`AkimaSlopes`](#akimaslopes) | Makes slopes that follow local changes of the data and are not pulled by a far point. |
 | [`MakimaSlopes`](#makimaslopes) | Makes slopes like Akima, with less overshoot on flat parts. |
@@ -122,9 +124,7 @@ Each name links to its section. A method of `Linear` or `PiecewiseCubic` is writ
 | [`BicubicSlopes`](#bicubicslopes) | Makes the slopes that `bicubic` needs. |
 | [`Bicubic`](#bicubic) | Tells you the height of a smooth surface at one point when you know the heights on a grid. |
 
-Not in this language: linear_values_sorted, cubic_values_sorted
-
-Loop over `Value` for many points.
+For many sorted points, use `LinearValuesSorted` or `CubicValuesSorted`.
 
 Each example below is the body of `func main`. Put it inside `main` with the imports `errors`, `fmt` and `interp "ricemath.com/interp"`. The text block after an example is its printed result.
 
