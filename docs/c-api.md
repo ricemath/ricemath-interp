@@ -772,19 +772,18 @@ printf("%d: %g %g %g\n", (int)status, out[0], out[1], out[2]);
 | `rm_interp_barycentric_rational_derivative(x, y, w, n, t, extrapolate, out, detail)` | `*out` is the first derivative |
 | `rm_interp_floater_hormann(x, y, n, d, w, t, extrapolate, out, detail)` | `*out` is the value; `w[n]` is work space |
 
-6.250000
+Each function has an `_f32` version with `float`. `extrapolate` is 0 or 1. A function returns a status; 0 is good. `detail` may be NULL. The tests are in `capi/tests/rational.rs`.
+
+**Example:**
+
 ```c
 double x[] = {0, 1, 2, 3, 4}, y[] = {0, 1, 4, 9, 16}, w[5], v;
 rm_interp_floater_hormann(x, y, 5, 4, w, 2.5, 0, &v, NULL);
 printf("%.6f\n", v);
 ```
 
-**Example:**
-
-Each function has an `_f32` version with `float`. `extrapolate` is 0 or 1. A function returns a status; 0 is good. `detail` may be NULL.
-
 ```text
-The tests are in `capi/tests/rational.rs`.
+6.250000
 ```
 
 ## Errors
