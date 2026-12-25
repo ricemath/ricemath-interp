@@ -573,8 +573,8 @@ influence_weights_cubic <- function(x, xq, end = "not_a_knot", left = 0, right =
   axes <- lapply(axes, .num, what = "axes")
   zz <- numeric(0)
   if (!is.null(z)) {
-    z <- .num(z, "z")
     d <- if (is.null(dim(z))) length(z) else dim(z)
+    z <- array(.num(z, "z"), dim = d)
     if (!identical(as.integer(d), as.integer(lengths(axes)))) {
       stop(structure(class = c("ricemath_interp_length_mismatch", "ricemath_interp_error", "error", "condition"),
                      list(message = "length_mismatch (z): z must have one dimension for each axis", call = NULL,
