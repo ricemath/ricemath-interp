@@ -868,6 +868,63 @@ fprintf('%.12g\n', ricemath.interp.bspline_value([0 0 1 1], [0 1], 1, 0.25));
 0.25
 ```
 
+## Rational interpolation without poles
+
+**In plain words:** A Floater-Hormann curve passes through your points and has no pole, for any spacing of the points. Make the weights once, then evaluate. Give `d` (0 to numel(x)-1) as the blending degree; 3 is a good start. Every function takes real double or single arrays; a single input calls the single-precision export.
+
+| Call | Result |
+|---|---|
+| `ricemath.interp.floater_hormann_weights(x, d)` | column vector of numel(x) weights |
+| `ricemath.interp.barycentric_rational_eval(x, y, w, t)` | the value at the scalar `t`; add `extrapolate` (0 or 1) as last input |
+| `ricemath.interp.barycentric_rational_derivative(x, y, w, t)` | the first derivative at `t`; add `extrapolate` as last input |
+| `ricemath.interp.floater_hormann(x, y, d, t)` | the value at `t`, weights made inside; add `extrapolate` as last input |
+
+`x` is strictly increasing (unit of the abscissa); `y` and the result have the unit of the values; the derivative has the unit of `y` per unit of `x`; the weights have no unit. Errors use the identifiers of [Errors](#errors): `outside_grid` for `t` outside `x` when `extrapolate` is 0, `invalid_input` for `d` above numel(x)-1, `length_mismatch` for vectors of different length. The tests are in `matlab/tests/test_rational.m`.
+
+**Example:**
+
+<!-- replay-example -->
+```matlab
+w = ricemath.interp.floater_hormann_weights(0:4, 0);
+fprintf('%g ', w); fprintf('\n');
+```
+
+```text
+1 -1 1 -1 1 
+```
+
+<!-- replay-example -->
+```matlab
+x = 0:4;
+w = ricemath.interp.floater_hormann_weights(x, 4);
+fprintf('%.6f\n', ricemath.interp.barycentric_rational_eval(x, x .^ 2, w, 1.5));
+```
+
+```text
+2.250000
+```
+
+<!-- replay-example -->
+```matlab
+x = 0:4;
+w = ricemath.interp.floater_hormann_weights(x, 4);
+fprintf('%.6f\n', ricemath.interp.barycentric_rational_derivative(x, x .^ 2, w, 1.5));
+```
+
+```text
+3.000000
+```
+
+<!-- replay-example -->
+```matlab
+x = 0:4;
+fprintf('%.6f\n', ricemath.interp.floater_hormann(x, x .^ 2, 4, 2.5));
+```
+
+```text
+6.250000
+```
+
 ## Errors
 
 One output, `out = ricemath.interp.linear_eval(x,y,t)`, throws the Rust Display
