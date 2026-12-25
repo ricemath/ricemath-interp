@@ -725,6 +725,7 @@ Office and XLL. XLL requires every argument, including extrapolate.
 
 **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.
 
+<<<<<<< HEAD
 ### LINEAR_ND
 
 **In plain words:** Tells you the value of a function at one point when you know the values on a grid with 1 to 8 axes. It is a straight-line blend between the grid corners.
@@ -732,11 +733,21 @@ Office and XLL. XLL requires every argument, including extrapolate.
 **Call:** `=INTERP.LINEAR_ND(lengths, knots, z, p, outside)`
 
 Office add-in only. The XLL does not have this function yet.
+=======
+### BSPLINE_BASIS
+
+**In plain words:** Gives the B-spline basis functions that are not zero at a point. They are the weights of the coefficients, and they add up to 1.
+
+**Call:** `=INTERP.BSPLINE_BASIS(t, k, x)`
+
+Office only. The XLL file does not have this function.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Inputs:**
 
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
+<<<<<<< HEAD
 | `lengths` | numeric range; vector, one entry per axis | none | Whole numbers, 2 or more each; 1 to 8 axes. |
 | `knots` | numeric range; vector, sum of lengths entries | axis units | Finite, increasing knots of axis 1, then axis 2, and so on. |
 | `z` | numeric range; vector, product of lengths entries | Z | Finite values. The last axis changes fastest. |
@@ -748,18 +759,144 @@ Office add-in only. The XLL does not have this function yet.
 **Errors:**
 
 `#NUM!`: An axis has too few knots, or knots repeat or decrease. A value or point is NaN or infinite. `z` has the wrong count. The point is outside the grid for rule 0. `#VALUE!`: The outside code is not 0, 1 or 2.
+=======
+| `t` | numeric range; vector | U | Finite, not decreasing knots; at least k+2. |
+| `k` | numeric cell | none | The degree: a whole number from 0 to 7. |
+| `x` | numeric cell | U | Finite point inside the knots. |
+
+**Result:** One row: the knot interval index (none), then the k+1 basis values (none).
+
+**Errors:**
+
+`#NUM!`: The point is outside the knots; give a point inside. The degree is not a whole number from 0 to 7. A knot or the point is NaN or infinite. There are too few knots.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Example:**
 
 <!-- replay-example -->
 ```excel
+<<<<<<< HEAD
 =INTERP.LINEAR_ND({2,2,2},{0,1,0,1,0,1},{0,3,2,5,1,4,3,6},{0.5,0.5,0.5},0)
+=======
+=INTERP.BSPLINE_BASIS({0,0,0,0,1,1,1,1},3,0.5)
+```
+
+```text
+3.00000000000, 0.125000000000, 0.375000000000, 0.375000000000, 0.125000000000
+```
+
+**Method:** It uses the Cox-de Boor recurrence, which builds the values of degree k from those of degree k-1.
+
+### BSPLINE_BASIS_DERIVS
+
+**In plain words:** Gives the basis functions and their derivatives at a point. Use it to build your own fits.
+
+**Call:** `=INTERP.BSPLINE_BASIS_DERIVS(t, k, x, order)`
+
+Office only. The XLL file does not have this function.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `t` | numeric range; vector | U | Finite, not decreasing knots. |
+| `k` | numeric cell | none | The degree: a whole number from 0 to 7. |
+| `x` | numeric cell | U | Finite point inside the knots. |
+| `order` | numeric cell | none | Highest derivative order: a whole number from 0 to k. |
+
+**Result:** One row for each derivative order from 0 to `order`. Each row is the knot interval index, then k+1 values in 1/U to the power of the order.
+
+**Errors:**
+
+`#NUM!`: The point is outside the knots. The degree or order is not allowed (order above k). A number is NaN or infinite.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BSPLINE_BASIS_DERIVS({0,0,0,0,1,1,1,1},3,0.5,1)
+```
+
+```text
+3.00000000000, 0.125000000000, 0.375000000000, 0.375000000000, 0.125000000000; 3.00000000000, -0.750000000000, -0.750000000000, 0.750000000000, 0.750000000000
+```
+
+**Method:** It differentiates the recurrence of the basis, so each row costs about as much as the basis itself.
+
+### BSPLINE_VALUE
+
+**In plain words:** Gives the height of a B-spline curve at a point, from its knots and coefficients.
+
+**Call:** `=INTERP.BSPLINE_VALUE(t, c, k, x)`
+
+Office only. The XLL file does not have this function.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `t` | numeric range; vector | U | Finite, not decreasing knots. |
+| `c` | numeric range; vector | V | Finite coefficients; as many as knots minus k+1. |
+| `k` | numeric cell | none | The degree: a whole number from 0 to 7. |
+| `x` | numeric cell | U | Finite point inside the knots. |
+
+**Result:** One cell: the value (V).
+
+**Errors:**
+
+`#NUM!`: The point is outside the knots. The degree is not allowed. The count of coefficients is wrong; use knots minus k+1. A number is NaN or infinite.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BSPLINE_VALUE({0,0,0,0,1,1,1,1},{1,2,3,4},3,0.5)
+```
+
+```text
+2.50000000000
+```
+
+**Method:** It finds the knot interval and adds the k+1 basis values times their coefficients.
+
+### BSPLINE_DERIVATIVE
+
+**In plain words:** Gives the slope (or a higher derivative) of a B-spline curve at a point.
+
+**Call:** `=INTERP.BSPLINE_DERIVATIVE(t, c, k, x, order, extrapolate)`
+
+Office only. The XLL file does not have this function.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `t` | numeric range; vector | U | Finite, not decreasing knots. |
+| `c` | numeric range; vector | V | Finite coefficients; as many as knots minus k+1. |
+| `k` | numeric cell | none | The degree: a whole number from 0 to 7. |
+| `x` | numeric cell | U | Finite point; inside the knots for rule 0. |
+| `order` | numeric cell | none | Optional: derivative order from 0 to k; default 1. |
+| `extrapolate` | numeric cell | none | Optional: 0 rejects points outside the knots (default); 1 continues the end piece. |
+
+**Result:** One cell: the derivative (V per U to the power of the order).
+
+**Errors:**
+
+`#NUM!`: As for BSPLINE_VALUE. `#VALUE!`: `extrapolate` is not 0 or 1.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.BSPLINE_DERIVATIVE({0,0,0,0,1,1,1,1},{1,2,3,4},3,0.5,1,0)
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 ```
 
 ```text
 3.00000000000
 ```
 
+<<<<<<< HEAD
 **Method:** It does linear interpolation along one axis at a time, from the last axis to the first.
 
 ### LINEAR_ND_GRAD
@@ -769,11 +906,23 @@ Office add-in only. The XLL does not have this function yet.
 **Call:** `=INTERP.LINEAR_ND_GRAD(lengths, knots, z, p, outside)`
 
 Office add-in only. The XLL does not have this function yet.
+=======
+**Method:** It takes differences of the coefficients, which gives a spline of lower degree, then evaluates that spline.
+
+### BSPLINE_INTEGRAL
+
+**In plain words:** Gives the area under a B-spline curve between two points.
+
+**Call:** `=INTERP.BSPLINE_INTEGRAL(t, c, k, a, b)`
+
+Office only. The XLL file does not have this function.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Inputs:**
 
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
+<<<<<<< HEAD
 | `lengths` | numeric range; vector, one entry per axis | none | Whole numbers, 2 or more each; 1 to 8 axes. |
 | `knots` | numeric range; vector, sum of lengths entries | axis units | Finite, increasing knots of axis 1, then axis 2, and so on. |
 | `z` | numeric range; vector, product of lengths entries | Z | Finite values. The last axis changes fastest. |
@@ -785,11 +934,25 @@ Office add-in only. The XLL does not have this function yet.
 **Errors:**
 
 `#NUM!`: An axis has too few knots, or knots repeat or decrease. A value or point is NaN or infinite. `z` has the wrong count. The point is outside the grid for rule 0. `#VALUE!`: The outside code is not 0, 1 or 2.
+=======
+| `t` | numeric range; vector | U | Finite, not decreasing knots. |
+| `c` | numeric range; vector | V | Finite coefficients; as many as knots minus k+1. |
+| `k` | numeric cell | none | The degree: a whole number from 0 to 7. |
+| `a` | numeric cell | U | Finite lower bound inside the knots. |
+| `b` | numeric cell | U | Finite upper bound inside the knots. |
+
+**Result:** One cell: the integral (V*U). It is negative when b is below a.
+
+**Errors:**
+
+`#NUM!`: A bound is outside the knots. The degree is not allowed. The count of coefficients is wrong. A number is NaN or infinite.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Example:**
 
 <!-- replay-example -->
 ```excel
+<<<<<<< HEAD
 =INTERP.LINEAR_ND_GRAD({2,2,2},{0,1,0,1,0,1},{0,3,2,5,1,4,3,6},{0.5,0.5,0.5},0)
 ```
 
@@ -806,11 +969,30 @@ Office add-in only. The XLL does not have this function yet.
 **Call:** `=INTERP.NEAREST_ND(lengths, knots, z, p, outside)`
 
 Office add-in only. The XLL does not have this function yet.
+=======
+=INTERP.BSPLINE_INTEGRAL({0,0,0,0,1,1,1,1},{1,2,3,4},3,0,1)
+```
+
+```text
+2.50000000000
+```
+
+**Method:** The integral of each basis function is a sum of basis functions of degree k+1, so it adds those up between the bounds.
+
+### BSPLINE_INSERT_KNOT
+
+**In plain words:** Adds one knot to a B-spline. The curve does not change. Use it to give a curve more freedom, or to split it.
+
+**Call:** `=INTERP.BSPLINE_INSERT_KNOT(t, c, k, x)`
+
+Office only. The XLL file does not have this function.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Inputs:**
 
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
+<<<<<<< HEAD
 | `lengths` | numeric range; vector, one entry per axis | none | Whole numbers, 2 or more each; 1 to 8 axes. |
 | `knots` | numeric range; vector, sum of lengths entries | axis units | Finite, increasing knots of axis 1, then axis 2, and so on. |
 | `z` | numeric range; vector, product of lengths entries | Z | Finite values. The last axis changes fastest. |
@@ -822,11 +1004,24 @@ Office add-in only. The XLL does not have this function yet.
 **Errors:**
 
 `#NUM!`: An axis has too few knots, or knots repeat or decrease. A value or point is NaN or infinite. `z` has the wrong count. The point is outside the grid for rule 0. `#VALUE!`: The outside code is not 0, 1 or 2.
+=======
+| `t` | numeric range; vector | U | Finite, not decreasing knots. |
+| `c` | numeric range; vector | V | Finite coefficients; as many as knots minus k+1. |
+| `k` | numeric cell | none | The degree: a whole number from 0 to 7. |
+| `x` | numeric cell | U | The new knot, inside the knots. |
+
+**Result:** Column: the new knots (one more than before), then the new coefficients (one more than before). The count of knots is the count of coefficients plus k+1.
+
+**Errors:**
+
+`#NUM!`: The new knot is outside the knots. The degree is not allowed. The count of coefficients is wrong. A number is NaN or infinite.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Example:**
 
 <!-- replay-example -->
 ```excel
+<<<<<<< HEAD
 =INTERP.NEAREST_ND({2,2,2},{0,1,0,1,0,1},{0,3,2,5,1,4,3,6},{0.25,0.75,0.5},0)
 ```
 
@@ -843,11 +1038,30 @@ Office add-in only. The XLL does not have this function yet.
 **Call:** `=INTERP.LINEAR3(x, y, w, z, p, outside)`
 
 Office add-in only. The XLL does not have this function yet.
+=======
+=INTERP.BSPLINE_INSERT_KNOT({0,0,0,0,1,1,1,1},{1,2,3,4},3,0.5)
+```
+
+```text
+0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 0.500000000000; 1.00000000000; 1.00000000000; 1.00000000000; 1.00000000000; 1.00000000000; 1.50000000000; 2.50000000000; 3.50000000000; 4.00000000000
+```
+
+**Method:** It blends each affected pair of old coefficients with a weight from the knots (Boehm's rule).
+
+### BSPLINE_INTERPOLATE_KNOTS
+
+**In plain words:** Finds the coefficients of a B-spline that passes through your points, for knots that you choose.
+
+**Call:** `=INTERP.BSPLINE_INTERPOLATE_KNOTS(t, x, y, k)`
+
+Office only. The XLL file does not have this function.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Inputs:**
 
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
+<<<<<<< HEAD
 | `x` | numeric range; vector, nx entries | X | Finite, increasing knots; nx >= 2. |
 | `y` | numeric range; vector, ny entries | Y | Finite, increasing knots; ny >= 2. |
 | `w` | numeric range; vector, nw entries | W | Finite, increasing knots; nw >= 2. |
@@ -860,11 +1074,24 @@ Office add-in only. The XLL does not have this function yet.
 **Errors:**
 
 `#NUM!`: An axis has too few knots, or knots repeat or decrease. A value or point is NaN or infinite. `z` has the wrong count. The point is outside the grid for rule 0. `#VALUE!`: The outside code is not 0, 1 or 2.
+=======
+| `t` | numeric range; vector | U | Finite, not decreasing knots. |
+| `x` | numeric range; vector | U | Finite, increasing data points; as many as knots minus k+1. |
+| `y` | numeric range; vector | V | Finite data values; same count as x. |
+| `k` | numeric cell | none | The degree: a whole number from 0 to 7. |
+
+**Result:** Column of coefficients (V); knots minus k+1 of them.
+
+**Errors:**
+
+`#NUM!`: The knots and points do not fit each other, so the fit is not unique; move the knots. The points are not increasing. The counts differ. A number is NaN or infinite.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Example:**
 
 <!-- replay-example -->
 ```excel
+<<<<<<< HEAD
 =INTERP.LINEAR3({0,1},{0,1},{0,1},{0,3,2,5,1,4,3,6},{0.5,0.5,0.5},0)
 ```
 
@@ -881,11 +1108,30 @@ Office add-in only. The XLL does not have this function yet.
 **Call:** `=INTERP.TRICUBIC_SLOPES(x, y, w, z)`
 
 Office add-in only. The XLL does not have this function yet.
+=======
+=INTERP.BSPLINE_INTERPOLATE_KNOTS({0,0,0,0,3,3,3,3},{0,1,2,3},{0,1,8,27},3)
+```
+
+```text
+0.00000000000; 0.00000000000; 0.00000000000; 27.0000000000
+```
+
+**Method:** It solves a banded linear system (non-zero numbers only near the diagonal) with row pivoting.
+
+### BSPLINE_INTERPOLATE
+
+**In plain words:** Fits a smooth curve of degree 0 to 7 through your points. It picks the knots for you (not-a-knot ends).
+
+**Call:** `=INTERP.BSPLINE_INTERPOLATE(x, y, k)`
+
+Office only. The XLL file does not have this function.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Inputs:**
 
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
+<<<<<<< HEAD
 | `x` | numeric range; vector, nx entries | X | Finite, increasing knots; nx >= 2. |
 | `y` | numeric range; vector, ny entries | Y | Finite, increasing knots; ny >= 2. |
 | `w` | numeric range; vector, nw entries | W | Finite, increasing knots; nw >= 2. |
@@ -896,11 +1142,23 @@ Office add-in only. The XLL does not have this function yet.
 **Errors:**
 
 `#NUM!`: An axis has too few knots, or knots repeat or decrease. A value or point is NaN or infinite. `z` has the wrong count.`
+=======
+| `x` | numeric range; vector | U | Finite, increasing data points; at least k+1. |
+| `y` | numeric range; vector | V | Finite data values; same count as x. |
+| `k` | numeric cell | none | The degree: a whole number from 0 to 7. |
+
+**Result:** Column: the knots (count of x plus k+1), then the coefficients (count of x). Use them with BSPLINE_VALUE.
+
+**Errors:**
+
+`#NUM!`: The points are not increasing. There are too few points. The counts differ. The degree is not allowed. A number is NaN or infinite.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Example:**
 
 <!-- replay-example -->
 ```excel
+<<<<<<< HEAD
 =INTERP.TRICUBIC_SLOPES({0,1},{0,1},{0,1},{0,3,2,5,1,4,3,6})
 ```
 
@@ -917,11 +1175,30 @@ Office add-in only. The XLL does not have this function yet.
 **Call:** `=INTERP.TRICUBIC(x, y, w, z, slopes, p, outside)`
 
 Office add-in only. The XLL does not have this function yet.
+=======
+=INTERP.BSPLINE_INTERPOLATE({0,1,2,3},{0,1,8,27},3)
+```
+
+```text
+0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 27.0000000000
+```
+
+**Method:** It builds the knots from the data points and solves a banded system. For degree 3 the curve is the same as the cubic spline of CUBIC_SPLINE_SLOPES.
+
+### BSPLINE_INTERPOLATE_END
+
+**In plain words:** Like BSPLINE_INTERPOLATE, with the end rule of your choice: not-a-knot, natural or clamped.
+
+**Call:** `=INTERP.BSPLINE_INTERPOLATE_END(x, y, k, end, left, right)`
+
+Office only. The XLL file does not have this function.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Inputs:**
 
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
+<<<<<<< HEAD
 | `x` | numeric range; vector, nx entries | X | Finite, increasing knots; nx >= 2. |
 | `y` | numeric range; vector, ny entries | Y | Finite, increasing knots; ny >= 2. |
 | `w` | numeric range; vector, nw entries | W | Finite, increasing knots; nw >= 2. |
@@ -935,11 +1212,26 @@ Office add-in only. The XLL does not have this function yet.
 **Errors:**
 
 `#NUM!`: An axis has too few knots, or knots repeat or decrease. A value or point is NaN or infinite. `z` has the wrong count. The point is outside the grid for rule 0. `#VALUE!`: The outside code is not 0, 1 or 2.
+=======
+| `x` | numeric range; vector | U | Finite, increasing data points; at least k+1. |
+| `y` | numeric range; vector | V | Finite data values; same count as x. |
+| `k` | numeric cell | none | The degree: a whole number from 0 to 7; odd for end 1 and 2. |
+| `end` | numeric cell | none | 0 not-a-knot, 1 natural, 2 clamped. |
+| `left` | numeric range; vector | V per U to the order | Used for end 2 only: derivatives of order 1 to (k-1)/2 at the first point. Give any cell otherwise. |
+| `right` | numeric range; vector | V per U to the order | Used for end 2 only: the same at the last point. Give any cell otherwise. |
+
+**Result:** Column: the knots, then the coefficients. For end 0 the sizes are as for BSPLINE_INTERPOLATE. For end 1 and 2 there are count of x plus k-1 coefficients and count of x plus 2k knots.
+
+**Errors:**
+
+`#NUM!`: As for BSPLINE_INTERPOLATE. The degree is even for end 1 or 2. `left` or `right` has the wrong count. `#VALUE!`: `end` is not 0, 1 or 2.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Example:**
 
 <!-- replay-example -->
 ```excel
+<<<<<<< HEAD
 =INTERP.TRICUBIC({0,1},{0,1},{0,1},{0,3,2,5,1,4,3,6},INTERP.TRICUBIC_SLOPES({0,1},{0,1},{0,1},{0,3,2,5,1,4,3,6}),{0.5,0.5,0.5},0)
 ```
 
@@ -956,11 +1248,30 @@ Office add-in only. The XLL does not have this function yet.
 **Call:** `=INTERP.RBF_FIT(kernel, dim, pts, y, shape, smoothing)`
 
 Office add-in only. The XLL does not have this function yet.
+=======
+=INTERP.BSPLINE_INTERPOLATE_END({0,1,2,3},{0,1,0,1},3,1,{0},{0})
+```
+
+```text
+0.00000000000; 0.00000000000; 0.00000000000; 0.00000000000; 1.00000000000; 2.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 3.00000000000; 0.00000000000; 0.555555555556; 1.66666666667; -0.666666666667; 0.444444444444; 1.00000000000
+```
+
+**Method:** It adds one row to the banded system for each end condition.
+
+### BSPLINE_LEAST_SQUARES
+
+**In plain words:** Fits a B-spline with knots that you choose to many noisy points. The curve does not pass through the points. It is the closest one in the least squares sense.
+
+**Call:** `=INTERP.BSPLINE_LEAST_SQUARES(t, x, y, k)`
+
+Office only. The XLL file does not have this function.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Inputs:**
 
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
+<<<<<<< HEAD
 | `kernel` | numeric cell | none | 0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric. |
 | `dim` | numeric cell | none | 1, 2 or 3: the number of coordinates of a point. |
 | `pts` | numeric range; n rows, dim columns | point units | Finite points, one per row; no two equal. |
@@ -973,11 +1284,24 @@ Office add-in only. The XLL does not have this function yet.
 **Errors:**
 
 `#NUM!`: Too few points, a value is NaN or infinite, or the lengths do not match. `#VALUE!`: The kernel code is not 0 to 3, two points are equal, or the fit is too ill-conditioned to trust.
+=======
+| `t` | numeric range; vector | U | Finite, not decreasing knots. |
+| `x` | numeric range; vector | U | Finite, not decreasing data points inside the knots; at least one for each coefficient. |
+| `y` | numeric range; vector | V | Finite data values; same count as x. |
+| `k` | numeric cell | none | The degree: a whole number from 0 to 7. |
+
+**Result:** Column of coefficients (V); knots minus k+1 of them.
+
+**Errors:**
+
+`#NUM!`: There are too few points, or the points leave a part of the knots without data; add points or remove knots. The counts differ. A number is NaN or infinite.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Example:**
 
 <!-- replay-example -->
 ```excel
+<<<<<<< HEAD
 =INTERP.RBF_FIT(1,1,{0;1;2},{0;1;4},1,0)
 ```
 
@@ -994,11 +1318,30 @@ Office add-in only. The XLL does not have this function yet.
 **Call:** `=INTERP.RBF_VALUE(kernel, dim, pts, coef, p, shape)`
 
 Office add-in only. The XLL does not have this function yet.
+=======
+=INTERP.BSPLINE_LEAST_SQUARES({0,0,0,0,1,1,1,1},{0,0.25,0.5,0.75,1},{1,1.75,2.5,3.25,4},3)
+```
+
+```text
+1.00000000000; 2.00000000000; 3.00000000000; 4.00000000000
+```
+
+**Method:** It solves the normal equations (the usual least squares system) as a banded system.
+
+### SMOOTHING_SPLINE_LAMBDA
+
+**In plain words:** Fits a smooth curve to noisy points. You give the smoothing number lambda: 0 gives a curve through every point, a very large number gives a straight line.
+
+**Call:** `=INTERP.SMOOTHING_SPLINE_LAMBDA(x, y, lambda, w)`
+
+Office only. The XLL file does not have this function.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Inputs:**
 
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
+<<<<<<< HEAD
 | `kernel` | numeric cell | none | 0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric. |
 | `dim` | numeric cell | none | 1, 2 or 3: the number of coordinates of a point. |
 | `pts` | numeric range; n rows, dim columns | point units | Finite points, one per row; no two equal. |
@@ -1011,11 +1354,24 @@ Office add-in only. The XLL does not have this function yet.
 **Errors:**
 
 `#NUM!`: Too few points, a value is NaN or infinite, or the lengths do not match. `#VALUE!`: The kernel code is not 0 to 3, two points are equal, or the fit is too ill-conditioned to trust.
+=======
+| `x` | numeric range; vector | U | Finite, increasing points; at least 3. |
+| `y` | numeric range; vector | V | Finite noisy values; same count as x. |
+| `lambda` | numeric cell | none | The smoothing number; finite, 0 or more. |
+| `w` | numeric range; vector | none | Weights above 0, one for each point. Use 1 for each point for equal weights. |
+
+**Result:** Column of 2n+3 numbers (n is the count of x): the n fitted values (V), the n slopes (V per U), then lambda, the effective number of free parameters (between 2 and n), and the weighted sum of squared errors (V squared).
+
+**Errors:**
+
+`#NUM!`: lambda is below 0 or NaN. A weight is not above 0. There are fewer than 3 points. The points are not increasing. The counts differ. A number is NaN or infinite.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Example:**
 
 <!-- replay-example -->
 ```excel
+<<<<<<< HEAD
 =INTERP.RBF_VALUE(1,1,{0;1;2},{0.25;-0.5;0.25;-1.5;2},{1.5},1)
 ```
 
@@ -1032,11 +1388,30 @@ Office add-in only. The XLL does not have this function yet.
 **Call:** `=INTERP.IDW_VALUE(dim, pts, y, p, power)`
 
 Office add-in only. The XLL does not have this function yet.
+=======
+=INTERP.SMOOTHING_SPLINE_LAMBDA({0,1,2,3,4,5},{0,1.2,1.9,3.2,3.9,5.1},1,{1,1,1,1,1,1})
+```
+
+```text
+0.0503871351995; 1.06527695057; 2.05223347230; 3.04776652770; 4.03472304943; 5.04961286480; 1.02328767123; 0.998094103633; 0.989874925551; 0.989874925551; 0.998094103633; 1.02328767123; 1.00000000000; 3.02848334092; 0.0877283870650
+```
+
+**Method:** The best curve is a natural cubic spline. It solves one banded system, in time in proportion to the number of points.
+
+### SMOOTHING_SPLINE_SSE
+
+**In plain words:** Fits a smooth curve to noisy points so that the squared error is the value that you give. Use it when you know how large the noise is.
+
+**Call:** `=INTERP.SMOOTHING_SPLINE_SSE(x, y, target, w)`
+
+Office only. The XLL file does not have this function.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Inputs:**
 
 | Name | Type and size | Unit | Meaning and limits |
 |---|---|---|---|
+<<<<<<< HEAD
 | `dim` | numeric cell | none | 1, 2 or 3: the number of coordinates of a point. |
 | `pts` | numeric range; n rows, dim columns | point units | Finite points, one per row. |
 | `y` | numeric range; vector, n entries | Y | Finite values, one per point. |
@@ -1048,11 +1423,24 @@ Office add-in only. The XLL does not have this function yet.
 **Errors:**
 
 `#NUM!`: Too few points, a value is NaN or infinite, or the lengths do not match. `#VALUE!`: The power is 0.
+=======
+| `x` | numeric range; vector | U | Finite, increasing points; at least 3. |
+| `y` | numeric range; vector | V | Finite noisy values; same count as x. |
+| `target` | numeric cell | V squared | The sum of squared errors that you want; above 0 and below the error of the best straight line. |
+| `w` | numeric range; vector | none | Weights above 0, one for each point. Use 1 for each point for equal weights. |
+
+**Result:** As for SMOOTHING_SPLINE_LAMBDA. The lambda value is the number that was found, and the last value is `target`.
+
+**Errors:**
+
+`#NUM!`: As for SMOOTHING_SPLINE_LAMBDA. The target cannot be reached by any curve.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 **Example:**
 
 <!-- replay-example -->
 ```excel
+<<<<<<< HEAD
 =INTERP.IDW_VALUE(1,{0;1},{10;20},{0.5},2)
 ```
 
@@ -1061,6 +1449,51 @@ Office add-in only. The XLL does not have this function yet.
 ```
 
 **Method:** It averages the values with weights 1 / distance to the power.
+=======
+=INTERP.SMOOTHING_SPLINE_SSE({0,1,2,3,4,5},{0,1.2,1.9,3.2,3.9,5.1},0.05,{1,1,1,1,1,1})
+```
+
+```text
+0.0292064387051; 1.10927078975; 2.02615543724; 3.07384456276; 3.99072921025; 5.07079356129; 1.13645922274; 0.967274607645; 0.985289342281; 0.985289342281; 0.967274607645; 1.13645922274; 0.0863152914024; 4.45620394354; 0.0500000000000
+```
+
+**Method:** It halves the interval of log(lambda) 100 times, because the error grows with lambda.
+
+### SMOOTHING_SPLINE_GCV
+
+**In plain words:** Fits a smooth curve to noisy points and chooses the smoothing number for you. Use it when you do not know how large the noise is.
+
+**Call:** `=INTERP.SMOOTHING_SPLINE_GCV(x, y, w)`
+
+Office only. The XLL file does not have this function.
+
+**Inputs:**
+
+| Name | Type and size | Unit | Meaning and limits |
+|---|---|---|---|
+| `x` | numeric range; vector | U | Finite, increasing points; at least 3. |
+| `y` | numeric range; vector | V | Finite noisy values; same count as x. |
+| `w` | numeric range; vector | none | Weights above 0, one for each point. Use 1 for each point for equal weights. |
+
+**Result:** As for SMOOTHING_SPLINE_LAMBDA. The lambda value is the number that was chosen. When the data are close to a straight line, lambda is very large and the curve is that line.
+
+**Errors:**
+
+`#NUM!`: As for SMOOTHING_SPLINE_LAMBDA, except for lambda.
+
+**Example:**
+
+<!-- replay-example -->
+```excel
+=INTERP.SMOOTHING_SPLINE_GCV({0,1,2,3},{0,1,0,1},{1,1,1,1})
+```
+
+```text
+0.200000000000; 0.400000000000; 0.600000000000; 0.800000000000; 0.200000000000; 0.200000000000; 0.200000000000; 0.200000000000; 1.11110135153e+12; 2.00000000000; 0.800000000000
+```
+
+**Method:** It scores the smoothing numbers by cross-validation (how well the curve predicts a point that it did not see), scans 2 values per power of 10, then refines the best interval 30 times.
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 
 ## Errors
 

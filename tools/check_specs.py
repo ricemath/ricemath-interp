@@ -30,6 +30,7 @@ MODULES = [
     "smoothing",
     "ndgrid",
     "scattered",
+    "aaa",
     "fd_weights",
 ]
 KEYS = [

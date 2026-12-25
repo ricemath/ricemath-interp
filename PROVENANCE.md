@@ -26,3 +26,4 @@ copied.
 
 Statement: the authors did not read, translate or run the source or tests of any LGPL or GPL library, of
 Numerical Recipes, of Boost, or of scipy's or FITPACK's interpolation code while writing this repository.
+| https://arxiv.org/pdf/1612.00337 | 2026-12-25 | 6e5ca29d5702fb92f9aeb00d08f8a43ae882073bf34475906366b501b9f075f8 | docs/sources/aaa-1612.00337.pdf |

@@ -583,6 +583,7 @@
       }
     },
     {
+<<<<<<< HEAD
       "id": "LINEAR_ND",
       "name": "LINEAR_ND",
       "description": "Evaluate a multilinear function on a grid of 1 to 8 axes.",
@@ -590,10 +591,20 @@
         {
           "name": "lengths",
           "description": "Knot count of each axis (integers, 2 or more), one per axis, 1 to 8 axes.",
+=======
+      "id": "BSPLINE_BASIS",
+      "name": "BSPLINE_BASIS",
+      "description": "Evaluate the B-spline basis functions that are not zero at a point.",
+      "parameters": [
+        {
+          "name": "t",
+          "description": "Finite nondecreasing knots in x units, read row by row; at least k+2 of them.",
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
           "type": "number",
           "dimensionality": "matrix"
         },
         {
+<<<<<<< HEAD
           "name": "knots",
           "description": "All axes one after the other: finite increasing knots, each axis in its own unit.",
           "type": "number",
@@ -659,6 +670,18 @@
           "type": "number",
           "dimensionality": "scalar",
           "optional": true
+=======
+          "name": "k",
+          "description": "Degree, integer from 0 to 7 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite point in x units, inside the knot range.",
+          "type": "number",
+          "dimensionality": "scalar"
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
         }
       ],
       "result": {
@@ -667,6 +690,7 @@
       }
     },
     {
+<<<<<<< HEAD
       "id": "NEAREST_ND",
       "name": "NEAREST_ND",
       "description": "Give the value of the nearest knot of a grid of 1 to 8 axes.",
@@ -674,30 +698,136 @@
         {
           "name": "lengths",
           "description": "Knot count of each axis (integers, 2 or more), one per axis, 1 to 8 axes.",
+=======
+      "id": "BSPLINE_BASIS_DERIVS",
+      "name": "BSPLINE_BASIS_DERIVS",
+      "description": "Evaluate the B-spline basis functions and their derivatives at a point.",
+      "parameters": [
+        {
+          "name": "t",
+          "description": "Finite nondecreasing knots in x units, read row by row.",
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
           "type": "number",
           "dimensionality": "matrix"
         },
         {
+<<<<<<< HEAD
           "name": "knots",
           "description": "All axes one after the other: finite increasing knots, each axis in its own unit.",
+=======
+          "name": "k",
+          "description": "Degree, integer from 0 to 7 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite point in x units, inside the knot range.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "order",
+          "description": "Highest derivative order, integer from 0 to k (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BSPLINE_VALUE",
+      "name": "BSPLINE_VALUE",
+      "description": "Evaluate a B-spline from its knots and coefficients.",
+      "parameters": [
+        {
+          "name": "t",
+          "description": "Finite nondecreasing knots in x units, read row by row.",
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
           "type": "number",
           "dimensionality": "matrix"
         },
         {
+<<<<<<< HEAD
           "name": "z",
           "description": "Finite values in z units; last axis changes fastest.",
+=======
+          "name": "c",
+          "description": "Finite coefficients in y units; the count is the knot count minus k+1.",
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
           "type": "number",
           "dimensionality": "matrix"
         },
         {
+<<<<<<< HEAD
           "name": "p",
           "description": "One finite coordinate per axis in axis units; inside every axis for rule 0.",
+=======
+          "name": "k",
+          "description": "Degree, integer from 0 to 7 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite point in x units, inside the knot range.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BSPLINE_DERIVATIVE",
+      "name": "BSPLINE_DERIVATIVE",
+      "description": "Evaluate a derivative of a B-spline.",
+      "parameters": [
+        {
+          "name": "t",
+          "description": "Finite nondecreasing knots in x units, read row by row.",
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
           "type": "number",
           "dimensionality": "matrix"
         },
         {
+<<<<<<< HEAD
           "name": "outside",
           "description": "Dimensionless integer: 0 error, 1 edge, 2 extend.",
+=======
+          "name": "c",
+          "description": "Finite coefficients in y units; the count is the knot count minus k+1.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "k",
+          "description": "Degree, integer from 0 to 7 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite point in x units, inside the knot range for rule 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "order",
+          "description": "Derivative order, integer from 0 to k (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "extrapolate",
+          "description": "Dimensionless integer: 0 error, 1 endPiece.",
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
           "type": "number",
           "dimensionality": "scalar",
           "optional": true
@@ -709,6 +839,7 @@
       }
     },
     {
+<<<<<<< HEAD
       "id": "LINEAR3",
       "name": "LINEAR3",
       "description": "Evaluate a trilinear function and its partial derivatives.",
@@ -716,17 +847,323 @@
         {
           "name": "x",
           "description": "Finite increasing x knots in x units, at least two.",
+=======
+      "id": "BSPLINE_INTEGRAL",
+      "name": "BSPLINE_INTEGRAL",
+      "description": "Compute a definite integral of a B-spline.",
+      "parameters": [
+        {
+          "name": "t",
+          "description": "Finite nondecreasing knots in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "c",
+          "description": "Finite coefficients in y units; the count is the knot count minus k+1.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "k",
+          "description": "Degree, integer from 0 to 7 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a",
+          "description": "Finite lower bound in x units, inside the knot range.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Finite upper bound in x units, inside the knot range.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BSPLINE_INSERT_KNOT",
+      "name": "BSPLINE_INSERT_KNOT",
+      "description": "Insert one knot without changing the curve.",
+      "parameters": [
+        {
+          "name": "t",
+          "description": "Finite nondecreasing knots in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "c",
+          "description": "Finite coefficients in y units; the count is the knot count minus k+1.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "k",
+          "description": "Degree, integer from 0 to 7 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite new knot in x units, inside the knot range.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BSPLINE_INTERPOLATE_KNOTS",
+      "name": "BSPLINE_INTERPOLATE_KNOTS",
+      "description": "Find the coefficients of the spline through data, for knots that you give.",
+      "parameters": [
+        {
+          "name": "t",
+          "description": "Finite nondecreasing knots in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "Finite increasing data points in x units, one for each coefficient.",
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
           "type": "number",
           "dimensionality": "matrix"
         },
         {
           "name": "y",
+<<<<<<< HEAD
           "description": "Finite increasing y knots in y units, at least two.",
+=======
+          "description": "Finite data values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "k",
+          "description": "Degree, integer from 0 to 7 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BSPLINE_INTERPOLATE",
+      "name": "BSPLINE_INTERPOLATE",
+      "description": "Find knots and coefficients of the not-a-knot spline through data.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing data points in x units, at least k+1 of them.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite data values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "k",
+          "description": "Degree, integer from 0 to 7 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BSPLINE_INTERPOLATE_END",
+      "name": "BSPLINE_INTERPOLATE_END",
+      "description": "Find knots and coefficients of a spline through data, with a choice of end condition.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing data points in x units, at least k+1 of them.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite data values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "k",
+          "description": "Degree, integer from 0 to 7 (dimensionless); odd for end 1 and 2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "end",
+          "description": "Dimensionless integer: 0 not-a-knot, 1 natural, 2 clamped.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "left",
+          "description": "Derivatives of order 1 to (k-1)/2 at the first point for end 2, in y/x units to the order; unused otherwise.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "right",
+          "description": "Derivatives of order 1 to (k-1)/2 at the last point for end 2, same units as left; unused otherwise.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BSPLINE_LEAST_SQUARES",
+      "name": "BSPLINE_LEAST_SQUARES",
+      "description": "Fit a B-spline with fixed knots to many points by least squares.",
+      "parameters": [
+        {
+          "name": "t",
+          "description": "Finite nondecreasing knots in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "Finite data points in x units, at least one for each coefficient.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite data values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "k",
+          "description": "Degree, integer from 0 to 7 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SMOOTHING_SPLINE_LAMBDA",
+      "name": "SMOOTHING_SPLINE_LAMBDA",
+      "description": "Fit a smoothing spline with a smoothing parameter that you give.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing points in x units, at least 3.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite noisy values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "lambda",
+          "description": "Smoothing parameter, finite and at least 0, in y/x units (0 gives the interpolating spline).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "w",
+          "description": "Finite weights above 0, same count as x; use 1 for each point for equal weights.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SMOOTHING_SPLINE_SSE",
+      "name": "SMOOTHING_SPLINE_SSE",
+      "description": "Fit a smoothing spline that has a sum of squared errors that you give.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing points in x units, at least 3.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite noisy values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "target",
+          "description": "Finite sum of squared errors in y squared units, above the error of the interpolating spline and below that of the weighted line.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "w",
+          "description": "Finite weights above 0, same count as x; use 1 for each point for equal weights.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SMOOTHING_SPLINE_GCV",
+      "name": "SMOOTHING_SPLINE_GCV",
+      "description": "Fit a smoothing spline and choose the smoothing parameter by cross-validation.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing points in x units, at least 3.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite noisy values in y units, same count as x.",
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
           "type": "number",
           "dimensionality": "matrix"
         },
         {
           "name": "w",
+<<<<<<< HEAD
           "description": "Finite increasing w knots in w units, at least two.",
           "type": "number",
           "dimensionality": "matrix"
@@ -782,6 +1219,9 @@
         {
           "name": "z",
           "description": "Finite values in z units, nx*ny*nw entries, last axis fastest.",
+=======
+          "description": "Finite weights above 0, same count as x; use 1 for each point for equal weights.",
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
           "type": "number",
           "dimensionality": "matrix"
         }
@@ -790,6 +1230,7 @@
         "type": "number",
         "dimensionality": "matrix"
       }
+<<<<<<< HEAD
     },
     {
       "id": "TRICUBIC",
@@ -983,6 +1424,8 @@
         "type": "number",
         "dimensionality": "scalar"
       }
+=======
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
     }
   ]
 }

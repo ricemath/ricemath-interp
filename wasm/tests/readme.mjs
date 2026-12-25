@@ -20,8 +20,15 @@ const SECTIONS = ['## Install', '## Quick start', '## Functions', '## Errors', '
   '## Release notes', '## Help', '## Technical notes'];
 const FUNCTIONS = ['checkGrid', 'checkValues', 'findInterval', 'linearEval', 'linearIntegral', 'cubicEval',
   'cubicIntegral', 'cubicSplineSlopes', 'periodicSplineSlopes', 'pchipSlopes', 'akimaSlopes', 'makimaSlopes',
+<<<<<<< HEAD
   'linearValuesSorted', 'cubicValuesSorted', 'bilinear', 'bicubicSlopes', 'bicubic', 'linearNd', 'linearNdGrad',
   'nearestNd', 'linear3', 'tricubicSlopes', 'tricubic', 'rbfFit', 'rbfValue', 'idwValue', 'call'];
+=======
+  'linearValuesSorted', 'cubicValuesSorted', 'bilinear', 'bicubicSlopes', 'bicubic',
+  'bsplineBasis', 'bsplineBasisDerivs', 'bsplineValue', 'bsplineDerivative', 'bsplineIntegral', 'bsplineInsertKnot',
+  'bsplineInterpolateKnots', 'bsplineInterpolate', 'bsplineInterpolateEnd', 'bsplineLeastSquares',
+  'smoothingSplineLambda', 'smoothingSplineSse', 'smoothingSplineGcv', 'call'];
+>>>>>>> b9aabd407ce3439493cecf632d1deca3624d2707
 const PARTS = ['- **In plain words:**', '- **Call:**', '- **Inputs:**', '- **Result:**', '- **Errors:**',
   '- **Example:**', '- **Method:**'];
 

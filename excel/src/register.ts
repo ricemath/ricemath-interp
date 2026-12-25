@@ -1,5 +1,6 @@
 import { load } from "../../wasm/js/interp.js";
 import * as functions from "./functions.ts";
+import * as splines from "./splines.ts";
 import { setEngine, setErrorFactory } from "./engine.ts";
 
 declare const Office: { onReady(callback: () => Promise<void>): void };
@@ -35,6 +36,19 @@ const registrations = {
   RBF_FIT: functions.rbf_fit,
   RBF_VALUE: functions.rbf_value,
   IDW_VALUE: functions.idw_value,
+  BSPLINE_BASIS: splines.bspline_basis,
+  BSPLINE_BASIS_DERIVS: splines.bspline_basis_derivs,
+  BSPLINE_VALUE: splines.bspline_value,
+  BSPLINE_DERIVATIVE: splines.bspline_derivative,
+  BSPLINE_INTEGRAL: splines.bspline_integral,
+  BSPLINE_INSERT_KNOT: splines.bspline_insert_knot,
+  BSPLINE_INTERPOLATE_KNOTS: splines.bspline_interpolate_knots,
+  BSPLINE_INTERPOLATE: splines.bspline_interpolate,
+  BSPLINE_INTERPOLATE_END: splines.bspline_interpolate_end,
+  BSPLINE_LEAST_SQUARES: splines.bspline_least_squares,
+  SMOOTHING_SPLINE_LAMBDA: splines.smoothing_spline_lambda,
+  SMOOTHING_SPLINE_SSE: splines.smoothing_spline_sse,
+  SMOOTHING_SPLINE_GCV: splines.smoothing_spline_gcv,
 };
 Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("./ricemath_interp_wasm.wasm", import.meta.url));
