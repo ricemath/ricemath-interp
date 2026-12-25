@@ -2,7 +2,7 @@
 
 Module `ricemath_interp::scattered` (`src/scattered.rs`). Later tasks for other languages read the
 signatures below. No item is re-exported at the crate root. No present function, type or result
-changed. `capi/` and the other language folders are not changed.
+changed. the C library and some other languages have them now (see the end of this note).
 
 ## Signatures
 
@@ -45,4 +45,8 @@ rounding for thin-plate and cubic.
   (`var s = sum w_i^2 var y_i`, the result is linear in `y`) and a later task can add it.
 - Natural-neighbour interpolation: not in the work list.
 - Dimensions above 3 and other kernels: not in the work list.
-- Other languages (`capi/`, Java, Python, .NET): the next tasks.
+- Other languages: Perl, R, MATLAB, Octave, Fortran and COBOL: later tasks.
+
+## Languages that have the functions now
+
+Rust, the C library (`capi/`), C#, Java, Python, Go (`go/ndgrid.go`, `go/scattered.go`; native ports), Ada (`ada/src/ricemath_interp-ndgrid.ads`, `ada/src/ricemath_interp-scattered.ads`; native ports; the result is a record, not an exception), WebAssembly and JavaScript (`wasm/src/grids.rs` calls 17 to 25, `wasm/js/interp.js`; Excel: `excel/src/functions.ts`; the Office add-in, not the XLL). The length helpers are not in JavaScript or Excel; the fit and slopes calls size their own lists. The other languages (Perl, R, MATLAB, Octave, Fortran, COBOL): later rows.

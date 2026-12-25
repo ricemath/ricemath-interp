@@ -1856,3 +1856,343 @@ rational_exports!(
     rm_interp_barycentric_rational_derivative_f32,
     rm_interp_floater_hormann_f32
 );
+
+// ---- Grids in 3 and more dimensions, and scattered points ----------------------------------
+// The axes of an N-dimensional grid are passed as one array `axes` that holds every axis in turn,
+// and `axis_len`, `ndim` lengths. Same rules as the spline exports: null pointers are kind 9.
+fn nd_outside(code: i32, names: &[&str]) -> Result<ricemath_interp::ndgrid::Outside, Fault> {
+    use ricemath_interp::ndgrid::Outside;
+    match code {
+        0 => Ok(Outside::Error),
+        1 => Ok(Outside::Edge),
+        2 => Ok(Outside::Extend),
+        _ => Err(fault_of(
+            &Error::InvalidInput {
+                name: "outside",
+                reason: "must be 0 (error), 1 (edge) or 2 (extend)",
+            },
+            error_code(6, "outside", names),
+        )),
+    }
+}
+fn rbf_kernel(code: i32, names: &[&str]) -> Result<ricemath_interp::scattered::Kernel, Fault> {
+    use ricemath_interp::scattered::Kernel;
+    match code {
+        0 => Ok(Kernel::ThinPlate),
+        1 => Ok(Kernel::Cubic),
+        2 => Ok(Kernel::Gaussian),
+        3 => Ok(Kernel::Multiquadric),
+        _ => Err(fault_of(
+            &Error::InvalidInput {
+                name: "kernel",
+                reason: "must be 0 to 3",
+            },
+            error_code(6, "kernel", names),
+        )),
+    }
+}
+fn p3<T: Copy>(p: &[T], names: &[&str]) -> Result<[T; 3], Fault> {
+    <[T; 3]>::try_from(p).map_err(|_| {
+        fault_of(
+            &Error::InvalidInput {
+                name: "p",
+                reason: "needs 3 values",
+            },
+            error_code(6, "p", names),
+        )
+    })
+}
+// Split the packed axes into slices. The total length must equal the sum of axis_len.
+unsafe fn nd_axes<'a, T>(
+    axes: *const T,
+    axis_len: *const usize,
+    ndim: usize,
+    names: &[&str],
+) -> Result<Vec<&'a [T]>, Fault> {
+    // SAFETY: the caller guarantees ndim readable lengths; null and size are checked first.
+    let lens = unsafe { spl_rd(axis_len, ndim, "axis_len", names)? };
+    if ndim == 0 || ndim > 8 {
+        return Err(fault_of(
+            &Error::InvalidInput {
+                name: "axes",
+                reason: "needs 1 to 8 axes",
+            },
+            error_code(6, "ndim", names),
+        ));
+    }
+    let mut total = 0usize;
+    for &l in lens {
+        total = total.checked_add(l).ok_or_else(|| {
+            fault_of(
+                &Error::InvalidInput {
+                    name: "axes",
+                    reason: "is too large",
+                },
+                error_code(6, "axis_len", names),
+            )
+        })?;
+    }
+    // SAFETY: the caller guarantees `total` readable values in axes.
+    let all = unsafe { spl_rd(axes, total, "axes", names)? };
+    let mut out = Vec::with_capacity(ndim);
+    let mut at = 0usize;
+    for &l in lens {
+        out.push(all.get(at..at + l).unwrap_or(&[]));
+        at += l;
+    }
+    Ok(out)
+}
+
+/// Number of slope values of `rm_interp_tricubic_slopes` (`7 nx ny nw`; `usize::MAX` on overflow).
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_interp_tricubic_slopes_len(nx: usize, ny: usize, nw: usize) -> usize {
+    ricemath_interp::ndgrid::tricubic_slopes_len(nx, ny, nw)
+}
+/// Number of tail values of an RBF fit for a kernel code (0 thin-plate, 1 cubic, 2 Gaussian,
+/// 3 multiquadric) and dim; `usize::MAX` for a bad kernel code.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_interp_rbf_tail_len(kernel: i32, dim: usize) -> usize {
+    match rbf_kernel(kernel, &[]) {
+        Ok(k) => ricemath_interp::scattered::rbf_tail_len(k, dim),
+        Err(_) => usize::MAX,
+    }
+}
+/// Length of `coef` of an RBF fit (`n` weights and the tail); `usize::MAX` on a bad kernel code.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_interp_rbf_coef_len(kernel: i32, dim: usize, n: usize) -> usize {
+    match rbf_kernel(kernel, &[]) {
+        Ok(k) => ricemath_interp::scattered::rbf_coef_len(k, dim, n),
+        Err(_) => usize::MAX,
+    }
+}
+/// Length of `work` of an RBF fit; `usize::MAX` on a bad kernel code.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_interp_rbf_work_len(kernel: i32, dim: usize, n: usize) -> usize {
+    match rbf_kernel(kernel, &[]) {
+        Ok(k) => ricemath_interp::scattered::rbf_work_len(k, dim, n),
+        Err(_) => usize::MAX,
+    }
+}
+
+#[rustfmt::skip]
+macro_rules! nd_exports {
+    ($t:ty, $lin:ident, $grad:ident, $lin3:ident, $near:ident, $tcs:ident, $tc:ident,
+     $rfit:ident, $rval:ident, $idw:ident) => {
+        /// Multilinear value at p (ndim values). `axes` holds the axes one after the other, `axis_len` their lengths;
+        /// z is row-major, last axis fastest; outside is 0 error, 1 edge, 2 extend.
+        /// # Safety
+        /// Every pointer is valid for its count; out is writable; detail is null or writable.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $lin(axes: *const $t, axis_len: *const usize, ndim: usize,
+            z: *const $t, nz: usize, p: *const $t, np: usize, outside: i32, out: *mut $t,
+            detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["axes", "axis_len", "ndim", "z", "nz", "p", "np", "outside", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let a = nd_axes(axes, axis_len, ndim, &names)?;
+                let z = spl_rd(z, nz, "z", &names)?;
+                let p = spl_rd(p, np, "p", &names)?;
+                spl_out(out, "out", &names)?;
+                let o = nd_outside(outside, &names)?;
+                let v = spl_core(&names, ricemath_interp::ndgrid::linear_nd(&a, z, p, o))?;
+                out.write(v);
+                Ok(())
+            }) }
+        }
+        /// As the linear export, and grad (ngrad = ndim values) gets the partial derivatives.
+        /// # Safety
+        /// As for the linear export; grad is writable and disjoint from every other array.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $grad(axes: *const $t, axis_len: *const usize, ndim: usize,
+            z: *const $t, nz: usize, p: *const $t, np: usize, outside: i32, out: *mut $t,
+            grad: *mut $t, ngrad: usize, detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["axes", "axis_len", "ndim", "z", "nz", "p", "np", "outside", "out", "grad", "ngrad"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let a = nd_axes(axes, axis_len, ndim, &names)?;
+                let z = spl_rd(z, nz, "z", &names)?;
+                let p = spl_rd(p, np, "p", &names)?;
+                spl_out(out, "out", &names)?;
+                let g = spl_wr(grad, ngrad, "grad", &names)?;
+                let o = nd_outside(outside, &names)?;
+                let v = spl_core(&names, ricemath_interp::ndgrid::linear_nd_grad(&a, z, p, o, g))?;
+                out.write(v);
+                Ok(())
+            }) }
+        }
+        /// Trilinear value and partials: out has 4 values (value, d/dx, d/dy, d/dw); p has 3 values.
+        /// # Safety
+        /// As for the linear export; out has 4 writable values.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $lin3(x: *const $t, nx: usize, y: *const $t, ny: usize,
+            w: *const $t, nw: usize, z: *const $t, nz: usize, p: *const $t, outside: i32,
+            out: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["x", "nx", "y", "ny", "w", "nw", "z", "nz", "p", "outside", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let x = spl_rd(x, nx, "x", &names)?;
+                let y = spl_rd(y, ny, "y", &names)?;
+                let w = spl_rd(w, nw, "w", &names)?;
+                let z = spl_rd(z, nz, "z", &names)?;
+                let p = spl_rd(p, 3, "p", &names)?;
+                spl_out(out, "out", &names)?;
+                let o = nd_outside(outside, &names)?;
+                let v = spl_core(&names, ricemath_interp::ndgrid::linear3(x, y, w, z, p3(p, &names)?, o))?;
+                for (i, s) in v.iter().enumerate() { out.add(i).write(*s); }
+                Ok(())
+            }) }
+        }
+        /// Value of the nearest grid knot at p (ndim values).
+        /// # Safety
+        /// As for the linear export.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $near(axes: *const $t, axis_len: *const usize, ndim: usize,
+            z: *const $t, nz: usize, p: *const $t, np: usize, outside: i32, out: *mut $t,
+            detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["axes", "axis_len", "ndim", "z", "nz", "p", "np", "outside", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let a = nd_axes(axes, axis_len, ndim, &names)?;
+                let z = spl_rd(z, nz, "z", &names)?;
+                let p = spl_rd(p, np, "p", &names)?;
+                spl_out(out, "out", &names)?;
+                let o = nd_outside(outside, &names)?;
+                let v = spl_core(&names, ricemath_interp::ndgrid::nearest_nd(&a, z, p, o))?;
+                out.write(v);
+                Ok(())
+            }) }
+        }
+        /// Tricubic slopes: slopes has nslopes >= `rm_interp_tricubic_slopes_len` values; work has nwork >= 3 * longest axis.
+        /// # Safety
+        /// Inputs are readable for their counts; work and slopes are writable and disjoint.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $tcs(x: *const $t, nx: usize, y: *const $t, ny: usize,
+            w: *const $t, nw: usize, z: *const $t, nz: usize, work: *mut $t, nwork: usize,
+            slopes: *mut $t, nslopes: usize, detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["x", "nx", "y", "ny", "w", "nw", "z", "nz", "work", "nwork", "slopes", "nslopes"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let x = spl_rd(x, nx, "x", &names)?;
+                let y = spl_rd(y, ny, "y", &names)?;
+                let w = spl_rd(w, nw, "w", &names)?;
+                let z = spl_rd(z, nz, "z", &names)?;
+                let work = spl_wr(work, nwork, "work", &names)?;
+                let s = spl_wr(slopes, nslopes, "slopes", &names)?;
+                spl_core(&names, ricemath_interp::ndgrid::tricubic_slopes(x, y, w, z, work, s))
+            }) }
+        }
+        /// Tricubic value and partials at p (3 values): out has 4 values (value, d/dx, d/dy, d/dw).
+        /// # Safety
+        /// As for the linear3 export; slopes comes from the slopes export.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $tc(x: *const $t, nx: usize, y: *const $t, ny: usize,
+            w: *const $t, nw: usize, z: *const $t, nz: usize, slopes: *const $t, nslopes: usize,
+            p: *const $t, outside: i32, out: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["x", "nx", "y", "ny", "w", "nw", "z", "nz", "slopes", "nslopes", "p", "outside", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let x = spl_rd(x, nx, "x", &names)?;
+                let y = spl_rd(y, ny, "y", &names)?;
+                let w = spl_rd(w, nw, "w", &names)?;
+                let z = spl_rd(z, nz, "z", &names)?;
+                let s = spl_rd(slopes, nslopes, "slopes", &names)?;
+                let p = spl_rd(p, 3, "p", &names)?;
+                spl_out(out, "out", &names)?;
+                let o = nd_outside(outside, &names)?;
+                let v = spl_core(&names, ricemath_interp::ndgrid::tricubic(x, y, w, z, s, p3(p, &names)?, o))?;
+                for (i, s) in v.iter().enumerate() { out.add(i).write(*s); }
+                Ok(())
+            }) }
+        }
+        /// Fit an RBF. pts: n*dim values; y: n; work: nwork >= `rm_interp_rbf_work_len`; coef: ncoef >= `rm_interp_rbf_coef_len`;
+        /// *cond gets the condition estimate. kernel: 0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric.
+        /// # Safety
+        /// Inputs are readable for their counts; work, coef and cond are writable and disjoint.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $rfit(kernel: i32, dim: usize, pts: *const $t, y: *const $t, n: usize,
+            shape: $t, smoothing: $t, work: *mut $t, nwork: usize, coef: *mut $t, ncoef: usize,
+            cond: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["kernel", "dim", "pts", "y", "n", "shape", "smoothing", "work", "nwork", "coef", "ncoef", "cond"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let k = rbf_kernel(kernel, &names)?;
+                let m = n.checked_mul(dim).ok_or_else(|| fault_of(
+                    &Error::InvalidInput { name: "n", reason: "is too large" }, error_code(6, "n", &names)))?;
+                let pts = spl_rd(pts, m, "pts", &names)?;
+                let y = spl_rd(y, n, "y", &names)?;
+                let work = spl_wr(work, nwork, "work", &names)?;
+                let coef = spl_wr(coef, ncoef, "coef", &names)?;
+                spl_out(cond, "cond", &names)?;
+                let c = spl_core(&names, ricemath_interp::scattered::rbf_fit(k, dim, pts, y, shape, smoothing, work, coef))?;
+                cond.write(c);
+                Ok(())
+            }) }
+        }
+        /// Value of a fitted RBF at p (dim values). coef has ncoef values; pts has n*dim values.
+        /// # Safety
+        /// Inputs are readable for their counts; out is writable.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $rval(kernel: i32, dim: usize, pts: *const $t, n: usize,
+            coef: *const $t, ncoef: usize, shape: $t, p: *const $t, out: *mut $t,
+            detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["kernel", "dim", "pts", "n", "coef", "ncoef", "shape", "p", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let k = rbf_kernel(kernel, &names)?;
+                let m = n.checked_mul(dim).ok_or_else(|| fault_of(
+                    &Error::InvalidInput { name: "n", reason: "is too large" }, error_code(6, "n", &names)))?;
+                let pts = spl_rd(pts, m, "pts", &names)?;
+                let coef = spl_rd(coef, ncoef, "coef", &names)?;
+                let p = spl_rd(p, dim, "p", &names)?;
+                spl_out(out, "out", &names)?;
+                let v = spl_core(&names, ricemath_interp::scattered::rbf_value(k, dim, pts, coef, shape, p))?;
+                out.write(v);
+                Ok(())
+            }) }
+        }
+        /// Inverse-distance-weighted value at p (dim values); pts has n*dim values, y has n.
+        /// # Safety
+        /// Inputs are readable for their counts; out is writable.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $idw(dim: usize, pts: *const $t, y: *const $t, n: usize,
+            power: u32, p: *const $t, out: *mut $t, detail: *mut RmInterpErrorDetail) -> i32 {
+            let names = ["dim", "pts", "y", "n", "power", "p", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe { spl_guard(detail, || {
+                let m = n.checked_mul(dim).ok_or_else(|| fault_of(
+                    &Error::InvalidInput { name: "n", reason: "is too large" }, error_code(6, "n", &names)))?;
+                let pts = spl_rd(pts, m, "pts", &names)?;
+                let y = spl_rd(y, n, "y", &names)?;
+                let p = spl_rd(p, dim, "p", &names)?;
+                spl_out(out, "out", &names)?;
+                let v = spl_core(&names, ricemath_interp::scattered::idw_value(dim, pts, y, power, p))?;
+                out.write(v);
+                Ok(())
+            }) }
+        }
+    };
+}
+nd_exports!(
+    f64,
+    rm_interp_linear_nd,
+    rm_interp_linear_nd_grad,
+    rm_interp_linear3,
+    rm_interp_nearest_nd,
+    rm_interp_tricubic_slopes,
+    rm_interp_tricubic,
+    rm_interp_rbf_fit,
+    rm_interp_rbf_value,
+    rm_interp_idw_value
+);
+nd_exports!(
+    f32,
+    rm_interp_linear_nd_f32,
+    rm_interp_linear_nd_grad_f32,
+    rm_interp_linear3_f32,
+    rm_interp_nearest_nd_f32,
+    rm_interp_tricubic_slopes_f32,
+    rm_interp_tricubic_f32,
+    rm_interp_rbf_fit_f32,
+    rm_interp_rbf_value_f32,
+    rm_interp_idw_value_f32
+);

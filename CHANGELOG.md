@@ -6,16 +6,24 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 - New in C, C#, Java, Python, Perl, R, Fortran, COBOL, MATLAB and Octave, and Excel (`INTERP.FLOATER_HORMANN` and three more): `floater_hormann_weights`, `barycentric_rational_eval`, `barycentric_rational_derivative` and `floater_hormann` for rational interpolation without poles.
 
+## C, C#, Java and Python (unreleased)
+
+- New in the C library, C#, Java and Python: grids in 3 and more dimensions (`linear_nd`, `linear_nd_grad`, `linear3`, `nearest_nd`, `tricubic_slopes`, `tricubic`) and scattered points (`rbf_fit`, `rbf_value`, `idw_value`), each with a `float` form. No present function changed.
+
 ## Perl and Excel (unreleased)
 
 - New in Perl: `linear_values_sorted` and `cubic_values_sorted` (and `_f32`). New in Excel: `INTERP.LINEAR_VALUES_SORTED` and `INTERP.CUBIC_VALUES_SORTED`. They evaluate many sorted points in one call. R has a user page now.
 
+## Go, Ada, WebAssembly and Excel (unreleased)
+
+- New in Go, Ada, WebAssembly (JavaScript) and the Excel add-in: interpolation on grids with 1 to 8 axes and tricubic interpolation in 3 dimensions (`LinearND`, `LinearNDGrad`, `Linear3`, `NearestND`, `TricubicSlopes`, `Tricubic`) and interpolation between scattered points (`RBFFit`, `RBFValue`, `IDWValue`; in JavaScript `linearNd`, `rbfFit` and the like; in Excel `LINEAR_ND`, `RBF_FIT` and the like; wasm calls 17 to 25). Ada has the new error values `Duplicate_Points` and `Ill_Conditioned`. The XLL does not have them yet.
+
 ## Rust (unreleased)
 
+- New module `ricemath_interp::uncertain`: interpolated values with the uncertainty of the table points (linear, cubic spline, PCHIP, Akima), influence weights, covariance of two results and an uncertain query point
 - New module `ricemath_interp::aaa`: rational approximation of data with the AAA method (`aaa_fit`, `aaa_eval`, `aaa_work_len`). No present function changed.
 - New module `ricemath_interp::rational`: Floater-Hormann rational interpolation with no poles on the real line for any increasing points (`floater_hormann_weights`, `barycentric_rational_eval`, `barycentric_rational_derivative`, `floater_hormann`), see `docs/expansion/floater-hormann-rational.md`.
 - New module `ricemath_interp::fd_weights`: finite-difference weights on any grid (`fd_weights`, `fd_weights_all_orders`, `fd_stencil_uniform`), derivatives of sampled data with uncertainty (`derivative_sampled`, `derivative_at` and their `_u` forms) and `noise_gain`; see `docs/expansion/finite-difference-weights-rs.md`
-
 - New module `ricemath_interp::bspline`: B-splines of degree 0 to 7 (basis and derivatives, value, derivative, integral, knot insertion, interpolation with not-a-knot, natural and clamped ends, least squares). No present function changed.
 
 - New module `ricemath_interp::smoothing`: cubic smoothing splines for noisy data with weights, with lambda given, a squared-error target, or generalised cross-validation (`smoothing_spline_lambda`, `smoothing_spline_sse`, `smoothing_spline_gcv`); they report lambda, the effective degrees of freedom and the squared error. No present function changed.

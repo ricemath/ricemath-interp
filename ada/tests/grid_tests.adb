@@ -61,6 +61,12 @@ package body Grid_Tests is
          when Outside_Grid    =>
             return "OutsideGrid";
 
+         when Duplicate_Points =>
+            return "DuplicatePoints";
+
+         when Ill_Conditioned =>
+            return "IllConditioned";
+
          when Out_Of_Range    =>
             return "OutOfRange:" & Image (E.OR_Name);
       end case;
@@ -260,6 +266,7 @@ package body Grid_Tests is
    procedure Check_Bicubic is separate;
    procedure Check_Splines is separate;
    procedure Check_Rational is separate;
+   procedure Check_Ndgrid is separate;
 
    type Method is access procedure (X, Y : Vector; D : in out Vector; Result : out Check_Result);
    Methods : constant array (Boolean) of Method :=

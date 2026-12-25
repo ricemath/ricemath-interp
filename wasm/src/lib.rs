@@ -84,7 +84,7 @@ mod tests {
         let (status, out, record) = invoke::<f64>(3, 0, &[0.5, 3., 0., 1., 3., 1., 2.]);
         assert_eq!((status, first_name_byte(&record), record.expected, record.found), (4, b'y', 3, 2));
         assert_eq!(out, Vec::<f64>::new());
-        for (f, code, a) in [(17, 0, &[][..]), (17, 0, &[]), (3, 2, &[0.5, 3.]),
+        for (f, code, a) in [(26, 0, &[][..]), (26, 0, &[]), (3, 2, &[0.5, 3.]),
             (3, 0, &[0.5, 1.5]), (5, 0, &[]), (0, 0, &[-1.]), (0, 0, &[f64::from(MAX_COUNT + 1)]),
             (0, 0, &[f64::NAN]), (0, 0, &[f64::INFINITY])] {
             let (status, out, record) = invoke::<f64>(f, code, a);
@@ -192,8 +192,8 @@ mod tests {
     #[test] fn names_and_version() {
         assert_eq!(status_name(100), c"bad_call");
         assert_eq!(version().to_str().unwrap(), ricemath_interp::VERSION);
-        assert_eq!(FUNCTION_NAMES.len(), 34); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
-        assert_eq!(rm_interp_wasm_function_count(), 34); assert_eq!(rm_interp_wasm_function_name(34), 0);
+        assert_eq!(FUNCTION_NAMES.len(), 43); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
+        assert_eq!(rm_interp_wasm_function_count(), 43); assert_eq!(rm_interp_wasm_function_name(43), 0);
     }
 }
 
@@ -201,6 +201,7 @@ use core::{
     cell::RefCell,
     ffi::{CStr, c_char},
 };
+mod grids;
 use ricemath_interp::{Error, Float, cubic::PiecewiseCubic, grid, linear::Linear};
 use ricemath_interp_capi::{error_status, extrapolate_from_code};
 
@@ -245,7 +246,7 @@ pub fn error_record(e: &Error) -> RmInterpError { let mut r = RmInterpError { st
     text(&mut r.name, name); r }
 
 /// Function numbers for the interpolation core.
-pub const FUNCTION_NAMES: [&CStr; 34] = [
+pub const FUNCTION_NAMES: [&CStr; 43] = [
     c"check_grid",
     c"check_values",
     c"find_interval",
@@ -263,6 +264,15 @@ pub const FUNCTION_NAMES: [&CStr; 34] = [
     c"bilinear",
     c"bicubic_slopes",
     c"bicubic",
+    c"linear_nd",
+    c"linear_nd_grad",
+    c"linear3",
+    c"nearest_nd",
+    c"tricubic_slopes",
+    c"tricubic",
+    c"rbf_fit",
+    c"rbf_value",
+    c"idw_value",
     c"bspline_basis",
     c"bspline_basis_derivs",
     c"bspline_value",
@@ -337,13 +347,17 @@ pub fn call<T: Float>(
     out: &mut Vec<f64>,
 ) -> Result<(), Fault> {
     out.clear();
+    if (17..=25).contains(&function) {
+        return grids::call::<T>(function, code, args, out);
+    }
     if (7..=16).contains(&function) {
         return call_extra::<T>(function, code, args, out);
     }
-    if (17..=29).contains(&function) {
-        return call_splines::<T>(function, code, args, out);
+    if (26..=38).contains(&function) {
+        // The spline functions are numbered 26 to 38 in the call table; the code below counts them from 17.
+        return call_splines::<T>(function - 9, code, args, out);
     }
-    if (30..=33).contains(&function) {
+    if (39..=42).contains(&function) {
         return call_rational::<T>(function, code, args, out);
     }
     let fixed = match function {
@@ -392,9 +406,9 @@ pub fn call<T: Float>(
     }
     Ok(())
 }
-/// Functions 30 to 33: Floater-Hormann rational interpolation. The header is `d, n` (30),
-/// `t, n` (31 and 32) or `t, d, n` (33), then `x`, `y` and `w` as the function needs.
-/// The result is the weights (30), or the value or slope.
+/// Functions 39 to 42: Floater-Hormann rational interpolation. The header is `d, n` (30),
+/// `t, n` (40 and 41) or `t, d, n` (42), then `x`, `y` and `w` as the function needs.
+/// The result is the weights (39), or the value or slope.
 fn call_rational<T: Float>(
     function: u32,
     code: i32,
@@ -402,7 +416,7 @@ fn call_rational<T: Float>(
     out: &mut Vec<f64>,
 ) -> Result<(), Fault> {
     use ricemath_interp::rational as r;
-    let fixed = if function == 33 { 3 } else { 2 };
+    let fixed = if function == 42 { 3 } else { 2 };
     if args.len() < fixed {
         return Err(Fault::BadCall("too few fixed arguments"));
     }
@@ -414,16 +428,16 @@ fn call_rational<T: Float>(
     let (y, rest) = take(rest, n);
     let t = T::from_f64(arg(0));
     match function {
-        30 => {
+        39 => {
             // The header is `d, n`, then only `x`: `y` and `w` are not read.
             let mut w = vec![T::ZERO; n];
             r::floater_hormann_weights(x, count(arg(0))?, &mut w)?;
             out.extend(w.into_iter().map(T::to_f64));
         }
-        31 | 32 => {
+        40 | 41 => {
             let w = take(rest, n).0;
             let ext = outside_rule(code)?;
-            let v = if function == 31 {
+            let v = if function == 40 {
                 r::barycentric_rational_eval(x, y, w, t, ext)?
             } else {
                 r::barycentric_rational_derivative(x, y, w, t, ext)?
