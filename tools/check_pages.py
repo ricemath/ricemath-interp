@@ -69,6 +69,7 @@ DEEP_PAGES = (
     "wasm/js/README.md",
     "docs/c-api.md",
     "r/README.md",
+    "cobol/README.md",
 )
 NO_NOTES = ("functions.md", "under-construction.md")
 
@@ -223,6 +224,9 @@ def self_test() -> None:
     assert not check_plain("p.md", dpage, ds, deep=True)
     assert check_plain("p.md", dpage.replace("### FooBar", "### Zed"), ds, deep=True)
     assert deep_ok
+    cpage = good.replace("### FooBar", "### foo_bar").replace("### NewQux", "### Zed")
+    assert check_page("cobol/README.md", cpage, fs, ds), "cobol page misses a deep function"
+    assert "cobol/README.md" in DEEP_PAGES
     print("self-test ok")
 
 
