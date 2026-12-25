@@ -302,9 +302,71 @@ def _smooth_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
     return smoothing_spline_lambda, smoothing_spline_sse, smoothing_spline_gcv
 
 
+def _rational_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
+    arr = ctx.arr
+    weights_c = _declare(ctx, "floater_hormann_weights", "pzzp")
+    eval_c = _declare(ctx, "barycentric_rational_eval", "pppzTip")
+    deriv_c = _declare(ctx, "barycentric_rational_derivative", "pppzTip")
+    fh_c = _declare(ctx, "floater_hormann", "ppzzpTip")
+
+    def floater_hormann_weights(x: Sequence[float], d: int) -> list[float]:
+        """Return the Floater-Hormann weights of blending degree `d` for the nodes `x`."""
+        w = arr(len(x))
+        _run(weights_c, [arr(x), len(x), d, w])
+        return list(w)
+
+    def barycentric_rational_eval(
+        x: Sequence[float],
+        y: Sequence[float],
+        w: Sequence[float],
+        t: float,
+        extrapolate: int = 0,
+    ) -> float:
+        """Return the rational interpolant with the weights `w` at `t`."""
+        out = arr(1)
+        _run(eval_c, [arr(x), arr(y), arr(w), len(x), t, int(extrapolate), out])
+        return out[0]
+
+    def barycentric_rational_derivative(
+        x: Sequence[float],
+        y: Sequence[float],
+        w: Sequence[float],
+        t: float,
+        extrapolate: int = 0,
+    ) -> float:
+        """Return the first derivative of the rational interpolant at `t`."""
+        out = arr(1)
+        _run(deriv_c, [arr(x), arr(y), arr(w), len(x), t, int(extrapolate), out])
+        return out[0]
+
+    def floater_hormann(
+        x: Sequence[float],
+        y: Sequence[float],
+        d: int,
+        t: float,
+        extrapolate: int = 0,
+    ) -> float:
+        """Return the Floater-Hormann interpolant of blending degree `d` at `t`."""
+        out, work = arr(1), arr(len(x))
+        _run(fh_c, [arr(x), arr(y), len(x), d, work, t, int(extrapolate), out])
+        return out[0]
+
+    return (
+        floater_hormann_weights,
+        barycentric_rational_eval,
+        barycentric_rational_derivative,
+        floater_hormann,
+    )
+
+
 def _build(suffix: str) -> dict[str, Callable[..., object]]:
     ctx = _Ctx(suffix)
-    funcs = (*_eval_funcs(ctx), *_fit_funcs(ctx), *_smooth_funcs(ctx))
+    funcs = (
+        *_eval_funcs(ctx),
+        *_fit_funcs(ctx),
+        *_smooth_funcs(ctx),
+        *_rational_funcs(ctx),
+    )
     result: dict[str, Callable[..., object]] = {}
     for f in funcs:
         f.__name__ += suffix
