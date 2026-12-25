@@ -6,6 +6,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 - Gate: when the Ada gnatcheck step fails, it prints each `gnatcheck.out` finding (file, line, column and rule text) and removes an older `gnatcheck.out` before the step runs.
 
+### More functions in COBOL (unreleased)
+
+- New in COBOL: test programs that call more functions of the C header (finite-difference weights, uncertainty forms, B-splines, smoothing splines, AAA, grids in 3 and more dimensions, scattered points). Five functions that take `rm_interp_end` by value cannot be called from COBOL; the page says why. A test reads the C header and fails when a function is not there.
+
 ### More interpolation functions in Go, Ada and Excel
 
 - New in Go (`LinearValuesSorted`, `CubicValuesSorted`), in Ada (`Batch.Linear_Values_Sorted`, `Batch.Cubic_Values_Sorted`; `aaa_fit`, `bspline_value` and the three smoothing-spline functions are `Aaa.Fit`, `Bspline.Value_At` and `Smoothing.Fit_Lambda`, `Fit_Sse`, `Fit_Gcv`) and in Excel (the uncertainty, covariance, influence-weight, finite-difference, `derivative_sampled` and `noise_gain` functions). Each language test reads the C header and fails when a function is missing.
