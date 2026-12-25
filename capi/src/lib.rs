@@ -1716,7 +1716,10 @@ fn nd_outside(code: i32, names: &[&str]) -> Result<ricemath_interp::ndgrid::Outs
         1 => Ok(Outside::Edge),
         2 => Ok(Outside::Extend),
         _ => Err(fault_of(
-            &Error::InvalidInput { name: "outside", reason: "must be 0 (error), 1 (edge) or 2 (extend)" },
+            &Error::InvalidInput {
+                name: "outside",
+                reason: "must be 0 (error), 1 (edge) or 2 (extend)",
+            },
             error_code(6, "outside", names),
         )),
     }
@@ -1729,10 +1732,24 @@ fn rbf_kernel(code: i32, names: &[&str]) -> Result<ricemath_interp::scattered::K
         2 => Ok(Kernel::Gaussian),
         3 => Ok(Kernel::Multiquadric),
         _ => Err(fault_of(
-            &Error::InvalidInput { name: "kernel", reason: "must be 0 to 3" },
+            &Error::InvalidInput {
+                name: "kernel",
+                reason: "must be 0 to 3",
+            },
             error_code(6, "kernel", names),
         )),
     }
+}
+fn p3<T: Copy>(p: &[T], names: &[&str]) -> Result<[T; 3], Fault> {
+    <[T; 3]>::try_from(p).map_err(|_| {
+        fault_of(
+            &Error::InvalidInput {
+                name: "p",
+                reason: "needs 3 values",
+            },
+            error_code(6, "p", names),
+        )
+    })
 }
 // Split the packed axes into slices. The total length must equal the sum of axis_len.
 unsafe fn nd_axes<'a, T>(
@@ -1745,22 +1762,31 @@ unsafe fn nd_axes<'a, T>(
     let lens = unsafe { spl_rd(axis_len, ndim, "axis_len", names)? };
     if ndim == 0 || ndim > 8 {
         return Err(fault_of(
-            &Error::InvalidInput { name: "axes", reason: "needs 1 to 8 axes" },
+            &Error::InvalidInput {
+                name: "axes",
+                reason: "needs 1 to 8 axes",
+            },
             error_code(6, "ndim", names),
         ));
     }
     let mut total = 0usize;
     for &l in lens {
-        total = total.checked_add(l).ok_or_else(|| fault_of(
-            &Error::InvalidInput { name: "axes", reason: "is too large" },
-            error_code(6, "axis_len", names)))?;
+        total = total.checked_add(l).ok_or_else(|| {
+            fault_of(
+                &Error::InvalidInput {
+                    name: "axes",
+                    reason: "is too large",
+                },
+                error_code(6, "axis_len", names),
+            )
+        })?;
     }
     // SAFETY: the caller guarantees `total` readable values in axes.
     let all = unsafe { spl_rd(axes, total, "axes", names)? };
     let mut out = Vec::with_capacity(ndim);
     let mut at = 0usize;
     for &l in lens {
-        out.push(&all[at..at + l]);
+        out.push(all.get(at..at + l).unwrap_or(&[]));
         at += l;
     }
     Ok(out)
@@ -1801,7 +1827,7 @@ pub extern "C" fn rm_interp_rbf_work_len(kernel: i32, dim: usize, n: usize) -> u
 macro_rules! nd_exports {
     ($t:ty, $lin:ident, $grad:ident, $lin3:ident, $near:ident, $tcs:ident, $tc:ident,
      $rfit:ident, $rval:ident, $idw:ident) => {
-        /// Multilinear value at p (ndim values). axes holds the axes one after the other, axis_len their lengths;
+        /// Multilinear value at p (ndim values). `axes` holds the axes one after the other, `axis_len` their lengths;
         /// z is row-major, last axis fastest; outside is 0 error, 1 edge, 2 extend.
         /// # Safety
         /// Every pointer is valid for its count; out is writable; detail is null or writable.
@@ -1860,7 +1886,7 @@ macro_rules! nd_exports {
                 let p = spl_rd(p, 3, "p", &names)?;
                 spl_out(out, "out", &names)?;
                 let o = nd_outside(outside, &names)?;
-                let v = spl_core(&names, ricemath_interp::ndgrid::linear3(x, y, w, z, [p[0], p[1], p[2]], o))?;
+                let v = spl_core(&names, ricemath_interp::ndgrid::linear3(x, y, w, z, p3(p, &names)?, o))?;
                 for (i, s) in v.iter().enumerate() { out.add(i).write(*s); }
                 Ok(())
             }) }
@@ -1885,7 +1911,7 @@ macro_rules! nd_exports {
                 Ok(())
             }) }
         }
-        /// Tricubic slopes: slopes has nslopes >= rm_interp_tricubic_slopes_len values; work has nwork >= 3 * longest axis.
+        /// Tricubic slopes: slopes has nslopes >= `rm_interp_tricubic_slopes_len` values; work has nwork >= 3 * longest axis.
         /// # Safety
         /// Inputs are readable for their counts; work and slopes are writable and disjoint.
         #[unsafe(no_mangle)]
@@ -1922,12 +1948,12 @@ macro_rules! nd_exports {
                 let p = spl_rd(p, 3, "p", &names)?;
                 spl_out(out, "out", &names)?;
                 let o = nd_outside(outside, &names)?;
-                let v = spl_core(&names, ricemath_interp::ndgrid::tricubic(x, y, w, z, s, [p[0], p[1], p[2]], o))?;
+                let v = spl_core(&names, ricemath_interp::ndgrid::tricubic(x, y, w, z, s, p3(p, &names)?, o))?;
                 for (i, s) in v.iter().enumerate() { out.add(i).write(*s); }
                 Ok(())
             }) }
         }
-        /// Fit an RBF. pts: n*dim values; y: n; work: nwork >= rm_interp_rbf_work_len; coef: ncoef >= rm_interp_rbf_coef_len;
+        /// Fit an RBF. pts: n*dim values; y: n; work: nwork >= `rm_interp_rbf_work_len`; coef: ncoef >= `rm_interp_rbf_coef_len`;
         /// *cond gets the condition estimate. kernel: 0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric.
         /// # Safety
         /// Inputs are readable for their counts; work, coef and cond are writable and disjoint.
@@ -1995,8 +2021,27 @@ macro_rules! nd_exports {
         }
     };
 }
-nd_exports!(f64, rm_interp_linear_nd, rm_interp_linear_nd_grad, rm_interp_linear3, rm_interp_nearest_nd,
-    rm_interp_tricubic_slopes, rm_interp_tricubic, rm_interp_rbf_fit, rm_interp_rbf_value, rm_interp_idw_value);
-nd_exports!(f32, rm_interp_linear_nd_f32, rm_interp_linear_nd_grad_f32, rm_interp_linear3_f32,
-    rm_interp_nearest_nd_f32, rm_interp_tricubic_slopes_f32, rm_interp_tricubic_f32, rm_interp_rbf_fit_f32,
-    rm_interp_rbf_value_f32, rm_interp_idw_value_f32);
+nd_exports!(
+    f64,
+    rm_interp_linear_nd,
+    rm_interp_linear_nd_grad,
+    rm_interp_linear3,
+    rm_interp_nearest_nd,
+    rm_interp_tricubic_slopes,
+    rm_interp_tricubic,
+    rm_interp_rbf_fit,
+    rm_interp_rbf_value,
+    rm_interp_idw_value
+);
+nd_exports!(
+    f32,
+    rm_interp_linear_nd_f32,
+    rm_interp_linear_nd_grad_f32,
+    rm_interp_linear3_f32,
+    rm_interp_nearest_nd_f32,
+    rm_interp_tricubic_slopes_f32,
+    rm_interp_tricubic_f32,
+    rm_interp_rbf_fit_f32,
+    rm_interp_rbf_value_f32,
+    rm_interp_idw_value_f32
+);

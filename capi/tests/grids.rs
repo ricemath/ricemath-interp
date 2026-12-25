@@ -42,31 +42,96 @@ fn given_nd_rows_when_called_through_c_then_agree_within_tolerance() -> Res<()> 
         unsafe {
             match r[0].as_str() {
                 "linear" => {
-                    let s = rm_interp_linear_nd_grad(flat.as_ptr(), lens.as_ptr(), lens.len(), z.as_ptr(), z.len(), p.as_ptr(), p.len(), 0, out.as_mut_ptr(), g.as_mut_ptr(), g.len(), &raw mut d);
+                    let s = rm_interp_linear_nd_grad(
+                        flat.as_ptr(),
+                        lens.as_ptr(),
+                        lens.len(),
+                        z.as_ptr(),
+                        z.len(),
+                        p.as_ptr(),
+                        p.len(),
+                        0,
+                        out.as_mut_ptr(),
+                        g.as_mut_ptr(),
+                        g.len(),
+                        &raw mut d,
+                    );
                     assert_eq!(s, 0);
                     assert!((out[0] - want[0]).abs() <= tol);
                     for k in 0..g.len() {
                         assert!((g[k] - want[1 + k]).abs() <= tol * 8.0);
                     }
-                    let s = rm_interp_linear_nd(flat.as_ptr(), lens.as_ptr(), lens.len(), z.as_ptr(), z.len(), p.as_ptr(), p.len(), 0, out.as_mut_ptr(), null_mut());
+                    let s = rm_interp_linear_nd(
+                        flat.as_ptr(),
+                        lens.as_ptr(),
+                        lens.len(),
+                        z.as_ptr(),
+                        z.len(),
+                        p.as_ptr(),
+                        p.len(),
+                        0,
+                        out.as_mut_ptr(),
+                        null_mut(),
+                    );
                     assert_eq!(s, 0);
                     assert!((out[0] - want[0]).abs() <= tol);
                     lin += 1;
                 }
                 "nearest" => {
-                    let s = rm_interp_nearest_nd(flat.as_ptr(), lens.as_ptr(), lens.len(), z.as_ptr(), z.len(), p.as_ptr(), p.len(), 0, out.as_mut_ptr(), &raw mut d);
+                    let s = rm_interp_nearest_nd(
+                        flat.as_ptr(),
+                        lens.as_ptr(),
+                        lens.len(),
+                        z.as_ptr(),
+                        z.len(),
+                        p.as_ptr(),
+                        p.len(),
+                        0,
+                        out.as_mut_ptr(),
+                        &raw mut d,
+                    );
                     assert_eq!(s, 0);
                     assert_eq!(out[0], want[0]);
                     near += 1;
                 }
                 "cubic3" => {
-                    let n = rm_interp_tricubic_slopes_len(axes[0].len(), axes[1].len(), axes[2].len());
+                    let n =
+                        rm_interp_tricubic_slopes_len(axes[0].len(), axes[1].len(), axes[2].len());
                     let mut slopes = vec![0.0; n];
                     let mut work = vec![0.0; 3 * 8];
-                    let s = rm_interp_tricubic_slopes(axes[0].as_ptr(), axes[0].len(), axes[1].as_ptr(), axes[1].len(), axes[2].as_ptr(), axes[2].len(), z.as_ptr(), z.len(), work.as_mut_ptr(), work.len(), slopes.as_mut_ptr(), n, &raw mut d);
+                    let s = rm_interp_tricubic_slopes(
+                        axes[0].as_ptr(),
+                        axes[0].len(),
+                        axes[1].as_ptr(),
+                        axes[1].len(),
+                        axes[2].as_ptr(),
+                        axes[2].len(),
+                        z.as_ptr(),
+                        z.len(),
+                        work.as_mut_ptr(),
+                        work.len(),
+                        slopes.as_mut_ptr(),
+                        n,
+                        &raw mut d,
+                    );
                     assert_eq!(s, 0);
                     let mut o4 = [0.0_f64; 4];
-                    let s = rm_interp_tricubic(axes[0].as_ptr(), axes[0].len(), axes[1].as_ptr(), axes[1].len(), axes[2].as_ptr(), axes[2].len(), z.as_ptr(), z.len(), slopes.as_ptr(), n, p.as_ptr(), 0, o4.as_mut_ptr(), &raw mut d);
+                    let s = rm_interp_tricubic(
+                        axes[0].as_ptr(),
+                        axes[0].len(),
+                        axes[1].as_ptr(),
+                        axes[1].len(),
+                        axes[2].as_ptr(),
+                        axes[2].len(),
+                        z.as_ptr(),
+                        z.len(),
+                        slopes.as_ptr(),
+                        n,
+                        p.as_ptr(),
+                        0,
+                        o4.as_mut_ptr(),
+                        &raw mut d,
+                    );
                     assert_eq!(s, 0);
                     for k in 0..4 {
                         assert!((o4[k] - want[k]).abs() <= 1e-11 * scale(&z));
@@ -94,15 +159,50 @@ fn given_linear3_when_called_through_c_then_plane_and_gradient() {
     }
     let mut out = [0.0_f64; 4];
     // SAFETY: every pointer is valid for its count.
-    let s = unsafe { rm_interp_linear3(x.as_ptr(), 3, y.as_ptr(), 2, w.as_ptr(), 2, z.as_ptr(), z.len(), [2.0, 1.0, 0.5].as_ptr(), 0, out.as_mut_ptr(), null_mut()) };
+    let s = unsafe {
+        rm_interp_linear3(
+            x.as_ptr(),
+            3,
+            y.as_ptr(),
+            2,
+            w.as_ptr(),
+            2,
+            z.as_ptr(),
+            z.len(),
+            [2.0, 1.0, 0.5].as_ptr(),
+            0,
+            out.as_mut_ptr(),
+            null_mut(),
+        )
+    };
     assert_eq!(s, 0);
     for (g, e) in out.iter().zip([7.5, 2.0, 3.0, -1.0]) {
         assert!((g - e).abs() < 1e-12);
     }
     let mut o32 = [0.0_f32; 4];
-    let (x, y, w, z): (Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>) = (x.iter().map(|&v| v as f32).collect(), y.iter().map(|&v| v as f32).collect(), w.iter().map(|&v| v as f32).collect(), z.iter().map(|&v| v as f32).collect());
+    let (x, y, w, z): (Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>) = (
+        x.iter().map(|&v| v as f32).collect(),
+        y.iter().map(|&v| v as f32).collect(),
+        w.iter().map(|&v| v as f32).collect(),
+        z.iter().map(|&v| v as f32).collect(),
+    );
     // SAFETY: every pointer is valid for its count.
-    let s = unsafe { rm_interp_linear3_f32(x.as_ptr(), 3, y.as_ptr(), 2, w.as_ptr(), 2, z.as_ptr(), z.len(), [2.0f32, 1.0, 0.5].as_ptr(), 0, o32.as_mut_ptr(), null_mut()) };
+    let s = unsafe {
+        rm_interp_linear3_f32(
+            x.as_ptr(),
+            3,
+            y.as_ptr(),
+            2,
+            w.as_ptr(),
+            2,
+            z.as_ptr(),
+            z.len(),
+            [2.0f32, 1.0, 0.5].as_ptr(),
+            0,
+            o32.as_mut_ptr(),
+            null_mut(),
+        )
+    };
     assert_eq!(s, 0);
     assert!((o32[0] - 7.5).abs() < 1e-5);
 }
@@ -116,13 +216,52 @@ fn given_invalid_nd_input_when_called_then_status_and_detail() {
     let mut out = 0.0_f64;
     let mut d = detail();
     // SAFETY: every pointer is valid for its count.
-    let s = unsafe { rm_interp_linear_nd(flat.as_ptr(), lens.as_ptr(), 2, z.as_ptr(), 4, [5.0, 0.5].as_ptr(), 2, 0, &raw mut out, &raw mut d) };
+    let s = unsafe {
+        rm_interp_linear_nd(
+            flat.as_ptr(),
+            lens.as_ptr(),
+            2,
+            z.as_ptr(),
+            4,
+            [5.0, 0.5].as_ptr(),
+            2,
+            0,
+            &raw mut out,
+            &raw mut d,
+        )
+    };
     assert_eq!(rm_interp_error_kind(s), 7);
     // SAFETY: as above; the outside code is bad.
-    let s = unsafe { rm_interp_linear_nd(flat.as_ptr(), lens.as_ptr(), 2, z.as_ptr(), 4, [0.5, 0.5].as_ptr(), 2, 9, &raw mut out, null_mut()) };
+    let s = unsafe {
+        rm_interp_linear_nd(
+            flat.as_ptr(),
+            lens.as_ptr(),
+            2,
+            z.as_ptr(),
+            4,
+            [0.5, 0.5].as_ptr(),
+            2,
+            9,
+            &raw mut out,
+            null_mut(),
+        )
+    };
     assert_eq!(rm_interp_error_kind(s), 6);
     // SAFETY: a null axes pointer is reported, not read.
-    let s = unsafe { rm_interp_linear_nd(core::ptr::null(), lens.as_ptr(), 2, z.as_ptr(), 4, [0.5, 0.5].as_ptr(), 2, 0, &raw mut out, null_mut()) };
+    let s = unsafe {
+        rm_interp_linear_nd(
+            core::ptr::null(),
+            lens.as_ptr(),
+            2,
+            z.as_ptr(),
+            4,
+            [0.5, 0.5].as_ptr(),
+            2,
+            0,
+            &raw mut out,
+            null_mut(),
+        )
+    };
     assert_eq!(rm_interp_error_kind(s), 9);
 }
 
@@ -137,7 +276,10 @@ fn given_scattered_rows_when_called_through_c_then_agree_within_tolerance() -> R
         let mut out = 0.0_f64;
         let mut d = detail();
         if r[0] == "rbf" {
-            let kernel = ["thin_plate", "cubic", "gaussian", "multiquadric"].iter().position(|k| *k == r[1]).unwrap() as i32;
+            let kernel = ["thin_plate", "cubic", "gaussian", "multiquadric"]
+                .iter()
+                .position(|k| *k == r[1])
+                .unwrap() as i32;
             let (shape, smooth): (f64, f64) = (r[3].parse()?, r[4].parse()?);
             let n = y.len();
             let mut work = vec![0.0; rm_interp_rbf_work_len(kernel, dim, n)];
@@ -145,9 +287,34 @@ fn given_scattered_rows_when_called_through_c_then_agree_within_tolerance() -> R
             let mut cond = 0.0_f64;
             // SAFETY: every pointer is valid for its count.
             unsafe {
-                let s = rm_interp_rbf_fit(kernel, dim, pts.as_ptr(), y.as_ptr(), n, shape, smooth, work.as_mut_ptr(), work.len(), coef.as_mut_ptr(), coef.len(), &raw mut cond, &raw mut d);
+                let s = rm_interp_rbf_fit(
+                    kernel,
+                    dim,
+                    pts.as_ptr(),
+                    y.as_ptr(),
+                    n,
+                    shape,
+                    smooth,
+                    work.as_mut_ptr(),
+                    work.len(),
+                    coef.as_mut_ptr(),
+                    coef.len(),
+                    &raw mut cond,
+                    &raw mut d,
+                );
                 assert_eq!(s, 0);
-                let s = rm_interp_rbf_value(kernel, dim, pts.as_ptr(), n, coef.as_ptr(), coef.len(), shape, q.as_ptr(), &raw mut out, &raw mut d);
+                let s = rm_interp_rbf_value(
+                    kernel,
+                    dim,
+                    pts.as_ptr(),
+                    n,
+                    coef.as_ptr(),
+                    coef.len(),
+                    shape,
+                    q.as_ptr(),
+                    &raw mut out,
+                    &raw mut d,
+                );
                 assert_eq!(s, 0);
             }
             assert!((out - want).abs() / (1.0 + want.abs()) < 1e-8);
@@ -155,7 +322,18 @@ fn given_scattered_rows_when_called_through_c_then_agree_within_tolerance() -> R
         } else {
             let power: u32 = r[4].parse()?;
             // SAFETY: every pointer is valid for its count.
-            let s = unsafe { rm_interp_idw_value(dim, pts.as_ptr(), y.as_ptr(), y.len(), power, q.as_ptr(), &raw mut out, &raw mut d) };
+            let s = unsafe {
+                rm_interp_idw_value(
+                    dim,
+                    pts.as_ptr(),
+                    y.as_ptr(),
+                    y.len(),
+                    power,
+                    q.as_ptr(),
+                    &raw mut out,
+                    &raw mut d,
+                )
+            };
             assert_eq!(s, 0);
             assert!((out - want).abs() <= 1e-13 * (1.0 + want.abs()));
             idw += 1;
@@ -171,15 +349,58 @@ fn given_invalid_scattered_input_when_called_then_status() {
     let y = [1.0, 2.0, 3.0];
     let mut out = 0.0_f64;
     // SAFETY: every pointer is valid for its count; power 0 is invalid.
-    let s = unsafe { rm_interp_idw_value(1, pts.as_ptr(), y.as_ptr(), 3, 0, [0.5].as_ptr(), &raw mut out, null_mut()) };
+    let s = unsafe {
+        rm_interp_idw_value(
+            1,
+            pts.as_ptr(),
+            y.as_ptr(),
+            3,
+            0,
+            [0.5].as_ptr(),
+            &raw mut out,
+            null_mut(),
+        )
+    };
     assert_eq!(rm_interp_error_kind(s), 6);
     let mut work = vec![0.0; rm_interp_rbf_work_len(1, 1, 3)];
     let mut coef = vec![0.0; rm_interp_rbf_coef_len(1, 1, 3)];
     let mut cond = 0.0_f64;
     // SAFETY: as above; the points 1 and 2 are equal.
-    let s = unsafe { rm_interp_rbf_fit(1, 1, pts.as_ptr(), y.as_ptr(), 3, 1.0, 0.0, work.as_mut_ptr(), work.len(), coef.as_mut_ptr(), coef.len(), &raw mut cond, null_mut()) };
+    let s = unsafe {
+        rm_interp_rbf_fit(
+            1,
+            1,
+            pts.as_ptr(),
+            y.as_ptr(),
+            3,
+            1.0,
+            0.0,
+            work.as_mut_ptr(),
+            work.len(),
+            coef.as_mut_ptr(),
+            coef.len(),
+            &raw mut cond,
+            null_mut(),
+        )
+    };
     assert_ne!(s, 0);
     // SAFETY: a kernel code of 7 is invalid.
-    let s = unsafe { rm_interp_rbf_fit(7, 1, pts.as_ptr(), y.as_ptr(), 3, 1.0, 0.0, work.as_mut_ptr(), work.len(), coef.as_mut_ptr(), coef.len(), &raw mut cond, null_mut()) };
+    let s = unsafe {
+        rm_interp_rbf_fit(
+            7,
+            1,
+            pts.as_ptr(),
+            y.as_ptr(),
+            3,
+            1.0,
+            0.0,
+            work.as_mut_ptr(),
+            work.len(),
+            coef.as_mut_ptr(),
+            coef.len(),
+            &raw mut cond,
+            null_mut(),
+        )
+    };
     assert_eq!(rm_interp_error_kind(s), 6);
 }
