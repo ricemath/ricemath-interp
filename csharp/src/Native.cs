@@ -262,4 +262,88 @@ internal static unsafe partial class Native
     [LibraryImport(Lib)]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial int rm_interp_smoothing_spline_gcv_f32(float* x, float* y, float* w, nuint n, float param, float* fit, float* slopes, float* work, nuint nwork, float* info, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_linear_nd(double* axes, nuint* axis_len, nuint ndim, double* z, nuint nz, double* p, nuint np, int outside, double* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_linear_nd_grad(double* axes, nuint* axis_len, nuint ndim, double* z, nuint nz, double* p, nuint np, int outside, double* outv, double* grad, nuint ngrad, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_linear3(double* x, nuint nx, double* y, nuint ny, double* w, nuint nw, double* z, nuint nz, double* p, int outside, double* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_nearest_nd(double* axes, nuint* axis_len, nuint ndim, double* z, nuint nz, double* p, nuint np, int outside, double* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_tricubic_slopes(double* x, nuint nx, double* y, nuint ny, double* w, nuint nw, double* z, nuint nz, double* work, nuint nwork, double* slopes, nuint nslopes, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_tricubic(double* x, nuint nx, double* y, nuint ny, double* w, nuint nw, double* z, nuint nz, double* slopes, nuint nslopes, double* p, int outside, double* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_rbf_fit(int kernel, nuint dim, double* pts, double* y, nuint n, double shape, double smoothing, double* work, nuint nwork, double* coef, nuint ncoef, double* cond, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_rbf_value(int kernel, nuint dim, double* pts, nuint n, double* coef, nuint ncoef, double shape, double* p, double* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_idw_value(nuint dim, double* pts, double* y, nuint n, uint power, double* p, double* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_linear_nd_f32(float* axes, nuint* axis_len, nuint ndim, float* z, nuint nz, float* p, nuint np, int outside, float* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_linear_nd_grad_f32(float* axes, nuint* axis_len, nuint ndim, float* z, nuint nz, float* p, nuint np, int outside, float* outv, float* grad, nuint ngrad, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_linear3_f32(float* x, nuint nx, float* y, nuint ny, float* w, nuint nw, float* z, nuint nz, float* p, int outside, float* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_nearest_nd_f32(float* axes, nuint* axis_len, nuint ndim, float* z, nuint nz, float* p, nuint np, int outside, float* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_tricubic_slopes_f32(float* x, nuint nx, float* y, nuint ny, float* w, nuint nw, float* z, nuint nz, float* work, nuint nwork, float* slopes, nuint nslopes, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_tricubic_f32(float* x, nuint nx, float* y, nuint ny, float* w, nuint nw, float* z, nuint nz, float* slopes, nuint nslopes, float* p, int outside, float* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_rbf_fit_f32(int kernel, nuint dim, float* pts, float* y, nuint n, float shape, float smoothing, float* work, nuint nwork, float* coef, nuint ncoef, float* cond, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_rbf_value_f32(int kernel, nuint dim, float* pts, nuint n, float* coef, nuint ncoef, float shape, float* p, float* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_idw_value_f32(nuint dim, float* pts, float* y, nuint n, uint power, float* p, float* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial nuint rm_interp_tricubic_slopes_len(nuint nx, nuint ny, nuint nw);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial nuint rm_interp_rbf_coef_len(int kernel, nuint dim, nuint n);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial nuint rm_interp_rbf_work_len(int kernel, nuint dim, nuint n);
 }
