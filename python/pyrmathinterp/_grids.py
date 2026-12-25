@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from ._errors import check
 from ._native import LIB, SCALARS, Detail
-from ._types import Kernel, Outside, RbfFit
+from ._types import Outside, RbfFit
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
