@@ -3,18 +3,22 @@
 use core::ptr::null_mut;
 use ricemath_interp_capi::*;
 
-fn list(s: &str) -> Vec<f64> {
-    s.split(';').map(|v| v.parse().expect("number")).collect()
+#[cfg(test)]
+mod helpers {
+    pub(super) fn list(s: &str) -> Vec<f64> {
+        s.split(';').map(|v| v.parse().expect("number")).collect()
+    }
+    pub(super) fn rows(file: &str) -> Vec<Vec<String>> {
+        let path = format!("{}/../tests/{file}", env!("CARGO_MANIFEST_DIR"));
+        std::fs::read_to_string(&path)
+            .unwrap()
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .map(|l| l.split('\t').map(str::to_owned).collect())
+            .collect()
+    }
 }
-fn rows(file: &str) -> Vec<Vec<String>> {
-    let path = format!("{}/../tests/{file}", env!("CARGO_MANIFEST_DIR"));
-    std::fs::read_to_string(&path)
-        .unwrap_or_else(|e| panic!("{path}: {e}"))
-        .lines()
-        .filter(|l| !l.starts_with('#'))
-        .map(|l| l.split('\t').map(str::to_owned).collect())
-        .collect()
-}
+use helpers::{list, rows};
 fn detail() -> RmInterpErrorDetail {
     // SAFETY: the struct holds integers, floats and byte arrays; all-zero is valid.
     unsafe { core::mem::zeroed() }
