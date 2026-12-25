@@ -925,6 +925,29 @@ fprintf('%.6f\n', ricemath.interp.floater_hormann(x, x .^ 2, 4, 2.5));
 6.250000
 ```
 
+## Uncertainty, derivatives, AAA, n-dimensional grids and scattered points
+
+**In plain words:** These functions give the same results as the C functions with the same names. Each one takes real vectors and scalars, in double or single precision. A grid or a point set has no cell array: you give flat vectors, as the table shows. A result with an uncertainty is a struct with `value` and `uncertainty`; `pchip_u` and `akima_u` add `rule_switch` (1 when the slope rule switches). The end rule of a cubic spline is three inputs: `kind` (0 not-a-knot, 1 natural, 2 clamped, 3 second derivative), `left` and `right`.
+
+| Call | Result |
+|---|---|
+| `linear_u(x, y, u_y, xq)`, `linear_u_cov(x, y, cov, xq)`, `linear_u_xq(x, y, u_y, xq, u_xq)` | struct: linear value and its uncertainty |
+| `covariance_between_linear(x, u_y, xq1, xq2)` | covariance of two linear values |
+| `cubic_u(x, y, u_y, kind, left, right, xq)`, `cubic_u_cov(x, y, cov, kind, left, right, xq)`, `cubic_u_xq(x, y, u_y, kind, left, right, xq, u_xq)` | struct: cubic spline value and its uncertainty |
+| `covariance_between_cubic(x, u_y, kind, left, right, xq1, xq2)` | covariance of two cubic spline values |
+| `pchip_u(x, y, u_y, xq)`, `pchip_u_xq(x, y, u_y, xq, u_xq)`, `akima_u(x, y, u_y, xq)`, `akima_u_xq(x, y, u_y, xq, u_xq)` | struct: value, uncertainty, rule_switch |
+| `influence_weights_linear(x, xq)`, `influence_weights_cubic(x, kind, left, right, xq)` | column vector of numel(x) weights of the table values |
+| `fd_weights(x0, nodes, order)`, `fd_weights_all_orders(x0, nodes, order)`, `fd_stencil_uniform(order, accuracy, kind)`, `noise_gain(weights)` | finite-difference weights (a row, a matrix of order+1 rows, a column) and the noise gain |
+| `derivative_sampled(x, y, order, points)`, `derivative_sampled_u(x, y, u_y, order, points)`, `derivative_at(x, y, xq, order, points)`, `derivative_at_u(x, y, u_y, xq, order, points)` | derivative at every sample, or at `xq` (with uncertainty for the `_u` forms) |
+| `aaa_fit(z, f, tolerance, max_degree)`, `aaa_eval(fit, x)` | AAA fit vector (3*m values) and its value at `x` |
+| `linear_nd(axes, axis_len, z, p, outside)`, `linear_nd_grad(...)`, `nearest_nd(...)` | value (struct with `value` and `grad` for `linear_nd_grad`) on a grid of 1 to 8 axes. `axes` holds all axes one after the other; `axis_len` holds their lengths; `z` is row-major with the last axis fastest |
+| `linear3(x, y, w, z, p, outside)`, `tricubic_slopes(x, y, w, z)`, `tricubic(x, y, w, z, slopes, p, outside)` | column vector [value; d/dx; d/dy; d/dw], or the slopes vector |
+| `rbf_fit(kernel, dim, pts, y, shape, smoothing)`, `rbf_value(kernel, dim, pts, coef, shape, p)`, `idw_value(dim, pts, y, power, p)` | struct with `coef` and `cond`, or the value at `p`. `pts` holds the points one after the other |
+
+Errors use the identifier `ricemath:interp:<kind>`, as for the other functions. A code or count input that is not a whole number gives `invalid_input`.
+
+Some C functions have no MATLAB function, each for a reason. The length functions (`aaa_work_len`, `bspline_work_len`, `smoothing_spline_work_len`, `rbf_tail_len`, `rbf_coef_len`, `rbf_work_len`, `tricubic_slopes_len`) are not needed, because the gateway makes its own work space. `status_name`, `error_kind` and `error_kind_name` are not needed, because the error identifier and message carry the kind.
+
 ## Errors
 
 One output, `out = ricemath.interp.linear_eval(x,y,t)`, throws the Rust Display
