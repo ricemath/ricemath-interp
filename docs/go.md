@@ -128,6 +128,18 @@ pts := []float64{0, 1}
 fmt.Println(interp.IDWValue(1, pts, []float64{10, 20}, 2, []float64{0.5})) // 15 <nil>
 ```
 
+## Rational interpolation without poles
+
+`FloaterHormannWeights(x, d, w)` writes the weights of the Floater-Hormann rational function into `w` (one for each node). `x` is strictly increasing; `d` is an integer from 0 to n-1, and 3 is a good start. `BarycentricRationalEval(x, y, w, t, outside)` gives the value at `t`, and `BarycentricRationalDerivative` gives the slope. `FloaterHormann(x, y, d, w, t, outside)` does the weights and the value in one call; `w` is a work slice of the length of `x`. The call is generic over `float32` and `float64`. `outside` is `OutsideError` or the extend rule. Errors are the same as for the Rust functions: too few nodes, nodes that do not increase, a value that is not finite, `d` above n-1, and a short `w`.
+
+```go
+x := []float64{0, 1, 2, 3, 4}
+y := []float64{0, 1, 4, 9, 16}
+w := make([]float64, len(x))
+v, _ := interp.FloaterHormann(x, y, 4, w, 2.5, interp.OutsideError)
+fmt.Printf("%.6f\n", v) // 6.250000
+```
+
 ## Errors
 
 Each Rust error variant is a Go sentinel and a pointer type. `errors.Is` matches the sentinel. `errors.As` gives the fields.

@@ -6,6 +6,8 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 - New in C, C#, Java, Python, Perl, R, Fortran, COBOL, MATLAB and Octave, and Excel (`INTERP.FLOATER_HORMANN` and three more): `floater_hormann_weights`, `barycentric_rational_eval`, `barycentric_rational_derivative` and `floater_hormann` for rational interpolation without poles.
 
+- New in Go, Ada, WebAssembly and JavaScript, and the Excel add-in (Office): the four rational interpolation functions.
+
 ## C, C#, Java and Python (unreleased)
 
 - New in the C library, C#, Java and Python: grids in 3 and more dimensions (`linear_nd`, `linear_nd_grad`, `linear3`, `nearest_nd`, `tricubic_slopes`, `tricubic`) and scattered points (`rbf_fit`, `rbf_value`, `idw_value`), each with a `float` form. No present function changed.

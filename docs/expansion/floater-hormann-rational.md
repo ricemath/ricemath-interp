@@ -21,6 +21,10 @@ cancels in the result.
 Languages after Rust read these signatures. The C, Python, Go and other bindings are not part of this
 task.
 
+Languages that have the functions now: C and the languages over the C library (earlier task), Go
+(`go/rational.go`), Ada (`ada/src/ricemath_interp-rational.ads`), WebAssembly and JavaScript
+(`wasm/js/interp.js`, functions 39 to 42) and the Excel add-in (`excel/src/rational.ts`).
+
 ## Measured accuracy (Rust tests in `tests/rational.rs`)
 
 | Check | Result |
