@@ -3,3 +3,4 @@ Read xll.c/harness/replay; design: add a generic ABI path (arrays + scalars) per
 turn ~14: designing generic Q-args dispatcher in excel-xll/src/xll_more.h
 - 2026-12-25T19:27:13Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-1a89cf5fa8d74e6bb7015abcc9b4a798.md.
 wrote xll_more.h (50 ops); next: udf_list entries, xll.c includes/types, harness, coverage test, docs
+harness: more_udfs added; next build+run under wine, coverage test, docs
