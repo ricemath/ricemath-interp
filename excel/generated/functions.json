@@ -985,6 +985,155 @@
       }
     },
     {
+      "id": "FLOATER_HORMANN_WEIGHTS",
+      "name": "FLOATER_HORMANN_WEIGHTS",
+      "description": "Find the weights of the Floater-Hormann rational interpolant, which has no poles.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row; at least 2.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "d",
+          "description": "Blending degree, integer from 0 to the node count minus 1 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BARYCENTRIC_RATIONAL_EVAL",
+      "name": "BARYCENTRIC_RATIONAL_EVAL",
+      "description": "Evaluate a barycentric rational interpolant with weights that you give.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values at the nodes in y units; the same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "w",
+          "description": "Finite weights, one per node (dimensionless).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite point in x units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "extrapolate",
+          "description": "Dimensionless integer: 0 error outside the nodes, 1 evaluate the rational function there.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BARYCENTRIC_RATIONAL_DERIVATIVE",
+      "name": "BARYCENTRIC_RATIONAL_DERIVATIVE",
+      "description": "Evaluate the slope of a barycentric rational interpolant with weights that you give.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values at the nodes in y units; the same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "w",
+          "description": "Finite weights, one per node (dimensionless).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite point in x units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "extrapolate",
+          "description": "Dimensionless integer: 0 error outside the nodes, 1 evaluate the rational function there.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "FLOATER_HORMANN",
+      "name": "FLOATER_HORMANN",
+      "description": "Interpolate with the Floater-Hormann rational function, which has no poles.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values at the nodes in y units; the same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "d",
+          "description": "Blending degree, integer from 0 to the node count minus 1 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "t",
+          "description": "Finite point in x units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "extrapolate",
+          "description": "Dimensionless integer: 0 error outside the nodes, 1 evaluate the rational function there.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
       "id": "BSPLINE_BASIS",
       "name": "BSPLINE_BASIS",
       "description": "Evaluate the B-spline basis functions that are not zero at a point.",
