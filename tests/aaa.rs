@@ -153,10 +153,6 @@ fn work_len_formula_and_saturation() {
 }
 
 #[test]
-#[expect(
-    clippy::cognitive_complexity,
-    reason = "one list of invalid inputs, one assert each"
-)]
 fn invalid_inputs_give_errors() {
     let z = [0.0, 1.0, 2.0, 3.0];
     let f = [1.0, 2.0, 3.0, 5.0];
@@ -202,6 +198,17 @@ fn invalid_inputs_give_errors() {
             index: 1
         })
     ));
+}
+
+#[test]
+fn invalid_limits_give_errors() {
+    let z = [0.0, 1.0, 2.0, 3.0];
+    let f = [1.0, 2.0, 3.0, 5.0];
+    let mut out = [0.0; 12];
+    let mut work = [0.0; 200];
+    let run = |z: &[f64], f: &[f64], tol: f64, deg: usize, out: &mut [f64], work: &mut [f64]| {
+        aaa_fit(z, f, tol, deg, out, work)
+    };
     for tol in [-1.0, f64::NAN, f64::INFINITY] {
         assert!(matches!(
             run(&z, &f, tol, 4, &mut out, &mut work),

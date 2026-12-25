@@ -35,10 +35,6 @@
 //!
 //! The samples `z` are real and all different; the values `f` are real. Units are those of
 //! the data; `z` and `f` may have different units.
-#![expect(
-    clippy::indexing_slicing,
-    reason = "every index is below a length that aaa_fit and aaa_eval check at entry (n, max_degree, out, work)"
-)]
 
 use crate::error::Error;
 use crate::float::Float;
@@ -84,10 +80,23 @@ fn invalid(name: &'static str, reason: &'static str) -> Error {
     Error::InvalidInput { name, reason }
 }
 
-fn dot<T: Float>(a: &[T], b: &[T]) -> T {
+/// Reads `s[i]`; an index out of range reads 0 (the callers check every length first).
+fn rd<T: Float>(s: &[T], i: usize) -> T {
+    s.get(i).copied().unwrap_or(T::ZERO)
+}
+
+/// Writes `s[i] = v`; an index out of range writes nothing.
+fn wr<T: Float>(s: &mut [T], i: usize, v: T) {
+    if let Some(slot) = s.get_mut(i) {
+        *slot = v;
+    }
+}
+
+/// Dot product of `len` numbers of `a` from `ia` and of `b` from `ib`.
+fn dot_at<T: Float>(a: &[T], ia: usize, b: &[T], ib: usize, len: usize) -> T {
     let mut s = T::ZERO;
-    for (x, y) in a.iter().zip(b) {
-        s = x.mul_add(*y, s);
+    for t in 0..len {
+        s = rd(a, ia + t).mul_add(rd(b, ib + t), s);
     }
     s
 }
@@ -97,38 +106,53 @@ fn dot<T: Float>(a: &[T], b: &[T]) -> T {
 fn triangular<T: Float>(a: &mut [T], ld: usize, n: usize, m: usize, u: &mut [T]) {
     for k in 0..n.min(m) {
         let col = k * ld;
-        let norm = dot(&a[col + k..col + n], &a[col + k..col + n]).sqrt();
+        let len = n - k;
+        let norm = dot_at(a, col + k, a, col + k, len).sqrt();
         if norm == T::ZERO {
             continue;
         }
-        let alpha = if a[col + k] > T::ZERO { -norm } else { norm };
-        a[col + k] -= alpha;
-        let vv = dot(&a[col + k..col + n], &a[col + k..col + n]);
+        let head = rd(a, col + k);
+        let alpha = if head > T::ZERO { -norm } else { norm };
+        wr(a, col + k, head - alpha);
+        let vv = dot_at(a, col + k, a, col + k, len);
         if vv == T::ZERO {
-            a[col + k] = alpha;
+            wr(a, col + k, alpha);
             continue;
         }
         for c in (k + 1)..m {
             let cc = c * ld;
-            let s = T::TWO * dot(&a[col + k..col + n], &a[cc + k..cc + n]) / vv;
+            let s = T::TWO * dot_at(a, col + k, a, cc + k, len) / vv;
             for i in k..n {
-                let vi = a[col + i];
-                a[cc + i] -= s * vi;
+                let vi = rd(a, col + i);
+                wr(a, cc + i, rd(a, cc + i) - s * vi);
             }
         }
-        a[col + k] = alpha;
+        wr(a, col + k, alpha);
         for i in (k + 1)..n {
-            a[col + i] = T::ZERO;
+            wr(a, col + i, T::ZERO);
         }
     }
     for j in 0..m {
         for i in 0..m {
-            u[i + j * m] = if i <= j && i < n {
-                a[i + j * ld]
+            let x = if i <= j && i < n {
+                rd(a, i + j * ld)
             } else {
                 T::ZERO
             };
+            wr(u, i + j * m, x);
         }
+    }
+}
+
+/// Rotates the columns at offsets `cp` and `cq` (length `m`) of `u` and of `v` by `(c, s)`.
+fn rotate<T: Float>(u: &mut [T], v: &mut [T], (cp, cq): (usize, usize), m: usize, (c, s): (T, T)) {
+    for i in 0..m {
+        let (a, b) = (rd(u, cp + i), rd(u, cq + i));
+        wr(u, cp + i, c * a - s * b);
+        wr(u, cq + i, s * a + c * b);
+        let (a, b) = (rd(v, cp + i), rd(v, cq + i));
+        wr(v, cp + i, c * a - s * b);
+        wr(v, cq + i, s * a + c * b);
     }
 }
 
@@ -136,8 +160,8 @@ fn triangular<T: Float>(a: &mut [T], ld: usize, n: usize, m: usize, u: &mut [T])
 /// the identity. Returns the index of the column of smallest norm; its column in `v` is the
 /// right singular vector of the smallest singular value.
 fn smallest_vector<T: Float>(u: &mut [T], v: &mut [T], m: usize) -> usize {
-    for (i, slot) in v.iter_mut().enumerate().take(m * m) {
-        *slot = if i % (m + 1) == 0 { T::ONE } else { T::ZERO };
+    for i in 0..m * m {
+        wr(v, i, if i % (m + 1) == 0 { T::ONE } else { T::ZERO });
     }
     let eps = T::EPSILON;
     for _ in 0..MAX_SWEEPS {
@@ -145,9 +169,9 @@ fn smallest_vector<T: Float>(u: &mut [T], v: &mut [T], m: usize) -> usize {
         for p in 0..m {
             for q in (p + 1)..m {
                 let (cp, cq) = (p * m, q * m);
-                let alpha = dot(&u[cp..cp + m], &u[cp..cp + m]);
-                let beta = dot(&u[cq..cq + m], &u[cq..cq + m]);
-                let gamma = dot(&u[cp..cp + m], &u[cq..cq + m]);
+                let alpha = dot_at(u, cp, u, cp, m);
+                let beta = dot_at(u, cq, u, cq, m);
+                let gamma = dot_at(u, cp, u, cq, m);
                 if gamma == T::ZERO || gamma.abs() <= eps * alpha.sqrt() * beta.sqrt() {
                     continue;
                 }
@@ -156,15 +180,7 @@ fn smallest_vector<T: Float>(u: &mut [T], v: &mut [T], m: usize) -> usize {
                 let t0 = T::ONE / (zeta.abs() + (T::ONE + zeta * zeta).sqrt());
                 let t = if zeta < T::ZERO { -t0 } else { t0 };
                 let c = T::ONE / (T::ONE + t * t).sqrt();
-                let s = c * t;
-                for i in 0..m {
-                    let (a, b) = (u[cp + i], u[cq + i]);
-                    u[cp + i] = c * a - s * b;
-                    u[cq + i] = s * a + c * b;
-                    let (a, b) = (v[cp + i], v[cq + i]);
-                    v[cp + i] = c * a - s * b;
-                    v[cq + i] = s * a + c * b;
-                }
+                rotate(u, v, (cp, cq), m, (c, c * t));
             }
         }
         if !rotated {
@@ -174,13 +190,139 @@ fn smallest_vector<T: Float>(u: &mut [T], v: &mut [T], m: usize) -> usize {
     let mut best = 0;
     let mut best_norm = T::MAX;
     for j in 0..m {
-        let nj = dot(&u[j * m..j * m + m], &u[j * m..j * m + m]);
+        let nj = dot_at(u, j * m, u, j * m, m);
         if nj < best_norm {
             best_norm = nj;
             best = j;
         }
     }
     best
+}
+
+/// Tells whether sample `i` is one of the first `m` support indices.
+fn is_support(idx: &[usize], m: usize, i: usize) -> bool {
+    idx.iter().take(m).any(|&s| s == i)
+}
+
+/// The matrix `A_ij = (f_i - f_j)/(z_i - z_j)` of the other samples (column-major, leading
+/// dimension `n`). Returns the number of rows.
+fn build_a<T: Float>(z: &[T], f: &[T], idx: &[usize], m: usize, a: &mut [T]) -> usize {
+    let n = z.len();
+    let mut rows = 0;
+    for i in 0..n {
+        if is_support(idx, m, i) {
+            continue;
+        }
+        for (j, &sj) in idx.iter().take(m).enumerate() {
+            let x = (rd(f, i) - rd(f, sj)) / (rd(z, i) - rd(z, sj));
+            wr(a, rows + j * n, x);
+        }
+        rows += 1;
+    }
+    rows
+}
+
+/// Sets `r` to the fit at every sample (the stored value at a support point) and returns the
+/// largest error at the other samples.
+fn update_r<T: Float>(
+    (z, f): (&[T], &[T]),
+    idx: &[usize],
+    w: &[T],
+    r: &mut [T],
+) -> Result<T, Error> {
+    let m = w.len();
+    let mut err = T::ZERO;
+    for i in 0..z.len() {
+        if is_support(idx, m, i) {
+            wr(r, i, rd(f, i));
+            continue;
+        }
+        let (mut num, mut den) = (T::ZERO, T::ZERO);
+        for (j, &sj) in idx.iter().take(m).enumerate() {
+            let c = rd(w, j) / (rd(z, i) - rd(z, sj));
+            num += c * rd(f, sj);
+            den += c;
+        }
+        let value = num / den;
+        if !value.is_finite() {
+            return Err(Error::OutOfRange { name: "value" });
+        }
+        wr(r, i, value);
+        let e = (rd(f, i) - value).abs();
+        err = if e > err { e } else { err };
+    }
+    Ok(err)
+}
+
+/// The index of the sample with the largest `|f_i - r_i|`.
+fn worst_index<T: Float>(f: &[T], r: &[T]) -> usize {
+    let mut pick = 0;
+    let mut worst = -T::ONE;
+    for i in 0..f.len() {
+        let e = (rd(f, i) - rd(r, i)).abs();
+        if e > worst {
+            worst = e;
+            pick = i;
+        }
+    }
+    pick
+}
+
+/// Checks every argument of `aaa_fit`.
+fn check_fit<T: Float>(
+    (z, f): (&[T], &[T]),
+    tolerance: T,
+    max_degree: usize,
+    (out_len, work_len): (usize, usize),
+) -> Result<(), Error> {
+    let n = z.len();
+    if f.len() != n {
+        return Err(Error::LengthMismatch {
+            name: "f",
+            expected: n,
+            got: f.len(),
+        });
+    }
+    if n < 2 {
+        return Err(Error::TooFewPoints {
+            name: "z",
+            count: n,
+            needed: 2,
+        });
+    }
+    if let Some(index) = z.iter().position(|v| !v.is_finite()) {
+        return Err(Error::NotFinite { name: "z", index });
+    }
+    if let Some(index) = f.iter().position(|v| !v.is_finite()) {
+        return Err(Error::NotFinite { name: "f", index });
+    }
+    if !tolerance.is_finite() || tolerance < T::ZERO {
+        return Err(invalid("tolerance", "must be finite and 0 or more"));
+    }
+    if max_degree == 0 || max_degree > MAX_DEGREE {
+        return Err(invalid("max_degree", "must be 1 to 60"));
+    }
+    if out_len < 3 * max_degree {
+        return Err(Error::BufferTooShort {
+            name: "out",
+            needed: 3 * max_degree,
+            got: out_len,
+        });
+    }
+    let need = aaa_work_len(n, max_degree);
+    if work_len < need {
+        return Err(Error::BufferTooShort {
+            name: "work",
+            needed: need,
+            got: work_len,
+        });
+    }
+    for (i, x) in z.iter().enumerate() {
+        if z.iter().take(i).any(|p| p == x) {
+            return Err(invalid("z", "sample points must be all different"));
+        }
+    }
+    Ok(())
 }
 
 /// Fits a rational approximation to the samples `(z_i, f_i)` and returns the number `m` of
@@ -232,10 +374,6 @@ fn smallest_vector<T: Float>(u: &mut [T], v: &mut [T], m: usize) -> usize {
 ///
 /// - [`aaa_eval`]: the value of the fit.
 /// - [`aaa_work_len`]: the length of `work`.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one loop of the method; the steps share many slices"
-)]
 pub fn aaa_fit<T: Float>(
     z: &[T],
     f: &[T],
@@ -244,60 +382,14 @@ pub fn aaa_fit<T: Float>(
     out: &mut [T],
     work: &mut [T],
 ) -> Result<usize, Error> {
+    check_fit((z, f), tolerance, max_degree, (out.len(), work.len()))?;
     let n = z.len();
-    if f.len() != n {
-        return Err(Error::LengthMismatch {
-            name: "f",
-            expected: n,
-            got: f.len(),
-        });
-    }
-    if n < 2 {
-        return Err(Error::TooFewPoints {
-            name: "z",
-            count: n,
-            needed: 2,
-        });
-    }
-    if let Some(index) = z.iter().position(|v| !v.is_finite()) {
-        return Err(Error::NotFinite { name: "z", index });
-    }
-    if let Some(index) = f.iter().position(|v| !v.is_finite()) {
-        return Err(Error::NotFinite { name: "f", index });
-    }
-    if !tolerance.is_finite() || tolerance < T::ZERO {
-        return Err(invalid("tolerance", "must be finite and 0 or more"));
-    }
-    if max_degree == 0 || max_degree > MAX_DEGREE {
-        return Err(invalid("max_degree", "must be 1 to 60"));
-    }
-    if out.len() < 3 * max_degree {
-        return Err(Error::BufferTooShort {
-            name: "out",
-            needed: 3 * max_degree,
-            got: out.len(),
-        });
-    }
-    let need = aaa_work_len(n, max_degree);
-    if work.len() < need {
-        return Err(Error::BufferTooShort {
-            name: "work",
-            needed: need,
-            got: work.len(),
-        });
-    }
-    for i in 1..n {
-        if z[..i].contains(&z[i]) {
-            return Err(invalid("z", "sample points must be all different"));
-        }
-    }
-
     let dmax = max_degree.min(n - 1);
     let (r, rest) = work.split_at_mut(n);
     let (a, rest) = rest.split_at_mut(n * max_degree);
     let (u, rest) = rest.split_at_mut(max_degree * max_degree);
     let (v, rest) = rest.split_at_mut(max_degree * max_degree);
-    let w = &mut rest[..max_degree];
+    let (w_all, _) = rest.split_at_mut(max_degree);
 
     let mut fmax = T::ZERO;
     let mut mean = T::ZERO;
@@ -312,61 +404,26 @@ pub fn aaa_fit<T: Float>(
     let mut idx = [0usize; MAX_DEGREE];
     let mut m = 0usize;
     loop {
-        // Add the sample with the largest error.
-        let mut pick = 0;
-        let mut worst = -T::ONE;
-        for i in 0..n {
-            let e = (f[i] - r[i]).abs();
-            if e > worst {
-                worst = e;
-                pick = i;
-            }
+        if let Some(slot) = idx.get_mut(m) {
+            *slot = worst_index(f, r);
         }
-        idx[m] = pick;
         m += 1;
-        // The matrix A of the other samples.
-        let mut rows = 0;
-        for i in 0..n {
-            if idx[..m].contains(&i) {
-                continue;
-            }
-            for (j, &sj) in idx[..m].iter().enumerate() {
-                a[rows + j * n] = (f[i] - f[sj]) / (z[i] - z[sj]);
-            }
-            rows += 1;
-        }
+        let rows = build_a(z, f, &idx, m, a);
         triangular(a, n, rows, m, u);
         let best = smallest_vector(u, v, m);
-        w[..m].copy_from_slice(&v[best * m..best * m + m]);
-        // The error at the other samples.
-        let mut err = T::ZERO;
-        for i in 0..n {
-            if idx[..m].contains(&i) {
-                r[i] = f[i];
-                continue;
-            }
-            let (mut num, mut den) = (T::ZERO, T::ZERO);
-            for (j, &sj) in idx[..m].iter().enumerate() {
-                let c = w[j] / (z[i] - z[sj]);
-                num += c * f[sj];
-                den += c;
-            }
-            let value = num / den;
-            if !value.is_finite() {
-                return Err(Error::OutOfRange { name: "value" });
-            }
-            r[i] = value;
-            let e = (f[i] - value).abs();
-            err = if e > err { e } else { err };
+        let (w, _) = w_all.split_at_mut(m);
+        for (j, slot) in w.iter_mut().enumerate() {
+            *slot = rd(v, best * m + j);
         }
+        let err = update_r((z, f), &idx, w, r)?;
         if err <= threshold || m >= dmax {
             break;
         }
     }
-    for (j, &sj) in idx[..m].iter().enumerate() {
-        out[j] = z[sj];
-        out[m + j] = f[sj];
-        out[2 * m + j] = w[j];
+    for (j, &sj) in idx.iter().take(m).enumerate() {
+        wr(out, j, rd(z, sj));
+        wr(out, m + j, rd(f, sj));
+        wr(out, 2 * m + j, rd(w_all, j));
     }
     Ok(m)
 }
@@ -417,11 +474,12 @@ pub fn aaa_eval<T: Float>(out: &[T], x: T) -> Result<T, Error> {
     let (fs, ws) = rest.split_at(m);
     let (mut num, mut den) = (T::ZERO, T::ZERO);
     for j in 0..m {
-        if x == zs[j] {
-            return Ok(fs[j]);
+        let zj = rd(zs, j);
+        if x == zj {
+            return Ok(rd(fs, j));
         }
-        let c = ws[j] / (x - zs[j]);
-        num += c * fs[j];
+        let c = rd(ws, j) / (x - zj);
+        num += c * rd(fs, j);
         den += c;
     }
     let value = num / den;
