@@ -759,7 +759,7 @@ console.log(m.f64.idwValue(1, [0, 1], [10, 20], [0.5], 2)); // 15
 
 - **Method:** It averages the values with weights of 1 over the distance to the power.
 
-B-splines and smoothing splines (every function of the Rust modules `bspline` and `smoothing`, in the same order). These examples share this set-up. Knots `kn` and coefficients `co` give a cubic curve (degree 3) on the interval 0 to 1.
+B-splines and smoothing splines (the functions of the Rust modules `bspline` and `smoothing`, except the work-length functions, which JavaScript does not need). These examples share this set-up. Knots `kn` and coefficients `co` give a cubic curve (degree 3) on the interval 0 to 1.
 
 ```js
 const kn = [0, 0, 0, 0, 1, 1, 1, 1];
