@@ -16,6 +16,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 - New module `ricemath_interp::ndgrid`: linear interpolation on a rectilinear grid with 1 to 8 axes (`linear_nd`, `linear_nd_grad`, `linear3`), nearest-value lookup (`nearest_nd`) and tricubic interpolation in 3 dimensions (`tricubic_slopes`, `tricubic`), with the gradient and the choice `Outside` for points outside the grid. No present function changed.
 - New module `ricemath_interp::scattered`: radial-basis interpolation of scattered points in 1, 2 and 3 dimensions (`rbf_fit`, `rbf_value`, thin-plate, cubic, Gaussian and multiquadric kernels, smoothing value) and inverse-distance weighting (`idw_value`). No present function changed.
 
+## C (unreleased)
+
+- The C release has archives for Windows on ARM64 (`aarch64-pc-windows-msvc`) and for the levels x86-64-v3 and x86-64-v4 on Linux and Windows x86-64. The normal archives stay baseline.
+
 ## Go (unreleased)
 
 - New functions for B-splines of degree 0 to 7 (`BsplineInterpolate`, `BsplineValue` and the others) and for smoothing splines (`SmoothingSplineGcv`, `SmoothingSplineSse`, `SmoothingSplineLambda`). No present function changed.

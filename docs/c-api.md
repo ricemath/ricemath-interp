@@ -53,11 +53,30 @@ Prebuilt archives are on the releases page: <https://github.com/ricemath/ricemat
   - `x86_64-apple-darwin`
   - `aarch64-apple-darwin`
   - `x86_64-pc-windows-msvc`
+  - `aarch64-pc-windows-msvc`
 - Each release has a file `SHA256SUMS.txt`. Download it into the same folder as the archives. Then verify the archives:
 
 ```sh
 sha256sum -c SHA256SUMS.txt
 ```
+
+### Archive table
+
+A release has 10 archives. The normal archive of each target comes first. It runs on every processor of its family, and it is the recommended one. The other archives are for a fixed processor level.
+
+| Archive | Target | Level | Use |
+| --- | --- | --- | --- |
+| `ricemath-interp-capi-<version>-<target>` | all 6 targets | baseline | Normal and recommended. |
+| `ricemath-interp-capi-<version>-x86_64-unknown-linux-gnu-x86-64-v3` | Linux x86-64 | x86-64-v3 | Processors with AVX2. |
+| `ricemath-interp-capi-<version>-x86_64-unknown-linux-gnu-x86-64-v4` | Linux x86-64 | x86-64-v4 | Processors with AVX-512. |
+| `ricemath-interp-capi-<version>-x86_64-pc-windows-msvc-x86-64-v3` | Windows x86-64 | x86-64-v3 | Processors with AVX2. |
+| `ricemath-interp-capi-<version>-x86_64-pc-windows-msvc-x86-64-v4` | Windows x86-64 | x86-64-v4 | Processors with AVX-512. |
+
+The level builds use `-C target-cpu=<level> -C target-feature=-fma`, so no fused multiply-add changes a result bit. Each one is replayed against the results of the baseline build before it is packed. If the build machine has no AVX-512, the v4 archive is built and not run. The release text then has a line `<target> <level>: built and not run`.
+
+To see the level of a processor on Linux, run `/lib64/ld-linux-x86-64.so.2 --help`. The end of the output lists `x86-64-v3 (supported, searched)` and `x86-64-v4 (supported, searched)` for the levels that the processor has.
+
+A program stops on a processor below the level of its archive (illegal instruction). Use the baseline archive when you do not know the processor.
 
 ## Quick start
 
