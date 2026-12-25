@@ -461,10 +461,6 @@ fn call_extra<T: Float>(
 }
 /// Functions 17 to 29: B-splines and smoothing splines. A header of counts, then the lists.
 /// The result is `[span, values]` for the basis, the curve values, `t_out, c_out`, `t, c` or `c`
-#[expect(
-    clippy::too_many_lines,
-    reason = "one flat dispatch over the spline functions"
-)]
 /// for the fits, and `fit, slopes, lambda, edf, sse` for the smoothing splines.
 fn call_splines<T: Float>(
     function: u32,
@@ -493,11 +489,7 @@ fn call_splines<T: Float>(
     let nt = |i: usize| count(arg(i));
     match function {
         17 | 18 => {
-            let order = if function == 18 {
-                count(arg(2))?.min(8)
-            } else {
-                0
-            };
+            let order = if function == 18 { nt(2)?.min(8) } else { 0 };
             let (t, _) = take(&values, nt(fixed - 1)?);
             let mut row = vec![T::ZERO; length((order + 1).checked_mul(ksize + 1))?];
             let span = if function == 17 {
@@ -518,9 +510,7 @@ fn call_splines<T: Float>(
             match function {
                 19 => out.push(b::bspline_value(t, c, k, real(1))?.to_f64()),
                 20 => {
-                    out.push(
-                        b::bspline_derivative(t, c, k, real(1), count(arg(2))?, ext)?.to_f64(),
-                    );
+                    out.push(b::bspline_derivative(t, c, k, real(1), nt(2)?, ext)?.to_f64());
                 }
                 21 => out.push(b::bspline_integral(t, c, k, real(1), real(2))?.to_f64()),
                 _ => {
