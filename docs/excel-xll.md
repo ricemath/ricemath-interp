@@ -62,6 +62,67 @@ value units. Counts, indices and enum numbers are dimensionless.
 | `INTERP.BARYCENTRIC_RATIONAL_EVAL` | `x,y,w,t,extrapolate` (`U,V`, weights from `FLOATER_HORMANN_WEIGHTS`, `t` in `U`) | Value (`V`) | `rm_interp_barycentric_rational_eval` |
 | `INTERP.BARYCENTRIC_RATIONAL_DERIVATIVE` | `x,y,w,t,extrapolate` (`U,V`, weights as above) | First derivative (`V/U`) | `rm_interp_barycentric_rational_derivative` |
 | `INTERP.FLOATER_HORMANN` | `x,y,d,t,extrapolate` (`U,V`; `d` integer `0..n-1`, 3 is a good start) | Value (`V`) | `rm_interp_floater_hormann` |
+| `INTERP.BSPLINE_BASIS` | Basis values (no unit), k+1 numbers; t knots, k degree, x point (same unit as t). | `rm_interp_bspline_basis` |
+| `INTERP.BSPLINE_BASIS_DERIVS` | Rows of derivatives of the basis, row by row ((order+1)*(k+1) numbers); args t,k,x,order. | `rm_interp_bspline_basis_derivs` |
+| `INTERP.BSPLINE_VALUE` | Spline value in c units; args t knots, c coefficients, k degree, x. | `rm_interp_bspline_value` |
+| `INTERP.BSPLINE_DERIVATIVE` | Derivative in c/x units; args t,c,k,x,order,extrapolate (0 error, 1 end piece). | `rm_interp_bspline_derivative` |
+| `INTERP.BSPLINE_INTEGRAL` | Integral in c*x units; args t,c,k,a,b. | `rm_interp_bspline_integral` |
+| `INTERP.BSPLINE_INSERT_KNOT` | New knots, then new coefficients; args t,c,k,x. | `rm_interp_bspline_insert_knot` |
+| `INTERP.BSPLINE_INTERPOLATE_KNOTS` | Coefficients in y units for given knots; args t,x,y,k. | `rm_interp_bspline_interpolate_knots` |
+| `INTERP.BSPLINE_INTERPOLATE` | Knots, then coefficients, of the interpolating spline (not-a-knot); args x,y,k. | `rm_interp_bspline_interpolate` |
+| `INTERP.BSPLINE_INTERPOLATE_END` | Knots, then coefficients; args x,y,k,end (0 not-a-knot, 1 natural, 2 clamped),left,right (end derivatives, used for end 2). | `rm_interp_bspline_interpolate_end` |
+| `INTERP.BSPLINE_LEAST_SQUARES` | Coefficients in y units of the least-squares spline; args t,x,y,k. | `rm_interp_bspline_least_squares` |
+| `INTERP.SMOOTHING_SPLINE_LAMBDA` | Fit, slopes, then lambda, edf, sse; args x,y,w (one cell: unit weights),lambda. | `rm_interp_smoothing_spline_lambda` |
+| `INTERP.SMOOTHING_SPLINE_SSE` | Fit, slopes, then lambda, edf, sse; args x,y,w (one cell: unit weights),target squared error. | `rm_interp_smoothing_spline_sse` |
+| `INTERP.SMOOTHING_SPLINE_GCV` | Fit, slopes, then lambda, edf, sse; lambda by cross-validation; args x,y,w (one cell: unit weights),ignored. | `rm_interp_smoothing_spline_gcv` |
+| `INTERP.AAA_FIT` | Support points, values and weights of a rational fit; args z,f,tolerance,max_degree (1 to 60). | `rm_interp_aaa_fit` |
+| `INTERP.AAA_EVAL` | Value of the AAA fit at x; args fit (from AAA_FIT),x. | `rm_interp_aaa_eval` |
+| `INTERP.FD_WEIGHTS` | Finite-difference weights (1/x^order); args x0,nodes,order. | `rm_interp_fd_weights` |
+| `INTERP.FD_WEIGHTS_ALL_ORDERS` | Weight table, row by row, orders 0 to max_order; args x0,nodes,max_order. | `rm_interp_fd_weights_all_orders` |
+| `INTERP.FD_STENCIL_UNIFORM` | Stencil weights on spacing 1; args derivative order,accuracy order,kind (0 central, 1 forward, 2 backward). | `rm_interp_fd_stencil_uniform` |
+| `INTERP.DERIVATIVE_SAMPLED` | Derivative at each sample in y/x^order units; args x,y,order,points. | `rm_interp_derivative_sampled` |
+| `INTERP.DERIVATIVE_AT` | Derivative at xq in y/x^order units; args x,y,xq,order,points. | `rm_interp_derivative_at` |
+| `INTERP.DERIVATIVE_SAMPLED_U` | Derivatives, then standard deviations; args x,y,u_y,order,points. | `rm_interp_derivative_sampled_u` |
+| `INTERP.DERIVATIVE_AT_U` | Value, std_dev of the derivative; args x,y,u_y,xq,order,points. | `rm_interp_derivative_at_u` |
+| `INTERP.NOISE_GAIN` | Noise gain sqrt(sum w^2) of a weight table (no unit). | `rm_interp_noise_gain` |
+| `INTERP.INFLUENCE_WEIGHTS_LINEAR` | Weights (no unit) of the table values for linear interpolation; args x,xq. | `rm_interp_influence_weights_linear` |
+| `INTERP.INFLUENCE_WEIGHTS_CUBIC` | Weights (no unit) of the table values for the cubic spline; args x,end=[kind,left,right],xq. | `rm_interp_influence_weights_cubic` |
+| `INTERP.LINEAR_U` | Value, std_dev; args x,y,u_y (standard deviation of each y),xq. | `rm_interp_linear_u` |
+| `INTERP.LINEAR_U_COV` | Value, std_dev; args x,y,cov (n*n, row-major),xq. | `rm_interp_linear_u_cov` |
+| `INTERP.LINEAR_U_XQ` | Value, std_dev; args x,y,u_y,xq,u_xq (standard deviation of xq). | `rm_interp_linear_u_xq` |
+| `INTERP.COVARIANCE_BETWEEN_LINEAR` | Covariance in y units squared; args x,u_y,xq1,xq2. | `rm_interp_covariance_between_linear` |
+| `INTERP.CUBIC_U` | Value, std_dev; args x,y,u_y,end=[kind,left,right],xq. | `rm_interp_cubic_u` |
+| `INTERP.CUBIC_U_COV` | Value, std_dev; args x,y,cov (n*n, row-major),end,xq. | `rm_interp_cubic_u_cov` |
+| `INTERP.CUBIC_U_XQ` | Value, std_dev; args x,y,u_y,end,xq,u_xq. | `rm_interp_cubic_u_xq` |
+| `INTERP.COVARIANCE_BETWEEN_CUBIC` | Covariance in y units squared; args x,u_y,end,xq1,xq2. | `rm_interp_covariance_between_cubic` |
+| `INTERP.PCHIP_U` | Value, std_dev, note (1 when the slope rule switches); args x,y,u_y,xq. | `rm_interp_pchip_u` |
+| `INTERP.PCHIP_U_XQ` | Value, std_dev, note (1 when the slope rule switches); args x,y,u_y,xq,u_xq. | `rm_interp_pchip_u_xq` |
+| `INTERP.AKIMA_U` | Value, std_dev, note (1 when the slope rule switches); args x,y,u_y,xq. | `rm_interp_akima_u` |
+| `INTERP.AKIMA_U_XQ` | Value, std_dev, note (1 when the slope rule switches); args x,y,u_y,xq,u_xq. | `rm_interp_akima_u_xq` |
+| `INTERP.LINEAR_EVAL` | Value, slope in y, y/x units; args x,y,t,extrapolate (0 or 1). | `rm_interp_linear_eval` |
+| `INTERP.CUBIC_EVAL` | Value, first, second derivative; args x,y,d (slopes),t,extrapolate (0 or 1). | `rm_interp_cubic_eval` |
+| `INTERP.LINEAR_INTEGRAL` | Integral in y*x units; args x,y,a,b. | `rm_interp_linear_integral` |
+| `INTERP.CUBIC_INTEGRAL` | Integral in y*x units; args x,y,d (slopes),a,b. | `rm_interp_cubic_integral` |
+| `INTERP.LINEAR_ND` | Value in z units; args axes (all axes in one range),lens (length of each axis),z (row-major),p,outside (0 error, 1 edge, 2 extend). | `rm_interp_linear_nd` |
+| `INTERP.LINEAR_ND_GRAD` | Value, then the partial derivatives; args as LINEAR_ND. | `rm_interp_linear_nd_grad` |
+| `INTERP.NEAREST_ND` | Value of the nearest knot; args as LINEAR_ND. | `rm_interp_nearest_nd` |
+| `INTERP.LINEAR3` | Value, dx, dy, dw; args x,y,w,z,p=[px,py,pw],outside (0 to 2). | `rm_interp_linear3` |
+| `INTERP.TRICUBIC_SLOPES` | Slopes of a 3-axis grid for TRICUBIC; args x,y,w,z. | `rm_interp_tricubic_slopes` |
+| `INTERP.TRICUBIC` | Value, dx, dy, dw; args x,y,w,z,slopes,p,outside (0 to 2). | `rm_interp_tricubic` |
+| `INTERP.RBF_FIT` | Coefficients, then the condition estimate; args kernel (0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric),dim (1 to 3),pts (point by point),y,shape,smoothing. | `rm_interp_rbf_fit` |
+| `INTERP.RBF_VALUE` | Value in y units; args kernel,dim,pts,coef (from RBF_FIT without the last cell),shape,p. | `rm_interp_rbf_value` |
+| `INTERP.IDW_VALUE` | Inverse-distance value in y units; args dim,pts,y,power (1 or more),p. | `rm_interp_idw_value` |
+
+Array functions. These 50 functions take every argument as a range or a number (a number is a range of one cell).
+Each returns a number, or a row of numbers that spills to the right. In the next rows, the second column names the
+result first and then the arguments in formula order. A function with a standard deviation for each input has the
+ending `_U` in its C name (`LINEAR_U`, `CUBIC_U`, `PCHIP_U`, `AKIMA_U`, `DERIVATIVE_AT_U` and the forms `_COV`,
+`_XQ`): its result is value, std_dev and, for PCHIP and AKIMA, a note (1 when the slope rule switches).
+An `end` argument is a range of 3 cells `[kind, left, right]` as in `CUBIC_SPLINE_SLOPES`. Any invalid input,
+wrong length or bad count gives `#NUM!`, as for the other functions. A function that needs a callback is not offered.
+The C functions `*_work_len`, `*_len`, `status_name`, `error_kind`, `error_kind_name` and `version` are not worksheet
+functions: the add-in makes its own work space and Excel shows errors as `#NUM!`.
+
 
 Example: `=INTERP.LINEAR_VALUES_SORTED({0,1,2},{12,14,18},{0.5,1.5},0)` gives the row `13, 16`.
 `=INTERP.CUBIC_VALUES_SORTED({0,1,2},{12,14,18},{1,3,5},{0.5,1.5},0)` gives the row `12.75, 15.75`.
