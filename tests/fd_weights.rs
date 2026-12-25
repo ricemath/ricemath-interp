@@ -97,14 +97,32 @@ fn given_standard_stencils_when_computed_then_textbook_numbers() {
 fn given_stencil_kinds_when_counted_then_rule_of_the_docs_and_backward_mirrors_forward() {
     let mut f = [0.0_f64; 12];
     let mut b = [0.0_f64; 12];
-    assert_eq!(fd_stencil_uniform(1, 3, StencilKind::Forward, &mut f), Ok(4));
-    assert_eq!(fd_stencil_uniform(1, 3, StencilKind::Backward, &mut b), Ok(4));
+    assert_eq!(
+        fd_stencil_uniform(1, 3, StencilKind::Forward, &mut f),
+        Ok(4)
+    );
+    assert_eq!(
+        fd_stencil_uniform(1, 3, StencilKind::Backward, &mut b),
+        Ok(4)
+    );
     for k in 0..4 {
-        assert!((f[k] + b[3 - k]).abs() < 1e-14, "first derivative changes sign");
+        assert!(
+            (f[k] + b[3 - k]).abs() < 1e-14,
+            "first derivative changes sign"
+        );
     }
-    assert_eq!(fd_stencil_uniform(2, 3, StencilKind::Central, &mut f), Ok(5));
-    assert_eq!(fd_stencil_uniform(3, 2, StencilKind::Central, &mut f), Ok(5));
-    assert_eq!(fd_stencil_uniform(3, 3, StencilKind::Forward, &mut f), Ok(6));
+    assert_eq!(
+        fd_stencil_uniform(2, 3, StencilKind::Central, &mut f),
+        Ok(5)
+    );
+    assert_eq!(
+        fd_stencil_uniform(3, 2, StencilKind::Central, &mut f),
+        Ok(5)
+    );
+    assert_eq!(
+        fd_stencil_uniform(3, 3, StencilKind::Forward, &mut f),
+        Ok(6)
+    );
 }
 
 #[test]
@@ -124,7 +142,10 @@ fn given_polynomial_of_degree_n_minus_1_when_differentiated_then_exact_within_1e
             scale = scale.max((wj * p).abs());
         }
         let want = (1..=m).map(f64::from).product::<f64>() / f64::from(m + 1);
-        assert!((total - want).abs() <= 1e-10 * scale.max(want), "case {i}: {total} vs {want}");
+        assert!(
+            (total - want).abs() <= 1e-10 * scale.max(want),
+            "case {i}: {total} vs {want}"
+        );
     }
 }
 
@@ -172,7 +193,12 @@ fn given_samples_with_uncertainty_when_derived_then_root_sum_of_squares_of_weigh
     assert_eq!(d, plain);
     // The window of sample 2 is samples 1..4.
     let w = weights(x[2], &x[1..4], 1);
-    let want: f64 = w.iter().zip(&u[1..4]).map(|(c, s)| (c * s).powi(2)).sum::<f64>().sqrt();
+    let want: f64 = w
+        .iter()
+        .zip(&u[1..4])
+        .map(|(c, s)| (c * s).powi(2))
+        .sum::<f64>()
+        .sqrt();
     assert!((du[2] - want).abs() <= 1e-14);
     let (v, s) = derivative_at_u(&x, &y, &u, x[2], 1, 3).unwrap();
     assert!((v - d[2]).abs() <= 1e-13 && (s - du[2]).abs() <= 1e-13);
@@ -212,16 +238,25 @@ fn given_invalid_input_for_each_limited_argument_then_error() {
     // equal nodes
     assert_eq!(
         fd_weights(0.0, &[0.0, 1.0, 1.0], 1, &mut out, &mut work),
-        Err(Error::DuplicatePoints { first: 1, second: 2 })
+        Err(Error::DuplicatePoints {
+            first: 1,
+            second: 2
+        })
     );
     // derivative order at or above the number of nodes
     assert!(matches!(
         fd_weights(0.0, &n3, 3, &mut out, &mut work),
-        Err(Error::InvalidInput { name: "derivative_order", .. })
+        Err(Error::InvalidInput {
+            name: "derivative_order",
+            ..
+        })
     ));
     assert!(matches!(
         fd_weights_all_orders(0.0, &n3, 3, &mut [0.0; 12]),
-        Err(Error::InvalidInput { name: "max_order", .. })
+        Err(Error::InvalidInput {
+            name: "max_order",
+            ..
+        })
     ));
     // x0 and nodes not finite; no nodes; too many nodes
     assert!(matches!(
@@ -230,7 +265,10 @@ fn given_invalid_input_for_each_limited_argument_then_error() {
     ));
     assert!(matches!(
         fd_weights(0.0, &[0.0, f64::INFINITY, 2.0], 1, &mut out, &mut work),
-        Err(Error::NotFinite { name: "nodes", index: 1 })
+        Err(Error::NotFinite {
+            name: "nodes",
+            index: 1
+        })
     ));
     assert!(matches!(
         fd_weights(0.0, &[], 0, &mut [], &mut []),
@@ -254,7 +292,11 @@ fn given_wrong_slice_lengths_then_error() {
     ));
     assert!(matches!(
         fd_weights(0.0, &n3, 1, &mut out, &mut [0.0; 2]),
-        Err(Error::BufferTooShort { name: "work", needed: 3, got: 2 })
+        Err(Error::BufferTooShort {
+            name: "work",
+            needed: 3,
+            got: 2
+        })
     ));
     // stencil arguments
     let mut s = [0.0_f64; 8];
@@ -266,7 +308,11 @@ fn given_wrong_slice_lengths_then_error() {
     }
     assert!(matches!(
         fd_stencil_uniform(1, 2, StencilKind::Central, &mut s[..2]),
-        Err(Error::BufferTooShort { name: "out", needed: 3, got: 2 })
+        Err(Error::BufferTooShort {
+            name: "out",
+            needed: 3,
+            got: 2
+        })
     ));
 }
 
@@ -288,7 +334,10 @@ fn given_invalid_sampled_input_then_error() {
     // derivative order not below points
     assert!(matches!(
         derivative_sampled(&x, &y, 3, 3, &mut d),
-        Err(Error::InvalidInput { name: "derivative_order", .. })
+        Err(Error::InvalidInput {
+            name: "derivative_order",
+            ..
+        })
     ));
     // lengths
     assert!(matches!(
@@ -299,7 +348,13 @@ fn given_invalid_sampled_input_then_error() {
         derivative_sampled(&x, &y, 1, 3, &mut d[..3]),
         Err(Error::LengthMismatch { name: "out", .. })
     ));
-    // uncertainty: negative, wrong length, output length
+}
+
+#[test]
+fn given_invalid_uncertainty_or_query_point_then_error() {
+    let x = [0.0_f64, 1.0, 2.0, 3.0];
+    let y = [0.0_f64, 1.0, 4.0, 9.0];
+    let mut d = [0.0; 4];
     let mut du = [0.0; 4];
     assert!(matches!(
         derivative_sampled_u(&x, &y, &[0.1, -0.1, 0.1, 0.1], 1, 3, &mut d, &mut du),

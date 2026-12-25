@@ -1,0 +1,28 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: fd_weights
+kind: fn
+module: fd_weights
+status: implemented
+row: INTERP-FINITE-DIFFERENCE-WEIGHTS-RS
+signature: "pub fn fd_weights<T: Float>(x0: T, nodes: &[T], derivative_order: usize, out: &mut [T], work: &mut [T]) -> Result<(), Error>"
+summary: "Finite-difference weights of one derivative order at x0 for distinct nodes (at most 32)."
+fixture: "all"
+formulas: "c_j = m! times the coefficient of (x - x0)^m in the Lagrange basis polynomial L_j, built by multiplying the factors ((x - x0) - (x_i - x0)) / (x_j - x_i) (derived for this module)."
+citations:
+  - source: "Lagrange basis polynomial derivative at x0: derived from the definition sum_j c_j p(x_j) = p^(m)(x0); no outside source read"
+    locator: "missing"
+    read: none
+  - source: "Fornberg, B. (1988), Generation of finite difference formulas on arbitrarily spaced grids, Math. Comp. 51, 699-706 (not used, not read)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic (fractions.Fraction): the moment equations solved by exact elimination, 100 cases: tests/fd_weights_data/fd_weights.tsv from tools/oracle/gen_fd_weights.py"
+    test: tests/fd_weights.rs
+  - route: S
+    what: "the standard stencils (-1/2, 0, 1/2), (1, -2, 1), (1/12, -2/3, 0, 2/3, -1/12), (-1/12, 4/3, -5/2, 4/3, -1/12), (-3/2, 2, -1/2) confirmed by exact solution of the moment equations; shares no code with the crate"
+    test: tests/fd_weights.rs
+  - route: P
+    what: "a polynomial of degree n - 1 is differentiated exactly within 1e-10; one invalid input for each limited argument (equal nodes, order, lengths, 32 nodes)"
+    test: tests/fd_weights.rs
+types: [f32, f64]

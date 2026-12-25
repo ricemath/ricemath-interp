@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: fd_weights_all_orders
+kind: fn
+module: fd_weights
+status: implemented
+row: INTERP-FINITE-DIFFERENCE-WEIGHTS-RS
+signature: "pub fn fd_weights_all_orders<T: Float>(x0: T, nodes: &[T], max_order: usize, out: &mut [T]) -> Result<(), Error>"
+summary: "The table of weights for the orders 0 to max_order; order 0 gives the interpolation weights."
+fixture: "all"
+formulas: "Row m of the table is c_j = m! times the coefficient of (x - x0)^m in L_j (derived for this module)."
+citations:
+  - source: "Lagrange basis polynomial derivative at x0: derived from the definition; no outside source read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact rational arithmetic: each row equals the single-order weights checked against tests/fd_weights_data/fd_weights.tsv"
+    test: tests/fd_weights.rs
+  - route: S
+    what: "order 0 and order 2 on 3 equally spaced nodes: (0, 1, 0) and (1, -2, 1), by exact solution of the moment equations"
+    test: tests/fd_weights.rs
+  - route: P
+    what: "the rows equal fd_weights for each order; order 0 sums to 1; max_order not below the number of nodes gives an error"
+    test: tests/fd_weights.rs
+types: [f32, f64]

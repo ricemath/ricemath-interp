@@ -196,7 +196,10 @@ pub fn fd_weights<T: Float>(
     check_nodes(x0, nodes)?;
     let n = nodes.len();
     if derivative_order >= n {
-        return Err(invalid("derivative_order", "must be below the number of nodes"));
+        return Err(invalid(
+            "derivative_order",
+            "must be below the number of nodes",
+        ));
     }
     if out.len() != n {
         return Err(Error::LengthMismatch {
@@ -343,7 +346,10 @@ pub fn fd_stencil_uniform<T: Float>(
         return Err(invalid("accuracy_order", "must be at least 1"));
     }
     if derivative_order + accuracy_order > MAX_NODES + 1 {
-        return Err(invalid("accuracy_order", "the stencil has more than 32 points"));
+        return Err(invalid(
+            "accuracy_order",
+            "the stencil has more than 32 points",
+        ));
     }
     let count = match kind {
         StencilKind::Central => {
@@ -353,7 +359,10 @@ pub fn fd_stencil_uniform<T: Float>(
         StencilKind::Forward | StencilKind::Backward => derivative_order + accuracy_order,
     };
     if count > MAX_NODES {
-        return Err(invalid("accuracy_order", "the stencil has more than 32 points"));
+        return Err(invalid(
+            "accuracy_order",
+            "the stencil has more than 32 points",
+        ));
     }
     if out.len() < count {
         return Err(Error::BufferTooShort {
