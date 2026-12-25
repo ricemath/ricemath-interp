@@ -1729,6 +1729,535 @@
         "type": "number",
         "dimensionality": "matrix"
       }
+    },
+    {
+      "id": "FD_WEIGHTS_ALL_ORDERS",
+      "name": "FD_WEIGHTS_ALL_ORDERS",
+      "description": "Find the weights of the finite-difference stencils of every order from 0 to a largest order, for the same nodes.",
+      "parameters": [
+        {
+          "name": "x0",
+          "description": "Point where the derivatives are wanted, in x units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nodes",
+          "description": "Finite distinct stencil nodes in x units, read row by row; 1 to 32 values, any order.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "max_order",
+          "description": "Largest derivative order, integer from 0 to the node count minus 1 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FD_STENCIL_UNIFORM",
+      "name": "FD_STENCIL_UNIFORM",
+      "description": "Find the weights of a standard finite-difference stencil for data with spacing 1.",
+      "parameters": [
+        {
+          "name": "order",
+          "description": "Derivative order, integer, at least 1 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "accuracy",
+          "description": "Accuracy order, integer, at least 1 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "kind",
+          "description": "Dimensionless integer: 0 central, 1 forward, 2 backward.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DERIVATIVE_SAMPLED",
+      "name": "DERIVATIVE_SAMPLED",
+      "description": "Find the derivative of sampled data at every node.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Sampled values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "order",
+          "description": "Derivative order, integer at least 1 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "points",
+          "description": "Stencil size, integer from order+1 to 32 and not more than the node count (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DERIVATIVE_SAMPLED_U",
+      "name": "DERIVATIVE_SAMPLED_U",
+      "description": "Find the derivative of sampled data at every node, with its uncertainty.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Sampled values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u",
+          "description": "Standard uncertainty of each y in y units, finite and not negative, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "order",
+          "description": "Derivative order, integer at least 1 (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "points",
+          "description": "Stencil size, integer from order+1 to 32 and not more than the node count (dimensionless).",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NOISE_GAIN",
+      "name": "NOISE_GAIN",
+      "description": "Find the noise gain of a list of weights: the sum of the squares of the weights.",
+      "parameters": [
+        {
+          "name": "weights",
+          "description": "Finite weights, read row by row; at least 1 value.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "INFLUENCE_WEIGHTS_LINEAR",
+      "name": "INFLUENCE_WEIGHTS_LINEAR",
+      "description": "Find the weights with which each table value enters a linear interpolation.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "xq",
+          "description": "Query point in x units, from the first to the last node.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INFLUENCE_WEIGHTS_CUBIC",
+      "name": "INFLUENCE_WEIGHTS_CUBIC",
+      "description": "Find the weights with which each table value enters a cubic spline interpolation.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row; at least 3.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "xq",
+          "description": "Query point in x units, from the first to the last node.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "end",
+          "description": "Dimensionless integer: 0 not-a-knot ends (default), 1 natural ends.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LINEAR_U_COV",
+      "name": "LINEAR_U_COV",
+      "description": "Interpolate linearly and find the uncertainty of the result from a covariance matrix of the table values.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Table values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "cov",
+          "description": "Covariance matrix of the y values in y units squared; a square range of n by n cells, symmetric, with a diagonal not negative.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "xq",
+          "description": "Query point in x units, from the first to the last node.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LINEAR_U_XQ",
+      "name": "LINEAR_U_XQ",
+      "description": "Interpolate linearly and find the uncertainty of the result from the table values and from the query point.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Table values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u",
+          "description": "Standard uncertainty of each y in y units, finite and not negative, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "xq",
+          "description": "Query point in x units, from the first to the last node.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_xq",
+          "description": "Standard uncertainty of the query point in x units, finite and not negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COVARIANCE_BETWEEN_LINEAR",
+      "name": "COVARIANCE_BETWEEN_LINEAR",
+      "description": "Find the covariance of two linear interpolations at two query points, from independent table errors.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u",
+          "description": "Standard uncertainty of each table value in y units, finite and not negative, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "xq1",
+          "description": "First query point in x units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "xq2",
+          "description": "Second query point in x units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CUBIC_U_COV",
+      "name": "CUBIC_U_COV",
+      "description": "Interpolate with a cubic spline and find the uncertainty of the result from a covariance matrix of the table values.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row; at least 3.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Table values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "cov",
+          "description": "Covariance matrix of the y values in y units squared; a square range of n by n cells, symmetric, with a diagonal not negative.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "xq",
+          "description": "Query point in x units, from the first to the last node.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "end",
+          "description": "Dimensionless integer: 0 not-a-knot ends (default), 1 natural ends.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CUBIC_U_XQ",
+      "name": "CUBIC_U_XQ",
+      "description": "Interpolate with a cubic spline and find the uncertainty of the result from the table values and from the query point.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row; at least 3.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Table values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u",
+          "description": "Standard uncertainty of each y in y units, finite and not negative, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "xq",
+          "description": "Query point in x units, from the first to the last node.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_xq",
+          "description": "Standard uncertainty of the query point in x units, finite and not negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "end",
+          "description": "Dimensionless integer: 0 not-a-knot ends (default), 1 natural ends.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COVARIANCE_BETWEEN_CUBIC",
+      "name": "COVARIANCE_BETWEEN_CUBIC",
+      "description": "Find the covariance of two cubic spline interpolations at two query points, from independent table errors.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row; at least 3.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u",
+          "description": "Standard uncertainty of each table value in y units, finite and not negative, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "xq1",
+          "description": "First query point in x units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "xq2",
+          "description": "Second query point in x units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "end",
+          "description": "Dimensionless integer: 0 not-a-knot ends (default), 1 natural ends.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PCHIP_U_XQ",
+      "name": "PCHIP_U_XQ",
+      "description": "Interpolate with PCHIP and find the uncertainty of the result from the table values and from the query point.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Table values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u",
+          "description": "Standard uncertainty of each y in y units, finite and not negative, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "xq",
+          "description": "Query point in x units, from the first to the last node.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_xq",
+          "description": "Standard uncertainty of the query point in x units, finite and not negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "AKIMA_U_XQ",
+      "name": "AKIMA_U_XQ",
+      "description": "Interpolate with Akima and find the uncertainty of the result from the table values and from the query point.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite strictly increasing nodes in x units, read row by row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Table values in y units, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u",
+          "description": "Standard uncertainty of each y in y units, finite and not negative, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "xq",
+          "description": "Query point in x units, from the first to the last node.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "u_xq",
+          "description": "Standard uncertainty of the query point in x units, finite and not negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }
