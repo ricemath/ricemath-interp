@@ -3,17 +3,8 @@ package interp
 import (
 	"errors"
 	"math"
-	"strings"
 	"testing"
 )
-
-func tsvList(s string) []float64 {
-	var v []float64
-	for _, f := range strings.Split(s, ";") {
-		v = append(v, tsvNum(f))
-	}
-	return v
-}
 
 func TestFdWeightsReplayReference(t *testing.T) {
 	rows := tsvRows(t, "tests/fd_weights_data/fd_weights.tsv")
