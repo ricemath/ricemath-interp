@@ -45,6 +45,9 @@ func TestFdStencilsAndDerivatives(t *testing.T) {
 	if err != nil || n != 3 || math.Abs(out[0]+1.5) > 1e-15 || math.Abs(out[1]-2) > 1e-15 || math.Abs(out[2]+0.5) > 1e-15 {
 		t.Fatalf("forward %v %v %v", n, out, err)
 	}
+}
+
+func TestFdDerivatives(t *testing.T) {
 	x := []float64{0, 0.5, 1.25, 2, 3, 3.5, 5}
 	y := make([]float64, len(x))
 	u := make([]float64, len(x))

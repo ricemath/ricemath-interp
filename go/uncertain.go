@@ -386,6 +386,46 @@ func uRuleValue[T Float](akima bool, x, y, d []T, xq T) (T, error) {
 	return c.Value(xq)
 }
 
+// uRuleSweep sums the squared central-difference effects of each y error near xq and
+// reports a slope-rule switch inside the uncertainty.
+func uRuleSweep[T Float](akima bool, x, y, uY []T, xq, s0 T, work []T) (acc T, ruleSwitch bool, err error) {
+	n := len(x)
+	yp, d := work[:n], work[n:2*n]
+	i := FindInterval(x, xq)
+	reach := 2
+	if akima {
+		reach = 3
+	}
+	lo, hi := max(i-(reach-1), 0), min(i+reach, n-1)
+	tenth, noise := T(0.1), T(1e3)*epsilon[T]()
+	for j := lo; j <= hi; j++ {
+		yj, uj := y[j], uY[j]
+		if uj == 0 {
+			continue
+		}
+		copy(yp, y)
+		yp[j] = yj + uj
+		sp, e := uRuleValue(akima, x, yp, d, xq)
+		if e != nil {
+			return 0, false, e
+		}
+		yp[j] = yj - uj
+		sm, e := uRuleValue(akima, x, yp, d, xq)
+		if e != nil {
+			return 0, false, e
+		}
+		fwd, bwd := (sp-s0)/uj, (s0-sm)/uj
+		cen := (sp - sm) / (2 * uj)
+		acc += (cen * uj) * (cen * uj)
+		diff, big := abs(fwd-bwd), max(abs(fwd), abs(bwd))
+		floor := noise * (abs(s0) + abs(sp) + abs(sm)) / uj
+		if diff > tenth*big && diff > floor {
+			ruleSwitch = true
+		}
+	}
+	return acc, ruleSwitch, nil
+}
+
 func uRule[T Float](akima bool, x, y, uY []T, xq, uXq T, work []T) (value, uncertainty T, ruleSwitch bool, err error) {
 	if err = CheckGrid("x", x, 2); err != nil {
 		return
@@ -406,7 +446,7 @@ func uRule[T Float](akima bool, x, y, uY []T, xq, uXq T, work []T) (value, uncer
 	if err = uNeedWork(work, 3*n); err != nil {
 		return
 	}
-	yp, d, d0 := work[:n], work[n:2*n], work[2*n:3*n]
+	d0 := work[2*n : 3*n]
 	if akima {
 		err = AkimaSlopes(x, y, d0)
 	} else {
@@ -427,38 +467,9 @@ func uRule[T Float](akima bool, x, y, uY []T, xq, uXq T, work []T) (value, uncer
 	if err != nil {
 		return
 	}
-	i := FindInterval(x, xq)
-	reach := 2
-	if akima {
-		reach = 3
-	}
-	lo, hi := max(i-(reach-1), 0), min(i+reach, n-1)
-	var acc T
-	tenth, noise := T(0.1), T(1e3)*epsilon[T]()
-	for j := lo; j <= hi; j++ {
-		yj, uj := y[j], uY[j]
-		if uj == 0 {
-			continue
-		}
-		copy(yp, y)
-		yp[j] = yj + uj
-		sp, e := uRuleValue(akima, x, yp, d, xq)
-		if e != nil {
-			return 0, 0, false, e
-		}
-		yp[j] = yj - uj
-		sm, e := uRuleValue(akima, x, yp, d, xq)
-		if e != nil {
-			return 0, 0, false, e
-		}
-		fwd, bwd := (sp-s0)/uj, (s0-sm)/uj
-		cen := (sp - sm) / (2 * uj)
-		acc += (cen * uj) * (cen * uj)
-		diff, big := abs(fwd-bwd), max(abs(fwd), abs(bwd))
-		floor := noise * (abs(s0) + abs(sp) + abs(sm)) / uj
-		if diff > tenth*big && diff > floor {
-			ruleSwitch = true
-		}
+	acc, ruleSwitch, err := uRuleSweep(akima, x, y, uY, xq, s0, work)
+	if err != nil {
+		return 0, 0, false, err
 	}
 	v := acc + (slope*uXq)*(slope*uXq)
 	return s0, uFinish(v), ruleSwitch, nil
