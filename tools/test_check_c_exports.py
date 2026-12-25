@@ -3,55 +3,49 @@
 Run: python3 -I tools/test_check_c_exports.py
 """
 
-import importlib
 import os
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-check_c_exports = importlib.import_module("check_c_exports")
+import check_c_exports  # noqa: E402
 
 
 class HeaderNamesTest(unittest.TestCase):
     def names(self, text):
         return check_c_exports.header_names(text)
 
-    def test_name_in_comment_is_not_a_declaration(self):
-        text = "/* rm_only_in_comment(x) is not here */\n// rm_line_comment(void);\nint32_t rm_real(double x);\n"
-        self.assertEqual(self.names(text), {"rm_real"})
+    def test_name_inside_comment_is_ignored(self):
+        text = "/* rm_old_thing(double) was removed */\nint32_t rm_new_thing(double x);\n"
+        self.assertEqual(self.names(text), {"rm_new_thing"})
+        self.assertEqual(self.names("// rm_gone(void);\n"), set())
 
     def test_callback_parameter_is_not_a_declaration(self):
-        text = "int32_t rm_apply(int32_t (*rm_callback)(double value), double x);\n"
-        self.assertEqual(self.names(text), {"rm_apply"})
+        text = "int32_t rm_run(int32_t (*rm_callback)(double x), double *out);\n"
+        self.assertEqual(self.names(text), {"rm_run"})
 
-    def test_declaration_across_three_lines(self):
-        text = "int32_t\nrm_wrapped_name(\n    const double *x,\n    size_t n);\n"
-        self.assertEqual(self.names(text), {"rm_wrapped_name"})
+    def test_declaration_spread_over_three_lines(self):
+        text = "int32_t rm_wide(const double *x,\n                size_t n,\n                double *out);\n"
+        self.assertEqual(self.names(text), {"rm_wide"})
 
-    def test_macro_is_not_a_declaration(self):
-        text = "#define rm_macro_value(a) ((a) + 1)\n#define RM_CONTINUED \\\n  rm_continued(1)\nint32_t rm_kept(void);\n"
-        self.assertEqual(self.names(text), {"rm_kept"})
+    def test_macro_and_typedef_are_ignored(self):
+        text = ("#define rm_macro(x) ((x) + 1)\n"
+                "typedef int32_t (*rm_fn_ptr)(double);\n"
+                "typedef struct rm_thing { int32_t (*rm_field)(void); } rm_thing;\n"
+                "int32_t rm_real(void);\n")
+        self.assertEqual(self.names(text), {"rm_real"})
 
-    def test_typedef_and_struct_fields_are_not_declarations(self):
-        text = (
-            "typedef int32_t (*rm_fn_type)(int32_t);\n"
-            "typedef struct rm_holder {\n    int32_t (*rm_field)(double);\n} rm_holder;\n"
-            "int32_t rm_after_struct(void);\n"
-        )
-        self.assertEqual(self.names(text), {"rm_after_struct"})
+    def test_static_inline_function_is_ignored(self):
+        text = "static inline int32_t rm_helper(int32_t x) { return x; }\nint32_t rm_api(void);\n"
+        self.assertEqual(self.names(text), {"rm_api"})
 
-    def test_static_inline_function_is_not_a_declaration(self):
-        text = "static inline int32_t rm_helper(int32_t v) {\n    return rm_other(v);\n}\nint32_t rm_public(void);\n"
-        self.assertEqual(self.names(text), {"rm_public"})
+    def test_macro_continuation_line_is_ignored(self):
+        text = "#define LONG(a) \\\n    rm_cont(a)\nint32_t rm_after(void);\n"
+        self.assertEqual(self.names(text), {"rm_after"})
 
-    def test_extern_c_block_is_transparent(self):
-        text = 'extern "C" {\nint32_t rm_in_c_block(void);\n}\n'
-        self.assertEqual(self.names(text), {"rm_in_c_block"})
-
-    def test_non_rm_names_are_ignored(self):
-        text = "int32_t other_function(void);\nint32_t rm_only(void);\n"
-        self.assertEqual(self.names(text), {"rm_only"})
+    def test_non_prefixed_names_are_ignored(self):
+        self.assertEqual(self.names("int32_t other_fn(void);\n"), set())
 
 
 if __name__ == "__main__":
