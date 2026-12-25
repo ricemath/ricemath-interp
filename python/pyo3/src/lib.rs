@@ -11,6 +11,7 @@ use pyo3::types::PyDict;
 use ricemath_interp::Error;
 
 mod api;
+mod keep;
 
 /// The exception classes, written in Python so that each class can have two base classes
 /// (`InterpError` and a built-in exception), as in the ctypes layer.
