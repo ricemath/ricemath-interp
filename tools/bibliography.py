@@ -185,7 +185,7 @@ def _spec_errors(root: Path, works: dict, funcs: dict) -> list[str]:
     for e in funcs.values():
         for r in e.get("refs", []):
             rd = READS.index(r["read"]) if r.get("read") in READS else 0
-            best[r.get("work")] = max(best.get(r.get("work")), rd) if r.get("work") in best else rd
+            best[r.get("work")] = max(best.get(r.get("work"), 0), rd)
     errs: list[str] = []
     for spec, w, rd in spec_citations(root):
         if w is None:
@@ -201,10 +201,11 @@ def problems(root: Path) -> list[str]:
     """Every failure of the register, each with the name and what to write."""
     works, funcs, gaps, first = load(root)
     found = discover(root)
-    errs: list[str] = []
-    for name in sorted(found):
-        if lookup(funcs, name) is None and name not in gaps:
-            errs.append(f"{name}: public function has no entry; add it to docs/bibliography/functions.toml or to docs/missing-citations.txt")
+    errs: list[str] = [
+        f"{name}: public function has no entry; add it to docs/bibliography/functions.toml or to docs/missing-citations.txt"
+        for name in sorted(found)
+        if lookup(funcs, name) is None and name not in gaps
+    ]
     for name in sorted(funcs):
         base = name.split("::")[0]
         if name in found or (name.endswith("::*") and any(n.startswith(base + "::") for n in found)):

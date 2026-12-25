@@ -48,6 +48,9 @@ def sample(tmp: Path, **over) -> Path:
     return tmp
 
 
+__all__ = ["Check"]
+
+
 class Check(unittest.TestCase):
     """One test for each failure of the check."""
 
