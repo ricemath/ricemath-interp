@@ -1,4 +1,4 @@
-import { InterpError, STATUS } from "../../wasm/js/interp.js";
+import { InterpError, STATUS, type Uncertain } from "../../wasm/js/interp.js";
 import { call, engine } from "./engine.ts";
 
 type Range = number[][];
@@ -30,9 +30,15 @@ export function interpolate_u(x: Range, y: Range, u: Range, xq: number, method: 
   return call(() => {
     const [xs, ys, us] = [x.flat(), y.flat(), u.flat()];
     const f = engine().f64;
-    const r = [f.linearU, f.cubicU, f.pchipU, f.akimaU][whole("method", method)];
+    const rules = [
+      (a: number[], b: number[], c: number[], q: number): Uncertain => f.linearU(a, b, c, q),
+      (a: number[], b: number[], c: number[], q: number): Uncertain => f.cubicU(a, b, c, q),
+      (a: number[], b: number[], c: number[], q: number): Uncertain => f.pchipU(a, b, c, q),
+      (a: number[], b: number[], c: number[], q: number): Uncertain => f.akimaU(a, b, c, q),
+    ];
+    const r = rules[whole("method", method)];
     if (r === undefined) throw new InterpError(STATUS.BAD_CALL, "bad_call", { input: "method" });
-    const v = r.call(f, xs, ys, us, xq);
+    const v = r(xs, ys, us, xq);
     return [[v.value, v.uncertainty]];
   });
 }
