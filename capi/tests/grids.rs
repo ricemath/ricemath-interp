@@ -50,10 +50,9 @@ fn check_linear(flat: &[f64], lens: &[usize], z: &[f64], p: &[f64], want: &[f64]
         )
     };
     assert_eq!(s, 0);
-    assert!((out[0] - want[0]).abs() <= tol);
-    for k in 0..g.len() {
-        assert!((g[k] - want[1 + k]).abs() <= tol * 8.0);
-    }
+    let (w0, wg) = want.split_at(1);
+    assert!(out.iter().zip(w0).all(|(a, b)| (a - b).abs() <= tol));
+    assert!(g.iter().zip(wg).all(|(a, b)| (a - b).abs() <= tol * 8.0));
     // SAFETY: every pointer is valid for its count.
     let s = unsafe {
         rm_interp_linear_nd(
@@ -70,7 +69,7 @@ fn check_linear(flat: &[f64], lens: &[usize], z: &[f64], p: &[f64], want: &[f64]
         )
     };
     assert_eq!(s, 0);
-    assert!((out[0] - want[0]).abs() <= tol);
+    assert!(out.iter().zip(want).all(|(a, b)| (a - b).abs() <= tol));
 }
 
 fn check_nearest(flat: &[f64], lens: &[usize], z: &[f64], p: &[f64], want: &[f64]) {
@@ -92,23 +91,27 @@ fn check_nearest(flat: &[f64], lens: &[usize], z: &[f64], p: &[f64], want: &[f64
         )
     };
     assert_eq!(s, 0);
-    assert_eq!(out[0], want[0]);
+    assert_eq!(out.as_slice(), want);
 }
 
 fn check_cubic(axes: &[Vec<f64>], z: &[f64], p: &[f64], want: &[f64]) {
+    let [a0, a1, a2] = axes else {
+        assert_eq!(axes.len(), 3);
+        return;
+    };
     let mut d = detail();
-    let n = rm_interp_tricubic_slopes_len(axes[0].len(), axes[1].len(), axes[2].len());
+    let n = rm_interp_tricubic_slopes_len(a0.len(), a1.len(), a2.len());
     let mut slopes = vec![0.0; n];
     let mut work = vec![0.0; 3 * 8];
     // SAFETY: every pointer is valid for its count.
     let s = unsafe {
         rm_interp_tricubic_slopes(
-            axes[0].as_ptr(),
-            axes[0].len(),
-            axes[1].as_ptr(),
-            axes[1].len(),
-            axes[2].as_ptr(),
-            axes[2].len(),
+            a0.as_ptr(),
+            a0.len(),
+            a1.as_ptr(),
+            a1.len(),
+            a2.as_ptr(),
+            a2.len(),
             z.as_ptr(),
             z.len(),
             work.as_mut_ptr(),
@@ -123,12 +126,12 @@ fn check_cubic(axes: &[Vec<f64>], z: &[f64], p: &[f64], want: &[f64]) {
     // SAFETY: every pointer is valid for its count.
     let s = unsafe {
         rm_interp_tricubic(
-            axes[0].as_ptr(),
-            axes[0].len(),
-            axes[1].as_ptr(),
-            axes[1].len(),
-            axes[2].as_ptr(),
-            axes[2].len(),
+            a0.as_ptr(),
+            a0.len(),
+            a1.as_ptr(),
+            a1.len(),
+            a2.as_ptr(),
+            a2.len(),
             z.as_ptr(),
             z.len(),
             slopes.as_ptr(),
@@ -140,9 +143,11 @@ fn check_cubic(axes: &[Vec<f64>], z: &[f64], p: &[f64], want: &[f64]) {
         )
     };
     assert_eq!(s, 0);
-    for k in 0..4 {
-        assert!((o4[k] - want[k]).abs() <= 1e-11 * scale(&z));
-    }
+    assert!(
+        o4.iter()
+            .zip(want)
+            .all(|(a, b)| (a - b).abs() <= 1e-11 * scale(z))
+    );
 }
 
 #[test]
