@@ -171,6 +171,7 @@ contains
     st = rm_noise_gain([3.0d0, 4.0d0], g)
     call check(st == 0 .and. near(g, 5.0d0, 1d-12), 'noise_gain')
     st = rm_noise_gain([3.0d0, ieee_value(1.0d0, ieee_quiet_nan)], g)
+    print *, 'DBG ng', st, g
     call check(st /= 0, 'noise_gain: a value that is not finite')
   end subroutine
 
@@ -195,6 +196,7 @@ contains
     st = rm_linear_u(x, y, u(1:3), 2.5d0, o)
     call check(st /= 0, 'linear_u: u_y of the wrong length')
     st = rm_linear_u_cov(x, y, cov, 2.5d0, o2)
+    print *, 'DBG cov', st, rm_status_message(iand(st,255)), o2, o
     call check(st == 0 .and. near(o2(2), o(2), 1d-12), 'linear_u_cov')
     st = rm_linear_u_xq(x, y, u, 2.5d0, 0.0d0, o2)
     call check(st == 0 .and. near(o2(2), o(2), 1d-12), 'linear_u_xq, no uncertainty of xq')
@@ -271,6 +273,7 @@ contains
       end do
     end do
     st = rm_tricubic_slopes(gx, gy, gw, z3, sl)
+    print *, 'DBG slopes', st, rm_status_message(iand(st,255))
     call check(st == 0, 'tricubic_slopes')
     st = rm_tricubic(gx, gy, gw, z3, sl, [1.5d0, 1.25d0, 1.75d0], o4)
     call check(st == 0 .and. near(o4(1), 1.5d0 + 2.5d0 + 5.25d0, 1d-8) .and. near(o4(2), 1.0d0, 1d-8), 'tricubic')
@@ -288,6 +291,7 @@ contains
       y(i) = 1.0d0 + 0.5d0 * pts(i)
     end do
     st = rm_rbf_fit(1, 1, pts, y, 1.0d0, 0.0d0, coef, cond)
+    print *, 'DBG rbf', st, rm_status_message(iand(st,255)), cond
     call check(st == 0 .and. cond >= 1.0d0, 'rbf_fit')
     st = rm_rbf_value(1, 1, pts, coef, 1.0d0, [2.0d0], o)
     call check(st == 0 .and. near(o, 2.0d0, 1d-8), 'rbf_value at a data point')
