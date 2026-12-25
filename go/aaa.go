@@ -219,6 +219,16 @@ func aaaCheckFit[T Float](z, f []T, tolerance T, maxDegree, outLen, workLen int)
 	return nil
 }
 
+// aaaStore writes support points, values and weights into out.
+func aaaStore[T Float](z, f []T, idx []int, w, out []T) {
+	m := len(idx)
+	for j, sj := range idx {
+		out[j] = z[sj]
+		out[m+j] = f[sj]
+		out[2*m+j] = w[j]
+	}
+}
+
 // aaaStats returns max|f| and the mean of f.
 func aaaStats[T Float](f []T) (fmax, mean T) {
 	var count T
@@ -292,11 +302,7 @@ func AaaFit[T Float](z, f []T, tolerance T, maxDegree int, out, work []T) (int, 
 			break
 		}
 	}
-	for j, sj := range idx[:m] {
-		out[j] = z[sj]
-		out[m+j] = f[sj]
-		out[2*m+j] = wAll[j]
-	}
+	aaaStore(z, f, idx[:m], wAll, out)
 	return m, nil
 }
 
