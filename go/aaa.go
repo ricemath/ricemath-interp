@@ -260,14 +260,9 @@ func AaaFit[T Float](z, f []T, tolerance T, maxDegree int, out, work []T) (int, 
 	if n-1 < dmax {
 		dmax = n - 1
 	}
-	r := work[:n]
-	rest := work[n:]
-	a := rest[:n*maxDegree]
-	rest = rest[n*maxDegree:]
 	dd := maxDegree * maxDegree
-	u := rest[:dd]
-	v := rest[dd : 2*dd]
-	wAll := rest[2*dd : 2*dd+maxDegree]
+	r, a, rest := work[:n], work[n:n+n*maxDegree], work[n+n*maxDegree:]
+	u, v, wAll := rest[:dd], rest[dd:2*dd], rest[2*dd:2*dd+maxDegree]
 
 	fmax, mean := aaaStats(f)
 	for i := range r {
