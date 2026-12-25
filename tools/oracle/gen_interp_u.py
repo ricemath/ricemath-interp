@@ -2,7 +2,7 @@
 
 Writes tests/uncertain_data/weights.tsv. Shares no code with the crate. The weight L_i(xq) of table
 point i is the result of the Python reference of methods.py (route S: the moment form of the
-spline at 60 digits and the Hermite basis) for the table (x, e_i), the unit vector, minus the
+spline at 40 digits and the Hermite basis) for the table (x, e_i), the unit vector, minus the
 result for the table (x, 0). The crate computes the weights in another way (one spline solve for
 each unit vector with the slope solver of the crate). Every input is a dyadic rational.
 
@@ -15,7 +15,7 @@ import pathlib
 import methods
 import mpmath
 
-mpmath.mp.dps = 60
+mpmath.mp.dps = 40
 
 OUT = pathlib.Path(__file__).resolve().parent.parent.parent / "tests" / "uncertain_data" / "weights.tsv"
 ENDS = {
@@ -40,6 +40,10 @@ def weights(method: str, x: list[float], vals: list[float], xq: float) -> list[m
     """Return the influence weights at xq."""
     n = len(x)
     out = []
+    end = (method, *vals) if vals else (method,)
+    base = 0
+    if method != "linear":
+        base = methods.hermite_basis_mp(x, [0.0] * n, methods.spline_mp(x, [0.0] * n, end), xq)[0]
     xm = [mpmath.mpf(v) for v in x]
     for i in range(n):
         e = [0.0] * n
@@ -51,16 +55,14 @@ def weights(method: str, x: list[float], vals: list[float], xq: float) -> list[m
             continue
         end = (method, *vals) if vals else (method,)
         d = methods.spline_mp(x, e, end)
-        d0 = methods.spline_mp(x, [0.0] * n, end)
         v = methods.hermite_basis_mp(x, e, d, xq)[0]
-        v0 = methods.hermite_basis_mp(x, [0.0] * n, d0, xq)[0]
-        out.append(v - v0)
+        out.append(v - base)
     return out
 
 
 def main() -> None:
     """Write the data file."""
-    rows = ["# generator: tools/oracle/gen_interp_u.py (mpmath " + mpmath.__version__ + ", 60 digits)"]
+    rows = ["# generator: tools/oracle/gen_interp_u.py (mpmath " + mpmath.__version__ + ", 40 digits)"]
     names = ["linear", "not_a_knot", "natural", "clamped", "second"]
     for case in range(60):
         method = names[case % 5]

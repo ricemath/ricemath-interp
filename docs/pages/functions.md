@@ -1378,6 +1378,312 @@ let y = [10.0, 20.0];
 assert_eq!(idw_value(1, &pts, &y, 2, &[0.5]).unwrap(), 15.0);
 ```
 
+## Values with uncertainty
+
+These functions are in the module `ricemath_interp::uncertain`. Each table point has an uncertainty; they give the uncertainty of a value between the points. Use `use ricemath_interp::uncertain::{...}`. The result is `(value, u)`; `pchip_u` and `akima_u` add a flag `rule_switch` (`true` means the first-order result is not reliable: use a Monte Carlo run). The cubic functions need a work slice (`work`) of `3 n`, `4 n` or `5 n` numbers, as each page says.
+
+#### influence_weights_linear
+
+**In plain words:** Tells you how much each table point counts in a linearly interpolated value.
+
+**You give it:** the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
+
+**Result:** The weights are written into `out`; they sum to 1.
+
+**It fails when:** the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+**Method:** Each value is a sum of weights times table values, so the variance is a sum of squared weights times squared uncertainties.
+
+**Example:**
+```rust
+use ricemath_interp::uncertain::influence_weights_linear;
+let mut w = [0.0; 2];
+influence_weights_linear(&[0.0, 1.0], 0.25, &mut w)?;
+assert_eq!(w, [0.75, 0.25]);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### influence_weights_cubic
+
+**In plain words:** Tells you how much each table point counts in a cubic spline value.
+
+**You give it:** the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
+
+**Result:** The weights are written into `out`; they sum to 1.
+
+**It fails when:** the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+**Method:** Each value is a sum of weights times table values, so the variance is a sum of squared weights times squared uncertainties.
+
+**Example:**
+```rust
+use ricemath_interp::EndCondition;
+use ricemath_interp::uncertain::influence_weights_cubic;
+let (mut w, mut work) = ([0.0; 3], [0.0; 9]);
+influence_weights_cubic(&[0.0, 1.0, 2.0], EndCondition::NotAKnot, 1.0, &mut w, &mut work)?;
+assert!((w[1] - 1.0).abs() < 1e-13 && w[0].abs() < 1e-13);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### linear_u
+
+**In plain words:** Gives the linearly interpolated value and its uncertainty from the uncertainty of each table point.
+
+**You give it:** the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
+
+**Result:** A pair `(value, u)` in the unit of `y`.
+
+**It fails when:** the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+**Method:** Each value is a sum of weights times table values, so the variance is a sum of squared weights times squared uncertainties.
+
+**Example:**
+```rust
+use ricemath_interp::uncertain::linear_u;
+let (v, u) = linear_u(&[0.0, 1.0], &[10.0, 20.0], &[0.2, 0.2], 0.5)?;
+assert_eq!(v, 15.0);
+assert!((u - 0.2 / 2.0_f64.sqrt()).abs() < 1e-15);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### linear_u_cov
+
+**In plain words:** The same as `linear_u`, for table points whose errors are correlated.
+
+**You give it:** the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
+
+**Result:** A pair `(value, u)` in the unit of `y`.
+
+**It fails when:** the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+**Method:** Each value is a sum of weights times table values, so the variance is a sum of squared weights times squared uncertainties.
+
+**Example:**
+```rust
+use ricemath_interp::uncertain::linear_u_cov;
+let cov = [0.04, 0.04, 0.04, 0.04];
+let (v, u) = linear_u_cov(&[0.0, 1.0], &[10.0, 20.0], &cov, 0.5)?;
+assert_eq!(v, 15.0);
+assert!((u - 0.2).abs() < 1e-15);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### linear_u_xq
+
+**In plain words:** The same as `linear_u`, when the query point has an uncertainty too.
+
+**You give it:** the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
+
+**Result:** A pair `(value, u)` in the unit of `y`.
+
+**It fails when:** the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+**Method:** Each value is a sum of weights times table values, so the variance is a sum of squared weights times squared uncertainties.
+
+**Example:**
+```rust
+use ricemath_interp::uncertain::linear_u_xq;
+let (v, u) = linear_u_xq(&[0.0, 1.0], &[10.0, 20.0], &[0.0, 0.0], 0.5, 0.1)?;
+assert_eq!((v, u), (15.0, 1.0));
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### covariance_between_linear
+
+**In plain words:** Gives the covariance of two linearly interpolated values from one table.
+
+**You give it:** the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
+
+**Result:** One number: the covariance (unit of `y` squared).
+
+**It fails when:** the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+**Method:** Each value is a sum of weights times table values, so the variance is a sum of squared weights times squared uncertainties.
+
+**Example:**
+```rust
+use ricemath_interp::uncertain::covariance_between_linear;
+let c = covariance_between_linear(&[0.0, 1.0], &[0.2, 0.2], 0.25, 0.75)?;
+assert!((c - 0.015).abs() < 1e-15);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### cubic_u
+
+**In plain words:** Gives the cubic spline value and its uncertainty from the uncertainty of each table point.
+
+**You give it:** the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
+
+**Result:** A pair `(value, u)` in the unit of `y`.
+
+**It fails when:** the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+**Method:** Each value is a sum of weights times table values, so the variance is a sum of squared weights times squared uncertainties.
+
+**Example:**
+```rust
+use ricemath_interp::EndCondition;
+use ricemath_interp::uncertain::cubic_u;
+let mut work = [0.0; 12];
+let (v, u) = cubic_u(&[0.0, 1.0, 2.0], &[0.0, 1.0, 2.0], &[0.1; 3], EndCondition::NotAKnot, 1.0, &mut work)?;
+assert!((v - 1.0).abs() < 1e-13 && (u - 0.1).abs() < 1e-13);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### cubic_u_cov
+
+**In plain words:** The same as `cubic_u`, for correlated table points.
+
+**You give it:** the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
+
+**Result:** A pair `(value, u)` in the unit of `y`.
+
+**It fails when:** the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+**Method:** Each value is a sum of weights times table values, so the variance is a sum of squared weights times squared uncertainties.
+
+**Example:**
+```rust
+use ricemath_interp::EndCondition;
+use ricemath_interp::uncertain::cubic_u_cov;
+let mut cov = [0.0; 9];
+for k in [0, 4, 8] { cov[k] = 0.01; }
+let mut work = [0.0; 12];
+let (_, u) = cubic_u_cov(&[0.0, 1.0, 2.0], &[0.0, 1.0, 2.0], &cov, EndCondition::NotAKnot, 1.0, &mut work)?;
+assert!((u - 0.1).abs() < 1e-13);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### cubic_u_xq
+
+**In plain words:** The same as `cubic_u`, when the query point has an uncertainty too.
+
+**You give it:** the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
+
+**Result:** A pair `(value, u)` in the unit of `y`.
+
+**It fails when:** the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+**Method:** Each value is a sum of weights times table values, so the variance is a sum of squared weights times squared uncertainties.
+
+**Example:**
+```rust
+use ricemath_interp::EndCondition;
+use ricemath_interp::uncertain::cubic_u_xq;
+let mut work = [0.0; 12];
+let (_, u) = cubic_u_xq(&[0.0, 1.0, 2.0], &[0.0, 2.0, 4.0], &[0.0; 3], EndCondition::NotAKnot, 1.0, 0.1, &mut work)?;
+assert!((u - 0.2).abs() < 1e-13);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### covariance_between_cubic
+
+**In plain words:** Gives the covariance of two cubic spline values from one table.
+
+**You give it:** the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
+
+**Result:** One number: the covariance (unit of `y` squared).
+
+**It fails when:** the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+**Method:** Each value is a sum of weights times table values, so the variance is a sum of squared weights times squared uncertainties.
+
+**Example:**
+```rust
+use ricemath_interp::EndCondition;
+use ricemath_interp::uncertain::covariance_between_cubic;
+let mut work = [0.0; 15];
+let c = covariance_between_cubic(&[0.0, 1.0, 2.0], &[0.1; 3], EndCondition::NotAKnot, 1.0, 1.0, &mut work)?;
+assert!((c - 0.01).abs() < 1e-13);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### pchip_u
+
+**In plain words:** Gives the PCHIP value, its uncertainty and a flag that tells when the result is not reliable.
+
+**You give it:** the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
+
+**Result:** A triple `(value, u, rule_switch)`.
+
+**It fails when:** the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+**Method:** Each value is a sum of weights times table values, so the variance is a sum of squared weights times squared uncertainties.
+
+**Example:**
+```rust
+use ricemath_interp::uncertain::pchip_u;
+let mut work = [0.0; 9];
+let (v, u, switch) = pchip_u(&[0.0, 1.0, 2.0], &[0.0, 1.0, 2.0], &[0.01; 3], 0.5, &mut work)?;
+assert!((v - 0.5).abs() < 1e-13 && u > 0.0 && !switch);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### pchip_u_xq
+
+**In plain words:** The same as `pchip_u`, when the query point has an uncertainty too.
+
+**You give it:** the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
+
+**Result:** A triple `(value, u, rule_switch)`.
+
+**It fails when:** the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+**Method:** Each value is a sum of weights times table values, so the variance is a sum of squared weights times squared uncertainties.
+
+**Example:**
+```rust
+use ricemath_interp::uncertain::pchip_u_xq;
+let mut work = [0.0; 9];
+let (_, u, _) = pchip_u_xq(&[0.0, 1.0, 2.0], &[0.0, 2.0, 4.0], &[0.0; 3], 0.5, 0.1, &mut work)?;
+assert!((u - 0.2).abs() < 1e-13);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### akima_u
+
+**In plain words:** Gives the Akima value, its uncertainty and a flag that tells when the result is not reliable.
+
+**You give it:** the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
+
+**Result:** A triple `(value, u, rule_switch)`.
+
+**It fails when:** the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+**Method:** Each value is a sum of weights times table values, so the variance is a sum of squared weights times squared uncertainties.
+
+**Example:**
+```rust
+use ricemath_interp::uncertain::akima_u;
+let mut work = [0.0; 18];
+let x = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0];
+let (v, u, _) = akima_u(&x, &x, &[0.01; 6], 2.5, &mut work)?;
+assert!((v - 2.5).abs() < 1e-13 && u > 0.0);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
+#### akima_u_xq
+
+**In plain words:** The same as `akima_u`, when the query point has an uncertainty too.
+
+**You give it:** the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
+
+**Result:** A triple `(value, u, rule_switch)`.
+
+**It fails when:** the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+**Method:** Each value is a sum of weights times table values, so the variance is a sum of squared weights times squared uncertainties.
+
+**Example:**
+```rust
+use ricemath_interp::uncertain::akima_u_xq;
+let mut work = [0.0; 18];
+let x = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0];
+let (_, u, _) = akima_u_xq(&x, &x, &[0.0; 6], 2.5, 0.1, &mut work)?;
+assert!((u - 0.1).abs() < 1e-13);
+# Ok::<(), ricemath_interp::Error>(())
+```
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
