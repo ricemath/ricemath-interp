@@ -262,6 +262,25 @@ int32_t rm_interp_smoothing_spline_sse_f32(const float *x, const float *y, const
 /* The argument ignored is unused: lambda is chosen by generalized cross-validation. */
 int32_t rm_interp_smoothing_spline_gcv_f32(const float *x, const float *y, const float *w, size_t n, float ignored, float *fit, float *slopes, float *work, size_t nwork, float *info, rm_interp_error_detail *detail);
 
+/* Floater-Hormann rational interpolation (double): x/y/w: n each; no poles for any real t. extrapolate: 0 error, 1 formula past the ends. */
+/* x: n; w: n (output); d: blending degree, d <= n-1. */
+int32_t rm_interp_floater_hormann_weights(const double *x, size_t n, size_t d, double *w, rm_interp_error_detail *detail);
+/* x/y/w: n each; out: 1. */
+int32_t rm_interp_barycentric_rational_eval(const double *x, const double *y, const double *w, size_t n, double t, int32_t extrapolate, double *out, rm_interp_error_detail *detail);
+/* x/y/w: n each; out: 1 (first derivative). */
+int32_t rm_interp_barycentric_rational_derivative(const double *x, const double *y, const double *w, size_t n, double t, int32_t extrapolate, double *out, rm_interp_error_detail *detail);
+/* x/y: n each; w: n (work, receives the weights); out: 1. */
+int32_t rm_interp_floater_hormann(const double *x, const double *y, size_t n, size_t d, double *w, double t, int32_t extrapolate, double *out, rm_interp_error_detail *detail);
+/* Floater-Hormann rational interpolation (float): x/y/w: n each; no poles for any real t. extrapolate: 0 error, 1 formula past the ends. */
+/* x: n; w: n (output); d: blending degree, d <= n-1. */
+int32_t rm_interp_floater_hormann_weights_f32(const float *x, size_t n, size_t d, float *w, rm_interp_error_detail *detail);
+/* x/y/w: n each; out: 1. */
+int32_t rm_interp_barycentric_rational_eval_f32(const float *x, const float *y, const float *w, size_t n, float t, int32_t extrapolate, float *out, rm_interp_error_detail *detail);
+/* x/y/w: n each; out: 1 (first derivative). */
+int32_t rm_interp_barycentric_rational_derivative_f32(const float *x, const float *y, const float *w, size_t n, float t, int32_t extrapolate, float *out, rm_interp_error_detail *detail);
+/* x/y: n each; w: n (work, receives the weights); out: 1. */
+int32_t rm_interp_floater_hormann_f32(const float *x, const float *y, size_t n, size_t d, float *w, float t, int32_t extrapolate, float *out, rm_interp_error_detail *detail);
+
 #ifdef __cplusplus
 }
 #endif

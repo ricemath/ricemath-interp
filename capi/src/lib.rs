@@ -1705,3 +1705,154 @@ spline_exports!(
     rm_interp_smoothing_spline_sse_f32,
     rm_interp_smoothing_spline_gcv_f32
 );
+
+// ---- Floater-Hormann rational interpolation ------------------------------------------------
+// Each array has n elements; w is n weights (output of the weights call or the work array).
+unsafe fn fh_ext(code: i32, names: &[&str]) -> Result<Extrapolate, Fault> {
+    extrapolate_from_code(code).ok_or_else(|| {
+        let e = Error::InvalidInput {
+            name: "extrapolate",
+            reason: "must be 0 (error) or 1 (end piece)",
+        };
+        fault_of(&e, core_code(&e, names))
+    })
+}
+macro_rules! rational_exports {
+    ($t:ty, $wts:ident, $eval:ident, $deriv:ident, $fh:ident) => {
+        /// Floater-Hormann weights of blending degree d for the nodes x; w has n values.
+        /// # Safety
+        /// x has n readable values; w has n writable values; detail is null or writable.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $wts(
+            x: *const $t,
+            n: usize,
+            d: usize,
+            w: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = ["x", "n", "d", "w"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n, "x", &names)?;
+                    let w = spl_wr(w, n, "w", &names)?;
+                    spl_core(
+                        &names,
+                        ricemath_interp::rational::floater_hormann_weights(x, d, w),
+                    )
+                })
+            }
+        }
+        /// Value of the barycentric rational interpolant with weights w at t.
+        /// # Safety
+        /// x, y, w have n readable values; out is writable; detail is null or writable.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $eval(
+            x: *const $t,
+            y: *const $t,
+            w: *const $t,
+            n: usize,
+            t: $t,
+            extrapolate: i32,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = ["x", "y", "w", "n", "t", "extrapolate", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n, "x", &names)?;
+                    let y = spl_rd(y, n, "y", &names)?;
+                    let w = spl_rd(w, n, "w", &names)?;
+                    spl_out(out, "out", &names)?;
+                    let ext = fh_ext(extrapolate, &names)?;
+                    let v = spl_core(
+                        &names,
+                        ricemath_interp::rational::barycentric_rational_eval(x, y, w, t, ext),
+                    )?;
+                    out.write(v);
+                    Ok(())
+                })
+            }
+        }
+        /// First derivative of the barycentric rational interpolant with weights w at t.
+        /// # Safety
+        /// As for the eval export.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $deriv(
+            x: *const $t,
+            y: *const $t,
+            w: *const $t,
+            n: usize,
+            t: $t,
+            extrapolate: i32,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = ["x", "y", "w", "n", "t", "extrapolate", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n, "x", &names)?;
+                    let y = spl_rd(y, n, "y", &names)?;
+                    let w = spl_rd(w, n, "w", &names)?;
+                    spl_out(out, "out", &names)?;
+                    let ext = fh_ext(extrapolate, &names)?;
+                    let v = spl_core(
+                        &names,
+                        ricemath_interp::rational::barycentric_rational_derivative(x, y, w, t, ext),
+                    )?;
+                    out.write(v);
+                    Ok(())
+                })
+            }
+        }
+        /// Floater-Hormann interpolant at t: weights go to the work array w (n values), then the value to out.
+        /// # Safety
+        /// x, y have n readable values; w has n writable values; out is writable; detail is null or writable.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $fh(
+            x: *const $t,
+            y: *const $t,
+            n: usize,
+            d: usize,
+            w: *mut $t,
+            t: $t,
+            extrapolate: i32,
+            out: *mut $t,
+            detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = ["x", "y", "n", "d", "w", "t", "extrapolate", "out"];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n, "x", &names)?;
+                    let y = spl_rd(y, n, "y", &names)?;
+                    let w = spl_wr(w, n, "w", &names)?;
+                    spl_out(out, "out", &names)?;
+                    let ext = fh_ext(extrapolate, &names)?;
+                    let v = spl_core(
+                        &names,
+                        ricemath_interp::rational::floater_hormann(x, y, d, w, t, ext),
+                    )?;
+                    out.write(v);
+                    Ok(())
+                })
+            }
+        }
+    };
+}
+rational_exports!(
+    f64,
+    rm_interp_floater_hormann_weights,
+    rm_interp_barycentric_rational_eval,
+    rm_interp_barycentric_rational_derivative,
+    rm_interp_floater_hormann
+);
+rational_exports!(
+    f32,
+    rm_interp_floater_hormann_weights_f32,
+    rm_interp_barycentric_rational_eval_f32,
+    rm_interp_barycentric_rational_derivative_f32,
+    rm_interp_floater_hormann_f32
+);
