@@ -12,8 +12,11 @@ goes in the smoothing column).
 
 import math
 import pathlib
+from typing import Any
 
 import mpmath
+
+Val = Any  # a Fraction, an mpmath number, an int, or a list of them
 
 mpmath.mp.dps = 60
 
@@ -46,7 +49,7 @@ def dist(a: list, b: list) -> mpmath.mpf:
     return mpmath.sqrt(sum((u - v) ** 2 for u, v in zip(a, b, strict=False)))
 
 
-def solve(kernel, pts, y, shape, smooth):
+def solve(kernel: Val, pts: Val, y: Val, shape: Val, smooth: Val) -> Val:
     """Return the weights and the tail from a dense solve of the full system."""
     n, dim = len(pts), len(pts[0])
     m = tail_terms(kernel, dim)
@@ -64,7 +67,7 @@ def solve(kernel, pts, y, shape, smooth):
     return list(sol)[:n], list(sol)[n:]
 
 
-def evaluate(kernel, pts, shape, w, tail, q):
+def evaluate(kernel: Val, pts: Val, shape: Val, w: Val, tail: Val, q: Val) -> Val:
     """Return the model value at q."""
     s = sum(w[i] * phi(kernel, dist(q, pts[i]), shape) for i in range(len(pts)))
     for k, b in enumerate(tail):
@@ -72,7 +75,7 @@ def evaluate(kernel, pts, shape, w, tail, q):
     return s
 
 
-def idw(pts, y, power, q):
+def idw(pts: Val, y: Val, power: Val, q: Val) -> Val:
     """Return the inverse-distance weighted value."""
     ws = [1 / dist(q, p) ** power for p in pts]
     return sum(w * v for w, v in zip(ws, y, strict=False)) / sum(ws)
@@ -97,19 +100,26 @@ def field(p: list) -> mpmath.mpf:
     return mpmath.mpf(float(v))
 
 
-def text(vals) -> str:
+def text(vals: Val) -> str:
     """Return numbers as binary64 text."""
     return ";".join(repr(float(v)) for v in vals)
 
 
 def main() -> None:
     """Write the data file."""
-    rows = ["# generator: tools/oracle/gen_scattered.py (mpmath " + mpmath.__version__ + ", 60 digits)"]
+    rows = [
+        "# generator: tools/oracle/gen_scattered.py (mpmath " + mpmath.__version__ + ", 60 digits)"
+    ]
     seed = 0
     cases = [
-        ("thin_plate", 1.0, 0.0), ("thin_plate", 1.0, 0.125), ("cubic", 1.0, 0.0),
-        ("cubic", 1.0, 0.25), ("gaussian", 0.75, 0.0), ("gaussian", 1.0, 0.0625),
-        ("multiquadric", 1.0, 0.0), ("multiquadric", 0.5, 0.125),
+        ("thin_plate", 1.0, 0.0),
+        ("thin_plate", 1.0, 0.125),
+        ("cubic", 1.0, 0.0),
+        ("cubic", 1.0, 0.25),
+        ("gaussian", 0.75, 0.0),
+        ("gaussian", 1.0, 0.0625),
+        ("multiquadric", 1.0, 0.0),
+        ("multiquadric", 0.5, 0.125),
     ]
     for kernel, shape, smooth in cases:
         for dim in (1, 2, 3):
@@ -121,10 +131,21 @@ def main() -> None:
             for q in sample(3, dim, seed + 100):
                 q = [x + mpmath.mpf(1) / 32 for x in q]
                 v = evaluate(kernel, pts, mpmath.mpf(shape), w, tail, q)
-                rows.append("\t".join([
-                    "rbf", kernel, str(dim), repr(shape), repr(smooth),
-                    "|".join(text(p) for p in pts), text(y), text(q), repr(float(v)),
-                ]))
+                rows.append(
+                    "\t".join(
+                        [
+                            "rbf",
+                            kernel,
+                            str(dim),
+                            repr(shape),
+                            repr(smooth),
+                            "|".join(text(p) for p in pts),
+                            text(y),
+                            text(q),
+                            repr(float(v)),
+                        ]
+                    )
+                )
     for dim in (1, 2, 3):
         for power in (1, 2, 3):
             seed += 1
@@ -132,10 +153,21 @@ def main() -> None:
             y = [field(p) for p in pts]
             for q in sample(3, dim, seed + 100):
                 q = [x + mpmath.mpf(1) / 32 for x in q]
-                rows.append("\t".join([
-                    "idw", "-", str(dim), "1.0", str(power),
-                    "|".join(text(p) for p in pts), text(y), text(q), repr(float(idw(pts, y, power, q))),
-                ]))
+                rows.append(
+                    "\t".join(
+                        [
+                            "idw",
+                            "-",
+                            str(dim),
+                            "1.0",
+                            str(power),
+                            "|".join(text(p) for p in pts),
+                            text(y),
+                            text(q),
+                            repr(float(idw(pts, y, power, q))),
+                        ]
+                    )
+                )
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text("\n".join(rows) + "\n", encoding="utf-8")
     print(f"wrote {len(rows) - 1} rows to {OUT}; math version {math.pi > 3}")

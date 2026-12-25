@@ -15,9 +15,12 @@ gate does not run it.
 
 import math
 import pathlib
-from fractions import Fraction as F
+from fractions import Fraction
+from typing import Any
 
 import mpmath as mp
+
+Val = Any  # a Fraction, an mpmath number, an int, or a list of them
 
 DIGITS = 60
 mp.mp.dps = DIGITS
@@ -29,11 +32,11 @@ OUT = (
 )
 
 
-def lst(v):
+def lst(v: Val) -> Val:
     return ";".join(
         str(
             mp.nstr(
-                mp.mpf(q.numerator) / q.denominator if isinstance(q, F) else mp.mpf(q),
+                mp.mpf(q.numerator) / q.denominator if isinstance(q, Fraction) else mp.mpf(q),
                 40,
                 strip_zeros=False,
             )
@@ -42,10 +45,10 @@ def lst(v):
     )
 
 
-def second_product(ca, cb, i):
+def second_product(ca: Val, cb: Val, i: Val) -> Val:
     """Product of the second derivatives of two pieces, bound to its own coefficients."""
 
-    def f(u):
+    def f(u: Val) -> Val:
         return (2 * ca[4 * i + 2] + 6 * ca[4 * i + 3] * u) * (
             2 * cb[4 * i + 2] + 6 * cb[4 * i + 3] * u
         )
@@ -53,17 +56,17 @@ def second_product(ca, cb, i):
     return f
 
 
-def make(n):
-    x = [F(4 * i + (i * 7) % 3, 1 << (4 * n).bit_length()) for i in range(n)]
+def make(n: Val) -> Val:
+    x = [Fraction(4 * i + (i * 7) % 3, 1 << (4 * n).bit_length()) for i in range(n)]
     y = [
-        F(round(64 * (math.sin(3 * float(xx)) + ((i * 37) % 11 - 5) / 20)), 64)
+        Fraction(round(64 * (math.sin(3 * float(xx)) + ((i * 37) % 11 - 5) / 20)), 64)
         for i, xx in enumerate(x)
     ]
-    w = [F(1 + (i * 5) % 4, 4) for i in range(n)]
+    w = [Fraction(1 + (i * 5) % 4, 4) for i in range(n)]
     return x, y, w
 
 
-def spline_second_derivs_penalty(x):
+def spline_second_derivs_penalty(x: Val) -> Val:
     """Penalty matrix K, K[a][b] = integral of s_a'' s_b'' for the natural spline s_a through e_a."""
     n = len(x)
     xs = [mp.mpf(v.numerator) / v.denominator for v in x]
@@ -115,7 +118,7 @@ def spline_second_derivs_penalty(x):
     return K
 
 
-def fit(K, y, w, lam):
+def fit(K: Val, y: Val, w: Val, lam: Val) -> Val:
     n = len(y)
     W = mp.diag([mp.mpf(q.numerator) / q.denominator for q in w])
     Y = mp.matrix([mp.mpf(q.numerator) / q.denominator for q in y])
@@ -128,13 +131,13 @@ def fit(K, y, w, lam):
     return g, edf, sse
 
 
-def gcv(K, y, w, lam):
+def gcv(K: Val, y: Val, w: Val, lam: Val) -> Val:
     n = len(y)
     _, edf, sse = fit(K, y, w, lam)
     return n * sse / (n - edf) ** 2
 
 
-def refine(K, y, w, lo, hi):
+def refine(K: Val, y: Val, w: Val, lo: Val, hi: Val) -> Val:
     """Golden-section search of log(lambda) for the minimum of the cross-validation score."""
     phi = (mp.sqrt(5) - 1) / 2
     a, b = mp.log(lo), mp.log(hi)
@@ -153,12 +156,12 @@ def refine(K, y, w, lo, hi):
 
 
 rows = []
-LAMS = [F(0), F(1, 1024), F(1, 64), F(1, 4), F(1), F(16), F(1 << 20)]
+LAMS = [Fraction(0), Fraction(1, 1024), Fraction(1, 64), Fraction(1, 4), Fraction(1), Fraction(16), Fraction(1 << 20)]
 for n in (3, 4, 6, 9, 12):
     x, y, w = make(n)
     K = spline_second_derivs_penalty(x)
     for unit in (False, True):
-        ww = [F(1)] * n if unit else w
+        ww = [Fraction(1)] * n if unit else w
         for lam in LAMS:
             g, edf, sse = fit(K, y, ww, mp.mpf(lam.numerator) / lam.denominator)
             rows.append(
@@ -175,7 +178,7 @@ for n in (3, 4, 6, 9, 12):
                 )
             )
         # the squared error of lambda = 1/64 and 1 is the target; the lambda of the row is the answer
-        for lam in (F(1, 64), F(1)):
+        for lam in (Fraction(1, 64), Fraction(1)):
             g, edf, sse = fit(K, y, ww, mp.mpf(lam.numerator) / lam.denominator)
             rows.append(
                 (
@@ -215,14 +218,12 @@ for n in (6, 9, 12, 20):
     x, y, w = make(n)
     K = spline_second_derivs_penalty(x)
     for unit in (False, True):
-        ww = [F(1)] * n if unit else w
+        ww = [Fraction(1)] * n if unit else w
         scan = [mp.mpf(10) ** (mp.mpf(k) / 20) for k in range(-160, 81)]
         vals = [gcv(K, y, ww, lam) for lam in scan]
         kbest = min(range(len(vals)), key=vals.__getitem__)
         minima = sum(
-            1
-            for k in range(1, len(vals) - 1)
-            if vals[k] < vals[k - 1] and vals[k] < vals[k + 1]
+            1 for k in range(1, len(vals) - 1) if vals[k] < vals[k - 1] and vals[k] < vals[k + 1]
         )
         lo = scan[max(kbest - 1, 0)]
         hi = scan[min(kbest + 1, len(scan) - 1)]

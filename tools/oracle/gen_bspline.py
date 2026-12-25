@@ -9,23 +9,32 @@ Needs mpmath. The gate does not run it.
 """
 
 import pathlib
-from fractions import Fraction as F
+from fractions import Fraction
 from itertools import pairwise
+from typing import Any
 
 import mpmath as mp
 
+Val = Any  # a Fraction, an mpmath number, an int, or a list of them
+
 mp.mp.dps = 50
 PREC = mp.mp.dps // 2
-OUT = pathlib.Path(__file__).resolve().parent.parent.parent / "tests" / "bspline_data" / "bspline.tsv"
+OUT = (
+    pathlib.Path(__file__).resolve().parent.parent.parent / "tests" / "bspline_data" / "bspline.tsv"
+)
 
 
-def basis(t, j, p, x, n):
+def basis(t: Val, j: Val, p: Val, x: Val, n: Val) -> Val:
     """B_(j,p)(x) from the definition; the last interval of the domain is closed."""
     if p == 0:
         if t[j] <= x < t[j + 1]:
-            return F(1)
-        return F(1) if (x == t[n] and t[j] < t[j + 1] == t[n] and j + 1 <= len(t) - 1 and x == t[j + 1]) else F(0)
-    r = F(0)
+            return Fraction(1)
+        return (
+            Fraction(1)
+            if (x == t[n] and t[j] < t[j + 1] == t[n] and j + 1 <= len(t) - 1 and x == t[j + 1])
+            else Fraction(0)
+        )
+    r = Fraction(0)
     if t[j + p] != t[j]:
         r += (x - t[j]) / (t[j + p] - t[j]) * basis(t, j, p - 1, x, n)
     if t[j + p + 1] != t[j + 1]:
@@ -33,55 +42,55 @@ def basis(t, j, p, x, n):
     return r
 
 
-def dbasis(t, j, p, x, n, r):
+def dbasis(t: Val, j: Val, p: Val, x: Val, n: Val, r: Val) -> Val:
     """The derivative of order r of B_(j,p) by B' = p (B_(j,p-1)/(..) - B_(j+1,p-1)/(..))."""
     if r == 0:
         return basis(t, j, p, x, n)
-    a = F(0)
+    a = Fraction(0)
     if t[j + p] != t[j]:
         a = dbasis(t, j, p - 1, x, n, r - 1) / (t[j + p] - t[j])
-    b = F(0)
+    b = Fraction(0)
     if t[j + p + 1] != t[j + 1]:
         b = dbasis(t, j + 1, p - 1, x, n, r - 1) / (t[j + p + 1] - t[j + 1])
     return p * (a - b)
 
 
-def knots(k):
-    inner = [F(1, 4), F(3, 8), F(3, 8), F(5, 8)] if k >= 2 else [F(1, 4), F(3, 8), F(5, 8)]
-    return [F(0)] * (k + 1) + inner + [F(1)] * (k + 1)
+def knots(k: Val) -> Val:
+    inner = [Fraction(1, 4), Fraction(3, 8), Fraction(3, 8), Fraction(5, 8)] if k >= 2 else [Fraction(1, 4), Fraction(3, 8), Fraction(5, 8)]
+    return [Fraction(0)] * (k + 1) + inner + [Fraction(1)] * (k + 1)
 
 
-def fl(v):
-    return str(mp.nstr(mp.mpf(v.numerator) / v.denominator if isinstance(v, F) else v, PREC))
+def fl(v: Val) -> Val:
+    return str(mp.nstr(mp.mpf(v.numerator) / v.denominator if isinstance(v, Fraction) else v, PREC))
 
 
-def lst(v):
+def lst(v: Val) -> Val:
     return ";".join(fl(a) for a in v)
 
 
-PTS = [F(1, 16) + F(j, 8) for j in range(8)]  # inside every interval class
+PTS = [Fraction(1, 16) + Fraction(j, 8) for j in range(8)]  # inside every interval class
 rows = []
 for k in range(8):
     t = knots(k)
     n = len(t) - k - 1
-    c = [F((j * 7 + 3) % 11 - 5, 4) for j in range(n)]
-    for x in [*PTS, F(0), F(1), F(3, 8)]:
+    c = [Fraction((j * 7 + 3) % 11 - 5, 4) for j in range(n)]
+    for x in [*PTS, Fraction(0), Fraction(1), Fraction(3, 8)]:
         vals = [basis(t, j, k, x, n) for j in range(n)]
-        assert sum(vals, F(0)) == 1, (k, x)
+        assert sum(vals, Fraction(0)) == 1, (k, x)
         rows.append(("basis", k, lst(t), lst(c), fl(x), 0, lst(vals)))
         for r in range(min(k, 3) + 1):
-            if x == F(3, 8) and r > 0:
+            if x == Fraction(3, 8) and r > 0:
                 continue  # a knot: one-sided derivative, left out
-            if x == F(1) and r > 0:
+            if x == Fraction(1) and r > 0:
                 continue
-            d = sum((c[j] * dbasis(t, j, k, x, n, r) for j in range(n)), F(0))
+            d = sum((c[j] * dbasis(t, j, k, x, n, r) for j in range(n)), Fraction(0))
             rows.append(("value", k, lst(t), lst(c), fl(x), r, fl(d)))
     # integral: exact identity for the full domain (a part: route S below)
-    full = sum((c[j] * (t[j + k + 1] - t[j]) / (k + 1) for j in range(n)), F(0))
+    full = sum((c[j] * (t[j + k + 1] - t[j]) / (k + 1) for j in range(n)), Fraction(0))
     rows.append(("integral", k, lst(t), lst(c), "0;1", 0, fl(full)))
 
 
-def mpb(t, j, p, x, n):
+def mpb(t: Val, j: Val, p: Val, x: Val, n: Val) -> Val:
     """Basis in mpmath floats (route S), closed at the right end of the domain."""
     if p == 0:
         if t[j] <= x < t[j + 1] or (x == t[n] and t[j] < t[j + 1] == t[n]):
@@ -95,7 +104,7 @@ def mpb(t, j, p, x, n):
     return r
 
 
-def mpknots(k):
+def mpknots(k: Val) -> Val:
     return [mp.mpf(v.numerator) / v.denominator for v in knots(k)]
 
 
@@ -108,7 +117,9 @@ for k in range(8):
     br = sorted(set([a, b] + [u for u in t if a < u < b]))
     q = mp.mpf(0)
     for lo, hi in pairwise(br):
-        q += mp.quad(lambda z, t=t, c=c, k=k, n=n: sum(c[j] * mpb(t, j, k, z, n) for j in range(n)), [lo, hi])
+        q += mp.quad(
+            lambda z, t=t, c=c, k=k, n=n: sum(c[j] * mpb(t, j, k, z, n) for j in range(n)), [lo, hi]
+        )
     rows.append(("integral", k, lst(t), lst(c), "0.125;0.875", 0, mp.nstr(q, 25)))
 
 # interpolation (route S: dense mp.lu_solve of the defining equations)
@@ -117,7 +128,7 @@ YS = [mp.mpf(v) / 8 for v in (3, -1, 4, 1, -5, 9, 2, -6, 5)]
 QS = [mp.mpf(v) / 32 for v in (1, 5, 9, 13, 21, 27, 31)]
 
 
-def nak_knots(x, k):
+def nak_knots(x: Val, k: Val) -> Val:
     n = len(x)
     t = [x[0]] * (k + 1)
     if k % 2:
@@ -135,7 +146,7 @@ def dense_interp(x, y, k, kind, left=(), right=()):
     A = mp.zeros(m, m)
     b = mp.zeros(m, 1)
 
-    def dB(j, xx, r):
+    def dB(j: Val, xx: Val, r: Val) -> Val:
         # derivative of order r of B_(j,k) at xx, one-sided to the inside of the domain
         eps = mp.mpf(10) ** -30
         xe = xx + eps if xx < t[m] and xx == t[k] else (xx - eps if xx == t[m] else xx)
@@ -163,7 +174,7 @@ def dense_interp(x, y, k, kind, left=(), right=()):
     return t, m, [c[j] for j in range(m)]
 
 
-def clamp_vals(k, kind):
+def clamp_vals(k: Val, kind: Val) -> Val:
     h = (k - 1) // 2
     return [mp.mpf(3 - 2 * q) / 4 for q in range(h)], [mp.mpf(1 + 3 * q) / 8 for q in range(h)]
 
@@ -176,7 +187,17 @@ for k in range(8):
         left, right = clamp_vals(k, kind)
         t, m, c = dense_interp(x, y, k, kind, left, right)
         vals = [sum((c[j] * mpb(t, j, k, q, m) for j in range(m)), mp.mpf(0)) for q in QS]
-        rows.append(("interp", k, kind, lst(x), lst(y), lst(left) + "|" + lst(right), lst(QS) + "|" + lst(vals)))
+        rows.append(
+            (
+                "interp",
+                k,
+                kind,
+                lst(x),
+                lst(y),
+                lst(left) + "|" + lst(right),
+                lst(QS) + "|" + lst(vals),
+            )
+        )
 
 # least squares (route S: normal equations at 50 digits of the design matrix)
 for k in range(8):
@@ -193,7 +214,9 @@ for k in range(8):
     rows.append(("lsq", k, lst(t), lst(xs), lst(ys), "", lst(QS) + "|" + lst(vals)))
 
 with OUT.open("w", encoding="utf-8") as fh:
-    fh.write(f"# generator: tools/oracle/gen_bspline.py (mpmath {mp.__version__}, 50 digits; exact Fractions)\n")
+    fh.write(
+        f"# generator: tools/oracle/gen_bspline.py (mpmath {mp.__version__}, 50 digits; exact Fractions)\n"
+    )
     for r in rows:
         fh.write("\t".join(str(v) for v in r) + "\n")
 print(len(rows), "rows ->", OUT)
