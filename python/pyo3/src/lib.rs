@@ -236,8 +236,8 @@ fn raise_status(m: &Bound<'_, PyModule>, kind: i32) -> PyResult<()> {
 }
 
 /// The module `pyrmathinterp._native_pyo3`.
-#[pymodule]
-#[pyo3(name = "_native_pyo3")]
+#[cfg_attr(not(feature = "free-threaded"), pymodule(name = "_native_pyo3"))]
+#[cfg_attr(feature = "free-threaded", pymodule(name = "_native_pyo3", gil_used = false))]
 fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = m.py();
     let globals = PyDict::new(py);

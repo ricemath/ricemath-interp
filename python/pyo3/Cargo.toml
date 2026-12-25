@@ -14,7 +14,13 @@ crate-type = ["cdylib"]
 
 [dependencies]
 ricemath-interp = { path = "../.." }
-pyo3 = { version = "=0.30.1", features = ["abi3-py311", "extension-module"] }
+ricemath-interp-capi = { path = "../../capi", default-features = false }
+pyo3 = { version = "=0.30.1", features = ["extension-module"] }
+
+[features]
+default = ["abi3"]
+abi3 = ["pyo3/abi3-py311"]
+free-threaded = []
 
 [lints]
 workspace = true
