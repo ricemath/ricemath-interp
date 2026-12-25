@@ -1384,7 +1384,7 @@ assert_eq!(idw_value(1, &pts, &y, 2, &[0.5]).unwrap(), 15.0);
 
 ## Values with uncertainty
 
-These functions are in the module `ricemath_interp::uncertain`. Each table point has an uncertainty; they give the uncertainty of a value between the points. Use `use ricemath_interp::uncertain::{...}`. The result is `(value, u)`; `pchip_u` and `akima_u` add a flag `rule_switch` (`true` means the first-order result is not reliable: use a Monte Carlo run). The cubic functions need a work slice (`work`) of `3 n`, `4 n` or `5 n` numbers, as each page says.
+These functions are in the module `ricemath_interp::uncertain`. Each table point has an uncertainty; they give the uncertainty of a value between the points. Use `use ricemath_interp::uncertain::{...}`. The result is `(value, u)`; `pchip_u` and `akima_u` add a flag `rule_switch` (`true` means the first-order result is not reliable: use a Monte Carlo run). The cubic functions need a work slice (`work`) of `3 n`, `4 n` or `5 n` numbers, as each page says. These functions are also in the C library, Java, Python, Go (`LinearU`, `CubicU`, `PchipU` and the others), WebAssembly and JavaScript (`linearU` and the others) and, as `INTERPOLATE_U` (method 0 to 3 for linear, cubic, PCHIP and Akima), in the Excel add-in; Ada does not have them yet.
 
 #### influence_weights_linear
 
@@ -1872,7 +1872,7 @@ assert!((v - 4.75).abs() < 1e-12);
 
 ## Slopes of measured data (finite differences)
 
-These functions are in the module `ricemath_interp::fd_weights`. They give the slope (or a higher derivative) of measured or tabulated data, on any grid. Use `use ricemath_interp::fd_weights::{...}`. A weight is a number that you multiply by a value; the slope is the sum of the weights times the values. The number of points is at most 32. The functions work with `f32` and `f64`. The Rust crate has them; other languages come later. A function that gives the weights as exact fractions is not built: the crate has no exact number type.
+These functions are in the module `ricemath_interp::fd_weights`. They give the slope (or a higher derivative) of measured or tabulated data, on any grid. Use `use ricemath_interp::fd_weights::{...}`. A weight is a number that you multiply by a value; the slope is the sum of the weights times the values. The number of points is at most 32. The functions work with `f32` and `f64`. The Rust crate, the C library, Java, Python, Go (`FdWeights` and the other names in CamelCase), WebAssembly and JavaScript (`fdWeights` and the others), the Excel add-in (`FD_WEIGHTS` only: a sheet cell holds one value, so the other functions are not offered) and Ada (package `Fd_Weights`) have them; the other languages come later. A function that gives the weights as exact fractions is not built: the crate has no exact number type.
 
 #### fd_weights
 
