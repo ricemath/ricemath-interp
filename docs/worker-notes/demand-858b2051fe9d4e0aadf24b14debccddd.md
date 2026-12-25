@@ -1,1 +1,2 @@
 Start: review says gate exit 139 (R segfault at gate.sh:669 after rational tests). Plan: find which R test segfaults, fix R wrapper/C call.
+- 2026-12-25T14:21:04Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-858b2051fe9d4e0aadf24b14debccddd.md.
