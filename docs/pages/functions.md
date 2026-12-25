@@ -1379,6 +1379,81 @@ assert_eq!(idw_value(1, &pts, &y, 2, &[0.5]).unwrap(), 15.0);
 ```
 
 ---
+## Rational approximation (AAA)
+
+These functions are in the module `ricemath_interp::aaa`. They fit a rational function (a ratio of two polynomials) to samples with the AAA method. This suits a function that has poles. Use `use ricemath_interp::aaa::{...}`. Call `aaa_fit` once, then `aaa_eval` for each point. A tolerance that is below the noise of the data gives poles that mean nothing: the fit then shows false pole pairs, and this version does not remove them. This version has no `aaa_poles` function, because the crate has no code for eigenvalues.
+
+#### aaa_work_len
+
+**In plain words:** Tells you how long the `work` slice must be for the fit.
+
+**You give it:**
+- `n`: the number of samples.
+- `max_degree`: the largest number of support points, 1 to 60.
+
+**Result:** A count of numbers. It stops at the largest `usize` for a huge `n`.
+
+**It fails when:** It never fails.
+
+**Method:** It adds the sizes of the error list, the matrix and the two small work matrices.
+
+**Example:**
+```rust
+use ricemath_interp::aaa::aaa_work_len;
+assert_eq!(aaa_work_len(10, 3), 10 + 30 + 18 + 3);
+```
+
+#### aaa_fit
+
+**In plain words:** Fits a rational function to your samples and stores its numbers in `out`.
+
+**You give it:**
+- `z`: the sample points, all different, at least 2 (same unit as your x values).
+- `f`: the values at the points, same length as `z`.
+- `tolerance`: 0 or more. The fit stops when the largest error is at or below `tolerance` times the largest `|f|`. Do not go below the noise of the data.
+- `max_degree`: 1 to 60. The largest number of support points.
+- `out`: the output, at least `3 * max_degree` numbers.
+- `work`: scratch memory of `aaa_work_len` numbers.
+
+**Result:** `m`, the number of support points. The first `3 * m` numbers of `out` hold the support points, their values and the weights.
+
+**It fails when:** `f` has the wrong length, there are fewer than 2 samples, a number is not finite, two sample points are equal, `tolerance` is below 0, `max_degree` is 0 or above 60, `out` or `work` is too short, or a fitted value is not finite.
+
+**Method:** It adds the sample with the largest error to the support points, and takes the weights from the smallest singular vector of the matrix of divided differences. It repeats this until the tolerance is met.
+
+**Example:**
+```rust
+use ricemath_interp::aaa::{aaa_eval, aaa_fit, aaa_work_len};
+let z: Vec<f64> = (0..20).map(|i| -1.0 + i as f64 / 9.5).collect();
+let f: Vec<f64> = z.iter().map(|x| 1.0 / (x + 2.0)).collect();
+let mut out = [0.0; 12];
+let mut work = vec![0.0; aaa_work_len(20, 4)];
+let m = aaa_fit(&z, &f, 1e-13, 4, &mut out, &mut work).unwrap();
+let v = aaa_eval(&out[..3 * m], 0.25).unwrap();
+assert!((v - 1.0 / 2.25).abs() < 1e-12);
+```
+
+#### aaa_eval
+
+**In plain words:** Tells you the value of the fitted rational function at one point.
+
+**You give it:**
+- `out`: the first `3 * m` numbers that `aaa_fit` made.
+- `x`: the point, finite.
+
+**Result:** The value. At a support point it is the stored value.
+
+**It fails when:** `out` is empty or its length is not a multiple of 3, `x` is not finite, or `x` is at a pole so that the value is not finite.
+
+**Method:** It computes the barycentric form: a weighted sum of the support values divided by a weighted sum of 1.
+
+**Example:**
+```rust
+use ricemath_interp::aaa::aaa_eval;
+assert_eq!(aaa_eval(&[1.0_f64, 5.0, 1.0], 3.0).unwrap(), 5.0);
+```
+
+
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-APACHE), at your option.
