@@ -925,6 +925,29 @@ fprintf('%.6f\n', ricemath.interp.floater_hormann(x, x .^ 2, 4, 2.5));
 6.250000
 ```
 
+## Uncertainty, derivatives, AAA, n-dimensional grids and scattered points
+
+**In plain words:** These functions give the same results as the C functions with the same names. Each one takes real vectors and scalars, in double or single precision. A grid or a point set has no cell array: you give flat vectors, as the table shows. A result with an uncertainty is a struct with `value` and `uncertainty`; `pchip_u` and `akima_u` add `rule_switch` (1 when the slope rule switches). The end rule of a cubic spline is three inputs: `kind` (0 not-a-knot, 1 natural, 2 clamped, 3 second derivative), `left` and `right`.
+
+| Call | Result |
+|---|---|
+| `ricemath.interp.linear_u(x, y, u_y, xq)`, `ricemath.interp.linear_u_cov(x, y, cov, xq)`, `ricemath.interp.linear_u_xq(x, y, u_y, xq, u_xq)` | struct: linear value and its uncertainty |
+| `ricemath.interp.covariance_between_linear(x, u_y, xq1, xq2)` | covariance of two linear values |
+| `ricemath.interp.cubic_u(x, y, u_y, kind, left, right, xq)`, `ricemath.interp.cubic_u_cov(x, y, cov, kind, left, right, xq)`, `ricemath.interp.cubic_u_xq(x, y, u_y, kind, left, right, xq, u_xq)` | struct: cubic spline value and its uncertainty |
+| `ricemath.interp.covariance_between_cubic(x, u_y, kind, left, right, xq1, xq2)` | covariance of two cubic spline values |
+| `ricemath.interp.pchip_u(x, y, u_y, xq)`, `ricemath.interp.pchip_u_xq(x, y, u_y, xq, u_xq)`, `ricemath.interp.akima_u(x, y, u_y, xq)`, `ricemath.interp.akima_u_xq(x, y, u_y, xq, u_xq)` | struct: value, uncertainty, rule_switch |
+| `ricemath.interp.influence_weights_linear(x, xq)`, `ricemath.interp.influence_weights_cubic(x, kind, left, right, xq)` | column vector of numel(x) weights of the table values |
+| `ricemath.interp.fd_weights(x0, nodes, order)`, `ricemath.interp.fd_weights_all_orders(x0, nodes, order)`, `ricemath.interp.fd_stencil_uniform(order, accuracy, kind)`, `ricemath.interp.noise_gain(weights)` | finite-difference weights (a row, a matrix of order+1 rows, a column) and the noise gain |
+| `ricemath.interp.derivative_sampled(x, y, order, points)`, `ricemath.interp.derivative_sampled_u(x, y, u_y, order, points)`, `ricemath.interp.derivative_at(x, y, xq, order, points)`, `ricemath.interp.derivative_at_u(x, y, u_y, xq, order, points)` | derivative at every sample, or at `xq` (with uncertainty for the `_u` forms) |
+| `ricemath.interp.aaa_fit(z, f, tolerance, max_degree)`, `ricemath.interp.aaa_eval(fit, x)` | AAA fit vector (3*m values) and its value at `x` |
+| `ricemath.interp.linear_nd(axes, axis_len, z, p, outside)`, `ricemath.interp.linear_nd_grad(...)`, `ricemath.interp.nearest_nd(...)` | value (struct with `value` and `grad` for `linear_nd_grad`) on a grid of 1 to 8 axes. `axes` holds all axes one after the other; `axis_len` holds their lengths; `z` is row-major with the last axis fastest |
+| `ricemath.interp.linear3(x, y, w, z, p, outside)`, `ricemath.interp.tricubic_slopes(x, y, w, z)`, `ricemath.interp.tricubic(x, y, w, z, slopes, p, outside)` | column vector [value; d/dx; d/dy; d/dw], or the slopes vector |
+| `ricemath.interp.rbf_fit(kernel, dim, pts, y, shape, smoothing)`, `ricemath.interp.rbf_value(kernel, dim, pts, coef, shape, p)`, `ricemath.interp.idw_value(dim, pts, y, power, p)` | struct with `coef` and `cond`, or the value at `p`. `pts` holds the points one after the other |
+
+Errors use the identifier `ricemath:interp:<kind>`, as for the other functions. A code or count input that is not a whole number gives `invalid_input`.
+
+Some C functions have no MATLAB function, each for a reason. The length functions (`aaa_work_len`, `bspline_work_len`, `smoothing_spline_work_len`, `rbf_tail_len`, `rbf_coef_len`, `rbf_work_len`, `tricubic_slopes_len`) are not needed, because the gateway makes its own work space. `status_name`, `error_kind` and `error_kind_name` are not needed, because the error identifier and message carry the kind.
+
 ## Errors
 
 One output, `out = ricemath.interp.linear_eval(x,y,t)`, throws the Rust Display

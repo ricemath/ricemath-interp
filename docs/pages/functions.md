@@ -1696,6 +1696,8 @@ These functions are in the module `ricemath_interp::aaa`. They fit a rational fu
 
 **In Fortran:** the module `ricemath_interp_more` has `rm_aaa_fit` and `rm_aaa_eval` (double precision). Fortran has no work-length function, because `rm_aaa_fit` makes its own work space. The Fortran page also lists the finite-difference, uncertainty, grid and scattered-point functions of the C header.
 
+**In MATLAB and Octave:** `ricemath.interp.aaa_fit` and `ricemath.interp.aaa_eval` give the fit as one vector of 3*m values. The other functions of the C header that are new in MATLAB are in the table in [the MATLAB and Octave page](../matlab.md).
+
 **In C and Python:** C has `rm_interp_aaa_work_len`, `rm_interp_aaa_fit` and `rm_interp_aaa_eval`, each also with the `_f32` suffix for fit and eval. They give a status code, the error detail and use your buffers. Python has `aaa_work_len`, `aaa_fit` and `aaa_eval` (plain call: `fit = aaa_fit(z, f, 1e-13, 4)`, then `aaa_eval(fit, 0.25)`). Go has `AaaWorkLen`, `AaaFit` and `AaaEval` (generic over `float32` and `float64`; a slice for `out` and `work`; an error value). Ada has `Work_Len`, `Fit` and `Eval` in the child package `RiceMath_Interp.Aaa` (the result is a record with `Ok`, and `M` or the error). WebAssembly and JavaScript have `aaaWorkLen`, `aaaFit` and `aaaEval` (plain call: `m.f64.aaaEval(m.f64.aaaFit(z, f, 1e-13, 4), 0.25)`). Excel has `INTERP.AAA_FIT` and `INTERP.AAA_EVAL`; it has no worksheet function for `aaa_work_len`, because the add-in makes the work space itself. The other languages do not have these functions yet.
 
 #### aaa_work_len
