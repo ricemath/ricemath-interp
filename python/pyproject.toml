@@ -9,7 +9,6 @@ description = "Find values between known points, with slopes and integrals. Same
 keywords = ["interpolation", "spline", "cubic-spline", "pchip", "akima", "makima", "bilinear", "bicubic", "numerical", "mathematics"]
 readme = "README.md"
 license = "MIT OR Apache-2.0"
-license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 requires-python = ">=3.11"
 dependencies = []
 classifiers = [
