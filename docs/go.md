@@ -99,10 +99,18 @@ if err := interp.BsplineInterpolate(x, y, 3, t, c, work); err != nil {
 	fmt.Println(err)
 	return
 }
-v, _ := interp.BsplineValue(t, c, 3, 2.5)
+v, err := interp.BsplineValue(t, c, 3, 2.5)
+if err != nil {
+	fmt.Println(err)
+	return
+}
 fmt.Printf("value at 2.5: %.4f\n", v)
 fit, slopes := make([]float64, 5), make([]float64, 5)
-res, _ := interp.SmoothingSplineLambda(x, y, nil, 0, fit, slopes, make([]float64, interp.SmoothingSplineWorkLen(5)))
+res, err := interp.SmoothingSplineLambda(x, y, nil, 0, fit, slopes, make([]float64, interp.SmoothingSplineWorkLen(5)))
+if err != nil {
+	fmt.Println(err)
+	return
+}
 fmt.Printf("degrees of freedom: %.3f\n", res.Edf)
 ```
 
