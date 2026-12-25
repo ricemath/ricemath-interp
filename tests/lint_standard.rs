@@ -1,8 +1,14 @@
 //! Given the repository, the policy and isolated mutation checks must pass.
 mod common;
+#[cfg(unix)]
+mod tool_present;
 
+#[cfg(unix)]
 #[test]
 fn given_repository_when_lint_self_test_runs_then_policy_and_mutations_pass() {
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     let output = std::process::Command::new("python3")
         .args(["-I", "tools/lint/check_lints.py", "--self-test"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
@@ -100,8 +106,12 @@ for a, b in ((F(1, 2), F(2)), (F(-1), F(4)), (F(4), F(3))):
 print('oracle properties and caller signatures: ok')
 ";
 
+#[cfg(unix)]
 #[test]
 fn given_oracle_inputs_when_methods_run_then_exact_properties_and_callers_hold() {
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     let output = std::process::Command::new("python3")
         .args(["-I", "-c", ORACLE_PROPERTIES, "tools/oracle/methods.py"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))

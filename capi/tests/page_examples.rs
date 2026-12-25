@@ -2,6 +2,9 @@
 //! output is compared with the ```text block that follows it. A block without `main` is wrapped in a
 //! `main` function with `stdio.h` and the header. The page also keeps its parts in order.
 
+#[cfg(all(unix, not(target_env = "musl")))]
+mod tool_present;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -112,10 +115,14 @@ fn library() -> std::io::Result<PathBuf> {
     Ok(lib)
 }
 
+#[cfg(all(unix, not(target_env = "musl")))]
 #[test]
 fn every_c_example_prints_the_output_on_the_page() -> Result<(), Box<dyn core::error::Error>> {
     // Given the C page, when each example is compiled and run, then its output equals the block after it.
     let lib = library()?;
+    if !tool_present::tool_present("cc", "--version") {
+        return Ok(());
+    }
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("c-page-examples");
     fs::create_dir_all(&dir)?;
     let pairs = examples()?;
