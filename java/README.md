@@ -129,6 +129,10 @@ The types of the results are these. `Eval2(value, derivative)`, `Eval3(value, de
 
 Methods keep no state and may run on several threads at once. Each call uses its own memory and frees it before it returns.
 
+### Derivatives and uncertainty
+
+The class `Interp` has a method for each function of the module `fd_weights` and `uncertain` of the C library, in camel case: `fdWeights`, `fdWeightsAllOrders`, `fdStencilUniform`, `derivativeSampled`, `derivativeAt`, `derivativeSampledU`, `derivativeAtU`, `noiseGain`, `influenceWeightsLinear`, `influenceWeightsCubic`, `linearU`, `linearUCov`, `linearUXq`, `covarianceBetweenLinear`, `cubicU`, `cubicUCov`, `cubicUXq`, `covarianceBetweenCubic`, `pchipU`, `pchipUXq`, `akimaU` and `akimaUXq`. A result with an uncertainty is a record `UncertainValue(value, uncertainty, ruleSwitch)`. `derivativeSampledU` gives two arrays. Each method has a `double` and a `float` form, except `fdStencilUniform`, which has the `double` form only. A bad input throws `InterpException`. The test `DerivTest` replays `tests/fd_weights_data` and `tests/uncertain_data`.
+
 ### checkGrid
 
 **In plain words:** Tells you if a list of knots is good to use. Use it when the list comes from a file or a user.

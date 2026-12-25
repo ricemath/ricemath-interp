@@ -6,6 +6,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 - New in Perl: `linear_values_sorted` and `cubic_values_sorted` (and `_f32`). New in Excel: `INTERP.LINEAR_VALUES_SORTED` and `INTERP.CUBIC_VALUES_SORTED`. They evaluate many sorted points in one call. R has a user page now.
 
+## C, Java and Python (unreleased)
+
+- New in the C library, Java and Python (ctypes): the functions of `ricemath_interp::fd_weights` and `ricemath_interp::uncertain` (finite-difference weights, derivatives of sampled data and interpolated values with uncertainty), for `double` and `float`. The other languages follow.
+
 ## Rust (unreleased)
 
 - New module `ricemath_interp::uncertain`: interpolated values with the uncertainty of the table points (linear, cubic spline, PCHIP, Akima), influence weights, covariance of two results and an uncertain query point
