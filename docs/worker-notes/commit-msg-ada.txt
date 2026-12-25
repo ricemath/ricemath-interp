@@ -1,6 +1,0 @@
-INTERP-GRIDS-AND-SCATTERED-POINTS-NATIVE-PORTS: Ada port of ndgrid and scattered functions
-
-Adds Ricemath_Interp.Ndgrid and Ricemath_Interp.Scattered, two new error kinds
-(Duplicate_Points, Ill_Conditioned) and an AUnit check that replays the reference files.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

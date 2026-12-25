@@ -1,5 +1,0 @@
-INTERP-GRIDS-AND-SCATTERED-POINTS-NATIVE-PORTS: Go port of ndgrid and scattered functions
-
-Adds go/ndgrid.go and go/scattered.go with tests that replay the reference files.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
