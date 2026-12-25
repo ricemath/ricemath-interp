@@ -11,11 +11,10 @@ Rows (tab separated): method (linear, not_a_knot, natural, clamped, second), end
 """
 
 import pathlib
+from typing import Any
 
 import methods
 import mpmath
-
-mpmath.mp.dps = 40
 
 OUT = pathlib.Path(__file__).resolve().parent.parent.parent / "tests" / "uncertain_data" / "weights.tsv"
 ENDS = {
@@ -36,11 +35,11 @@ def grid(n: int, seed: int) -> list[float]:
     return x
 
 
-def weights(method: str, x: list[float], vals: list[float], xq: float) -> list[mpmath.mpf]:
+def weights(method: str, x: list[float], vals: list[float], xq: float) -> list[Any]:
     """Return the influence weights at xq."""
     n = len(x)
     out = []
-    end = (method, *vals) if vals else (method,)
+    end: methods.End = (method, vals[0], vals[1]) if vals else (method,)
     base = 0
     if method != "linear":
         base = methods.hermite_basis_mp(x, [0.0] * n, methods.spline_mp(x, [0.0] * n, end), xq)[0]
@@ -53,7 +52,6 @@ def weights(method: str, x: list[float], vals: list[float], xq: float) -> list[m
             t = (mpmath.mpf(xq) - xm[k]) / (xm[k + 1] - xm[k])
             out.append((1 - t) if i == k else t if i == k + 1 else mpmath.mpf(0))
             continue
-        end = (method, *vals) if vals else (method,)
         d = methods.spline_mp(x, e, end)
         v = methods.hermite_basis_mp(x, e, d, xq)[0]
         out.append(v - base)
@@ -90,4 +88,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    with mpmath.workdps(40):
+        main()
