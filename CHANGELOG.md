@@ -4,6 +4,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Unreleased
 
+### More functions in Fortran (unreleased)
+
+- New in Fortran (module `ricemath_interp_more`): the AAA, finite-difference, uncertainty, grid and scattered-point functions of the C header, in double precision. A test reads the C header and fails when a function is not there.
+
 ### Tests need only Rust
 
 - `cargo test` now passes on a computer that has only Rust: a test that needs `python3`, `cc` or `git` prints a SKIP line and returns when the program is missing. The gate sets `RICEMATH_REPO_TESTS=1`, so there a missing program is an error.

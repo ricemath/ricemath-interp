@@ -270,9 +270,33 @@ Each function has an `_f32` version for `real(c_float)`. `extrapolate` is an opt
 A function returns 0 when it works. Compare `iand(status, 255)` with `rm_outside_grid` or `rm_invalid_input`. The tests are in `fortran/test/rational.f90`.
 ```
 
+## More functions
+
+**In plain words:** The module `ricemath_interp_more` has the other functions of the C header in double precision: AAA rational approximation, finite-difference weights and derivatives of sampled data, values with an uncertainty, grids in 3 and more dimensions, and scattered points. Use `use ricemath_interp_more`. Each function is `rm_<C name without the prefix rm_interp_>`. Each function returns a status: 0 means success.
+
+| Group | Functions |
+|---|---|
+| AAA | `rm_aaa_fit`, `rm_aaa_eval` |
+| Finite differences | `rm_fd_weights`, `rm_fd_weights_all_orders`, `rm_fd_stencil_uniform`, `rm_derivative_sampled`, `rm_derivative_at`, `rm_derivative_sampled_u`, `rm_derivative_at_u`, `rm_noise_gain` |
+| Influence weights | `rm_influence_weights_linear`, `rm_influence_weights_cubic` |
+| Uncertainty | `rm_linear_u`, `rm_linear_u_cov`, `rm_linear_u_xq`, `rm_covariance_between_linear`, `rm_cubic_u`, `rm_cubic_u_cov`, `rm_cubic_u_xq`, `rm_covariance_between_cubic`, `rm_pchip_u`, `rm_pchip_u_xq`, `rm_akima_u`, `rm_akima_u_xq` |
+| Grids | `rm_linear_nd`, `rm_linear_nd_grad`, `rm_nearest_nd`, `rm_linear3`, `rm_tricubic_slopes`, `rm_tricubic`, `rm_tricubic_slopes_len` |
+| Scattered points | `rm_rbf_fit`, `rm_rbf_value`, `rm_idw_value`, `rm_rbf_coef_len`, `rm_rbf_tail_len`, `rm_rbf_work_len` |
+
+A grid or a table of points is one flat array, in the order of the C library (last index fastest). `rm_aaa_eval` takes the first 3 * m values of the fit. The functions of this module have no `_f32` form yet. The `rm_aaa_work_len` function of C has no Fortran name, because `rm_aaa_fit` makes its own work space.
+
+**Example:**
+
+```fortran
+status = rm_fd_weights(1d0, [0d0, 1d0, 2d0], 1, w)
+```
+
+The weights are -0.5, 0 and 0.5. The tests are in `fortran/test/more.f90`. The test `tests/fortran_coverage.rs` reads the C header and fails when a function is not in `fortran/src`.
+
 ## Release notes
 
-- 0.1.1: first release of the Fortran module. It covers the same functions as the C library.
+- 0.1.1: first release of the Fortran module.
+- Unreleased: the module `ricemath_interp_more` adds the AAA, finite-difference, uncertainty, grid and scattered-point functions of the C library (double precision).
 
 ## Source
 
