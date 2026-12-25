@@ -407,6 +407,7 @@ node wasm/tests/replay.mjs target/wasm/ricemath_interp_wasm.wasm < target/wasm/f
 node wasm/tests/grids.mjs target/wasm/ricemath_interp_wasm.wasm
 node wasm/tests/splines.mjs target/wasm/ricemath_interp_wasm.wasm
 node wasm/tests/rational.mjs target/wasm/ricemath_interp_wasm.wasm
+node wasm/tests/aaa.mjs target/wasm/ricemath_interp_wasm.wasm
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 node wasm/js/example.mjs target/wasm/ricemath_interp_wasm.wasm > target/wasm/example.actual

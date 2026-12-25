@@ -29,7 +29,8 @@ const SPLINES = ['bspline_basis', 'bspline_basis_derivs', 'bspline_value', 'bspl
   'bspline_insert_knot', 'bspline_interpolate_knots', 'bspline_interpolate', 'bspline_interpolate_end',
   'bspline_least_squares', 'smoothing_spline_lambda', 'smoothing_spline_sse', 'smoothing_spline_gcv'];
 const RATIONAL = ['floater_hormann_weights', 'barycentric_rational_eval', 'barycentric_rational_derivative', 'floater_hormann'];
-assert.deepEqual([...m.functionNames], [...FUNCTIONS, ...GRIDS, ...SPLINES, ...RATIONAL], 'function names');
+const AAA = ['aaa_work_len', 'aaa_fit', 'aaa_eval'];
+assert.deepEqual([...m.functionNames], [...FUNCTIONS, ...GRIDS, ...SPLINES, ...RATIONAL, ...AAA], 'function names');
 // Every status and error kind with its name, read from the module's own name table.
 const STATUS_NAMES = new Map([[0, 'ok'], [1, 'too_few_points'], [2, 'not_increasing'], [3, 'not_finite'],
   [4, 'length_mismatch'], [5, 'buffer_too_short'], [6, 'invalid_input'], [7, 'outside_grid'], [8, 'out_of_range'],
@@ -134,7 +135,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
   }
 }
 assert.equal(count, end, 'C count must match END');
-assert.equal(m.functionNames.length, 43);
+assert.equal(m.functionNames.length, 46);
 for (const type of ['f64', 'f32']) {
   for (const name of FUNCTIONS) assert.ok(seen[type].has(name), `${type}: missing ${name}`);
   // Statuses 5 (buffer_too_short), 9, 10 and 11 cannot come from a well-formed call; their names are checked above.

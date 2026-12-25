@@ -70,6 +70,10 @@ export interface Functions {
   barycentricRationalEval(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, t: number, extrapolate?: Extrapolate): number;
   barycentricRationalDerivative(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, t: number, extrapolate?: Extrapolate): number;
   floaterHormann(x: ArrayLike<number>, y: ArrayLike<number>, d: number, t: number, extrapolate?: Extrapolate): number;
+  aaaWorkLen(n: number, maxDegree: number): number;
+  /** The support points, their values and the weights, 3 m numbers in this order. */
+  aaaFit(z: ArrayLike<number>, f: ArrayLike<number>, tolerance: number, maxDegree: number): Float64Array;
+  aaaEval(fit: ArrayLike<number>, x: number): number;
 }
 /** Knot interval index and the basis values (one row per derivative order for the derivatives). */
 export interface BsplineBasis { span: number; values: Float64Array; }

@@ -349,6 +349,12 @@ function functions(e, names, text, single) {
     floaterHormann(x, y, d, t, extrapolate) {
       return call("floater_hormann", pack([t, d, x.length], x, y), outside(extrapolate))[0];
     },
+    /** @param {number} n @param {number} maxDegree @returns {number} */
+    aaaWorkLen(n, maxDegree) { return call("aaa_work_len", [n, maxDegree])[0]; },
+    /** @param {Numbers} z @param {Numbers} f @param {number} tolerance @param {number} maxDegree @returns {Float64Array} */
+    aaaFit(z, f, tolerance, maxDegree) { return call("aaa_fit", pack([tolerance, maxDegree, z.length], z, f)); },
+    /** @param {Numbers} fit @param {number} x @returns {number} */
+    aaaEval(fit, x) { return call("aaa_eval", pack([x], fit))[0]; },
   };
 }
 
