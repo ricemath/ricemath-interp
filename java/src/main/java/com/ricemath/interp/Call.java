@@ -80,6 +80,10 @@ final class Call implements AutoCloseable {
         return d;
     }
 
+    MemorySegment arenaLongs(int n) {
+        return arena.allocate(8L * Math.max(n, 1), 8);
+    }
+
     MemorySegment arenaLong() {
         return arena.allocate(8, 8);
     }

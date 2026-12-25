@@ -2,7 +2,7 @@
 
 Module `ricemath_interp::scattered` (`src/scattered.rs`). Later tasks for other languages read the
 signatures below. No item is re-exported at the crate root. No present function, type or result
-changed. `capi/` and the other language folders are not changed.
+changed. the C library and some other languages have them now (see the end of this note).
 
 ## Signatures
 
@@ -45,4 +45,4 @@ rounding for thin-plate and cubic.
   (`var s = sum w_i^2 var y_i`, the result is linear in `y`) and a later task can add it.
 - Natural-neighbour interpolation: not in the work list.
 - Dimensions above 3 and other kernels: not in the work list.
-- Other languages (`capi/`, Java, Python, .NET): the next tasks.
+- Other languages: the C library (`capi/`), C#, Java and Python have these functions now. Perl, R, MATLAB, Octave, Fortran, COBOL and Excel do not have them yet.

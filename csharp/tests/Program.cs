@@ -7,6 +7,7 @@ using RiceMath.Interp;
 //   replay DIR            replay the test files of the repository (f64 and f32)
 //   coverage HEADER PAGE  every function of the header has a method or a named reason in the page
 //   splines TESTS         replay the B-spline and smoothing-spline files of tests/
+//   grids TESTS PAGE      replay the grid and scattered-point files of tests/ and check the page example
 //   errors                a rejected input gives an InterpException and the process goes on
 //   threads               4 threads call the library at the same time
 //   loader                the message of a missing library names the variable and the file
@@ -24,6 +25,7 @@ internal static class Tests
             case "replay": Replay.Run(args[1]); break;
             case "coverage": Coverage(args[1], args[2]); break;
             case "splines": Splines.Run(args[1]); break;
+            case "grids": Grids.Run(args[1], args[2]); break;
             case "errors": Errors(); break;
             case "threads": Threads(); break;
             case "loader": Loader(); break;
