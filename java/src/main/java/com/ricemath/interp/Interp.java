@@ -2179,4 +2179,52 @@ public final class Interp {
     public static double idwValue(int dim, float[] pts, float[] y, int power, float[] p) {
         return GridImpl.idw(dim, pts, y, power, p);
     }
+
+    /**
+     * Fit an AAA rational approximation.
+     *
+     * @param z the sample points, all different
+     * @param f the values at the points
+     * @param tolerance the relative error to reach
+     * @param maxDegree the largest number of support points, 1 to 60
+     * @return the support points, their values and the weights, one after the other (3 * m numbers)
+     */
+    public static double[] aaaFit(double[] z, double[] f, double tolerance, int maxDegree) {
+        return (double[]) AaaImpl.fit(z, f, tolerance, maxDegree);
+    }
+
+    /**
+     * Evaluate an AAA rational approximation.
+     *
+     * @param fit the result of aaaFit
+     * @param x the point
+     * @return the value
+     */
+    public static double aaaEval(double[] fit, double x) {
+        return AaaImpl.eval(fit, x);
+    }
+
+    /**
+     * Fit an AAA rational approximation.
+     *
+     * @param z the sample points, all different
+     * @param f the values at the points
+     * @param tolerance the relative error to reach
+     * @param maxDegree the largest number of support points, 1 to 60
+     * @return the support points, their values and the weights, one after the other (3 * m numbers)
+     */
+    public static float[] aaaFit(float[] z, float[] f, double tolerance, int maxDegree) {
+        return (float[]) AaaImpl.fit(z, f, tolerance, maxDegree);
+    }
+
+    /**
+     * Evaluate an AAA rational approximation.
+     *
+     * @param fit the result of aaaFit
+     * @param x the point
+     * @return the value
+     */
+    public static double aaaEval(float[] fit, double x) {
+        return AaaImpl.eval(fit, x);
+    }
 }

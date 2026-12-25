@@ -412,15 +412,13 @@ Not in this language: Linear::new, Linear::value, Linear::derivative, PiecewiseC
 
 The C library has no function for these. The knots, values and slopes go to each call as spans, so there is no curve object to build. `LinearEval`, `CubicEval` and the `...ValuesSorted` methods give the value and the slopes.
 
+The AAA rational approximation has two methods, each in the `double` and the `float` form. `AaaFit` takes `z`, `f`, a tolerance and a largest number of support points. It gives the support points, their values and the weights in one array of 3 * m numbers. `AaaEval` takes such an array and `x`, and gives the value at `x`.
+
 These functions of the C library have no method. Each has a reason.
 
 - `rm_interp_error_kind`: it turns a status number into an error kind; the library does it for you and throws `InterpException`, so no number reaches you.
 - `rm_interp_error_kind_name`: it names an error kind from a status number; `ErrorKind` and `InterpException.Kind` give the name.
 - `rm_interp_status_name`: it names a status number; no status number reaches you, because every failure is an `InterpException`.
-- `rm_interp_aaa_fit`: the C# binding of the AAA fit is not written yet; use the C library or Python.
-- `rm_interp_aaa_eval`: the C# binding of the AAA evaluation is not written yet; use the C library or Python.
-- `rm_interp_aaa_fit_f32`: the C# binding of the single-precision AAA fit is not written yet; use the C library or Python.
-- `rm_interp_aaa_eval_f32`: the C# binding of the single-precision AAA evaluation is not written yet; use the C library or Python.
 
 ## Release notes
 

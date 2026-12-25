@@ -353,6 +353,7 @@ $JAVA_RUN "$JAVA_LIB" CoverageTest capi/include/ricemath_interp.h java/README.md
 $JAVA_RUN "$JAVA_LIB" SplineTest tests
 $JAVA_RUN "$JAVA_LIB" DerivTest tests
 $JAVA_RUN "$JAVA_LIB" RationalTest
+$JAVA_RUN "$JAVA_LIB" AaaTest tests
 
 $JAVA_RUN "$JAVA_LIB" GridTest tests
 $JAVA_RUN "$JAVA_LIB" ErrorTest

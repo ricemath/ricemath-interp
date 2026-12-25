@@ -122,9 +122,11 @@ The program does not stop. Catch the exception, look at `kind()`, and go on. A l
 
 ## Functions
 
-Every function of the C library has a method of the class `Interp`. Only the AAA functions are left out for now. No other function of the C header takes a callback, and none cannot be called from Java. The four AAA functions have no Java method yet because the Java binding of them is not written; use the C library or Python.
+Every function of the C library has a method of the class `Interp`. No function of the C header takes a callback, and only one cannot be called in the `float` form from Java.
 
-No Java method: aaa_fit, aaa_eval, aaa_fit_f32, aaa_eval_f32, fd_stencil_uniform_f32.
+The AAA rational approximation has two methods: `aaaFit(z, f, tolerance, maxDegree)` gives the support points, their values and the weights in one array of 3 * m numbers, and `aaaEval(fit, x)` gives the value at `x`. Both have a `double` form and a `float` form.
+
+No Java method: fd_stencil_uniform_f32.
 
 The function `fd_stencil_uniform_f32` takes no input array, so a `float` form would have the same name and arguments as the `double` form. Java gives the `double` form only; cast the weights if you need `float`.
 

@@ -8,6 +8,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 - New in Go (`LinearValuesSorted`, `CubicValuesSorted`), in Ada (`Batch.Linear_Values_Sorted`, `Batch.Cubic_Values_Sorted`; `aaa_fit`, `bspline_value` and the three smoothing-spline functions are `Aaa.Fit`, `Bspline.Value_At` and `Smoothing.Fit_Lambda`, `Fit_Sse`, `Fit_Gcv`) and in Excel (the uncertainty, covariance, influence-weight, finite-difference, `derivative_sampled` and `noise_gain` functions). Each language test reads the C header and fails when a function is missing.
 
+### More functions in Perl, Java and C# (unreleased)
+
+- New in Perl (module `Math::RiceMath::Interp::Extra`): the AAA, finite-difference, uncertainty, grid and scattered-point functions of the C header. New in Java and C#: `aaaFit` and `aaaEval`. Each language has a test that reads the C header.
+
 ### Uncertainty functions in Ada
 
 - New in Ada (package `Ricemath_Interp.Uncertain`): `influence_weights_linear`, `influence_weights_cubic`, `linear_u_cov`, `linear_u_xq`, `covariance_between_linear`, `cubic_u_cov`, `cubic_u_xq`, `covariance_between_cubic`, `pchip_u_xq` and `akima_u_xq`, with a coverage test of the C header. No present function changed.
