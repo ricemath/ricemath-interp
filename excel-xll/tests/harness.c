@@ -14,10 +14,10 @@
 #include <stdlib.h>
 #include <string.h>
 static unsigned failures, registrations, frees;
-static const char *const ids[] = {"CHECK_GRID", "CHECK_VALUES", "FIND_INTERVAL", "AKIMA_SLOPES", "MAKIMA_SLOPES", "BILINEAR", "PCHIP_SLOPES", "PERIODIC_SPLINE_SLOPES", "CUBIC_SPLINE_SLOPES", "BICUBIC_SLOPES", "BICUBIC", "LINEAR_VALUES_SORTED", "CUBIC_VALUES_SORTED"};
-static const char *const types[] = {"QC%QB$", "QC%QB$", "QQB$", "QQQ$", "QQQ$", "QQQQQB$", "QQQ$", "QQQ$", "QQQQ$", "QQQQ$", "QQQQQQB$", "QQQQB$", "QQQQQB$"};
-static const char *const procedures[] = {"xll_check_grid", "xll_check_values", "xll_find_interval", "xll_akima_slopes", "xll_makima_slopes", "xll_bilinear", "xll_pchip_slopes", "xll_periodic_spline_slopes", "xll_cubic_spline_slopes", "xll_bicubic_slopes", "xll_bicubic", "xll_linear_values_sorted", "xll_cubic_values_sorted"};
-static unsigned seen[13];
+static const char *const ids[] = {"CHECK_GRID", "CHECK_VALUES", "FIND_INTERVAL", "AKIMA_SLOPES", "MAKIMA_SLOPES", "BILINEAR", "PCHIP_SLOPES", "PERIODIC_SPLINE_SLOPES", "CUBIC_SPLINE_SLOPES", "BICUBIC_SLOPES", "BICUBIC", "LINEAR_VALUES_SORTED", "CUBIC_VALUES_SORTED", "FLOATER_HORMANN_WEIGHTS", "BARYCENTRIC_RATIONAL_EVAL", "BARYCENTRIC_RATIONAL_DERIVATIVE", "FLOATER_HORMANN"};
+static const char *const types[] = {"QC%QB$", "QC%QB$", "QQB$", "QQQ$", "QQQ$", "QQQQQB$", "QQQ$", "QQQ$", "QQQQ$", "QQQQ$", "QQQQQQB$", "QQQQB$", "QQQQQB$", "QQB$", "QQQQBB$", "QQQQBB$", "QQQBBB$"};
+static const char *const procedures[] = {"xll_check_grid", "xll_check_values", "xll_find_interval", "xll_akima_slopes", "xll_makima_slopes", "xll_bilinear", "xll_pchip_slopes", "xll_periodic_spline_slopes", "xll_cubic_spline_slopes", "xll_bicubic_slopes", "xll_bicubic", "xll_linear_values_sorted", "xll_cubic_values_sorted", "xll_floater_hormann_weights", "xll_barycentric_rational_eval", "xll_barycentric_rational_derivative", "xll_floater_hormann"};
+static unsigned seen[17];
 static void check(int ok) { if (!ok) { ++failures; (void)fprintf(stderr, "check failed\n"); } }
 static int text_is(const XLOPER12 *v, const char *s) {
     size_t n = strlen(s);
@@ -33,7 +33,7 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *out) {
     if (fn == xlCoerce && count == 2) { *out = *args[0]; return xlretSuccess; }
     if (fn != xlfRegister || count < 12) { return 1; }
     ++registrations;
-    for (size_t i = 0; i < 13; ++i) {
+    for (size_t i = 0; i < 17; ++i) {
         char name[64];
         (void)snprintf(name, sizeof(name), "INTERP.%s", ids[i]);
         if (text_is(args[3], name)) {
@@ -253,7 +253,7 @@ static void docs_check(HMODULE module) {
     char line[1024];
     while (docs_line(file, line, sizeof(line))) {
         ++line_number;
-        for (size_t i = 0; i < 13; ++i) {
+        for (size_t i = 0; i < 17; ++i) {
             char name[80]; (void)snprintf(name, sizeof(name), "| `INTERP.%s` |", ids[i]);
             if (strncmp(line, name, strlen(name)) == 0) { ++documented[i]; }
         }
@@ -262,7 +262,7 @@ static void docs_check(HMODULE module) {
         }
     }
     check(ferror(file) == 0); check(fclose(file) == 0); check(marker == 1);
-    for (size_t i = 0; i < 13; ++i) {
+    for (size_t i = 0; i < 17; ++i) {
         if (seen[i] != 1 || documented[i] != 1) {
             (void)fprintf(stderr, "docs/excel-xll.md: INTERP.%s registered %u times, documented %u times\n",
                           ids[i], seen[i], documented[i]); check(0);
@@ -341,6 +341,37 @@ static void sorted_udfs(HMODULE module) {
     result(cubic_fn(&vx, &vy, &vy, &vb, 0), 0, xlerrNum);
     result(cubic_fn(&vx, &vy, &vt, &vt, 0), 0, xlerrNum);
 }
+/* Given a cubic on 7 knots, when the rational UDFs run, then each value is within 1e-11 (derivative 1e-9) of the cubic, and bad input gives #NUM!. */
+typedef XLOPER12 *(WINAPI *RationalWeights)(XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *RationalEval)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double);
+typedef XLOPER12 *(WINAPI *RationalFh)(XLOPER12 *, XLOPER12 *, double, double, double);
+static int near_value(const XLOPER12 *v, double want, double tolerance) {
+    return v != NULL && v->xltype == xltypeNum && v->val.num - want <= tolerance && want - v->val.num <= tolerance;
+}
+static void rational_udfs(HMODULE module) {
+    const double x[] = {0.0, 0.3, 0.5, 1.1, 1.4, 2.0, 2.7}; double y[7]; double w[7];
+    for (size_t i = 0; i < 7; ++i) { y[i] = 1.0 - 2.0 * x[i] + 0.5 * x[i] * x[i] - x[i] * x[i] * x[i]; }
+    const double t = 1.25; const double p = 1.0 - 2.0 * t + 0.5 * t * t - t * t * t; const double dp = -2.0 + t - 3.0 * t * t;
+    XLOPER12 cx[7]; XLOPER12 cy[7]; XLOPER12 cw[7];
+    XLOPER12 vx = operand(x, 7, cx); XLOPER12 vy = operand(y, 7, cy);
+    RationalWeights weights_fn = NULL; RationalEval eval_fn = NULL; RationalEval derivative_fn = NULL; RationalFh fh_fn = NULL;
+    LOAD(weights_fn, module, "xll_floater_hormann_weights"); LOAD(eval_fn, module, "xll_barycentric_rational_eval");
+    LOAD(derivative_fn, module, "xll_barycentric_rational_derivative"); LOAD(fh_fn, module, "xll_floater_hormann");
+    if (weights_fn == NULL || eval_fn == NULL || derivative_fn == NULL || fh_fn == NULL) { return; }
+    check(rm_interp_floater_hormann_weights(x, 7, 3, w, NULL) == 0);
+    check(equal_output(weights_fn(&vx, 3), 0, w, 7));
+    XLOPER12 vw = operand(w, 7, cw);
+    check(near_value(eval_fn(&vx, &vy, &vw, t, 0), p, 1e-11));
+    check(near_value(derivative_fn(&vx, &vy, &vw, t, 0), dp, 1e-9));
+    check(near_value(fh_fn(&vx, &vy, 3, t, 0), p, 1e-11));
+    check(near_value(fh_fn(&vx, &vy, 3, 2.9, 1), 1.0 - 2.0 * 2.9 + 0.5 * 2.9 * 2.9 - 2.9 * 2.9 * 2.9, 1e-9));
+    result(fh_fn(&vx, &vy, 3, 9, 0), 0, xlerrNum);
+    result(fh_fn(&vx, &vy, 7, t, 0), 0, xlerrNum);
+    result(fh_fn(&vx, &vy, 3, t, 2), 0, xlerrNum);
+    result(eval_fn(&vx, &vy, &vx, 9, 0), 0, xlerrNum);
+    result(weights_fn(&vx, 7), 0, xlerrNum);
+    result(derivative_fn(&vx, &vy, NULL, t, 0), 0, xlerrNum);
+}
 int main(int argc, char **argv) {
     if (argc < 3) { return 1; }
     WCHAR path[1024];
@@ -353,13 +384,14 @@ int main(int argc, char **argv) {
     LOAD(grid, module, "xll_check_grid"); LOAD(values, module, "xll_check_values");
     LOAD(interval, module, "xll_find_interval");
     if (open == NULL || close == NULL || grid == NULL || values == NULL || interval == NULL) { return 1; }
-    check(open() == 1); check(registrations == 13);
-    for (size_t i = 0; i < 13; ++i) {
+    check(open() == 1); check(registrations == 17);
+    for (size_t i = 0; i < 17; ++i) {
         if (seen[i] != 1 || GetProcAddress(module, procedures[i]) == NULL) { (void)fprintf(stderr, "missing UDF row: rm_interp_%s\n", procedures[i] + 4); check(0); }
     }
     docs_check(module);
     new_udfs(module);
     sorted_udfs(module);
+    rational_udfs(module);
     XLOPER12 cells[4] = {0}; XLOPER12 array = {0}; const double x[] = {0, 1, 2, 3};
     for (size_t i = 0; i < 4; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = x[i]; }
     array.xltype = xltypeMulti; array.val.array.lparray = cells;
