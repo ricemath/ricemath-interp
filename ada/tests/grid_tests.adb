@@ -61,6 +61,12 @@ package body Grid_Tests is
          when Outside_Grid    =>
             return "OutsideGrid";
 
+         when Duplicate_Points =>
+            return "DuplicatePoints";
+
+         when Ill_Conditioned =>
+            return "IllConditioned";
+
          when Out_Of_Range    =>
             return "OutOfRange:" & Image (E.OR_Name);
       end case;
