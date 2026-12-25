@@ -21,7 +21,7 @@ fn linear_hand_cases() {
     let (x, y, u) = ([0.0_f64, 1.0], [10.0_f64, 20.0], [0.2_f64, 0.2]);
     let (v, s) = linear_u(&x, &y, &u, 0.5).unwrap();
     assert_eq!(v, 15.0);
-    assert!((s - 0.1414213562373095).abs() < 1e-15);
+    assert!((s - 0.141_421_356_237_309_5).abs() < 1e-15);
     assert_eq!(linear_u(&x, &y, &u, 0.0).unwrap(), (10.0, 0.2));
     let c = covariance_between_linear(&x, &u, 0.25, 0.75).unwrap();
     assert!((c - 0.015).abs() < 1e-15);
@@ -107,7 +107,7 @@ fn weights_sum_to_one_and_unit_at_nodes() {
             for (i, &wi) in w.iter().enumerate() {
                 assert!((wi - f64::from(u8::from(i == k))).abs() < 1e-13, "{k} {i}");
             }
-            let u = [0.1 + 0.01 * k as f64; 7];
+            let u = [0.1 + 0.01 * f64::from(u8::try_from(k).unwrap()); 7];
             let mut big = [0.0; 28];
             let (_, s) = cubic_u(&X, &X, &u, end, xk, &mut big).unwrap();
             assert!((s - u[k]).abs() < 1e-13);
@@ -170,6 +170,11 @@ fn covariance_matches_variance_and_matrix_form() {
 
 #[test]
 fn invalid_inputs_give_errors() {
+    invalid_table_inputs();
+    invalid_other_inputs();
+}
+
+fn invalid_table_inputs() {
     let (x, y) = ([0.0, 1.0, 2.0], [0.0, 1.0, 4.0]);
     let mut work = [0.0; 12];
     let end = EndCondition::NotAKnot;
@@ -201,6 +206,12 @@ fn invalid_inputs_give_errors() {
         linear_u_cov(&x, &y, &neg, 0.5),
         Err(Error::InvalidInput { name: "cov", .. })
     ));
+}
+
+fn invalid_other_inputs() {
+    let (x, y) = ([0.0, 1.0, 2.0], [0.0, 1.0, 4.0]);
+    let mut work = [0.0; 12];
+    let end = EndCondition::NotAKnot;
     assert!(matches!(
         cubic_u(&x, &y, &[0.1; 3], end, 0.5, &mut work[..11]),
         Err(Error::BufferTooShort { name: "work", .. })
@@ -246,10 +257,10 @@ impl Rng {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
-        ((self.0 >> 11) as f64 + 0.5) / (1u64 << 53) as f64
+        (f64::from(u32::try_from(self.0 >> 32).unwrap()) + 0.5) / 4_294_967_296.0
     }
     fn normal(&mut self) -> f64 {
-        (-2.0 * self.next().ln()).sqrt() * (std::f64::consts::TAU * self.next()).cos()
+        (-2.0 * self.next().ln()).sqrt() * (core::f64::consts::TAU * self.next()).cos()
     }
 }
 

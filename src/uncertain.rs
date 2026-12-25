@@ -165,7 +165,7 @@ fn var_cov<T: Float>(w: &[T], cov: &[T], n: usize) -> Result<T, Error> {
                 reason: "a variance on the diagonal must not be negative",
             });
         }
-        total = total + wi * inner;
+        total += wi * inner;
     }
     Ok(total)
 }
@@ -443,7 +443,7 @@ pub fn covariance_between_linear<T: Float>(x: &[T], u_y: &[T], xq1: T, xq2: T) -
     let hi = (i1.max(i2) + 1).min(n - 1);
     let mut total = T::ZERO;
     for k in lo..=hi {
-        total = total + term(k)?;
+        total += term(k)?;
     }
     Ok(total)
 }
@@ -711,7 +711,7 @@ fn rule_u<T: Float>(
         let sm = value_of(rule, x, yp, d, xq)?;
         let (fwd, bwd) = ((sp - s0) / uj, (s0 - sm) / uj);
         let cen = (sp - sm) / (T::TWO * uj);
-        acc = acc + (cen * uj) * (cen * uj);
+        acc += (cen * uj) * (cen * uj);
         let (diff, big) = (
             (fwd - bwd).abs(),
             if fwd.abs() > bwd.abs() {
