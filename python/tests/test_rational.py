@@ -9,14 +9,17 @@ X = [0.0, 0.3, 0.5, 1.1, 1.4, 2.0, 2.7]
 
 
 def p(t: float) -> float:
+    """Check p."""
     return 1.0 - 2.0 * t + 0.5 * t * t - t**3
 
 
 def dp(t: float) -> float:
+    """Check dp."""
     return -2.0 + t - 3.0 * t * t
 
 
 def test_cubic_is_exact() -> None:
+    """Check cubic is exact."""
     y = [p(t) for t in X]
     w = rm.floater_hormann_weights(X, 3)
     for t in (0.1, 0.77, 1.25, 1.9, 2.4):
@@ -26,6 +29,7 @@ def test_cubic_is_exact() -> None:
 
 
 def test_single_precision() -> None:
+    """Check single precision."""
     y = [p(t) for t in X]
     w = rm.floater_hormann_weights_f32(X, 3)
     assert abs(rm.barycentric_rational_eval_f32(X, y, w, 1.25) - p(1.25)) < 1e-3
@@ -34,6 +38,7 @@ def test_single_precision() -> None:
 
 
 def test_invalid_inputs() -> None:
+    """Check invalid inputs."""
     y = [p(t) for t in X]
     with pytest.raises(rm.OutsideGridError):
         rm.floater_hormann(X, y, 3, 9.0)

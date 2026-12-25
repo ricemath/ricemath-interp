@@ -17,6 +17,7 @@ def _list(s: str) -> list[float]:
 
 
 def test_reference_rows() -> None:
+    """Check reference rows."""
     rows = [ln.split("\t") for ln in DATA.read_text().splitlines() if not ln.startswith("#")]
     assert len(rows) >= 3
     for r in rows:
@@ -28,12 +29,14 @@ def test_reference_rows() -> None:
 
 
 def test_single_precision() -> None:
+    """Check single precision."""
     z = [i / 29 for i in range(30)]
     fit = rm.aaa_fit_f32(z, [math.e**x for x in z], 1e-5, 8)
     assert abs(rm.aaa_eval_f32(fit, 0.5) - 1.6487212) < 1e-3
 
 
 def test_invalid_input() -> None:
+    """Check invalid input."""
     with pytest.raises(rm.InterpError):
         rm.aaa_fit([0.0, 1.0, 1.0, 2.0], [0.0] * 4, 1e-8, 4)
     with pytest.raises(rm.InterpError):

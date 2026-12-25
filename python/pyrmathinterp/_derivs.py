@@ -70,7 +70,7 @@ def _out_len(name: str, n: int, args: dict[str, Any]) -> int:
     return n
 
 
-def _pack(scalar: Any, values: Any) -> tuple[Any, int, Any]:
+def _pack(scalar: type, values: Sequence[float]) -> tuple[object, int, object]:
     """Return (pointer, length, keep-alive) for an input array without a copy when possible."""
     ptr = ctypes.POINTER(scalar)
     if np is not None and isinstance(values, np.ndarray):
@@ -81,12 +81,12 @@ def _pack(scalar: Any, values: Any) -> tuple[Any, int, Any]:
     return ctypes.cast(arr, ptr), len(values), arr
 
 
-def _end(suffix: str, end: Any) -> Any:
+def _end(suffix: str, end: int | tuple[int, float, float]) -> object:
     kind, left, right = (int(end), 0.0, 0.0) if isinstance(end, int) else end
     return STRUCTS[suffix]["end"](int(kind), left, right)
 
 
-def _scalar_call(name: str, suffix: str, args: dict[str, Any]) -> Any:
+def _scalar_call(name: str, suffix: str, args: dict[str, object]) -> object:
     params, ret, _ = _parse(name)
     scalar = SCALARS[suffix]
     packed = {p: _pack(scalar, args[p]) for k, p in params if k == "in"}
@@ -160,7 +160,7 @@ def _make(name: str, suffix: str) -> Callable[..., Any]:
     names = [p for k, p in params if k not in ("out", "work")]
     many = "xq" in names and ret in ("pair", "flag")
 
-    def function(*args: Any, **kwargs: Any) -> Any:
+    def function(*args: object, **kwargs: object) -> object:
         bound = {**dict(zip(names, args, strict=False)), **kwargs}
         if len(args) > len(names) or any(p not in bound for p in names):
             msg = f"{name} takes the arguments {', '.join(names)}"

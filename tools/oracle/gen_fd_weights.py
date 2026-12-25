@@ -12,7 +12,8 @@ n = 2 to 12; m = 0 to 4 (m < n).
 """
 
 import pathlib
-from fractions import Fraction as F
+from collections.abc import Iterator
+from fractions import Fraction
 from math import factorial
 
 OUT = (
@@ -23,7 +24,7 @@ OUT = (
 )
 
 
-def solve(a, b):
+def solve(a: list[list[Fraction]], b: list[Fraction]) -> list[Fraction]:
     """Exact Gaussian elimination with row pivoting on Fractions: a x = b."""
     n = len(b)
     rows = [[*list(r), v] for r, v in zip(a, b, strict=False)]
@@ -39,26 +40,28 @@ def solve(a, b):
     return [rows[r][n] for r in range(n)]
 
 
-def weights(x0, nodes, m):
-    """The weights from the moment equations."""
+def weights(x0: Fraction, nodes: list[Fraction], m: int) -> list[Fraction]:
+    """Return the weights from the moment equations."""
     n = len(nodes)
     a = [[(xj - x0) ** k for xj in nodes] for k in range(n)]
-    b = [F(factorial(m)) if k == m else F(0) for k in range(n)]
+    b = [Fraction(factorial(m)) if k == m else Fraction(0) for k in range(n)]
     return solve(a, b)
 
 
 class Lcg:
     """A small deterministic generator (no random module, so the file never changes)."""
 
-    def __init__(self, seed) -> None:
+    def __init__(self, seed: int) -> None:
+        """Start the generator at seed."""
         self.state = seed
 
-    def next(self, bound):
+    def next(self, bound: int) -> int:
+        """Return the next value in [0, bound)."""
         self.state = (self.state * 6364136223846793005 + 1442695040888963407) % (1 << 64)
         return (self.state >> 33) % bound
 
 
-def cases():
+def cases() -> Iterator[tuple[Fraction, list[Fraction], int]]:
     """Yield (x0, nodes, m) for 100 cases."""
     rng = Lcg(20261225)
     for index in range(100):
@@ -67,26 +70,26 @@ def cases():
         if m >= n:
             m = n - 1
         if index % 2 == 0:
-            h = F(1, 1 << (index % 4))
-            start = F(rng.next(9) - 4, 2)
+            h = Fraction(1, 1 << (index % 4))
+            start = Fraction(rng.next(9) - 4, 2)
             nodes = [start + h * k for k in range(n)]
         else:
             nodes = []
-            x = F(rng.next(9) - 4, 2)
+            x = Fraction(rng.next(9) - 4, 2)
             for _ in range(n):
                 nodes.append(x)
-                x += F(1 + rng.next(12), 8)
+                x += Fraction(1 + rng.next(12), 8)
         where = index % 3
         if where == 0:
             x0 = nodes[rng.next(n)]
         elif where == 1:
             k = rng.next(n - 1)
-            x0 = (nodes[k] + nodes[k + 1]) / 2 + F(rng.next(5) - 2, 16)
+            x0 = (nodes[k] + nodes[k + 1]) / 2 + Fraction(rng.next(5) - 2, 16)
         else:
             x0 = (
-                nodes[-1] + F(1 + rng.next(8), 8)
+                nodes[-1] + Fraction(1 + rng.next(8), 8)
                 if rng.next(2)
-                else nodes[0] - F(1 + rng.next(8), 8)
+                else nodes[0] - Fraction(1 + rng.next(8), 8)
             )
         yield x0, nodes, m
 
