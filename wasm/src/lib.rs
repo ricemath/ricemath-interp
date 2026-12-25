@@ -192,8 +192,8 @@ mod tests {
     #[test] fn names_and_version() {
         assert_eq!(status_name(100), c"bad_call");
         assert_eq!(version().to_str().unwrap(), ricemath_interp::VERSION);
-        assert_eq!(FUNCTION_NAMES.len(), 43); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
-        assert_eq!(rm_interp_wasm_function_count(), 43); assert_eq!(rm_interp_wasm_function_name(43), 0);
+        assert_eq!(FUNCTION_NAMES.len(), 65); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
+        assert_eq!(rm_interp_wasm_function_count(), 65); assert_eq!(rm_interp_wasm_function_name(65), 0);
     }
 }
 
@@ -201,6 +201,7 @@ use core::{
     cell::RefCell,
     ffi::{CStr, c_char},
 };
+mod derivs;
 mod grids;
 use ricemath_interp::{Error, Float, cubic::PiecewiseCubic, grid, linear::Linear};
 use ricemath_interp_capi::{error_status, extrapolate_from_code};
@@ -246,7 +247,7 @@ pub fn error_record(e: &Error) -> RmInterpError { let mut r = RmInterpError { st
     text(&mut r.name, name); r }
 
 /// Function numbers for the interpolation core.
-pub const FUNCTION_NAMES: [&CStr; 43] = [
+pub const FUNCTION_NAMES: [&CStr; 65] = [
     c"check_grid",
     c"check_values",
     c"find_interval",
@@ -290,6 +291,28 @@ pub const FUNCTION_NAMES: [&CStr; 43] = [
     c"barycentric_rational_eval",
     c"barycentric_rational_derivative",
     c"floater_hormann",
+    c"fd_weights",
+    c"fd_weights_all_orders",
+    c"fd_stencil_uniform",
+    c"derivative_sampled",
+    c"derivative_at",
+    c"derivative_sampled_u",
+    c"derivative_at_u",
+    c"noise_gain",
+    c"influence_weights_linear",
+    c"influence_weights_cubic",
+    c"linear_u",
+    c"linear_u_cov",
+    c"linear_u_xq",
+    c"covariance_between_linear",
+    c"cubic_u",
+    c"cubic_u_cov",
+    c"cubic_u_xq",
+    c"covariance_between_cubic",
+    c"pchip_u",
+    c"pchip_u_xq",
+    c"akima_u",
+    c"akima_u_xq",
 ];
 /// Invalid function, outside rule, count or argument header.
 pub const RM_INTERP_WASM_BAD_CALL: i32 = 100;
@@ -356,6 +379,12 @@ pub fn call<T: Float>(
     if (26..=38).contains(&function) {
         // The spline functions are numbered 26 to 38 in the call table; the code below counts them from 17.
         return call_splines::<T>(function - 9, code, args, out);
+    }
+    if function == 45 {
+        return derivs::stencil(code, args, out);
+    }
+    if (43..=64).contains(&function) {
+        return derivs::call::<T>(function, code, args, out);
     }
     if (39..=42).contains(&function) {
         return call_rational::<T>(function, code, args, out);

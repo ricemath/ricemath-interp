@@ -32,7 +32,7 @@ fn triple<T: Float>(out: &mut Vec<f64>, (v, u, s): (T, T, bool)) {
 }
 
 /// Run one of the functions 43 to 64.
-pub fn call<T: Float>(
+pub(crate) fn call<T: Float>(
     function: u32,
     code: i32,
     args: &[f64],
@@ -149,7 +149,7 @@ pub fn call<T: Float>(
 
 /// Function 45: weights of a standard stencil. `code` 0 central, 1 forward, 2 backward;
 /// the header is `derivative order, accuracy order`.
-pub fn stencil(code: i32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+pub(crate) fn stencil(code: i32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     if args.len() < 2 {
         return Err(Fault::BadCall("too few fixed arguments"));
     }
