@@ -59,6 +59,19 @@ Slices and results are in the units of the caller: x in one unit, y in another, 
 | `smoothing_spline_sse` | `SmoothingSplineSse` |
 | `smoothing_spline_gcv` | `SmoothingSplineGcv` |
 | `SmoothingFit` | `SmoothingFit` with fields `Lambda`, `Edf`, `Sse` |
+| `ndgrid::linear_nd` | `LinearND` |
+| `ndgrid::linear_nd_grad` | `LinearNDGrad` |
+| `ndgrid::linear3` | `Linear3` |
+| `ndgrid::nearest_nd` | `NearestND` |
+| `ndgrid::tricubic_slopes_len` | `TricubicSlopesLen` |
+| `ndgrid::tricubic_slopes` | `TricubicSlopes` |
+| `ndgrid::tricubic` | `Tricubic` |
+| `ndgrid::Outside` | `Outside` with `OutsideError`, `OutsideEdge`, `OutsideExtend` |
+| `scattered::rbf_tail_len`, `rbf_coef_len`, `rbf_work_len` | `RBFTailLen`, `RBFCoefLen`, `RBFWorkLen` |
+| `scattered::rbf_fit` | `RBFFit` |
+| `scattered::rbf_value` | `RBFValue` |
+| `scattered::idw_value` | `IDWValue` |
+| `scattered::Kernel` | `Kernel` with `KernelThinPlate`, `KernelCubic`, `KernelGaussian`, `KernelMultiquadric` |
 | `Linear` | `Linear` and `NewLinear` |
 | `PiecewiseCubic` | `PiecewiseCubic` and `NewPiecewiseCubic` |
 | `EndCondition` | `EndCondition` with `NotAKnot`, `Natural`, `Clamped`, `SecondDerivative` |
