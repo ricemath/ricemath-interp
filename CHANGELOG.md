@@ -4,9 +4,7 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Unreleased
 
-### Gate shows gnatcheck findings
-
-- When the Ada gnatcheck step fails, the gate prints each `gnatcheck.out` finding (file, line, column and rule text) and removes an older `gnatcheck.out` before the step runs.
+- Gate: when the Ada gnatcheck step fails, it prints each `gnatcheck.out` finding (file, line, column and rule text) and removes an older `gnatcheck.out` before the step runs.
 
 ### More interpolation functions in Go, Ada and Excel
 
