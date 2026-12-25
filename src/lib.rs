@@ -99,6 +99,7 @@ pub mod scattered;
 pub mod simd;
 pub mod smoothing;
 pub mod spline;
+pub mod uncertain;
 
 pub use error::Error;
 pub use float::Float;
