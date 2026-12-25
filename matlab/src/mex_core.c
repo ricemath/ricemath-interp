@@ -452,7 +452,7 @@ static const struct { const char *name; int group; size_t nargs; } ms_list[] = M
 static int is_misc(const char *name, size_t *nargs)
 {
     for (size_t i = 0; i < RM_COUNT(ms_list); i++) {
-        if (strcmp(name, ms_list[i].name) == 0) { *nargs = ms_list[i].nargs; return 1; }
+        if (ms_list[i].group >= 0 && strcmp(name, ms_list[i].name) == 0) { *nargs = ms_list[i].nargs; return 1; }
     }
     return 0;
 }
