@@ -30,6 +30,7 @@ MODULES = [
     "smoothing",
     "ndgrid",
     "scattered",
+    "uncertain",
     "aaa",
     "fd_weights",
 ]

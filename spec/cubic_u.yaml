@@ -1,0 +1,25 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: cubic_u
+kind: fn
+module: uncertain
+status: implemented
+row: INTERP-VALUES-WITH-UNCERTAINTY-RS
+signature: "pub fn cubic_u<T: Float>(x: &[T], y: &[T], u_y: &[T], end: EndCondition<T>, xq: T, work: &mut [T]) -> Result<(T, T), Error>"
+summary: "The cubic spline value at `xq` and its uncertainty for independent table points."
+fixture: "all"
+formulas: "u^2 = sum L_i^2 u_i^2 + (dS/dx)^2 u_xq^2"
+citations:
+  - source: "First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "hand cases of the task text (exact binary numbers) in tests/uncertain.rs"
+    test: tests/uncertain.rs
+  - route: S
+    what: "influence weights from the Python reference of tools/oracle/methods.py on unit vectors in mpmath at 40 digits: tests/uncertain_data/weights.tsv; a Monte Carlo run for PCHIP and Akima"
+    test: tests/uncertain.rs
+  - route: P
+    what: "the weights sum to 1 and are the unit vector at a node; a straight line is reproduced; the variance equals the covariance of a point with itself; invalid inputs give errors"
+    test: tests/uncertain.rs
+types: [f32, f64]
