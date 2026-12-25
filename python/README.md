@@ -938,7 +938,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 - `t`: output, `n + k + 1` knots.
 - `c`: output, `n` coefficients, in the unit of `y`.
 
-**Result:** Returns `tuple[list[float], list[float]]`. `t` and `c` are filled.
+**Result:** Returns `tuple[list[float], list[float]]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when the data are wrong, `k` is above 7, a slice has the wrong length, or the system is singular.
 
@@ -954,7 +954,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 - `t`: output, `n + k + 1` knots (not-a-knot) or `n + 2k`.
 - `c`: output, `n` or `n + k - 1` coefficients.
 
-**Result:** Returns `tuple[list[float], list[float]]`. `t` and `c` are filled.
+**Result:** Returns `tuple[list[float], list[float]]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when as [bspline_interpolate](#bspline_interpolate), the degree is even with natural or clamped ends, or `left` or `right` has the wrong length.
 
@@ -966,10 +966,9 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-- `t`: the knots, `n + k + 1`, never decreasing.
-- `x`, `y`: `n` points and values, `x` increasing inside `[t_k, t_n]`.
+- The arguments are in the call above.
 
-**Result:** Returns `list[float]`. `c` is filled.
+**Result:** Returns `list[float]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when the knots or points are wrong, a slice has the wrong length, or the conditions fail.
 
@@ -981,9 +980,9 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
+- `t`: the knots; `x`, `y`: at least `n` points and values; `k`.
 
-
-**Result:** Returns `list[float]`. `c` is filled.
+**Result:** Returns `list[float]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when there are fewer points than coefficients, the data are wrong or do not meet the Schoenberg-Whitney conditions.
 
@@ -1045,8 +1044,9 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 - `t`, `c`, `k`: the curve.
 - `x`: the new knot, inside `[t_k, t_n]`, at most `k` times in `t` already.
+- `t_out`, `c_out`: outputs, one longer than `t` and `c`.
 
-**Result:** Returns `tuple[list[float], list[float]]`. `t_out` and `c_out` are filled.
+**Result:** Returns `tuple[list[float], list[float]]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when an input is wrong, a length is wrong, or the knot occurs `k + 1` times already.
 
@@ -1058,7 +1058,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-- `t`, `k`, `x`: as for [bspline_value](#bspline_value).
+- The arguments are in the call above.
 
 **Result:** Returns `tuple[list[float], int]`. The span index.
 
@@ -1072,8 +1072,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-- `t`, `k`, `x`: as for [bspline_basis](#bspline_basis).
-- `order`: 0 to `k`.
+- The arguments are in the call above.
 
 **Result:** Returns `tuple[list[float], int]`. The span index.
 
@@ -1087,10 +1086,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-- `x`: the points, strictly increasing, at least 3.
-- `y`: the values, in any unit.
-- `w`: `None` for equal weights, or one weight above 0 for each point (for example 1 over the variance).
-- `lambda`: 0 or more, in the unit of `x` cubed per weight.
+- The arguments are in the call above.
 
 **Result:** Returns `SmoothingFit`. `lambda`, the effective degrees of freedom `edf` (between 2 and `n`) and the weighted squared error `sse`, read with `.lambda()`, `.edf()` and `.sse()`.
 
@@ -1118,7 +1114,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The same as [smoothing_spline_lambda](#smoothing_spline_lambda) without `lambda`.
 
 **Result:** Returns `SmoothingFit`. The same as [smoothing_spline_lambda](#smoothing_spline_lambda), with the `lambda` found.
 
@@ -1135,6 +1131,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 - `axes`: one list of knots for each axis (1 to 8 axes), each with at least 2 finite, increasing knots; any unit.
 - `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
 - `p`: the point, one coordinate for each axis, finite.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell).
 
 **Result:** Returns `float`. One number: the value, in the unit of `z`.
 
@@ -1151,9 +1148,10 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 - `axes`: one list of knots for each axis (1 to 8 axes), each with at least 2 finite, increasing knots; any unit.
 - `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
 - `p`: the point, one coordinate for each axis, finite.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell).
 - `grad`: the output, one number for each axis.
 
-**Result:** Returns `tuple[float, list[float]]`. The value. The slopes are in `grad`, in the unit of `z` per unit of the axis.
+**Result:** Returns `tuple[float, list[float]]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when `grad` has the wrong length, or `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type.
 
@@ -1168,6 +1166,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 - `x`, `y`, `w`: the knots of the three axes.
 - `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
 - `p`: the point `[x, y, w]`.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell).
 
 **Result:** Returns `list[float]`. Four numbers: the value, then the slopes along `x`, `y` and `w`.
 
@@ -1184,6 +1183,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 - `axes`: one list of knots for each axis (1 to 8 axes), each with at least 2 finite, increasing knots; any unit.
 - `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
 - `p`: the point, one coordinate for each axis, finite.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell). With `Edge` and `Extend` the edge knot is used.
 
 **Result:** Returns `float`. One number: a value of `z`.
 
@@ -1201,7 +1201,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 - `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
 - `slopes`: the output, exactly `tricubic_slopes_len(nx, ny, nw)` numbers, 7 blocks in the order above.
 
-**Result:** Returns `list[float]`. the slopes are in `slopes`.
+**Result:** Returns `list[float]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when an axis or `z` is wrong, `work` is too short, `slopes` has the wrong length, or a slope is too large for the number type.
 
@@ -1217,6 +1217,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 - `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
 - `slopes`: the numbers made by `tricubic_slopes` for the same grid.
 - `p`: the point `[x, y, w]`.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell).
 
 **Result:** Returns `list[float]`. Four numbers: the value, then the slopes along `x`, `y` and `w`.
 
@@ -1230,7 +1231,13 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- `kernel`: the kernel.
+- `dim`: 1, 2 or 3.
+- `pts`: the coordinates, `n * dim` numbers, one point after the other.
+- `y`: the `n` values.
+- `shape`: for `Gaussian` and `Multiquadric`, a number above 0 (1 / length). The other kernels ignore it.
+- `smoothing`: 0 or more. 0 makes the surface pass through every point; a larger number smooths it.
+- `coef`: the output, `rbf_coef_len` numbers.
 
 **Result:** Returns `RbfFit`. An estimate of the condition number. A large number means the result is less exact.
 
@@ -1244,7 +1251,9 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- `kernel`, `dim`, `pts`, `shape`: the same as for `rbf_fit`.
+- `coef`: the numbers that `rbf_fit` made.
+- `p`: the point, `dim` numbers.
 
 **Result:** Returns `float`. One number, in the unit of `y`. Outside the points the surface is extended and can be far from the truth.
 
@@ -1258,7 +1267,10 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- `dim`: 1, 2 or 3.
+- `pts`, `y`: the points and values.
+- `power`: a whole number of 1 or more; 2 is usual.
+- `p`: the point.
 
 **Result:** Returns `float`. One number between the smallest and the largest `y`. At a data point it is that value.
 
@@ -1272,9 +1284,9 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
+- The arguments are in the call above.
 
-
-**Result:** Returns `list[float]`. The weights are written into `out`; they sum to 1.
+**Result:** Returns `list[float]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
@@ -1286,9 +1298,9 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
+- The arguments are in the call above.
 
-
-**Result:** Returns `list[float]`. The weights are written into `out`; they sum to 1.
+**Result:** Returns `list[float]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
@@ -1300,7 +1312,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Any`. A pair `(value, u)` in the unit of `y`.
 
@@ -1314,7 +1326,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Any`. A pair `(value, u)` in the unit of `y`.
 
@@ -1328,7 +1340,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Any`. A pair `(value, u)` in the unit of `y`.
 
@@ -1342,7 +1354,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `float`. One number: the covariance (unit of `y` squared).
 
@@ -1356,7 +1368,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Any`. A pair `(value, u)` in the unit of `y`.
 
@@ -1370,7 +1382,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Any`. A pair `(value, u)` in the unit of `y`.
 
@@ -1384,7 +1396,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Any`. A pair `(value, u)` in the unit of `y`.
 
@@ -1398,7 +1410,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `float`. One number: the covariance (unit of `y` squared).
 
@@ -1412,7 +1424,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Any`. A triple `(value, u, rule_switch)`.
 
@@ -1426,7 +1438,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Any`. A triple `(value, u, rule_switch)`.
 
@@ -1440,7 +1452,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Any`. A triple `(value, u, rule_switch)`.
 
@@ -1454,7 +1466,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Any`. A triple `(value, u, rule_switch)`.
 
@@ -1468,7 +1480,8 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- `n`: the number of samples.
+- `max_degree`: the largest number of support points, 1 to 60.
 
 **Result:** Returns `int`. A count of numbers. It stops at the largest `usize` for a huge `n`.
 
@@ -1482,9 +1495,13 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
+- `z`: the sample points, all different, at least 2 (same unit as your x values).
+- `f`: the values at the points, same length as `z`.
+- `tolerance`: 0 or more. The fit stops when the largest error is at or below `tolerance` times the largest `|f|`. Do not go below the noise of the data.
+- `max_degree`: 1 to 60. The largest number of support points.
+- `out`: the output, at least `3 * max_degree` numbers.
 
-
-**Result:** Returns `list[float]`. `m`, the number of support points. The first `3 * m` numbers of `out` hold the support points, their values and the weights.
+**Result:** Returns `list[float]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when `f` has the wrong length, there are fewer than 2 samples, a number is not finite, two sample points are equal, `tolerance` is below 0, `max_degree` is 0 or above 60, `out` or `work` is too short, or a fitted value is not finite.
 
@@ -1496,7 +1513,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `float`. The value. At a support point it is the stored value.
 
@@ -1510,9 +1527,11 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
+- `x`: strictly increasing points (any unit), at least 2.
+- `d`: the degree, from 0 to `x.len() - 1`. 3 is a good first choice; a large `d` with equal steps is dangerous.
+- `w`: a slice of at least `x.len()` entries, which receives the weights.
 
-
-**Result:** Returns `list[float]`. Nothing; the weights are in `w`. Only their ratios matter.
+**Result:** Returns `list[float]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when `x` is not finite or not increasing, `d` is above `x.len() - 1`, or `w` is too short.
 
@@ -1524,7 +1543,10 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- `x`, `y`: the points and the values (same length).
+- `w`: the weights from `floater_hormann_weights`.
+- `t`: the point, finite.
+- `extrapolate`: `Extrapolate::Error` or `Extrapolate::EndPiece`.
 
 **Result:** Returns `float`. The value in the unit of `y`. At a point `t = x_k` the result is `y_k` exactly.
 
@@ -1538,7 +1560,7 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- The same arguments as `barycentric_rational_eval`.
 
 **Result:** Returns `float`. The slope in the unit of `y` divided by the unit of `x`.
 
@@ -1552,7 +1574,11 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-
+- `x`, `y`: the points and the values.
+- `d`: the degree, from 0 to `x.len() - 1`; 3 is a good first choice.
+- `w`: a work slice of at least `x.len()` entries.
+- `t`: the point.
+- `extrapolate`: `Extrapolate::Error` or `Extrapolate::EndPiece`.
 
 **Result:** Returns `float`. The value in the unit of `y`.
 
@@ -1568,9 +1594,9 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 - `x0`: the place, finite, in the unit of `nodes`.
 - `nodes`: 1 to 32 different points, in any order.
-- `derivative_order`: 0 for the value, 1 for the slope; it must be less than the number of points.
+- `derivative_order`: 0 for the value, 1 for the slope; the unit is 1 over the unit of `nodes` to the power `derivative_order`.
 
-**Result:** Returns `list[float]`. the weights are in `out`.
+**Result:** Returns `list[float]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when there are no points or more than 32, two points are equal, a value is not finite, `derivative_order` is too large, a slice has the wrong length, or a weight is too large for the number type.
 
@@ -1582,10 +1608,9 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-- `x0`, `nodes`: as for [fd_weights](#fd_weights).
-- `max_order`: less than the number of points.
+- The arguments are in the call above.
 
-**Result:** Returns `list[float]`. the table is in `out`.
+**Result:** Returns `list[float]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when the points are wrong as for [fd_weights](#fd_weights), `max_order` is too large, or `out` has the wrong length.
 
@@ -1597,11 +1622,9 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-- `derivative_order`: 1 or more.
-- `accuracy_order`: 1 or more.
-- `kind`: `StencilKind::Central`, `StencilKind::Forward` or `StencilKind::Backward`.
+- The arguments are in the call above.
 
-**Result:** Returns `list[float]`. The number of weights, which are in `out`.
+**Result:** Returns `list[float]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when an order is 0, the stencil needs more than 32 points, or `out` is too short.
 
@@ -1613,12 +1636,9 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-- `x`: the places of the samples, strictly increasing, at least 2.
-- `y`: the values, one for each place, in any unit.
-- `derivative_order`: less than `points`.
-- `points`: the window size, at most 32 and at most the number of samples.
+- the unit is the unit of `y` over the unit of `x` to the power `derivative_order`.
 
-**Result:** Returns `list[float]`. the derivatives are in `out`.
+**Result:** Returns `list[float]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when `x` does not increase, a value is not finite, `points` is more than the number of samples or more than 32, `derivative_order` is not less than `points`, or a slice has the wrong length.
 
@@ -1630,9 +1650,9 @@ Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/
 
 **Inputs:**
 
-- `u_y`: the uncertainty of each value, 0 or more, in the unit of `y`.
+- The arguments are in the call above.
 
-**Result:** Returns `tuple[list[float], list[float]]`. the derivatives and their uncertainties are in `out` and `out_u`.
+**Result:** Returns `tuple[list[float], list[float]]`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_sampled](#derivative_sampled) are wrong, an uncertainty is negative or not finite, or a slice has the wrong length.
 

@@ -1153,7 +1153,8 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+- `kernel`: the kernel.
+- `dim`: the number of dimensions, 1, 2 or 3.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. A count: `dim + 1` for `ThinPlate` and `Cubic`, 1 for `Multiquadric`, 0 for `Gaussian`.
 
@@ -1167,7 +1168,8 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+- `kernel`, `dim`: as above.
+- `n`: the number of points.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. A count of numbers: `n` plus the tail length.
 
@@ -1181,7 +1183,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+- `kernel`, `dim`, `n`: as above.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. A count of numbers: the square of `rbf_coef_len`. It stops at the largest `usize` for a huge `n`.
 
@@ -1195,7 +1197,14 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+- `kernel`: the kernel.
+- `dim`: 1, 2 or 3.
+- `pts`: the coordinates, `n * dim` numbers, one point after the other.
+- `y`: the `n` values.
+- `shape`: for `Gaussian` and `Multiquadric`, a number above 0 (1 / length). The other kernels ignore it.
+- `smoothing`: 0 or more. 0 makes the surface pass through every point; a larger number smooths it.
+- `work`: scratch memory of `rbf_work_len` numbers.
+- `coef`: the output, `rbf_coef_len` numbers.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. An estimate of the condition number. A large number means the result is less exact.
 
@@ -1209,7 +1218,9 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+- `kernel`, `dim`, `pts`, `shape`: the same as for `rbf_fit`.
+- `coef`: the numbers that `rbf_fit` made.
+- `p`: the point, `dim` numbers.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. One number, in the unit of `y`. Outside the points the surface is extended and can be far from the truth.
 
@@ -1223,7 +1234,10 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+- `dim`: 1, 2 or 3.
+- `pts`, `y`: the points and values.
+- `power`: a whole number of 1 or more; 2 is usual.
+- `p`: the point.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. One number between the smallest and the largest `y`. At a data point it is that value.
 
@@ -1237,7 +1251,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. The weights are written into `out`; they sum to 1.
 
@@ -1251,7 +1265,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. The weights are written into `out`; they sum to 1.
 
@@ -1265,7 +1279,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. A pair `(value, u)` in the unit of `y`.
 
@@ -1279,7 +1293,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. A pair `(value, u)` in the unit of `y`.
 
@@ -1293,7 +1307,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. A pair `(value, u)` in the unit of `y`.
 
@@ -1307,7 +1321,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. One number: the covariance (unit of `y` squared).
 
@@ -1321,7 +1335,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. A pair `(value, u)` in the unit of `y`.
 
@@ -1335,7 +1349,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. A pair `(value, u)` in the unit of `y`.
 
@@ -1349,7 +1363,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. A pair `(value, u)` in the unit of `y`.
 
@@ -1363,7 +1377,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. One number: the covariance (unit of `y` squared).
 
@@ -1377,7 +1391,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. A triple `(value, u, rule_switch)`.
 
@@ -1391,7 +1405,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. A triple `(value, u, rule_switch)`.
 
@@ -1405,7 +1419,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. A triple `(value, u, rule_switch)`.
 
@@ -1419,7 +1433,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+the grid `x` (at least 2 points, rising), the table values `y` and their uncertainties `u_y` (not negative) where the function needs them, the query point `xq` inside the grid, and a work slice where the function needs one.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. A triple `(value, u, rule_switch)`.
 
@@ -1433,7 +1447,8 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+- `n`: the number of samples.
+- `max_degree`: the largest number of support points, 1 to 60.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. A count of numbers. It stops at the largest `usize` for a huge `n`.
 
@@ -1447,7 +1462,12 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+- `z`: the sample points, all different, at least 2 (same unit as your x values).
+- `f`: the values at the points, same length as `z`.
+- `tolerance`: 0 or more. The fit stops when the largest error is at or below `tolerance` times the largest `|f|`. Do not go below the noise of the data.
+- `max_degree`: 1 to 60. The largest number of support points.
+- `out`: the output, at least `3 * max_degree` numbers.
+- `work`: scratch memory of `aaa_work_len` numbers.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. `m`, the number of support points. The first `3 * m` numbers of `out` hold the support points, their values and the weights.
 
@@ -1461,7 +1481,8 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+- `out`: the first `3 * m` numbers that `aaa_fit` made.
+- `x`: the point, finite.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. The value. At a support point it is the stored value.
 
@@ -1475,7 +1496,9 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+- `x`: strictly increasing points (any unit), at least 2.
+- `d`: the degree, from 0 to `x.len() - 1`. 3 is a good first choice; a large `d` with equal steps is dangerous.
+- `w`: a slice of at least `x.len()` entries, which receives the weights.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. Nothing; the weights are in `w`. Only their ratios matter.
 
@@ -1489,7 +1512,10 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+- `x`, `y`: the points and the values (same length).
+- `w`: the weights from `floater_hormann_weights`.
+- `t`: the point, finite.
+- `extrapolate`: `Extrapolate::Error` or `Extrapolate::EndPiece`.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. The value in the unit of `y`. At a point `t = x_k` the result is `y_k` exactly.
 
@@ -1503,7 +1529,7 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+The same arguments as `barycentric_rational_eval`.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. The slope in the unit of `y` divided by the unit of `x`.
 
@@ -1517,7 +1543,11 @@ printf("%.6f\n", v);
 
 **Inputs:**
 
-
+- `x`, `y`: the points and the values.
+- `d`: the degree, from 0 to `x.len() - 1`; 3 is a good first choice.
+- `w`: a work slice of at least `x.len()` entries.
+- `t`: the point.
+- `extrapolate`: `Extrapolate::Error` or `Extrapolate::EndPiece`.
 
 **Result:** Returns the status code (0 for success); the outputs are written through the pointers. The value in the unit of `y`.
 

@@ -1093,9 +1093,9 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
+- The arguments are in the call above.
 
-
-**Result:** Returns `Float64Array`. The weights are written into `out`; they sum to 1.
+**Result:** Returns `Float64Array`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
@@ -1107,9 +1107,9 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
+- The arguments are in the call above.
 
-
-**Result:** Returns `Float64Array`. The weights are written into `out`; they sum to 1.
+**Result:** Returns `Float64Array`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
 
@@ -1121,7 +1121,7 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
 
@@ -1135,7 +1135,7 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
 
@@ -1149,7 +1149,7 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
 
@@ -1163,7 +1163,7 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `number`. One number: the covariance (unit of `y` squared).
 
@@ -1177,7 +1177,7 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
 
@@ -1191,7 +1191,7 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
 
@@ -1205,7 +1205,7 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
 
@@ -1219,7 +1219,7 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `number`. One number: the covariance (unit of `y` squared).
 
@@ -1233,7 +1233,7 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
 
@@ -1247,7 +1247,7 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
 
@@ -1261,7 +1261,7 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
 
@@ -1275,7 +1275,7 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
 
@@ -1289,7 +1289,8 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- `n`: the number of samples.
+- `max_degree`: the largest number of support points, 1 to 60.
 
 **Result:** Returns `number`. A count of numbers. It stops at the largest `usize` for a huge `n`.
 
@@ -1303,9 +1304,13 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
+- `z`: the sample points, all different, at least 2 (same unit as your x values).
+- `f`: the values at the points, same length as `z`.
+- `tolerance`: 0 or more. The fit stops when the largest error is at or below `tolerance` times the largest `|f|`. Do not go below the noise of the data.
+- `max_degree`: 1 to 60. The largest number of support points.
+- `out`: the output, at least `3 * max_degree` numbers.
 
-
-**Result:** Returns `Float64Array`. `m`, the number of support points. The first `3 * m` numbers of `out` hold the support points, their values and the weights.
+**Result:** Returns `Float64Array`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when `f` has the wrong length, there are fewer than 2 samples, a number is not finite, two sample points are equal, `tolerance` is below 0, `max_degree` is 0 or above 60, `out` or `work` is too short, or a fitted value is not finite.
 
@@ -1317,7 +1322,7 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- The arguments are in the call above.
 
 **Result:** Returns `number`. The value. At a support point it is the stored value.
 
@@ -1331,9 +1336,11 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
+- `x`: strictly increasing points (any unit), at least 2.
+- `d`: the degree, from 0 to `x.len() - 1`. 3 is a good first choice; a large `d` with equal steps is dangerous.
+- `w`: a slice of at least `x.len()` entries, which receives the weights.
 
-
-**Result:** Returns `Float64Array`. Nothing; the weights are in `w`. Only their ratios matter.
+**Result:** Returns `Float64Array`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when `x` is not finite or not increasing, `d` is above `x.len() - 1`, or `w` is too short.
 
@@ -1345,7 +1352,10 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- `x`, `y`: the points and the values (same length).
+- `w`: the weights from `floater_hormann_weights`.
+- `t`: the point, finite.
+- `extrapolate`: `Extrapolate::Error` or `Extrapolate::EndPiece`.
 
 **Result:** Returns `number`. The value in the unit of `y`. At a point `t = x_k` the result is `y_k` exactly.
 
@@ -1359,7 +1369,7 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- The same arguments as `barycentric_rational_eval`.
 
 **Result:** Returns `number`. The slope in the unit of `y` divided by the unit of `x`.
 
@@ -1373,7 +1383,11 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-
+- `x`, `y`: the points and the values.
+- `d`: the degree, from 0 to `x.len() - 1`; 3 is a good first choice.
+- `w`: a work slice of at least `x.len()` entries.
+- `t`: the point.
+- `extrapolate`: `Extrapolate::Error` or `Extrapolate::EndPiece`.
 
 **Result:** Returns `number`. The value in the unit of `y`.
 
@@ -1389,9 +1403,9 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 - `x0`: the place, finite, in the unit of `nodes`.
 - `nodes`: 1 to 32 different points, in any order.
-- `derivative_order`: 0 for the value, 1 for the slope; it must be less than the number of points.
+- `derivative_order`: 0 for the value, 1 for the slope; the unit is 1 over the unit of `nodes` to the power `derivative_order`.
 
-**Result:** Returns `Float64Array`. the weights are in `out`.
+**Result:** Returns `Float64Array`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when there are no points or more than 32, two points are equal, a value is not finite, `derivative_order` is too large, a slice has the wrong length, or a weight is too large for the number type.
 
@@ -1403,10 +1417,9 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-- `x0`, `nodes`: as for [fd_weights](#fd_weights).
-- `max_order`: less than the number of points.
+- The arguments are in the call above.
 
-**Result:** Returns `Float64Array`. the table is in `out`.
+**Result:** Returns `Float64Array`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when the points are wrong as for [fd_weights](#fd_weights), `max_order` is too large, or `out` has the wrong length.
 
@@ -1418,11 +1431,9 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-- `derivative_order`: 1 or more.
-- `accuracy_order`: 1 or more.
-- `kind`: `StencilKind::Central`, `StencilKind::Forward` or `StencilKind::Backward`.
+- The arguments are in the call above.
 
-**Result:** Returns `Float64Array`. The number of weights, which are in `out`.
+**Result:** Returns `Float64Array`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when an order is 0, the stencil needs more than 32 points, or `out` is too short.
 
@@ -1434,12 +1445,9 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-- `x`: the places of the samples, strictly increasing, at least 2.
-- `y`: the values, one for each place, in any unit.
-- `derivative_order`: less than `points`.
-- `points`: the window size, at most 32 and at most the number of samples.
+- the unit is the unit of `y` over the unit of `x` to the power `derivative_order`.
 
-**Result:** Returns `Float64Array`. the derivatives are in `out`.
+**Result:** Returns `Float64Array`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when `x` does not increase, a value is not finite, `points` is more than the number of samples or more than 32, `derivative_order` is not less than `points`, or a slice has the wrong length.
 
@@ -1451,9 +1459,9 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 
 **Inputs:**
 
-- `u_y`: the uncertainty of each value, 0 or more, in the unit of `y`.
+- The arguments are in the call above.
 
-**Result:** Returns `{ value: Float64Array; uncertainty: Float64Array }`. the derivatives and their uncertainties are in `out` and `out_u`.
+**Result:** Returns `{ value: Float64Array; uncertainty: Float64Array }`.
 
 **Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_sampled](#derivative_sampled) are wrong, an uncertainty is negative or not finite, or a slice has the wrong length.
 
