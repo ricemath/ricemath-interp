@@ -21,7 +21,7 @@ public static unsafe partial class Interp
     {
         double v;
         ErrorDetail det;
-        ((double[] flat, nuint[] lens)) = Flat(axes);
+        (double[] flat, nuint[] lens) = Flat(axes);
         int s;
         fixed (double* pa = flat, pz = P(z), pp = P(p))
         fixed (nuint* pl = lens)
@@ -181,7 +181,7 @@ public static unsafe partial class Interp
     {
         float v;
         ErrorDetail det;
-        ((float[] flat, nuint[] lens)) = Flat(axes);
+        (float[] flat, nuint[] lens) = Flat(axes);
         int s;
         fixed (float* pa = flat, pz = P(z), pp = P(p))
         fixed (nuint* pl = lens)
