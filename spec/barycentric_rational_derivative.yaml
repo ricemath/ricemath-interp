@@ -10,9 +10,9 @@ fixture: "all"
 formulas: "r'(t) = (sum w_k (r(t) - y_k)/(t - x_k)^2)/(sum w_k/(t - x_k)); at t = x_i: r'(x_i) = -(1/w_i) sum over k != i of w_k (y_i - y_k)/(x_i - x_k)"
 citations:
   - source: "Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315"
-    work: "floater2007"
     locator: "task text, item 1 (weights, r(t) and r'(t) formulas)"
-    read: none
+    read: via
+    via: "the text that asked for this function; the source was not read"
 validation:
   - route: O
     what: "exact polynomial values: a cubic on 7 uneven points is reproduced exactly with d = 3; a quadratic on 3 points with d = 2; the exact derivative of the cubic"
