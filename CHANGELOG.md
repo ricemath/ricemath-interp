@@ -6,6 +6,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 - New in Perl: `linear_values_sorted` and `cubic_values_sorted` (and `_f32`). New in Excel: `INTERP.LINEAR_VALUES_SORTED` and `INTERP.CUBIC_VALUES_SORTED`. They evaluate many sorted points in one call. R has a user page now.
 
+## C and Python (unreleased)
+
+- New in C and Python: AAA rational approximation (`rm_interp_aaa_fit`, `rm_interp_aaa_eval`, `rm_interp_aaa_work_len`; Python `aaa_fit`, `aaa_eval`, `aaa_work_len`, and `_f32` forms).
+
 ## Rust (unreleased)
 
 - New module `ricemath_interp::aaa`: rational approximation of data with the AAA method (`aaa_fit`, `aaa_eval`, `aaa_work_len`). No present function changed.

@@ -2,7 +2,7 @@
 
 Module `ricemath_interp::aaa` (`src/aaa.rs`). Later tasks for other languages read the signatures
 below. No item is re-exported at the crate root. No present function, type or result changed.
-`capi/` and the other language folders are not changed.
+The C library and Python have the functions now (see "Languages" below).
 
 ## Signatures
 
@@ -55,3 +55,11 @@ Reference values: `tools/oracle/gen_aaa.py` (mpmath, 60 digits; `tests/aaa_data/
   poles that mean nothing; this version does not remove them. Use a tolerance at or above the noise.
 - Complex samples, weighted or vector-valued data, the sample-selection rule of the paper for
   several functions: not in the task.
+
+## Languages
+
+| Language | Status |
+|---|---|
+| C (`capi/`) | `rm_interp_aaa_work_len`, `rm_interp_aaa_fit`, `rm_interp_aaa_eval` and the `_f32` forms of fit and eval. Test: `capi/tests/aaa.rs`. |
+| Python (ctypes) | `aaa_work_len`, `aaa_fit`, `aaa_eval` and the `_f32` forms. Test: `python/tests/test_aaa.py`. The pyo3 module does not have them. |
+| C#, Java, Perl, MATLAB and Octave, R, Fortran, COBOL, Excel | Not yet. A later task adds them over the C functions. |
