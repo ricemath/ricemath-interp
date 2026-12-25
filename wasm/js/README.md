@@ -548,8 +548,8 @@ const sy = [0, 1.2, 1.9, 3.2, 3.9, 5.1];
 - **Example:**
 
 ```js
-const b = m.f64.bsplineBasis(kn, 3, 0.5);
-console.log(show([b.span, ...b.values])); // 3 0.125 0.375 0.375 0.125
+const basis = m.f64.bsplineBasis(kn, 3, 0.5);
+console.log(show([basis.span, ...basis.values])); // 3 0.125 0.375 0.375 0.125
 ```
 
 - **Method:** It uses the Cox-de Boor recurrence, which builds the values of degree `k` from those of degree `k - 1`.
