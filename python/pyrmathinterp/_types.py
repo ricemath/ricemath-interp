@@ -34,3 +34,28 @@ class Gradient:
 
 class LibraryNotFoundError(OSError):
     """The C library is in none of the three places that `load` searches."""
+
+
+class Outside(enum.IntEnum):
+    """Rule for a point outside a grid of 3 or more dimensions."""
+
+    ERROR = 0
+    EDGE = 1
+    EXTEND = 2
+
+
+class Kernel(enum.IntEnum):
+    """Kernel of a radial basis function fit."""
+
+    THIN_PLATE = 0
+    CUBIC = 1
+    GAUSSIAN = 2
+    MULTIQUADRIC = 3
+
+
+@dataclass(frozen=True)
+class RbfFit:
+    """Weights and tail of a radial basis function fit, and the condition estimate."""
+
+    coefficients: list[float]
+    condition: float
