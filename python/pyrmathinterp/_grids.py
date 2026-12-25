@@ -59,7 +59,7 @@ def _run(cfunc: Callable[..., int], args: list) -> None:
     check(cfunc(*args, ctypes.byref(detail)), detail)
 
 
-def _arr(scalar: type, values: int | Sequence[float]) -> ctypes.Array:
+def _arr(scalar: type[ctypes.c_double] | type[ctypes.c_float], values: int | Sequence[float]) -> ctypes.Array:
     if isinstance(values, int):
         return (scalar * values)()
     return (scalar * len(values))(*values)
