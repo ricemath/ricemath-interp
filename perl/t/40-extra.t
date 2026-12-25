@@ -5,8 +5,8 @@ use Carp qw(croak);
 use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/../lib";
-use Math::RiceMath::Interp        ();
-use Math::RiceMath::Interp::Extra ();
+use Math::RiceMath::Interp          ();
+use Math::RiceMath::Interp::Extra   ();
 use Math::RiceMath::Interp::Splines ();
 
 my $root = "$Bin/../..";
@@ -31,9 +31,9 @@ my %except = (
     rbf_work_len              => 'the module sizes the arrays itself',
     smoothing_spline_work_len => 'the module sizes the work array itself',
     tricubic_slopes_len       => 'the module sizes the slopes array itself',
-    error_kind                => 'errors are exception classes, no status number reaches the caller',
-    error_kind_name           => 'errors are exception classes, no status number reaches the caller',
-    status_name               => 'errors are exception classes, no status number reaches the caller',
+    error_kind      => 'errors are exception classes, no status number reaches the caller',
+    error_kind_name => 'errors are exception classes, no status number reaches the caller',
+    status_name     => 'errors are exception classes, no status number reaches the caller',
 );
 my %have = map { $_ => 1 } (
     @Math::RiceMath::Interp::EXPORT_OK,
@@ -52,7 +52,9 @@ my @stale = sort grep { $have{$_} } keys %except;
 is( \@stale, [], 'no excepted name is in the module' );
 
 # Replay of the files of the Rust tests.
-sub list { return [ map { $_ + 0 } split /;/msx, $_[0] ] }
+sub list {
+    return [ map { $_ + 0 } split /;/msx, $_[0] ];
+}
 
 sub rows {
     my ($file) = @_;
@@ -65,10 +67,15 @@ sub rows {
 my $bad = 0;
 for my $r ( rows('aaa_data/aaa.tsv') ) {
     my $tol = $r->[0] eq 'rational33' ? 1e-12 : 1e-8;
-    my $fit = Math::RiceMath::Interp::Extra::aaa_fit( list( $r->[3] ), list( $r->[4] ), $r->[1] + 0, $r->[2] + 0 );
+    my $fit = Math::RiceMath::Interp::Extra::aaa_fit(
+        list( $r->[3] ),
+        list( $r->[4] ),
+        $r->[1] + 0,
+        $r->[2] + 0
+    );
     my ( $q, $e ) = ( list( $r->[5] ), list( $r->[6] ) );
     for my $i ( 0 .. $#{$q} ) {
-        my $got = Math::RiceMath::Interp::Extra::aaa_eval( $fit, $q->[$i] );
+        my $got   = Math::RiceMath::Interp::Extra::aaa_eval( $fit, $q->[$i] );
         my $scale = abs( $e->[$i] ) > 1 ? abs $e->[$i] : 1;
         $bad++ if abs( $got - $e->[$i] ) / $scale >= $tol;
     }
@@ -78,11 +85,12 @@ is( $bad, 0, 'aaa_fit and aaa_eval replay' );
 $bad = 0;
 for my $r ( rows('fd_weights_data/fd_weights.tsv') ) {
     my $want = list( $r->[4] );
-    my $got = Math::RiceMath::Interp::Extra::fd_weights( $r->[1] + 0, list( $r->[2] ), $r->[3] + 0 );
+    my $got
+        = Math::RiceMath::Interp::Extra::fd_weights( $r->[1] + 0, list( $r->[2] ), $r->[3] + 0 );
     my $scale = 0;
     for ( @{$want} ) { $scale = abs if abs > $scale }
     $scale = 1 if $scale < 1e-300;
-    $bad++ if @{$got} != @{$want};
+    $bad++     if @{$got} != @{$want};
     for my $i ( 0 .. $#{$want} ) {
         $bad++ if abs( $got->[$i] - $want->[$i] ) > 1e-12 * $scale;
     }
@@ -91,9 +99,12 @@ is( $bad, 0, 'fd_weights replay' );
 
 # Small checks with known answers.
 is( Math::RiceMath::Interp::Extra::noise_gain( [ 3, 4 ] ), 5, 'noise_gain of 3 and 4' );
-is( Math::RiceMath::Interp::Extra::linear_eval( [ 0, 1, 2 ], [ 0, 2, 4 ], 1.5, 0 ), 3, 'linear_eval' );
-is( Math::RiceMath::Interp::Extra::linear_integral( [ 0, 1, 2 ], [ 0, 2, 4 ], 0, 2, 0 ), 4, 'linear_integral' );
-is( Math::RiceMath::Interp::Extra::idw_value( 1, [ 0, 2 ], [ 1, 3 ], 2, [1] ), 2, 'idw_value midpoint' );
+is( Math::RiceMath::Interp::Extra::linear_eval( [ 0, 1, 2 ], [ 0, 2, 4 ], 1.5, 0 ),
+    3, 'linear_eval' );
+is( Math::RiceMath::Interp::Extra::linear_integral( [ 0, 1, 2 ], [ 0, 2, 4 ], 0, 2, 0 ),
+    4, 'linear_integral' );
+is( Math::RiceMath::Interp::Extra::idw_value( 1, [ 0, 2 ], [ 1, 3 ], 2, [1] ),
+    2, 'idw_value midpoint' );
 my $u = Math::RiceMath::Interp::Extra::linear_u( [ 0, 1 ], [ 0, 2 ], [ 0, 0 ], 0.5 );
 is( [ $u->{value}, $u->{uncertainty} ], [ 1, 0 ], 'linear_u without uncertainty' );
 
@@ -106,7 +117,9 @@ $e = dies { Math::RiceMath::Interp::Extra::fd_weights( 0, [0], 1 ) };
 ok( $e, 'fd_weights with one node throws' );
 $e = dies { Math::RiceMath::Interp::Extra::linear_u( [ 0, 1 ], [ 0, 2 ], [0], 0.5 ) };
 isa_ok( $e, ['Math::RiceMath::Interp::Error::LengthMismatch'], 'linear_u length' );
-$e = dies { Math::RiceMath::Interp::Extra::linear3( [ 0, 1 ], [ 0, 1 ], [ 0, 1 ], [ (0) x 8 ], [ 0, 0 ], 0 ) };
+$e = dies {
+    Math::RiceMath::Interp::Extra::linear3( [ 0, 1 ], [ 0, 1 ], [ 0, 1 ], [ (0) x 8 ], [ 0, 0 ], 0 )
+};
 isa_ok( $e, ['Math::RiceMath::Interp::Error::LengthMismatch'], 'linear3 point length' );
 done_testing;
 1;
