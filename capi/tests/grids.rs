@@ -4,10 +4,7 @@
     clippy::too_many_lines,
     clippy::multiple_unsafe_ops_per_block,
     clippy::cast_possible_truncation,
-    clippy::indexing_slicing,
-    clippy::unwrap_used,
     clippy::cast_possible_wrap,
-    clippy::too_many_arguments,
     reason = "test file: long replay bodies, fixed-size fixtures and direct indexing"
 )]
 use core::ptr::null_mut;
