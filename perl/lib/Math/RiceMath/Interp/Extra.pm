@@ -96,7 +96,8 @@ sub _go {
     }
     my $detail = Math::RiceMath::Interp::FFI::Detail->new;
     my $symbol = "rm_interp_$cname" . ( $single ? '_f32' : q{} );
-    my $status = Math::RiceMath::Interp::FFI::library()
+    my $status
+        = Math::RiceMath::Interp::FFI::library()
         ->function( $symbol => [ @types, 'detail' ] => 'sint32' )
         ->call( @args, $detail );
     Math::RiceMath::Interp::FFI::failure($detail) if $status;
