@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# fake gnatcheck for the proof only: writes one finding to the object folder and exits 1
+mkdir -p "$PWD/target/ada"
+printf 'ricemath_interp.adb:7:4: rule Goto_Statements broken: GOTO statement\n' > "$PWD/target/ada/gnatcheck.out"
+exit 1
