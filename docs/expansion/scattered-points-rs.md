@@ -46,3 +46,7 @@ rounding for thin-plate and cubic.
 - Natural-neighbour interpolation: not in the work list.
 - Dimensions above 3 and other kernels: not in the work list.
 - Other languages (`capi/`, Java, Python, .NET): the next tasks.
+
+## Languages that have the functions now
+
+Rust, Go (`go/scattered.go`, a native port) and Ada (`ada/src/ricemath_interp-scattered.ads`, a native port; the new error values are `Duplicate_Points` and `Ill_Conditioned`). WebAssembly and the Excel add-in: not yet; they are the next task. The other languages: later rows.

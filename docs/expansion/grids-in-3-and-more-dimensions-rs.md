@@ -62,3 +62,7 @@ bit for bit. New tests run in under 1 s.
   in 3 dimensions; each axis adds a factor 2 in the number of slope blocks (`2^N - 1`).
 - Gradient of `tricubic` on an axis moved by `Edge` is 0 (the edge value is a constant extension).
 - Other languages and `capi/`: later tasks.
+
+## Languages that have the functions now
+
+Rust, Go (`go/ndgrid.go`, a native port) and Ada (`ada/src/ricemath_interp-ndgrid.ads`, a native port; the result is a record, not an exception). WebAssembly and the Excel add-in: not yet; they are the next task. The other languages: later rows.

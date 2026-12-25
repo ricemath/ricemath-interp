@@ -6,6 +6,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 - New in Perl: `linear_values_sorted` and `cubic_values_sorted` (and `_f32`). New in Excel: `INTERP.LINEAR_VALUES_SORTED` and `INTERP.CUBIC_VALUES_SORTED`. They evaluate many sorted points in one call. R has a user page now.
 
+## Go and Ada (unreleased)
+
+- New in Go and Ada: interpolation on grids with 1 to 8 axes and tricubic interpolation in 3 dimensions (`LinearND`, `LinearNDGrad`, `Linear3`, `NearestND`, `TricubicSlopes`, `Tricubic`) and interpolation between scattered points (`RBFFit`, `RBFValue`, `IDWValue`). Ada has the new error values `Duplicate_Points` and `Ill_Conditioned`. WebAssembly and Excel do not have these functions yet.
+
 ## Rust (unreleased)
 
 - New module `ricemath_interp::fd_weights`: finite-difference weights on any grid (`fd_weights`, `fd_weights_all_orders`, `fd_stencil_uniform`), derivatives of sampled data with uncertainty (`derivative_sampled`, `derivative_at` and their `_u` forms) and `noise_gain`; see `docs/expansion/finite-difference-weights-rs.md`
