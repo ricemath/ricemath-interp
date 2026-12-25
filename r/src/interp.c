@@ -7,6 +7,7 @@
 #include "ricemath_interp.h"
 
 /* Build list(code, kind, name, field, reason, value) from a status and its detail. */
+SEXP rm_r_result(int32_t st, const rm_interp_error_detail *d, SEXP value);
 static SEXP make_result(int32_t st, const rm_interp_error_detail *d, SEXP value)
 {
     const char *names[] = {"code", "kind", "name", "field", "reason", "value", ""};
@@ -29,6 +30,8 @@ static SEXP make_result(int32_t st, const rm_interp_error_detail *d, SEXP value)
     UNPROTECT(2);
     return res;
 }
+
+SEXP rm_r_result(int32_t st, const rm_interp_error_detail *d, SEXP value) { return make_result(st, d, value); }
 
 static const double *dptr(SEXP s) { return s == R_NilValue ? NULL : REAL(s); }
 
@@ -354,6 +357,8 @@ static const R_CallMethodDef calls[] = {
 
 void R_init_ricemathinterp(DllInfo *dll)
 {
+    extern void rm_r_register2(DllInfo *);
     R_registerRoutines(dll, NULL, calls, NULL, NULL);
+    rm_r_register2(dll);
     R_useDynamicSymbols(dll, FALSE);
 }
