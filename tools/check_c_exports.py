@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check that a C header and the exported rm_ functions of a static library agree.
 
 Usage: python3 -I tools/check_c_exports.py <library.a> <header.h> [<header.h> ...]

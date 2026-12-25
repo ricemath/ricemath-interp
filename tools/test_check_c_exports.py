@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Unit tests for the header reader of tools/check_c_exports.py.
 
 Run: python3 -I tools/test_check_c_exports.py
