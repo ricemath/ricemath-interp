@@ -8,8 +8,8 @@ fn list(s: &str) -> Vec<f64> {
 }
 fn rows(file: &str) -> Vec<Vec<String>> {
     let path = format!("{}/../tests/{file}", env!("CARGO_MANIFEST_DIR"));
-    std::fs::read_to_string(path)
-        .expect("reference file")
+    std::fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("{path}: {e}"))
         .lines()
         .filter(|l| !l.starts_with('#'))
         .map(|l| l.split('\t').map(str::to_owned).collect())
