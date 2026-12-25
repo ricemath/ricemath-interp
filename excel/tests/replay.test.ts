@@ -66,10 +66,28 @@ await test("every f64 wrapper member has a custom function", (): void => {
   // docs/excel.md names these members as not offered in the add-in (a cell holds one value); the rest
   // of the derivative and uncertainty members are served by FD_WEIGHTS and INTERPOLATE_U.
   const notOffered = new Set([
-    "fdWeightsAllOrders", "fdStencilUniform", "derivativeSampled", "derivativeAt", "derivativeSampledU",
-    "derivativeAtU", "noiseGain", "influenceWeightsLinear", "influenceWeightsCubic", "linearUCov",
-    "linearUXq", "covarianceBetweenLinear", "cubicUCov", "cubicUXq", "covarianceBetweenCubic",
-    "pchipUXq", "akimaUXq", "linearU", "cubicU", "pchipU", "akimaU", "fdWeights",
+    "fdWeightsAllOrders",
+    "fdStencilUniform",
+    "derivativeSampled",
+    "derivativeAt",
+    "derivativeSampledU",
+    "derivativeAtU",
+    "noiseGain",
+    "influenceWeightsLinear",
+    "influenceWeightsCubic",
+    "linearUCov",
+    "linearUXq",
+    "covarianceBetweenLinear",
+    "cubicUCov",
+    "cubicUXq",
+    "covarianceBetweenCubic",
+    "pchipUXq",
+    "akimaUXq",
+    "linearU",
+    "cubicU",
+    "pchipU",
+    "akimaU",
+    "fdWeights",
   ]);
   for (const member of Object.keys(wrapper.f64).filter((name): boolean => name !== "call")) {
     if (notOffered.has(member)) continue;
