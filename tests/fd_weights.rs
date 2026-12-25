@@ -110,17 +110,20 @@ fn given_stencil_kinds_when_counted_then_rule_of_the_docs_and_backward_mirrors_f
 #[test]
 fn given_polynomial_of_degree_n_minus_1_when_differentiated_then_exact_within_1e10() {
     for (i, c) in cases().iter().enumerate() {
-        let n = c.nodes.len();
+        let n = u32::try_from(c.nodes.len()).unwrap();
+        let m = u32::try_from(c.m).unwrap();
         let w = weights(c.x0, &c.nodes, c.m);
         // p(x) = sum_k (x - x0)^k / (k + 1): its m-th derivative at x0 is m! / (m + 1).
         let mut total = 0.0;
         let mut scale: f64 = 1.0;
         for (wj, xj) in w.iter().zip(&c.nodes) {
-            let p: f64 = (0..n).map(|k| (xj - c.x0).powi(k as i32) / (k as f64 + 1.0)).sum();
+            let p: f64 = (0..n)
+                .map(|k| (xj - c.x0).powi(i32::try_from(k).unwrap()) / f64::from(k + 1))
+                .sum();
             total += wj * p;
             scale = scale.max((wj * p).abs());
         }
-        let want = (1..=c.m).map(|k| k as f64).product::<f64>() / (c.m as f64 + 1.0);
+        let want = (1..=m).map(f64::from).product::<f64>() / f64::from(m + 1);
         assert!((total - want).abs() <= 1e-10 * scale.max(want), "case {i}: {total} vs {want}");
     }
 }
@@ -177,11 +180,12 @@ fn given_samples_with_uncertainty_when_derived_then_root_sum_of_squares_of_weigh
 
 #[test]
 fn given_noise_gain_when_spacing_halves_then_grows_by_2_to_the_order() {
-    for m in 1..=3_usize {
-        let nodes = |h: f64| (0..5).map(|k| h * k as f64).collect::<Vec<_>>();
-        let g1 = noise_gain(&weights(0.0, &nodes(1.0), m));
-        let g2 = noise_gain(&weights(0.0, &nodes(0.5), m));
-        assert!((g2 / g1 - 2.0_f64.powi(m as i32)).abs() < 1e-10, "order {m}");
+    for m in 1..=3_i32 {
+        let order = usize::try_from(m).unwrap();
+        let nodes = |h: f64| (0..5).map(|k| h * f64::from(k)).collect::<Vec<_>>();
+        let g1 = noise_gain(&weights(0.0, &nodes(1.0), order));
+        let g2 = noise_gain(&weights(0.0, &nodes(0.5), order));
+        assert!((g2 / g1 - 2.0_f64.powi(m)).abs() < 1e-10, "order {m}");
     }
     assert_eq!(noise_gain::<f64>(&[]), 0.0);
     assert_eq!(noise_gain(&[3.0_f64, -4.0]), 5.0);
@@ -237,7 +241,13 @@ fn given_invalid_input_for_each_limited_argument_then_error() {
         fd_weights(0.0, &many, 1, &mut [0.0; 33], &mut [0.0; 33]),
         Err(Error::InvalidInput { name: "nodes", .. })
     ));
-    // slice lengths
+}
+
+#[test]
+fn given_wrong_slice_lengths_then_error() {
+    let mut out = [0.0_f64; 3];
+    let mut work = [0.0_f64; 3];
+    let n3 = [0.0_f64, 1.0, 2.0];
     assert!(matches!(
         fd_weights(0.0, &n3, 1, &mut [0.0; 2], &mut work),
         Err(Error::LengthMismatch { name: "out", .. })
