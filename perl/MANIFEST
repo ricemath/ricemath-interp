@@ -8,6 +8,7 @@ README.md
 examples/example.pl
 lib/Math/RiceMath/Interp.pm
 lib/Math/RiceMath/Interp/Error.pm
+lib/Math/RiceMath/Interp/Extra.pm
 lib/Math/RiceMath/Interp/FFI.pm
 lib/Math/RiceMath/Interp/Splines.pm
 t/00-dist.t
@@ -20,4 +21,5 @@ t/22-pod.t
 t/30-sorted.t
 t/30-splines.t
 t/31-rational.t
+t/40-extra.t
 t/lib/Replay.pm
