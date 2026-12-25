@@ -222,7 +222,7 @@ pub fn influence_weights_linear<T: Float>(x: &[T], xq: T, out: &mut [T]) -> Resu
 ///
 /// # Usage
 ///
-/// Use it for the weights of [`cubic_spline_slopes`](crate::cubic_spline_slopes) curves, to
+/// Use it for the weights of [`cubic_spline_slopes`] curves, to
 /// find the points that decide a value.
 ///
 /// # Examples
