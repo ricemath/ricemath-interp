@@ -65,7 +65,7 @@ for k in range(8):
     t = knots(k)
     n = len(t) - k - 1
     c = [F((j * 7 + 3) % 11 - 5, 4) for j in range(n)]
-    for x in PTS + [F(0), F(1), F(3, 8)]:
+    for x in [*PTS, F(0), F(1), F(3, 8)]:
         vals = [basis(t, j, k, x, n) for j in range(n)]
         assert sum(vals, F(0)) == 1, (k, x)
         rows.append(("basis", k, lst(t), lst(c), fl(x), 0, lst(vals)))
@@ -129,10 +129,7 @@ def nak_knots(x, k):
 
 def dense_interp(x, y, k, kind, left=(), right=()):
     n = len(x)
-    if kind == "nak":
-        t = nak_knots(x, k)
-    else:
-        t = [x[0]] * (k + 1) + list(x[1:-1]) + [x[-1]] * (k + 1)
+    t = nak_knots(x, k) if kind == "nak" else [x[0]] * (k + 1) + list(x[1:-1]) + [x[-1]] * (k + 1)
     m = len(t) - k - 1
     h = (m - n) // 2
     A = mp.zeros(m, m)
@@ -151,7 +148,7 @@ def dense_interp(x, y, k, kind, left=(), right=()):
             A[row, j] = dB(j, t[k], order)
         b[row] = 0 if kind == "natural" else left[q]
         row += 1
-    for xj, yj in zip(x, y):
+    for xj, yj in zip(x, y, strict=False):
         for j in range(m):
             A[row, j] = mpb(t, j, k, xj, m)
         b[row] = yj

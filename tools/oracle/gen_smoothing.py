@@ -192,10 +192,10 @@ for n in (3, 4, 6, 9, 12):
             )
     # the weighted least-squares line
     sw = sum(w)
-    mx = sum(a * b for a, b in zip(w, x)) / sw
-    my = sum(a * b for a, b in zip(w, y)) / sw
-    sxx = sum(a * (b - mx) ** 2 for a, b in zip(w, x))
-    sxy = sum(a * (b - mx) * (c - my) for a, b, c in zip(w, x, y))
+    mx = sum(a * b for a, b in zip(w, x, strict=False)) / sw
+    my = sum(a * b for a, b in zip(w, y, strict=False)) / sw
+    sxx = sum(a * (b - mx) ** 2 for a, b in zip(w, x, strict=False))
+    sxy = sum(a * (b - mx) * (c - my) for a, b, c in zip(w, x, y, strict=False))
     slope = sxy / sxx
     rows.append(
         (

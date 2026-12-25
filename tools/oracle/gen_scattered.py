@@ -43,7 +43,7 @@ def tail_terms(kernel: str, dim: int) -> int:
 
 def dist(a: list, b: list) -> mpmath.mpf:
     """Return the Euclidean distance."""
-    return mpmath.sqrt(sum((u - v) ** 2 for u, v in zip(a, b)))
+    return mpmath.sqrt(sum((u - v) ** 2 for u, v in zip(a, b, strict=False)))
 
 
 def solve(kernel, pts, y, shape, smooth):
@@ -75,7 +75,7 @@ def evaluate(kernel, pts, shape, w, tail, q):
 def idw(pts, y, power, q):
     """Return the inverse-distance weighted value."""
     ws = [1 / dist(q, p) ** power for p in pts]
-    return sum(w * v for w, v in zip(ws, y)) / sum(ws)
+    return sum(w * v for w, v in zip(ws, y, strict=False)) / sum(ws)
 
 
 def sample(n: int, dim: int, seed: int) -> list:
