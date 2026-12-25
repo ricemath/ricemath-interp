@@ -378,4 +378,24 @@ internal static unsafe partial class Native
     [LibraryImport(Lib)]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial nuint rm_interp_rbf_work_len(int kernel, nuint dim, nuint n);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial nuint rm_interp_aaa_work_len(nuint n, nuint max_degree);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_aaa_fit(double* z, double* f, nuint n, double tolerance, nuint max_degree, double* outv, nuint nout, double* work, nuint nwork, nuint* m, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_aaa_eval(double* fit, nuint nfit, double x, double* outv, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_aaa_fit_f32(float* z, float* f, nuint n, float tolerance, nuint max_degree, float* outv, nuint nout, float* work, nuint nwork, nuint* m, ErrorDetail* detail);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial int rm_interp_aaa_eval_f32(float* fit, nuint nfit, float x, float* outv, ErrorDetail* detail);
 }
