@@ -37,8 +37,8 @@ await test("Given exact linear data, when INTERPOLATE_U runs, then the value is 
     const r = interpolate_u(x, y, u, 1.5, method);
     assert.equal(r.length, 1);
     assert.equal(r[0]?.length, 2);
-    assert.ok(Math.abs((r[0]?.[0] ?? NaN) - 4) < 1e-12, `value ${String(method)}`);
-    assert.ok((r[0]?.[1] ?? 0) > 0 && (r[0]?.[1] ?? 1) < 0.15, `uncertainty ${String(method)}`);
+    assert.ok(Math.abs((r[0].[0] ?? NaN) - 4) < 1e-12, `value ${String(method)}`);
+    assert.ok((r[0].[1] ?? 0) > 0 && (r[0].[1] ?? 1) < 0.15, `uncertainty ${String(method)}`);
   }
   assert.ok(Math.abs((interpolate_u(x, y, u, 1.5, 0)[0]?.[1] ?? 0) - Math.sqrt(0.02) / 2) < 1e-15);
 });
