@@ -3,7 +3,7 @@
 //!
 //! Source: M. S. Floater and K. Hormann, "Barycentric rational interpolation with no poles
 //! and high rates of approximation", Numerische Mathematik 107 (2007) 315. The formulas are
-//! written from the equations of the task text (`docs/expansion/floater-hormann-rational.md`).
+//! written from the equations of the text that asked for this module; the source was not read.
 //!
 //! For points `x_0 < ... < x_n` (units of `x` and `t` are the same, any unit) and degree
 //! `d` with `0 <= d <= n`, the weights are
@@ -68,7 +68,7 @@ fn count<T: Float>(n: usize) -> T {
 /// - source: `Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315`
 /// - locator: `task text, item 1 (weights, r(t) and r'(t) formulas)`
 /// - read: `via`
-/// - via: `this task (INTERP-FLOATER-HORMANN-RATIONAL-RS), docs/expansion/floater-hormann-rational.md`
+/// - via: the text that asked for this function; the source was not read
 pub fn floater_hormann_weights<T: Float>(x: &[T], d: usize, w: &mut [T]) -> Result<(), Error> {
     check_grid("x", x, 2)?;
     let n = x.len() - 1;
@@ -184,7 +184,7 @@ fn check_eval<T: Float>(
 /// - source: `Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315`
 /// - locator: `task text, item 1 (weights, r(t) and r'(t) formulas)`
 /// - read: `via`
-/// - via: `this task (INTERP-FLOATER-HORMANN-RATIONAL-RS), docs/expansion/floater-hormann-rational.md`
+/// - via: the text that asked for this function; the source was not read
 pub fn barycentric_rational_eval<T: Float>(
     x: &[T],
     y: &[T],
@@ -252,7 +252,7 @@ pub fn barycentric_rational_eval<T: Float>(
 /// - source: `Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315`
 /// - locator: `task text, item 1 (weights, r(t) and r'(t) formulas)`
 /// - read: `via`
-/// - via: `this task (INTERP-FLOATER-HORMANN-RATIONAL-RS), docs/expansion/floater-hormann-rational.md`
+/// - via: the text that asked for this function; the source was not read
 pub fn barycentric_rational_derivative<T: Float>(
     x: &[T],
     y: &[T],
@@ -331,7 +331,7 @@ pub fn barycentric_rational_derivative<T: Float>(
 /// - source: `Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315`
 /// - locator: `task text, item 1 (weights, r(t) and r'(t) formulas)`
 /// - read: `via`
-/// - via: `this task (INTERP-FLOATER-HORMANN-RATIONAL-RS), docs/expansion/floater-hormann-rational.md`
+/// - via: the text that asked for this function; the source was not read
 pub fn floater_hormann<T: Float>(
     x: &[T],
     y: &[T],
