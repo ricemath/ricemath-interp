@@ -1,19 +1,6 @@
-Linear::derivative	next part
-Linear::eval	next part
-Linear::extrapolate	next part
-Linear::integral	next part
-Linear::knots	next part
-Linear::new	next part
-Linear::value	next part
-Linear::values	next part
-SmoothingFit::edf	next part
-SmoothingFit::lambda	next part
-SmoothingFit::sse	next part
 aaa_eval	source not read: the register has no read ref with a locator
 aaa_fit	source not read: the register has no read ref with a locator
 akima_slopes	source not read: the register has no read ref with a locator
-akima_u	next part
-akima_u_xq	next part
 barycentric_rational_derivative	source not read: the register has no read ref with a locator
 barycentric_rational_eval	source not read: the register has no read ref with a locator
 bicubic	source not read: the register has no read ref with a locator
@@ -28,34 +15,14 @@ bspline_interpolate_end	source not read: the register has no read ref with a loc
 bspline_interpolate_knots	source not read: the register has no read ref with a locator
 bspline_least_squares	source not read: the register has no read ref with a locator
 bspline_value	source not read: the register has no read ref with a locator
-covariance_between_cubic	next part
-covariance_between_linear	next part
-cubic_spline_slopes	next part
-cubic_u	next part
-cubic_u_cov	next part
-cubic_u_xq	next part
 floater_hormann	source not read: the register has no read ref with a locator
 floater_hormann_weights	source not read: the register has no read ref with a locator
-idw_value	next part
-influence_weights_cubic	next part
-influence_weights_linear	next part
-linear_u	next part
-linear_u_cov	next part
-linear_u_xq	next part
-linear_values_sorted	same as a function of the next part
 makima_slopes	source not read: the register has no read ref with a locator
 pchip_slopes	source not read: the register has no read ref with a locator
-pchip_u	next part
-pchip_u_xq	next part
 periodic_spline_slopes	source not read: the register has no read ref with a locator
-rbf_coef_len	next part
-rbf_fit	next part
-rbf_tail_len	next part
-rbf_value	next part
-rbf_work_len	next part
-smoothing_spline_gcv	next part
-smoothing_spline_lambda	next part
-smoothing_spline_sse	next part
-smoothing_spline_work_len	next part
+rbf_fit	source not read: the register has no read ref with a locator
+smoothing_spline_gcv	source not read: the register has no read ref with a locator
+smoothing_spline_lambda	source not read: the register has no read ref with a locator
+smoothing_spline_sse	source not read: the register has no read ref with a locator
 tricubic	source not read: the register has no read ref with a locator
 tricubic_slopes	source not read: the register has no read ref with a locator

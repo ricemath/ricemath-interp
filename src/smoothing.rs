@@ -88,6 +88,10 @@ impl<T: Float> SmoothingFit<T> {
     /// - source: `Smoothing spline: penalised least squares with the integral of the squared second derivative (derived from the definition; for example Reinsch 1967, Green and Silverman 1994)`
     /// - locator: `missing`
     /// - read: `none`
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/smoothing.md#smoothingfit-accessors`.
     #[must_use]
     pub fn lambda(&self) -> T {
         self.lambda
@@ -121,6 +125,10 @@ impl<T: Float> SmoothingFit<T> {
     /// - source: `Smoothing spline: penalised least squares with the integral of the squared second derivative (derived from the definition; for example Reinsch 1967, Green and Silverman 1994)`
     /// - locator: `missing`
     /// - read: `none`
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/smoothing.md#smoothingfit-accessors`.
     #[must_use]
     pub fn edf(&self) -> T {
         self.edf
@@ -152,6 +160,10 @@ impl<T: Float> SmoothingFit<T> {
     /// - source: `Smoothing spline: penalised least squares with the integral of the squared second derivative (derived from the definition; for example Reinsch 1967, Green and Silverman 1994)`
     /// - locator: `missing`
     /// - read: `none`
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/smoothing.md#smoothingfit-accessors`.
     #[must_use]
     pub fn sse(&self) -> T {
         self.sse
@@ -196,6 +208,10 @@ fn bad(name: &'static str, reason: &'static str) -> Error {
 /// - source: `no formula: size of the banded work storage`
 /// - locator: `missing`
 /// - read: `none`
+///
+/// # References
+///
+/// - Method: `docs/methods/smoothing.md#smoothing_spline_work_len`.
 #[must_use]
 pub fn smoothing_spline_work_len(n: usize) -> usize {
     n.saturating_mul(WORK_FACTOR)
@@ -522,6 +538,13 @@ fn emit<T: Float>(
 /// - source: `Smoothing spline: penalised least squares with the integral of the squared second derivative (derived from the definition; for example Reinsch 1967, Green and Silverman 1994)`
 /// - locator: `missing`
 /// - read: `none`
+///
+/// # References
+///
+/// - Method: `docs/methods/smoothing.md#smoothing_spline_lambda`.
+/// - Source: Reinsch (1967), Numerische Mathematik 10(3), 177-183, doi:10.1007/bf02162161. Role: formula. Locator: missing. Read: none, not read.
+/// - Source: Green and Silverman (1994), Springer US, doi:10.1007/978-1-4899-4473-3. Role: formula. Locator: missing. Read: none, not read.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn smoothing_spline_lambda<T: Float>(
     x: &[T],
     y: &[T],
@@ -600,6 +623,13 @@ fn geo<T: Float>(a: T, b: T) -> T {
 /// - source: `Smoothing spline: penalised least squares with the integral of the squared second derivative (derived from the definition; for example Reinsch 1967, Green and Silverman 1994)`
 /// - locator: `missing`
 /// - read: `none`
+///
+/// # References
+///
+/// - Method: `docs/methods/smoothing.md#smoothing_spline_sse`.
+/// - Source: Reinsch (1967), Numerische Mathematik 10(3), 177-183, doi:10.1007/bf02162161. Role: formula. Locator: missing. Read: none, not read.
+/// - Source: Green and Silverman (1994), Springer US, doi:10.1007/978-1-4899-4473-3. Role: formula. Locator: missing. Read: none, not read.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn smoothing_spline_sse<T: Float>(
     x: &[T],
     y: &[T],
@@ -703,6 +733,13 @@ fn gcv_score<T: Float>(
 /// - source: `Generalised cross-validation for smoothing splines (Craven and Wahba, 1979), the score as defined; the equations of the fit are derived from the definition`
 /// - locator: `missing`
 /// - read: `none`
+///
+/// # References
+///
+/// - Method: `docs/methods/smoothing.md#smoothing_spline_gcv`.
+/// - Source: Craven and Wahba (1978), Numerische Mathematik 31(4), 377-403, doi:10.1007/bf01404567. Role: formula. Locator: missing. Read: none, not read.
+/// - Note: The spec and the code say Craven and Wahba, 1979; Crossref gives the year 1978 (Numerische Mathematik 31(4), 377-403). The work key keeps the spec year and the data are those of Crossref.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn smoothing_spline_gcv<T: Float>(
     x: &[T],
     y: &[T],

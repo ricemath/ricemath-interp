@@ -124,6 +124,10 @@ fn check_dim(dim: usize) -> Result<(), Error> {
 /// # See also
 ///
 /// - [`rbf_coef_len`]: the length of `coef`.
+///
+/// # References
+///
+/// - Method: `docs/methods/scattered.md#rbf_tail_len`.
 #[must_use]
 pub fn rbf_tail_len(kernel: Kernel, dim: usize) -> usize {
     match kernel {
@@ -155,6 +159,10 @@ pub fn rbf_tail_len(kernel: Kernel, dim: usize) -> usize {
 /// # See also
 ///
 /// - [`rbf_work_len`]: the length of `work`.
+///
+/// # References
+///
+/// - Method: `docs/methods/scattered.md#rbf_coef_len`.
 #[must_use]
 pub fn rbf_coef_len(kernel: Kernel, dim: usize, n: usize) -> usize {
     n.saturating_add(rbf_tail_len(kernel, dim))
@@ -182,6 +190,10 @@ pub fn rbf_coef_len(kernel: Kernel, dim: usize, n: usize) -> usize {
 /// # See also
 ///
 /// - [`rbf_fit`]: the fit that uses `work`.
+///
+/// # References
+///
+/// - Method: `docs/methods/scattered.md#rbf_work_len`.
 #[must_use]
 pub fn rbf_work_len(kernel: Kernel, dim: usize, n: usize) -> usize {
     let m = rbf_coef_len(kernel, dim, n);
@@ -421,6 +433,12 @@ fn solve<T: Float>(a: &mut [T], rhs: &mut [T], nn: usize) -> Result<T, Error> {
 /// # See also
 ///
 /// - [`rbf_value`]: the evaluation after the fit.
+///
+/// # References
+///
+/// - Method: `docs/methods/scattered.md#rbf_fit`.
+/// - Note: The system is the definition of the model; solvability for the kernels is a theorem of the literature that nobody read, and no work is registered for it.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn rbf_fit<T: Float>(
     kernel: Kernel,
     dim: usize,
@@ -521,6 +539,10 @@ pub fn rbf_fit<T: Float>(
 /// # See also
 ///
 /// - [`rbf_fit`]: the fit that fills `coef`.
+///
+/// # References
+///
+/// - Method: `docs/methods/scattered.md#rbf_value`.
 pub fn rbf_value<T: Float>(
     kernel: Kernel,
     dim: usize,
@@ -602,6 +624,10 @@ pub fn rbf_value<T: Float>(
 /// # See also
 ///
 /// - [`rbf_value`]: the smooth radial-basis alternative.
+///
+/// # References
+///
+/// - Method: `docs/methods/scattered.md#idw_value`.
 pub fn idw_value<T: Float>(
     dim: usize,
     pts: &[T],
