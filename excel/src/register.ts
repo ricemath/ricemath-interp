@@ -26,6 +26,15 @@ const registrations = {
   CUBIC_EVAL: functions.cubic_eval,
   CUBIC_INTEGRAL: functions.cubic_integral,
   CUBIC_VALUES_SORTED: functions.cubic_values_sorted,
+  LINEAR_ND: functions.linear_nd,
+  LINEAR_ND_GRAD: functions.linear_nd_grad,
+  NEAREST_ND: functions.nearest_nd,
+  LINEAR3: functions.linear3,
+  TRICUBIC_SLOPES: functions.tricubic_slopes,
+  TRICUBIC: functions.tricubic,
+  RBF_FIT: functions.rbf_fit,
+  RBF_VALUE: functions.rbf_value,
+  IDW_VALUE: functions.idw_value,
 };
 Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("./ricemath_interp_wasm.wasm", import.meta.url));
