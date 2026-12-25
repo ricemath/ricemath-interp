@@ -1,4 +1,4 @@
-import type { End, Extrapolate } from "../../wasm/js/interp.js";
+import type { End, Extrapolate, Kernel, Outside } from "../../wasm/js/interp.js";
 import { InterpError, STATUS } from "../../wasm/js/interp.js";
 import { call, engine } from "./engine.ts";
 
@@ -86,6 +86,37 @@ function rule(value: number, maximum: number): number {
 }
 function outside(value: number): Extrapolate {
   return rule(value, 1) as Extrapolate;
+}
+function outside3(value: number): Outside {
+  return rule(value, 2) as Outside;
+}
+function kernelCode(value: number): Kernel {
+  return rule(value, 3) as Kernel;
+}
+function axisList(lengths: Range, knots: Range): number[][] {
+  const counts = lengths.flat();
+  const values = knots.flat();
+  let offset = 0;
+  const axes: number[][] = [];
+  for (const n of counts) {
+    if (!Number.isInteger(n) || n < 0 || offset + n > values.length)
+      throw new InterpError(STATUS.INVALID_INPUT, "invalid_input", { input: "lengths" });
+    axes.push(values.slice(offset, offset + n));
+    offset += n;
+  }
+  if (offset !== values.length)
+    throw new InterpError(STATUS.LENGTH_MISMATCH, "length_mismatch", {
+      input: "knots",
+      expected: offset,
+      found: values.length,
+    });
+  return axes;
+}
+function point3(p: Range): number[] {
+  const values = p.flat();
+  if (values.length !== 3)
+    throw new InterpError(STATUS.INVALID_INPUT, "invalid_input", { input: "p" });
+  return values;
 }
 function endCondition(end: number, left: number, right: number): End {
   const code = rule(end, 3);
@@ -285,4 +316,173 @@ export function cubic_values_sorted(
       engine().f64.cubicValuesSorted(x.flat(), y.flat(), d.flat(), t.flat(), outside(extrapolate)),
     ),
   );
+}
+/** Evaluate a multilinear function on a grid of 1 to 8 axes.
+ * @customfunction LINEAR_ND
+ * @param lengths Knot count of each axis (integers, 2 or more), one per axis, 1 to 8 axes.
+ * @param knots All axes one after the other: finite increasing knots, each axis in its own unit.
+ * @param z Finite values in z units; last axis changes fastest (z[(i*n1+j)*n2+k]).
+ * @param p One finite coordinate per axis in axis units; inside every axis for rule 0.
+ * @param outside Dimensionless integer: 0 error, 1 edge, 2 extend.
+ * @returns Value in z units. */
+export function linear_nd(lengths: Range, knots: Range, z: Range, p: Range, outside = 0): number {
+  return call(() =>
+    engine().f64.linearNd(axisList(lengths, knots), z.flat(), p.flat(), outside3(outside)),
+  );
+}
+/** Evaluate a multilinear function and its partial derivatives.
+ * @customfunction LINEAR_ND_GRAD
+ * @param lengths Knot count of each axis (integers, 2 or more), one per axis, 1 to 8 axes.
+ * @param knots All axes one after the other: finite increasing knots, each axis in its own unit.
+ * @param z Finite values in z units; last axis changes fastest.
+ * @param p One finite coordinate per axis in axis units; inside every axis for rule 0.
+ * @param outside Dimensionless integer: 0 error, 1 edge, 2 extend.
+ * @returns One row: value, then one partial derivative per axis, in z and z per axis unit. */
+export function linear_nd_grad(
+  lengths: Range,
+  knots: Range,
+  z: Range,
+  p: Range,
+  outside = 0,
+): Range {
+  return call(() => {
+    const r = engine().f64.linearNdGrad(
+      axisList(lengths, knots),
+      z.flat(),
+      p.flat(),
+      outside3(outside),
+    );
+    return [[r.value, ...r.grad]];
+  });
+}
+/** Give the value of the nearest knot of a grid of 1 to 8 axes.
+ * @customfunction NEAREST_ND
+ * @param lengths Knot count of each axis (integers, 2 or more), one per axis, 1 to 8 axes.
+ * @param knots All axes one after the other: finite increasing knots, each axis in its own unit.
+ * @param z Finite values in z units; last axis changes fastest.
+ * @param p One finite coordinate per axis in axis units; inside every axis for rule 0.
+ * @param outside Dimensionless integer: 0 error, 1 edge, 2 extend.
+ * @returns Value in z units. */
+export function nearest_nd(lengths: Range, knots: Range, z: Range, p: Range, outside = 0): number {
+  return call(() =>
+    engine().f64.nearestNd(axisList(lengths, knots), z.flat(), p.flat(), outside3(outside)),
+  );
+}
+/** Evaluate a trilinear function and its partial derivatives.
+ * @customfunction LINEAR3
+ * @param x Finite increasing x knots in x units, at least two.
+ * @param y Finite increasing y knots in y units, at least two.
+ * @param w Finite increasing w knots in w units, at least two.
+ * @param z Finite values in z units, nx*ny*nw entries, last axis fastest.
+ * @param p Three finite coordinates [x,y,w] in axis units; inside all axes for rule 0.
+ * @param outside Dimensionless integer: 0 error, 1 edge, 2 extend.
+ * @returns One row [value, dx, dy, dw] in z, z/x, z/y, z/w units. */
+export function linear3(x: Range, y: Range, w: Range, z: Range, p: Range, outside = 0): Range {
+  return call(() => {
+    const r = engine().f64.linear3(
+      x.flat(),
+      y.flat(),
+      w.flat(),
+      z.flat(),
+      point3(p),
+      outside3(outside),
+    );
+    return [[r.value, r.dx, r.dy, r.dw]];
+  });
+}
+/** Compute the slopes that TRICUBIC needs. Call it once for each grid.
+ * @customfunction TRICUBIC_SLOPES
+ * @param x Finite increasing x knots in x units, at least two.
+ * @param y Finite increasing y knots in y units, at least two.
+ * @param w Finite increasing w knots in w units, at least two.
+ * @param z Finite values in z units, nx*ny*nw entries, last axis fastest.
+ * @returns Column of 7*nx*ny*nw slopes in 7 blocks: zx, zy, zxy, zw, zxw, zyw, zxyw. */
+export function tricubic_slopes(x: Range, y: Range, w: Range, z: Range): Range {
+  return call(() => column(engine().f64.tricubicSlopes(x.flat(), y.flat(), w.flat(), z.flat())));
+}
+/** Evaluate a tricubic function and its partial derivatives.
+ * @customfunction TRICUBIC
+ * @param x Finite increasing x knots in x units, at least two.
+ * @param y Finite increasing y knots in y units, at least two.
+ * @param w Finite increasing w knots in w units, at least two.
+ * @param z Finite values in z units, nx*ny*nw entries, last axis fastest.
+ * @param slopes Finite 7*nx*ny*nw slopes from TRICUBIC_SLOPES.
+ * @param p Three finite coordinates [x,y,w] in axis units; inside all axes for rule 0.
+ * @param outside Dimensionless integer: 0 error, 1 edge, 2 extend.
+ * @returns One row [value, dx, dy, dw] in z, z/x, z/y, z/w units. */
+export function tricubic(
+  x: Range,
+  y: Range,
+  w: Range,
+  z: Range,
+  slopes: Range,
+  p: Range,
+  outside = 0,
+): Range {
+  return call(() => {
+    const r = engine().f64.tricubic(
+      x.flat(),
+      y.flat(),
+      w.flat(),
+      z.flat(),
+      slopes.flat(),
+      point3(p),
+      outside3(outside),
+    );
+    return [[r.value, r.dx, r.dy, r.dw]];
+  });
+}
+/** Fit a radial-basis function to scattered points. Call it once for each point set.
+ * @customfunction RBF_FIT
+ * @param kernel Dimensionless integer: 0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric.
+ * @param dim Dimensionless integer 1, 2 or 3: the number of coordinates of a point.
+ * @param pts Finite points, one point per row (n rows, dim columns), no two equal.
+ * @param y Finite values in y units, n entries.
+ * @param shape Finite positive shape for kernels 2 and 3, 1 over the point unit (default 1).
+ * @param smoothing Finite smoothing, 0 or more (default 0; 0 passes through every point).
+ * @returns Column: the condition estimate, then the weights and tail terms for RBF_VALUE. */
+export function rbf_fit(
+  kernel: number,
+  dim: number,
+  pts: Range,
+  y: Range,
+  shape = 1,
+  smoothing = 0,
+): Range {
+  return call(() => {
+    const r = engine().f64.rbfFit(kernelCode(kernel), dim, pts.flat(), y.flat(), shape, smoothing);
+    return column(Float64Array.from([r.condition, ...r.coef]));
+  });
+}
+/** Evaluate a fitted radial-basis function at one point.
+ * @customfunction RBF_VALUE
+ * @param kernel Dimensionless integer: 0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric.
+ * @param dim Dimensionless integer 1, 2 or 3: the number of coordinates of a point.
+ * @param pts The points given to RBF_FIT, one per row.
+ * @param coef The weights and tail terms of RBF_FIT, without its first entry (the condition).
+ * @param p Finite point with dim coordinates, in point units.
+ * @param shape The shape given to RBF_FIT (default 1).
+ * @returns Value in y units. */
+export function rbf_value(
+  kernel: number,
+  dim: number,
+  pts: Range,
+  coef: Range,
+  p: Range,
+  shape = 1,
+): number {
+  return call(() =>
+    engine().f64.rbfValue(kernelCode(kernel), dim, pts.flat(), coef.flat(), p.flat(), shape),
+  );
+}
+/** Estimate a value at one point by inverse-distance weighting.
+ * @customfunction IDW_VALUE
+ * @param dim Dimensionless integer 1, 2 or 3: the number of coordinates of a point.
+ * @param pts Finite points, one point per row (n rows, dim columns).
+ * @param y Finite values in y units, n entries.
+ * @param p Finite point with dim coordinates, in point units.
+ * @param power Positive integer power of the distance (default 2).
+ * @returns Value in y units. */
+export function idw_value(dim: number, pts: Range, y: Range, p: Range, power = 2): number {
+  return call(() => engine().f64.idwValue(dim, pts.flat(), y.flat(), p.flat(), power));
 }

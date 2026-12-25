@@ -1030,7 +1030,7 @@ These functions work with values on a rectangular grid, such as a table of heigh
 
 These functions are in the module `ricemath_interp::ndgrid`. They work like the 2-D functions above, with any number of axes from 1 to 8 for linear and nearest lookup, and 3 axes for the smooth tricubic method. Use `use ricemath_interp::ndgrid::{...}`.
 
-The same functions are in the C library (`rm_interp_linear_nd`, `rm_interp_linear_nd_grad`, `rm_interp_linear3`, `rm_interp_nearest_nd`, `rm_interp_tricubic_slopes`, `rm_interp_tricubic`), C#, Java and Python. In C the axes go in one array with one length for each axis. Perl, R, MATLAB, Octave, Fortran, COBOL and Excel do not have them yet.
+The same functions are in the C library (`rm_interp_linear_nd`, `rm_interp_linear_nd_grad`, `rm_interp_linear3`, `rm_interp_nearest_nd`, `rm_interp_tricubic_slopes`, `rm_interp_tricubic`), C#, Java, Python, Go (`LinearND`, `LinearNDGrad`, `Linear3`, `NearestND`, `TricubicSlopes`, `Tricubic`), Ada (package `Ricemath_Interp.Ndgrid`), JavaScript (`linearNd`, `linearNdGrad`, `nearestNd`, `linear3`, `tricubicSlopes`, `tricubic`) and Excel (`LINEAR_ND`, `LINEAR_ND_GRAD`, `NEAREST_ND`, `LINEAR3`, `TRICUBIC_SLOPES`, `TRICUBIC`). JavaScript and Excel have no `tricubic_slopes_len`: the slopes function gives the right number of values. In C the axes go in one array with one length for each axis. See the page of each language.
 
 #### linear_nd
 
@@ -1238,7 +1238,7 @@ assert!((r[0] - 2.5).abs() < 1e-12);
 
 These functions are in the module `ricemath_interp::scattered`. They give a smooth surface through points that do not lie on a grid, in 1, 2 or 3 dimensions. Use `use ricemath_interp::scattered::{...}`. Fit once with `rbf_fit`, then call `rbf_value` for each point. `idw_value` needs no fit. The choice `Kernel` is `ThinPlate`, `Cubic`, `Gaussian` or `Multiquadric`.
 
-The same functions are in the C library (`rm_interp_rbf_fit`, `rm_interp_rbf_value`, `rm_interp_idw_value`), C#, Java and Python. Perl, R, MATLAB, Octave, Fortran, COBOL and Excel do not have them yet.
+The same functions are in the C library (`rm_interp_rbf_fit`, `rm_interp_rbf_value`, `rm_interp_idw_value`), C#, Java, Python, Go (`RBFFit`, `RBFValue`, `IDWValue`), Ada (package `Ricemath_Interp.Scattered`), JavaScript (`rbfFit`, `rbfValue`, `idwValue`) and Excel (`RBF_FIT`, `RBF_VALUE`, `IDW_VALUE`). JavaScript and Excel have no `rbf_tail_len`, `rbf_coef_len` or `rbf_work_len`: the fit gives the right number of coefficients. Their fit takes at most 4096 points. See the page of each language.
 
 #### rbf_tail_len
 
@@ -2099,10 +2099,3 @@ assert!((u - 0.1 * 2.0_f64.sqrt()).abs() < 1e-15);
 use ricemath_interp::fd_weights::noise_gain;
 assert_eq!(noise_gain(&[3.0_f64, 4.0]), 5.0);
 ```
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->

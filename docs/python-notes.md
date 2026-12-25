@@ -149,3 +149,9 @@ The curve functions take `x`, `y` (and `d`) in each call, so you make no curve o
 
 A test replays the fixture rows and compares the 64 bits of each result with the Rust results.
 See [the Python documentation](python.md) for the list of functions.
+
+## Source package and free-threaded Python
+
+The workflow builds a source package with `maturin sdist`. It holds the Rust sources and no built C library, and the pyo3 module file keeps the C functions, so the install on any platform with Rust needs no other file.
+The ctypes layer looks for the C library in this order: `RICEMATH_INTERP_LIB`, the `_lib` folder, the `target` folder of the repository, and last the file of the pyo3 module.
+A free-threaded wheel for Python 3.14t is built with `--no-default-features --features free-threaded`, because PyO3 supports the free-threaded build only from 3.14 and it cannot use the abi3 wheels.

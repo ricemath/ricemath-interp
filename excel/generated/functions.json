@@ -583,6 +583,408 @@
       }
     },
     {
+      "id": "LINEAR_ND",
+      "name": "LINEAR_ND",
+      "description": "Evaluate a multilinear function on a grid of 1 to 8 axes.",
+      "parameters": [
+        {
+          "name": "lengths",
+          "description": "Knot count of each axis (integers, 2 or more), one per axis, 1 to 8 axes.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "knots",
+          "description": "All axes one after the other: finite increasing knots, each axis in its own unit.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "z",
+          "description": "Finite values in z units; last axis changes fastest (z[(i*n1+j)*n2+k]).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "p",
+          "description": "One finite coordinate per axis in axis units; inside every axis for rule 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "outside",
+          "description": "Dimensionless integer: 0 error, 1 edge, 2 extend.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LINEAR_ND_GRAD",
+      "name": "LINEAR_ND_GRAD",
+      "description": "Evaluate a multilinear function and its partial derivatives.",
+      "parameters": [
+        {
+          "name": "lengths",
+          "description": "Knot count of each axis (integers, 2 or more), one per axis, 1 to 8 axes.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "knots",
+          "description": "All axes one after the other: finite increasing knots, each axis in its own unit.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "z",
+          "description": "Finite values in z units; last axis changes fastest.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "p",
+          "description": "One finite coordinate per axis in axis units; inside every axis for rule 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "outside",
+          "description": "Dimensionless integer: 0 error, 1 edge, 2 extend.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NEAREST_ND",
+      "name": "NEAREST_ND",
+      "description": "Give the value of the nearest knot of a grid of 1 to 8 axes.",
+      "parameters": [
+        {
+          "name": "lengths",
+          "description": "Knot count of each axis (integers, 2 or more), one per axis, 1 to 8 axes.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "knots",
+          "description": "All axes one after the other: finite increasing knots, each axis in its own unit.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "z",
+          "description": "Finite values in z units; last axis changes fastest.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "p",
+          "description": "One finite coordinate per axis in axis units; inside every axis for rule 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "outside",
+          "description": "Dimensionless integer: 0 error, 1 edge, 2 extend.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LINEAR3",
+      "name": "LINEAR3",
+      "description": "Evaluate a trilinear function and its partial derivatives.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing x knots in x units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite increasing y knots in y units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "w",
+          "description": "Finite increasing w knots in w units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "z",
+          "description": "Finite values in z units, nx*ny*nw entries, last axis fastest.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "p",
+          "description": "Three finite coordinates [x,y,w] in axis units; inside all axes for rule 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "outside",
+          "description": "Dimensionless integer: 0 error, 1 edge, 2 extend.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TRICUBIC_SLOPES",
+      "name": "TRICUBIC_SLOPES",
+      "description": "Compute the slopes that TRICUBIC needs. Call it once for each grid.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing x knots in x units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite increasing y knots in y units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "w",
+          "description": "Finite increasing w knots in w units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "z",
+          "description": "Finite values in z units, nx*ny*nw entries, last axis fastest.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TRICUBIC",
+      "name": "TRICUBIC",
+      "description": "Evaluate a tricubic function and its partial derivatives.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "Finite increasing x knots in x units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite increasing y knots in y units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "w",
+          "description": "Finite increasing w knots in w units, at least two.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "z",
+          "description": "Finite values in z units, nx*ny*nw entries, last axis fastest.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "slopes",
+          "description": "Finite 7*nx*ny*nw slopes from TRICUBIC_SLOPES.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "p",
+          "description": "Three finite coordinates [x,y,w] in axis units; inside all axes for rule 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "outside",
+          "description": "Dimensionless integer: 0 error, 1 edge, 2 extend.",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "RBF_FIT",
+      "name": "RBF_FIT",
+      "description": "Fit a radial-basis function to scattered points. Call it once for each point set.",
+      "parameters": [
+        {
+          "name": "kernel",
+          "description": "Dimensionless integer: 0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dim",
+          "description": "Dimensionless integer 1, 2 or 3: the number of coordinates of a point.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pts",
+          "description": "Finite points, one point per row (n rows, dim columns), no two equal.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values in y units, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "Finite positive shape for kernels 2 and 3, 1 over the point unit (default 1).",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        },
+        {
+          "name": "smoothing",
+          "description": "Finite smoothing, 0 or more (default 0; 0 passes through every point).",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "RBF_VALUE",
+      "name": "RBF_VALUE",
+      "description": "Evaluate a fitted radial-basis function at one point.",
+      "parameters": [
+        {
+          "name": "kernel",
+          "description": "Dimensionless integer: 0 thin-plate, 1 cubic, 2 Gaussian, 3 multiquadric.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "dim",
+          "description": "Dimensionless integer 1, 2 or 3: the number of coordinates of a point.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pts",
+          "description": "The points given to RBF_FIT, one per row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "coef",
+          "description": "The weights and tail terms of RBF_FIT, without its first entry (the condition).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "p",
+          "description": "Finite point with dim coordinates, in point units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The shape given to RBF_FIT (default 1).",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "IDW_VALUE",
+      "name": "IDW_VALUE",
+      "description": "Estimate a value at one point by inverse-distance weighting.",
+      "parameters": [
+        {
+          "name": "dim",
+          "description": "Dimensionless integer 1, 2 or 3: the number of coordinates of a point.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "pts",
+          "description": "Finite points, one point per row (n rows, dim columns).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Finite values in y units, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "p",
+          "description": "Finite point with dim coordinates, in point units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "power",
+          "description": "Positive integer power of the distance (default 2).",
+          "type": "number",
+          "dimensionality": "scalar",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
       "id": "BSPLINE_BASIS",
       "name": "BSPLINE_BASIS",
       "description": "Evaluate the B-spline basis functions that are not zero at a point.",

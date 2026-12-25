@@ -153,7 +153,7 @@ ALLOWED = (
 )
 FOLDERS = ("src/", "tests/", "examples/")
 # Extra paths of the Cargo.toml include list that a test or build reads (a folder ends in "/").
-EXTRA = ()
+EXTRA = ("benches/",)
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
 
 
@@ -405,6 +405,7 @@ node wasm/tests/check-types.mjs target/wasm/ricemath_interp_wasm.wasm
 cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/wasm/fixture_results.tsv
 cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results -- --fresh > target/wasm/fresh_results.tsv
 node wasm/tests/replay.mjs target/wasm/ricemath_interp_wasm.wasm < target/wasm/fresh_results.tsv
+node wasm/tests/grids.mjs target/wasm/ricemath_interp_wasm.wasm
 node wasm/tests/splines.mjs target/wasm/ricemath_interp_wasm.wasm
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
@@ -504,6 +505,43 @@ if command -v maturin >/dev/null 2>&1; then
 else
   echo "SKIPPED: maturin is not installed"
 fi
+
+step "Python: keep.rs lists every exported C function"
+python3 -I tools/gen_keep.py --check
+
+step "Python: source package holds the Rust sources and no built library, installs with no C library, replay"
+if command -v maturin >/dev/null 2>&1; then
+  mkdir -p target/wasm target/sdist-gate
+  find target/sdist-gate -name '*.tar.gz' -delete
+  (cd python && maturin sdist --out ../target/sdist-gate >/dev/null)
+  python3 -I - <<'PY_SDIST'
+import glob
+import tarfile
+
+archives = glob.glob("target/sdist-gate/*.tar.gz")
+if len(archives) != 1:
+    raise SystemExit(f"sdist: want one archive, got {archives}")
+names = tarfile.open(archives[0]).getnames()
+rel = [name.split("/", 1)[1] for name in names if "/" in name]
+need = ["Cargo.toml", "Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs", "capi/Cargo.toml",
+        "capi/src/lib.rs", "python/pyo3/Cargo.toml", "python/pyo3/Cargo.lock", "python/pyo3/src/lib.rs",
+        "python/pyo3/src/keep.rs"]
+missing = [name for name in need if name not in rel]
+if missing:
+    raise SystemExit(f"sdist: missing files {missing}")
+bad = [name for name in rel if name.lower().endswith((".so", ".dylib", ".dll", ".a", ".lib", ".pyd"))]
+if bad:
+    raise SystemExit(f"sdist: built library files in the package: {bad}")
+print(f"sdist: {len(rel)} files, no built library")
+PY_SDIST
+  [ -f target/wasm/fixture_results.tsv ] || cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/wasm/fixture_results.tsv
+  bash tools/python/sdist_install_check.sh target/sdist-gate target/wasm/fixture_results.tsv
+else
+  echo "SKIPPED: maturin is not installed"
+fi
+
+step "Python: free-threaded feature checks with the normal Python (python/pyo3)"
+cargo check --offline --locked $J --manifest-path python/pyo3/Cargo.toml --no-default-features --features free-threaded
 
 step "Python: pyo3 package build, clippy and error-class tests (python/pyo3)"
 cargo build --offline --locked $J --manifest-path python/pyo3/Cargo.toml

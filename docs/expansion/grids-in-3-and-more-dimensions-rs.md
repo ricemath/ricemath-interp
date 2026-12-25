@@ -61,4 +61,8 @@ bit for bit. New tests run in under 1 s.
 - N-dimensional tricubic (more than 3 axes): the task asks for the tensor form of the bicubic method
   in 3 dimensions; each axis adds a factor 2 in the number of slope blocks (`2^N - 1`).
 - Gradient of `tricubic` on an axis moved by `Edge` is 0 (the edge value is a constant extension).
-- Other languages: the C library (`capi/`), C#, Java and Python have these functions now. Perl, R, MATLAB, Octave, Fortran, COBOL and Excel do not have them yet.
+- Other languages: Perl, R, MATLAB, Octave, Fortran and COBOL: later tasks.
+
+## Languages that have the functions now
+
+Rust, the C library (`capi/`), C#, Java, Python, Go (`go/ndgrid.go`, `go/scattered.go`; native ports), Ada (`ada/src/ricemath_interp-ndgrid.ads`, `ada/src/ricemath_interp-scattered.ads`; native ports; the result is a record, not an exception), WebAssembly and JavaScript (`wasm/src/grids.rs` calls 17 to 25, `wasm/js/interp.js`; Excel: `excel/src/functions.ts`; the Office add-in, not the XLL). The length helpers are not in JavaScript or Excel; the fit and slopes calls size their own lists. The other languages (Perl, R, MATLAB, Octave, Fortran, COBOL): later rows.

@@ -85,6 +85,9 @@ The `end` argument is `"notAKnot"` (default), `"natural"` (no bend at the ends),
 | [`linearValuesSorted`](#linearvaluessorted), [`cubicValuesSorted`](#cubicvaluessorted) | Values at many sorted points. |
 | [`bilinear`](#bilinear) | Bilinear value and partial derivatives on a grid. |
 | [`bicubicSlopes`](#bicubicslopes), [`bicubic`](#bicubic) | Bicubic slopes and value on a grid. |
+| [`linearNd`](#linearnd), [`linearNdGrad`](#linearndgrad), [`nearestNd`](#nearestnd) | Linear value, slopes and nearest value on a grid with 1 to 8 axes. |
+| [`linear3`](#linear3), [`tricubicSlopes`](#tricubicslopes), [`tricubic`](#tricubic) | Linear and cubic value and slopes on a grid with 3 axes. |
+| [`rbfFit`](#rbffit), [`rbfValue`](#rbfvalue), [`idwValue`](#idwvalue) | Interpolation between scattered points. |
 | [`bsplineBasis`](#bsplinebasis), [`bsplineBasisDerivs`](#bsplinebasisderivs), [`bsplineValue`](#bsplinevalue), [`bsplineDerivative`](#bsplinederivative), [`bsplineIntegral`](#bsplineintegral), [`bsplineInsertKnot`](#bsplineinsertknot) | B-spline basis, value, derivative, integral and knot insertion. |
 | [`bsplineInterpolateKnots`](#bsplineinterpolateknots), [`bsplineInterpolate`](#bsplineinterpolate), [`bsplineInterpolateEnd`](#bsplineinterpolateend), [`bsplineLeastSquares`](#bsplineleastsquares) | Fit a B-spline of degree 0 to 7 to points. |
 | [`smoothingSplineLambda`](#smoothingsplinelambda), [`smoothingSplineSse`](#smoothingsplinesse), [`smoothingSplineGcv`](#smoothingsplinegcv) | Fit a smooth curve to noisy points. |
@@ -519,6 +522,239 @@ console.log(show([b.value, b.dx, b.dy])); // 4.5 -1 3
 
 - **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.
 
+### `linearNd`
+
+- **In plain words:** Tells you the value of a function at one point when you know the values on a grid with 1 to 8 axes. It is a straight-line blend between the grid corners.
+
+- **Call:** `m.f64.linearNd(axes, z, p, outside?)`. Returns a `number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `axes` | `ArrayLike<ArrayLike<number>>` | any | One list of knots for each axis. | 1 to 8 axes, 2 or more finite increasing knots each. |
+| `z` | `ArrayLike<number>` | any | The values. The last axis changes fastest. | One number for each grid corner, all finite. |
+| `p` | `ArrayLike<number>` | same as the axes | The point, one number for each axis. | Finite. |
+| `outside` | `"error"`, `"edge"` or `"extend"` | none | What to do outside the knots: throw, use the edge value, or continue the end cell. | Default `"error"`. |
+
+- **Result:** The value, in the unit of `z`.
+- **Errors:** `too_few_points`, `not_increasing`, `not_finite`, `length_mismatch` (correct the axes, `z` or `p`), `invalid_input` (no axes, more than 8 axes, or a point that is not finite), `outside_grid` (the point is outside and the rule is `"error"`), `bad_call` (unknown `outside`).
+- **Example:**
+
+```js
+const cube = [[0, 1], [0, 1], [0, 1]];
+const cubeZ = [0, 3, 2, 5, 1, 4, 3, 6];
+console.log(m.f64.linearNd(cube, cubeZ, [0.5, 0.5, 0.5])); // 3
+```
+
+- **Method:** It does linear interpolation along one axis at a time.
+
+### `linearNdGrad`
+
+- **In plain words:** Tells you the value at one point and how fast it changes along each axis, on a grid with 1 to 8 axes.
+
+- **Call:** `m.f64.linearNdGrad(axes, z, p, outside?)`. Returns `{ value, grad }`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `axes` | `ArrayLike<ArrayLike<number>>` | any | One list of knots for each axis. | 1 to 8 axes, 2 or more finite increasing knots each. |
+| `z` | `ArrayLike<number>` | any | The values. The last axis changes fastest. | One number for each grid corner, all finite. |
+| `p` | `ArrayLike<number>` | same as the axes | The point, one number for each axis. | Finite. |
+| `outside` | `"error"`, `"edge"` or `"extend"` | none | What to do outside the knots: throw, use the edge value, or continue the end cell. | Default `"error"`. |
+
+- **Result:** An object. `value` is in the unit of `z`. `grad` is a `Float64Array` with one slope for each axis. A point moved to the edge has slope 0 on that axis.
+- **Errors:** `too_few_points`, `not_increasing`, `not_finite`, `length_mismatch` (correct the axes, `z` or `p`), `invalid_input` (no axes, more than 8 axes, or a point that is not finite), `outside_grid` (the point is outside and the rule is `"error"`), `bad_call` (unknown `outside`).
+- **Example:**
+
+```js
+const lg = m.f64.linearNdGrad(cube, cubeZ, [0.5, 0.5, 0.5]);
+console.log(show([lg.value, ...lg.grad])); // 3 1 2 3
+```
+
+- **Method:** It does the same blend as `linearNd` and keeps the slope of each step.
+
+### `nearestNd`
+
+- **In plain words:** Gives the value of the grid knot that is nearest to a point. Use it for values that must not be blended, such as codes.
+
+- **Call:** `m.f64.nearestNd(axes, z, p, outside?)`. Returns a `number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `axes` | `ArrayLike<ArrayLike<number>>` | any | One list of knots for each axis. | 1 to 8 axes, 2 or more finite increasing knots each. |
+| `z` | `ArrayLike<number>` | any | The values. The last axis changes fastest. | One number for each grid corner, all finite. |
+| `p` | `ArrayLike<number>` | same as the axes | The point, one number for each axis. | Finite. |
+| `outside` | `"error"`, `"edge"` or `"extend"` | none | What to do outside the knots: throw, use the edge value, or continue the end cell. | Default `"error"`. |
+
+- **Result:** The value of the nearest knot. At a tie, the lower knot is used.
+- **Errors:** `too_few_points`, `not_increasing`, `not_finite`, `length_mismatch` (correct the axes, `z` or `p`), `invalid_input` (no axes, more than 8 axes, or a point that is not finite), `outside_grid` (the point is outside and the rule is `"error"`), `bad_call` (unknown `outside`).
+- **Example:**
+
+```js
+console.log(m.f64.nearestNd(cube, cubeZ, [0.25, 0.75, 0.5])); // 2
+```
+
+- **Method:** It picks the nearest knot on each axis and reads that value.
+
+### `linear3`
+
+- **In plain words:** Tells you the value and the slopes of a function at one point when you know the values on a grid with 3 axes.
+
+- **Call:** `m.f64.linear3(x, y, w, z, p, outside?)`. Returns `{ value, dx, dy, dw }`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `ArrayLike<number>` | any | The knots of the first axis. | At least 2, finite, increasing. |
+| `y` | `ArrayLike<number>` | any | The knots of the second axis. | At least 2, finite, increasing. |
+| `w` | `ArrayLike<number>` | any | The knots of the third axis. | At least 2, finite, increasing. |
+| `z` | `ArrayLike<number>` | any | The values. `z[(i * y.length + j) * w.length + k]` is at `(x[i], y[j], w[k])`. | `x.length * y.length * w.length` numbers, all finite. |
+| `p` | `ArrayLike<number>` | same as the axes | The point `[x, y, w]`. | 3 finite numbers. |
+| `outside` | `"error"`, `"edge"` or `"extend"` | none | What to do outside the knots: throw, use the edge value, or continue the end cell. | Default `"error"`. |
+
+- **Result:** An object. `value` is in the unit of `z`. `dx`, `dy` and `dw` are the slopes along each axis.
+- **Errors:** `too_few_points`, `not_increasing`, `not_finite`, `length_mismatch` (correct the axes, `z` or `p`), `invalid_input` (no axes, more than 8 axes, or a point that is not finite), `outside_grid` (the point is outside and the rule is `"error"`), `bad_call` (unknown `outside`).
+- **Example:**
+
+```js
+const l3 = m.f64.linear3([0, 1], [0, 1], [0, 1], cubeZ, [0.5, 0.5, 0.5]);
+console.log(show([l3.value, l3.dx, l3.dy, l3.dw])); // 3 1 2 3
+```
+
+- **Method:** It is `linearNdGrad` for exactly 3 axes.
+
+### `tricubicSlopes`
+
+- **In plain words:** Makes the slopes that `tricubic` needs. Call it once for each 3-axis grid.
+
+- **Call:** `m.f64.tricubicSlopes(x, y, w, z)`. Returns a `Float64Array`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `ArrayLike<number>` | any | The knots of the first axis. | At least 2, finite, increasing. |
+| `y` | `ArrayLike<number>` | any | The knots of the second axis. | At least 2, finite, increasing. |
+| `w` | `ArrayLike<number>` | any | The knots of the third axis. | At least 2, finite, increasing. |
+| `z` | `ArrayLike<number>` | any | The values. `z[(i * y.length + j) * w.length + k]` is at `(x[i], y[j], w[k])`. | `x.length * y.length * w.length` numbers, all finite. |
+
+- **Result:** `Float64Array` with `7 * x.length * y.length * w.length` numbers in 7 blocks: the slopes in `x`, `y`, `xy`, `w`, `xw`, `yw` and `xyw`. Give it to `tricubic` as it is.
+- **Errors:** The errors of `linear3` for the axes and `z`. `out_of_range` means that a slope is too large for the number type.
+- **Example:**
+
+```js
+const tcSlopes = m.f64.tricubicSlopes([0, 1], [0, 1], [0, 1], cubeZ);
+console.log(tcSlopes.length); // 56
+```
+
+- **Method:** It fits a not-a-knot cubic spline along each axis in turn.
+
+### `tricubic`
+
+- **In plain words:** Tells you the value and the slopes of a smooth function at one point when you know the values on a 3-axis grid. Use it when `linear3` is not smooth enough.
+
+- **Call:** `m.f64.tricubic(x, y, w, z, slopes, p, outside?)`. Returns `{ value, dx, dy, dw }`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `ArrayLike<number>` | any | The knots of the first axis. | At least 2, finite, increasing. |
+| `y` | `ArrayLike<number>` | any | The knots of the second axis. | At least 2, finite, increasing. |
+| `w` | `ArrayLike<number>` | any | The knots of the third axis. | At least 2, finite, increasing. |
+| `z` | `ArrayLike<number>` | any | The values. `z[(i * y.length + j) * w.length + k]` is at `(x[i], y[j], w[k])`. | `x.length * y.length * w.length` numbers, all finite. |
+| `slopes` | `ArrayLike<number>` | per unit | The numbers from `tricubicSlopes` for the same grid. | `7 * x.length * y.length * w.length` numbers, finite. |
+| `p` | `ArrayLike<number>` | same as the axes | The point `[x, y, w]`. | 3 finite numbers. |
+| `outside` | `"error"`, `"edge"` or `"extend"` | none | What to do outside the knots: throw, use the edge value, or continue the end cell. | Default `"error"`. |
+
+- **Result:** An object, as for `linear3`.
+- **Errors:** The errors of `linear3`. `length_mismatch` also covers `slopes`.
+- **Example:**
+
+```js
+const tc = m.f64.tricubic([0, 1], [0, 1], [0, 1], cubeZ, tcSlopes, [0.5, 0.5, 0.5]);
+console.log(show([tc.value, tc.dx, tc.dy, tc.dw])); // 3 1 2 3
+```
+
+- **Method:** It uses cubic Hermite pieces along `x`, then `y`, then `w`.
+
+### `rbfFit`
+
+- **In plain words:** Fits a smooth surface through scattered points. Call it once for each set of points, then use `rbfValue`.
+
+- **Call:** `m.f64.rbfFit(kernel, dim, pts, y, shape?, smoothing?)`. Returns `{ condition, coef }`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `kernel` | `"thinPlate"`, `"cubic"`, `"gaussian"` or `"multiquadric"` | none | The shape of the influence of one point. | One of the four. |
+| `dim` | `number` | none | The number of coordinates of a point. | 1, 2 or 3. |
+| `pts` | `ArrayLike<number>` | any | The points, one after the other: `pts[i * dim + k]`. | `n * dim` finite numbers, no two points equal. |
+| `y` | `ArrayLike<number>` | any | One value for each point. | Finite. |
+| `shape` | `number` | 1 / point unit | The width of the kernel, for `"gaussian"` and `"multiquadric"`. | Above 0. Default 1. |
+| `smoothing` | `number` | none | How much to relax the fit. 0 passes through every point. | 0 or more. Default 0. |
+
+- **Result:** An object. `condition` is an estimate of how hard the fit is; a large number means a poor fit. `coef` is a `Float64Array` that you give to `rbfValue`. At most 4096 points.
+- **Errors:** `too_few_points`, `not_finite`, `length_mismatch` (correct `pts`, `y` or `p`), `invalid_input` (bad `dim`, `shape`, `smoothing`, `power` or `p`), `unknown_error` (two points are equal, or the fit is too ill-conditioned to trust), `bad_call` (unknown `kernel`).
+- **Example:**
+
+```js
+const fit = m.f64.rbfFit("cubic", 1, [0, 1, 2], [0, 1, 4], 1, 0);
+console.log(show([fit.condition, ...fit.coef])); // 32 0.25 -0.5 0.25 -1.5 2
+```
+
+- **Method:** It solves a dense linear system for the weights of the kernel.
+
+### `rbfValue`
+
+- **In plain words:** Gives the value of a fitted surface at one point.
+
+- **Call:** `m.f64.rbfValue(kernel, dim, pts, coef, p, shape?)`. Returns a `number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `kernel` | `"thinPlate"`, `"cubic"`, `"gaussian"` or `"multiquadric"` | none | The shape of the influence of one point. | One of the four. |
+| `dim` | `number` | none | The number of coordinates of a point. | 1, 2 or 3. |
+| `pts` | `ArrayLike<number>` | any | The points, one after the other: `pts[i * dim + k]`. | `n * dim` finite numbers, no two points equal. |
+| `coef` | `ArrayLike<number>` | none | The `coef` of `rbfFit` for the same points. | Finite. |
+| `p` | `ArrayLike<number>` | same as the points | The point. | `dim` finite numbers. |
+| `shape` | `number` | 1 / point unit | The shape given to `rbfFit`. | Default 1. |
+
+- **Result:** The value, in the unit of `y`.
+- **Errors:** `too_few_points`, `not_finite`, `length_mismatch` (correct `pts`, `y` or `p`), `invalid_input` (bad `dim`, `shape`, `smoothing`, `power` or `p`), `unknown_error` (two points are equal, or the fit is too ill-conditioned to trust), `bad_call` (unknown `kernel`).
+- **Example:**
+
+```js
+console.log(show([m.f64.rbfValue("cubic", 1, [0, 1, 2], fit.coef, [1.5])])); // 2.3125
+```
+
+- **Method:** It adds the weighted kernel of the distance to each point, plus a small tail.
+
+### `idwValue`
+
+- **In plain words:** Estimates the value at one point from scattered points. Nearer points count more. It needs no fit, and the result stays inside the range of the data.
+
+- **Call:** `m.f64.idwValue(dim, pts, y, p, power?)`. Returns a `number`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `dim` | `number` | none | The number of coordinates of a point. | 1, 2 or 3. |
+| `pts` | `ArrayLike<number>` | any | The points, one after the other: `pts[i * dim + k]`. | `n * dim` finite numbers, no two points equal. |
+| `y` | `ArrayLike<number>` | any | One value for each point. | Finite. |
+| `p` | `ArrayLike<number>` | same as the points | The point. | `dim` finite numbers. |
+| `power` | `number` | none | How fast the weight falls with distance. | A whole number, 1 or more. Default 2. |
+
+- **Result:** The value, in the unit of `y`. At a point of the data, it gives that value.
+- **Errors:** `too_few_points`, `not_finite`, `length_mismatch` (correct `pts`, `y` or `p`), `invalid_input` (bad `dim`, `shape`, `smoothing`, `power` or `p`), `unknown_error` (two points are equal, or the fit is too ill-conditioned to trust), `bad_call` (unknown `kernel`).
+- **Example:**
+
+```js
+console.log(m.f64.idwValue(1, [0, 1], [10, 20], [0.5], 2)); // 15
+```
+
+- **Method:** It averages the values with weights of 1 over the distance to the power.
+
 B-splines and smoothing splines (every function of the Rust modules `bspline` and `smoothing`, in the same order). These examples share this set-up. Knots `kn` and coefficients `co` give a cubic curve (degree 3) on the interval 0 to 1.
 
 ```js
@@ -835,7 +1071,7 @@ console.log(show([r3.edf])); // 2
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `name` | `string` | none | The ABI name. `m.functionNames` lists the names. | One of the 17 names. |
+| `name` | `string` | none | The ABI name. `m.functionNames` lists the names. | One of the 26 names. |
 | `args` | `ArrayLike<number>` | by function | The arguments in the order of the ABI. | At most 16777216 numbers. |
 | `code` | `number` | none | The outside rule or the end kind, for the functions that read it. | Default 0. |
 
@@ -887,7 +1123,7 @@ The module gives the same bits as the native Rust build on every platform, becau
 
 Newest first. The [full list](https://github.com/ricemath/ricemath-interp/blob/main/CHANGELOG.md) is in `CHANGELOG.md`.
 
-- Next release: plain-language pages for the library and for every function.
+- Next release: plain-language pages for the library and for every function. New: grids in 3 and more dimensions (`linearNd`, `linearNdGrad`, `nearestNd`, `linear3`, `tricubicSlopes`, `tricubic`) and scattered points (`rbfFit`, `rbfValue`, `idwValue`).
 - 0.1.1 (2026-12-10): the package `@ricemath/interp` is on npm. It wraps a WebAssembly build of the library. Results have the same bits as the native Rust build.
 
 ## Help
@@ -906,3 +1142,4 @@ The wrapper `interp.js` copies the arguments into the memory of the module, call
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+

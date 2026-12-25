@@ -2,6 +2,10 @@
 
 This file lists what is new in each release for a user of `ricemath-interp`.
 
+## Python source package and free-threaded wheels (unreleased)
+
+- New in Python: the workflow builds a source package (not on PyPI yet) and wheels for free-threaded Python 3.14t. No present function changed.
+
 ## Rational interpolation in the C library and other languages (unreleased)
 
 - New in C, C#, Java, Python, Perl, R, Fortran, COBOL, MATLAB and Octave, and Excel (`INTERP.FLOATER_HORMANN` and three more): `floater_hormann_weights`, `barycentric_rational_eval`, `barycentric_rational_derivative` and `floater_hormann` for rational interpolation without poles.
@@ -17,6 +21,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 ## C, Java and Python (unreleased)
 
 - New in the C library, Java and Python (ctypes): the functions of `ricemath_interp::fd_weights` and `ricemath_interp::uncertain` (finite-difference weights, derivatives of sampled data and interpolated values with uncertainty), for `double` and `float`. The other languages follow.
+
+## Go, Ada, WebAssembly and Excel (unreleased)
+
+- New in Go, Ada, WebAssembly (JavaScript) and the Excel add-in: interpolation on grids with 1 to 8 axes and tricubic interpolation in 3 dimensions (`LinearND`, `LinearNDGrad`, `Linear3`, `NearestND`, `TricubicSlopes`, `Tricubic`) and interpolation between scattered points (`RBFFit`, `RBFValue`, `IDWValue`; in JavaScript `linearNd`, `rbfFit` and the like; in Excel `LINEAR_ND`, `RBF_FIT` and the like; wasm calls 17 to 25). Ada has the new error values `Duplicate_Points` and `Ill_Conditioned`. The XLL does not have them yet.
 
 ## Rust (unreleased)
 
