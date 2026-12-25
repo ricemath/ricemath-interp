@@ -397,6 +397,8 @@ Not in this language: Linear::new, Linear::value, Linear::derivative, PiecewiseC
 
 The C library has no function for these. The knots, values and slopes go to each call as spans, so there is no curve object to build. `LinearEval`, `CubicEval` and the `...ValuesSorted` methods give the value and the slopes.
 
+The AAA rational approximation has two methods, each in the `double` and the `float` form. `AaaFit(z, f, tolerance, maxDegree)` gives the support points, their values and the weights in one array of 3 * m numbers. `AaaEval(fit, x)` gives the value at `x` of such a fit.
+
 These functions of the C library have no method. Each has a reason.
 
 - `rm_interp_error_kind`: it turns a status number into an error kind; the library does it for you and throws `InterpException`, so no number reaches you.

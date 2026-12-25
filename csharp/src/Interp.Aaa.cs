@@ -5,6 +5,7 @@ public static unsafe partial class Interp
     /// <summary>Fit an AAA rational approximation to the samples (z, f). The result holds the support points, their values and the weights, one after the other (3 * m numbers).</summary>
     public static double[] AaaFit(ReadOnlySpan<double> z, ReadOnlySpan<double> f, double tolerance, int maxDegree)
     {
+        SameLength(z.Length, f.Length, "f");
         int deg = Math.Max(maxDegree, 0);
         double[] result = Out(3 * deg);
         double[] work = Out((int)Native.rm_interp_aaa_work_len((nuint)z.Length, (nuint)deg));
@@ -38,6 +39,7 @@ public static unsafe partial class Interp
     /// <summary>Fit an AAA rational approximation to the samples (z, f). The result holds the support points, their values and the weights, one after the other (3 * m numbers).</summary>
     public static float[] AaaFit(ReadOnlySpan<float> z, ReadOnlySpan<float> f, float tolerance, int maxDegree)
     {
+        SameLength(z.Length, f.Length, "f");
         int deg = Math.Max(maxDegree, 0);
         float[] result = OutF32(3 * deg);
         float[] work = OutF32((int)Native.rm_interp_aaa_work_len((nuint)z.Length, (nuint)deg));
