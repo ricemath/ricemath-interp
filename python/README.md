@@ -924,6 +924,763 @@ Each name has a `_f32` version for single precision. `extrapolate` is 0 (error o
 Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/test_rational.py`: an exact cubic (value 1e-11, derivative 1e-9), single precision and two invalid inputs.
 ```
 
+### `bspline_interpolate`
+
+**In plain words:** Fits a smooth curve of any degree 0 to 7 through your points and gives the knots and the coefficients of the curve.
+
+**Call:** `bspline_interpolate(x: _Floats, y: _Floats, k: int) -> tuple[list[float], list[float]]`
+
+**Inputs:**
+
+- `x`: the points, at least `k + 1`, finite, increasing; any unit.
+- `y`: the known values, one for each point.
+- `k`: the degree, 0 to 7.
+- `t`: output, `n + k + 1` knots.
+- `c`: output, `n` coefficients, in the unit of `y`.
+
+**Result:** Returns `tuple[list[float], list[float]]`. `t` and `c` are filled.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the data are wrong, `k` is above 7, a slice has the wrong length, or the system is singular.
+
+### `bspline_interpolate_end`
+
+**In plain words:** Like [bspline_interpolate](#bspline_interpolate), with the end rule of your choice: not-a-knot, natural or clamped.
+
+**Call:** `bspline_interpolate_end(x: _Floats, y: _Floats, k: int, end: int = ..., left: _Floats = ..., right: _Floats = ...) -> tuple[list[float], list[float]]`
+
+**Inputs:**
+
+- `end`: `BsplineEnd::NotAKnot`, `Natural` or `Clamped { left, right }`.
+- `t`: output, `n + k + 1` knots (not-a-knot) or `n + 2k`.
+- `c`: output, `n` or `n + k - 1` coefficients.
+
+**Result:** Returns `tuple[list[float], list[float]]`. `t` and `c` are filled.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when as [bspline_interpolate](#bspline_interpolate), the degree is even with natural or clamped ends, or `left` or `right` has the wrong length.
+
+### `bspline_interpolate_knots`
+
+**In plain words:** Fits a curve through your points when you choose the knots.
+
+**Call:** `bspline_interpolate_knots(t: _Floats, x: _Floats, y: _Floats, k: int) -> list[float]`
+
+**Inputs:**
+
+- `t`: the knots, `n + k + 1`, never decreasing.
+- `x`, `y`: `n` points and values, `x` increasing inside `[t_k, t_n]`.
+
+**Result:** Returns `list[float]`. `c` is filled.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the knots or points are wrong, a slice has the wrong length, or the conditions fail.
+
+### `bspline_least_squares`
+
+**In plain words:** Fits a curve with the knots that you give to many noisy points, with no need to pass through them.
+
+**Call:** `bspline_least_squares(t: _Floats, x: _Floats, y: _Floats, k: int) -> list[float]`
+
+**Inputs:**
+
+
+
+**Result:** Returns `list[float]`. `c` is filled.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when there are fewer points than coefficients, the data are wrong or do not meet the Schoenberg-Whitney conditions.
+
+### `bspline_value`
+
+**In plain words:** Gives the value of a B-spline curve at a point.
+
+**Call:** `bspline_value(t: _Floats, c: _Floats, k: int, x: float) -> float`
+
+**Inputs:**
+
+- `t`: the knots, `n + k + 1`, never decreasing.
+- `c`: `n` coefficients.
+- `k`: the degree, 0 to 7.
+- `x`: the point, inside `[t_k, t_n]`.
+
+**Result:** Returns `float`. The value, in the unit of `c`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the knots, the coefficients or the point are wrong, or the point is outside the knots.
+
+### `bspline_derivative`
+
+**In plain words:** Gives the value or a derivative of any order of a B-spline curve, and can go outside the knots.
+
+**Call:** `bspline_derivative(t: _Floats, c: _Floats, k: int, x: float, order: int, extrapolate: Extrapolate = ...) -> float`
+
+**Inputs:**
+
+- `t`, `c`, `k`, `x`: as for [bspline_value](#bspline_value).
+- `order`: the order of the derivative.
+- `ext`: `Extrapolate::Error` or `EndPiece`.
+
+**Result:** Returns `float`. The derivative, in the unit of `c` divided by the unit of `x` to the power `order`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when as [bspline_value](#bspline_value); the point is outside only with `Extrapolate::Error`.
+
+### `bspline_integral`
+
+**In plain words:** Gives the area under a B-spline curve between two points.
+
+**Call:** `bspline_integral(t: _Floats, c: _Floats, k: int, a: float, b: float) -> float`
+
+**Inputs:**
+
+- `t`, `c`, `k`: as for [bspline_value](#bspline_value).
+- `a`, `b`: the limits, inside `[t_k, t_n]`.
+
+**Result:** Returns `float`. The integral, in the unit of `c` times the unit of `x`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the knots, the coefficients or a limit are wrong, or a limit is outside the knots.
+
+### `bspline_insert_knot`
+
+**In plain words:** Adds one knot to a curve without changing the curve.
+
+**Call:** `bspline_insert_knot(t: _Floats, c: _Floats, k: int, x: float) -> tuple[list[float], list[float]]`
+
+**Inputs:**
+
+- `t`, `c`, `k`: the curve.
+- `x`: the new knot, inside `[t_k, t_n]`, at most `k` times in `t` already.
+
+**Result:** Returns `tuple[list[float], list[float]]`. `t_out` and `c_out` are filled.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when an input is wrong, a length is wrong, or the knot occurs `k + 1` times already.
+
+### `bspline_basis`
+
+**In plain words:** Gives the `k + 1` basis functions that are not zero at a point.
+
+**Call:** `bspline_basis(t: _Floats, k: int, x: float) -> tuple[list[float], int]`
+
+**Inputs:**
+
+- `t`, `k`, `x`: as for [bspline_value](#bspline_value).
+
+**Result:** Returns `tuple[list[float], int]`. The span index.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the knots or the point are wrong, the point is outside, or `out` is too short.
+
+### `bspline_basis_derivs`
+
+**In plain words:** Gives the derivatives of the basis functions that are not zero at a point.
+
+**Call:** `bspline_basis_derivs(t: _Floats, k: int, x: float, order: int) -> tuple[list[float], int]`
+
+**Inputs:**
+
+- `t`, `k`, `x`: as for [bspline_basis](#bspline_basis).
+- `order`: 0 to `k`.
+
+**Result:** Returns `tuple[list[float], int]`. The span index.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when as [bspline_basis](#bspline_basis), or `order` is above `k`.
+
+### `smoothing_spline_lambda`
+
+**In plain words:** Fits a smooth curve to noisy points for a smoothing number `lambda` that you give.
+
+**Call:** `smoothing_spline_lambda(x: _Floats, y: _Floats, lam: float, w: _Floats | None = ...) -> SmoothingFit`
+
+**Inputs:**
+
+- `x`: the points, strictly increasing, at least 3.
+- `y`: the values, in any unit.
+- `w`: `None` for equal weights, or one weight above 0 for each point (for example 1 over the variance).
+- `lambda`: 0 or more, in the unit of `x` cubed per weight.
+
+**Result:** Returns `SmoothingFit`. `lambda`, the effective degrees of freedom `edf` (between 2 and `n`) and the weighted squared error `sse`, read with `.lambda()`, `.edf()` and `.sse()`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when there are fewer than 3 points, the points are not in order or not finite, a length is wrong, a weight is 0 or less, `lambda` is negative or not finite, the work buffer is too short, or the number is too large for the number type.
+
+### `smoothing_spline_sse`
+
+**In plain words:** Fits a smooth curve whose squared error from the points is a size that you give.
+
+**Call:** `smoothing_spline_sse(x: _Floats, y: _Floats, target: float, w: _Floats | None = ...) -> SmoothingFit`
+
+**Inputs:**
+
+- The same as [smoothing_spline_lambda](#smoothing_spline_lambda), but `target` instead of `lambda`: the weighted squared error, above 0 and below that of the least-squares line.
+
+**Result:** Returns `SmoothingFit`. The same as [smoothing_spline_lambda](#smoothing_spline_lambda); `sse` equals `target` to about 9 digits.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the same as [smoothing_spline_lambda](#smoothing_spline_lambda), or `target` is 0 or less, not finite, as large as the error of a straight line, or smaller than the error at the smallest `lambda` of the search.
+
+### `smoothing_spline_gcv`
+
+**In plain words:** Fits a smooth curve and picks the smoothing number `lambda` for you from the data.
+
+**Call:** `smoothing_spline_gcv(x: _Floats, y: _Floats, w: _Floats | None = ...) -> SmoothingFit`
+
+**Inputs:**
+
+
+
+**Result:** Returns `SmoothingFit`. The same as [smoothing_spline_lambda](#smoothing_spline_lambda), with the `lambda` found.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the same as [smoothing_spline_lambda](#smoothing_spline_lambda), apart from `lambda`.
+
+### `linear_nd`
+
+**In plain words:** Tells you the value of a table with 1 to 8 axes at one point, with straight-line steps.
+
+**Call:** `linear_nd(axes: Sequence[_Floats], z: _Floats, p: _Floats, outside: Outside = ...) -> float`
+
+**Inputs:**
+
+- `axes`: one list of knots for each axis (1 to 8 axes), each with at least 2 finite, increasing knots; any unit.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `p`: the point, one coordinate for each axis, finite.
+
+**Result:** Returns `float`. One number: the value, in the unit of `z`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the number of axes is not 1 to 8, `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type.
+
+### `linear_nd_grad`
+
+**In plain words:** The same as `linear_nd`, and it also gives the slope along each axis.
+
+**Call:** `linear_nd_grad(axes: Sequence[_Floats], z: _Floats, p: _Floats, outside: Outside = ...) -> tuple[float, list[float]]`
+
+**Inputs:**
+
+- `axes`: one list of knots for each axis (1 to 8 axes), each with at least 2 finite, increasing knots; any unit.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `p`: the point, one coordinate for each axis, finite.
+- `grad`: the output, one number for each axis.
+
+**Result:** Returns `tuple[float, list[float]]`. The value. The slopes are in `grad`, in the unit of `z` per unit of the axis.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `grad` has the wrong length, or `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type.
+
+### `linear3`
+
+**In plain words:** Tells you the value of a 3-D table at one point, with the three slopes.
+
+**Call:** `linear3(x: _Floats, y: _Floats, w: _Floats, z: _Floats, p: _Floats, outside: Outside = ...) -> list[float]`
+
+**Inputs:**
+
+- `x`, `y`, `w`: the knots of the three axes.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `p`: the point `[x, y, w]`.
+
+**Result:** Returns `list[float]`. Four numbers: the value, then the slopes along `x`, `y` and `w`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type.
+
+### `nearest_nd`
+
+**In plain words:** Gives the value of the grid point that is nearest to your point.
+
+**Call:** `nearest_nd(axes: Sequence[_Floats], z: _Floats, p: _Floats, outside: Outside = ...) -> float`
+
+**Inputs:**
+
+- `axes`: one list of knots for each axis (1 to 8 axes), each with at least 2 finite, increasing knots; any unit.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `p`: the point, one coordinate for each axis, finite.
+
+**Result:** Returns `float`. One number: a value of `z`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the number of axes is not 1 to 8, `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type.
+
+### `tricubic_slopes`
+
+**In plain words:** Makes the slopes that `tricubic` needs. Call it once for each grid.
+
+**Call:** `tricubic_slopes(x: _Floats, y: _Floats, w: _Floats, z: _Floats) -> list[float]`
+
+**Inputs:**
+
+- `x`, `y`, `w`: the knots of the three axes, at least 2 each.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `slopes`: the output, exactly `tricubic_slopes_len(nx, ny, nw)` numbers, 7 blocks in the order above.
+
+**Result:** Returns `list[float]`. the slopes are in `slopes`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when an axis or `z` is wrong, `work` is too short, `slopes` has the wrong length, or a slope is too large for the number type.
+
+### `tricubic`
+
+**In plain words:** Tells you the value of a smooth 3-D function at one point, with the three slopes.
+
+**Call:** `tricubic(x: _Floats, y: _Floats, w: _Floats, z: _Floats, slopes: _Floats, p: _Floats, outside: Outside = ...) -> list[float]`
+
+**Inputs:**
+
+- `x`, `y`, `w`: the knots of the three axes.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `slopes`: the numbers made by `tricubic_slopes` for the same grid.
+- `p`: the point `[x, y, w]`.
+
+**Result:** Returns `list[float]`. Four numbers: the value, then the slopes along `x`, `y` and `w`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type. It also fails when `slopes` has the wrong length.
+
+### `rbf_fit`
+
+**In plain words:** Fits a smooth surface to scattered points and stores its numbers in `coef`.
+
+**Call:** `rbf_fit(kernel: Kernel, dim: int, pts: _Floats, y: _Floats, shape: float = ..., smoothing: float = ...) -> RbfFit`
+
+**Inputs:**
+
+
+
+**Result:** Returns `RbfFit`. An estimate of the condition number. A large number means the result is less exact.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `dim`, `shape` or `smoothing` is out of range, a number is not finite, a slice has the wrong length, two points are equal (the error names both), or the system is too badly conditioned for a safe answer.
+
+### `rbf_value`
+
+**In plain words:** Tells you the value of a fitted surface at one point.
+
+**Call:** `rbf_value(kernel: Kernel, dim: int, pts: _Floats, coef: _Floats, shape: float, p: _Floats) -> float`
+
+**Inputs:**
+
+
+
+**Result:** Returns `float`. One number, in the unit of `y`. Outside the points the surface is extended and can be far from the truth.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `dim`, `shape`, `p` or `coef` is wrong, a number is not finite, or the result is too large for the number type.
+
+### `idw_value`
+
+**In plain words:** Tells you a value between scattered points by averaging them, near points counting more.
+
+**Call:** `idw_value(dim: int, pts: _Floats, y: _Floats, power: int, p: _Floats) -> float`
+
+**Inputs:**
+
+
+
+**Result:** Returns `float`. One number between the smallest and the largest `y`. At a data point it is that value.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `dim`, `power` or `p` is wrong, there is no point, a number is not finite, or a slice has the wrong length.
+
+### `influence_weights_linear`
+
+**In plain words:** Tells you how much each table point counts in a linearly interpolated value.
+
+**Call:** `influence_weights_linear(x: _Floats, xq: float) -> list[float]`
+
+**Inputs:**
+
+
+
+**Result:** Returns `list[float]`. The weights are written into `out`; they sum to 1.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `influence_weights_cubic`
+
+**In plain words:** Tells you how much each table point counts in a cubic spline value.
+
+**Call:** `influence_weights_cubic(x: _Floats, end: int | tuple[int, float, float], xq: float) -> list[float]`
+
+**Inputs:**
+
+
+
+**Result:** Returns `list[float]`. The weights are written into `out`; they sum to 1.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `linear_u`
+
+**In plain words:** Gives the linearly interpolated value and its uncertainty from the uncertainty of each table point.
+
+**Call:** `linear_u(x: _Floats, y: _Floats, u_y: _Floats, xq: float | _Floats) -> Any`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Any`. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `linear_u_cov`
+
+**In plain words:** The same as `linear_u`, for table points whose errors are correlated.
+
+**Call:** `linear_u_cov(x: _Floats, y: _Floats, cov: _Floats, xq: float | _Floats) -> Any`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Any`. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `linear_u_xq`
+
+**In plain words:** The same as `linear_u`, when the query point has an uncertainty too.
+
+**Call:** `linear_u_xq(x: _Floats, y: _Floats, u_y: _Floats, xq: float | _Floats, u_xq: float) -> Any`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Any`. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `covariance_between_linear`
+
+**In plain words:** Gives the covariance of two linearly interpolated values from one table.
+
+**Call:** `covariance_between_linear(x: _Floats, u_y: _Floats, xq1: float, xq2: float) -> float`
+
+**Inputs:**
+
+
+
+**Result:** Returns `float`. One number: the covariance (unit of `y` squared).
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `cubic_u`
+
+**In plain words:** Gives the cubic spline value and its uncertainty from the uncertainty of each table point.
+
+**Call:** `cubic_u(x: _Floats, y: _Floats, u_y: _Floats, end: int | tuple[int, float, float], xq: float | _Floats) -> Any`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Any`. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `cubic_u_cov`
+
+**In plain words:** The same as `cubic_u`, for correlated table points.
+
+**Call:** `cubic_u_cov(x: _Floats, y: _Floats, cov: _Floats, end: int | tuple[int, float, float], xq: float | _Floats) -> Any`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Any`. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `cubic_u_xq`
+
+**In plain words:** The same as `cubic_u`, when the query point has an uncertainty too.
+
+**Call:** `cubic_u_xq(x: _Floats, y: _Floats, u_y: _Floats, end: int | tuple[int, float, float], xq: float | _Floats, u_xq: float) -> Any`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Any`. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `covariance_between_cubic`
+
+**In plain words:** Gives the covariance of two cubic spline values from one table.
+
+**Call:** `covariance_between_cubic(x: _Floats, u_y: _Floats, end: int | tuple[int, float, float], xq1: float, xq2: float) -> float`
+
+**Inputs:**
+
+
+
+**Result:** Returns `float`. One number: the covariance (unit of `y` squared).
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `pchip_u`
+
+**In plain words:** Gives the PCHIP value, its uncertainty and a flag that tells when the result is not reliable.
+
+**Call:** `pchip_u(x: _Floats, y: _Floats, u_y: _Floats, xq: float | _Floats) -> Any`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Any`. A triple `(value, u, rule_switch)`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `pchip_u_xq`
+
+**In plain words:** The same as `pchip_u`, when the query point has an uncertainty too.
+
+**Call:** `pchip_u_xq(x: _Floats, y: _Floats, u_y: _Floats, xq: float | _Floats, u_xq: float) -> Any`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Any`. A triple `(value, u, rule_switch)`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `akima_u`
+
+**In plain words:** Gives the Akima value, its uncertainty and a flag that tells when the result is not reliable.
+
+**Call:** `akima_u(x: _Floats, y: _Floats, u_y: _Floats, xq: float | _Floats) -> Any`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Any`. A triple `(value, u, rule_switch)`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `akima_u_xq`
+
+**In plain words:** The same as `akima_u`, when the query point has an uncertainty too.
+
+**Call:** `akima_u_xq(x: _Floats, y: _Floats, u_y: _Floats, xq: float | _Floats, u_xq: float) -> Any`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Any`. A triple `(value, u, rule_switch)`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `aaa_work_len`
+
+**In plain words:** Tells you how long the `work` slice must be for the fit.
+
+**Call:** `aaa_work_len(n: int, max_degree: int) -> int`
+
+**Inputs:**
+
+
+
+**Result:** Returns `int`. A count of numbers. It stops at the largest `usize` for a huge `n`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when it never fails.
+
+### `aaa_fit`
+
+**In plain words:** Fits a rational function to your samples and stores its numbers in `out`.
+
+**Call:** `aaa_fit(z: _Floats, f: _Floats, tolerance: float, max_degree: int) -> list[float]`
+
+**Inputs:**
+
+
+
+**Result:** Returns `list[float]`. `m`, the number of support points. The first `3 * m` numbers of `out` hold the support points, their values and the weights.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `f` has the wrong length, there are fewer than 2 samples, a number is not finite, two sample points are equal, `tolerance` is below 0, `max_degree` is 0 or above 60, `out` or `work` is too short, or a fitted value is not finite.
+
+### `aaa_eval`
+
+**In plain words:** Tells you the value of the fitted rational function at one point.
+
+**Call:** `aaa_eval(fit: _Floats, x: float) -> float`
+
+**Inputs:**
+
+
+
+**Result:** Returns `float`. The value. At a support point it is the stored value.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `out` is empty or its length is not a multiple of 3, `x` is not finite, or `x` is at a pole so that the value is not finite.
+
+### `floater_hormann_weights`
+
+**In plain words:** Computes the weights that make a smooth rational curve pass through your points without any pole on the real line.
+
+**Call:** `floater_hormann_weights(x: _Floats, d: int) -> list[float]`
+
+**Inputs:**
+
+
+
+**Result:** Returns `list[float]`. Nothing; the weights are in `w`. Only their ratios matter.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `x` is not finite or not increasing, `d` is above `x.len() - 1`, or `w` is too short.
+
+### `barycentric_rational_eval`
+
+**In plain words:** Gives the value of the rational interpolant at one point.
+
+**Call:** `barycentric_rational_eval(x: _Floats, y: _Floats, w: _Floats, t: float, extrapolate: Extrapolate = ...) -> float`
+
+**Inputs:**
+
+
+
+**Result:** Returns `float`. The value in the unit of `y`. At a point `t = x_k` the result is `y_k` exactly.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `x` is not valid, `y` or `w` has the wrong length, `t` is not finite, `t` is outside `[x_0, x_n]` with `Extrapolate::Error` (`OutsideGrid`), or the weights sum to zero at `t`.
+
+### `barycentric_rational_derivative`
+
+**In plain words:** Gives the slope of the rational interpolant at one point.
+
+**Call:** `barycentric_rational_derivative(x: _Floats, y: _Floats, w: _Floats, t: float, extrapolate: Extrapolate = ...) -> float`
+
+**Inputs:**
+
+
+
+**Result:** Returns `float`. The slope in the unit of `y` divided by the unit of `x`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the same cases as `barycentric_rational_eval`, and when `t` is a knot whose weight is zero (`InvalidInput`).
+
+### `floater_hormann`
+
+**In plain words:** Gives the value of the rational interpolant at one point, computing the weights for you.
+
+**Call:** `floater_hormann(x: _Floats, y: _Floats, d: int, t: float, extrapolate: Extrapolate = ...) -> float`
+
+**Inputs:**
+
+
+
+**Result:** Returns `float`. The value in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when any of the cases of `floater_hormann_weights` and `barycentric_rational_eval`.
+
+### `fd_weights`
+
+**In plain words:** Gives the weights that turn values at your points into a slope (or a higher derivative) at a place that you choose.
+
+**Call:** `fd_weights(x0: float, nodes: _Floats, derivative_order: int) -> list[float]`
+
+**Inputs:**
+
+- `x0`: the place, finite, in the unit of `nodes`.
+- `nodes`: 1 to 32 different points, in any order.
+- `derivative_order`: 0 for the value, 1 for the slope; it must be less than the number of points.
+
+**Result:** Returns `list[float]`. the weights are in `out`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when there are no points or more than 32, two points are equal, a value is not finite, `derivative_order` is too large, a slice has the wrong length, or a weight is too large for the number type.
+
+### `fd_weights_all_orders`
+
+**In plain words:** Gives the weights for every order from 0 up to the order that you choose, in one table.
+
+**Call:** `fd_weights_all_orders(x0: float, nodes: _Floats, max_order: int) -> list[float]`
+
+**Inputs:**
+
+- `x0`, `nodes`: as for [fd_weights](#fd_weights).
+- `max_order`: less than the number of points.
+
+**Result:** Returns `list[float]`. the table is in `out`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the points are wrong as for [fd_weights](#fd_weights), `max_order` is too large, or `out` has the wrong length.
+
+### `fd_stencil_uniform`
+
+**In plain words:** Gives the standard weights for equally spaced points, centred, or looking forward or backward.
+
+**Call:** `fd_stencil_uniform(derivative_order: int, accuracy_order: int, kind: int) -> list[float]`
+
+**Inputs:**
+
+- `derivative_order`: 1 or more.
+- `accuracy_order`: 1 or more.
+- `kind`: `StencilKind::Central`, `StencilKind::Forward` or `StencilKind::Backward`.
+
+**Result:** Returns `list[float]`. The number of weights, which are in `out`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when an order is 0, the stencil needs more than 32 points, or `out` is too short.
+
+### `derivative_sampled`
+
+**In plain words:** Gives the slope of your data at every sample, for example the speed from measured positions.
+
+**Call:** `derivative_sampled(x: _Floats, y: _Floats, derivative_order: int, points: int) -> list[float]`
+
+**Inputs:**
+
+- `x`: the places of the samples, strictly increasing, at least 2.
+- `y`: the values, one for each place, in any unit.
+- `derivative_order`: less than `points`.
+- `points`: the window size, at most 32 and at most the number of samples.
+
+**Result:** Returns `list[float]`. the derivatives are in `out`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `x` does not increase, a value is not finite, `points` is more than the number of samples or more than 32, `derivative_order` is not less than `points`, or a slice has the wrong length.
+
+### `derivative_sampled_u`
+
+**In plain words:** Gives the slope at every sample, and how uncertain each slope is.
+
+**Call:** `derivative_sampled_u(x: _Floats, y: _Floats, u_y: _Floats, derivative_order: int, points: int) -> tuple[list[float], list[float]]`
+
+**Inputs:**
+
+- `u_y`: the uncertainty of each value, 0 or more, in the unit of `y`.
+
+**Result:** Returns `tuple[list[float], list[float]]`. the derivatives and their uncertainties are in `out` and `out_u`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_sampled](#derivative_sampled) are wrong, an uncertainty is negative or not finite, or a slice has the wrong length.
+
+### `derivative_at`
+
+**In plain words:** Gives the slope of your data at a place between samples.
+
+**Call:** `derivative_at(x: _Floats, y: _Floats, xq: float, derivative_order: int, points: int) -> float`
+
+**Inputs:**
+
+- `x`, `y`, `derivative_order`, `points`: as for [derivative_sampled](#derivative_sampled).
+- `xq`: the place, finite, from the first to the last of `x`.
+
+**Result:** Returns `float`. The derivative at `xq`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_sampled](#derivative_sampled) are wrong, `xq` is not finite, or `xq` is outside the data.
+
+### `derivative_at_u`
+
+**In plain words:** Gives the slope at a place between samples, and how uncertain it is.
+
+**Call:** `derivative_at_u(x: _Floats, y: _Floats, u_y: _Floats, xq: float | _Floats, derivative_order: int, points: int) -> Any`
+
+**Inputs:**
+
+- `x`, `y`, `u_y`, `xq`, `derivative_order`, `points`: as for [derivative_at](#derivative_at) and [derivative_sampled_u](#derivative_sampled_u).
+
+**Result:** Returns `Any`. The derivative and its uncertainty, as a pair.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_at](#derivative_at) are wrong, or an uncertainty is negative or not finite.
+
+### `noise_gain`
+
+**In plain words:** Tells how much random noise in the values grows in the slope.
+
+**Call:** `noise_gain(weights: _Floats) -> float`
+
+**Inputs:**
+
+- `weights`: any number of weights; an empty list gives 0.
+
+**Result:** Returns `float`. The factor, in the unit of the weights.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when it never fails.
+
+Not in this language: `bspline_work_len`, `smoothing_spline_work_len`, `tricubic_slopes_len`, `rbf_tail_len`, `rbf_coef_len`, `rbf_work_len`.
+
 ## Errors
 
 Every calculation error is an `InterpError`. A failed call raises the class of its kind. Catch `InterpError`, or one subclass, or a built-in base class:

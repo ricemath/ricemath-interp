@@ -791,6 +791,866 @@ printf("%.6f\n", v);
 6.250000
 ```
 
+### `bspline_interpolate`
+
+**In plain words:** Fits a smooth curve of any degree 0 to 7 through your points and gives the knots and the coefficients of the curve.
+
+**Call:** `int32_t rm_interp_bspline_interpolate(const double *x, const double *y, size_t n, size_t k, double *t, size_t nt, double *c, size_t nc, double *work, size_t nwork, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `x`: the points, at least `k + 1`, finite, increasing; any unit.
+- `y`: the known values, one for each point.
+- `k`: the degree, 0 to 7.
+- `t`: output, `n + k + 1` knots.
+- `c`: output, `n` coefficients, in the unit of `y`.
+- `work`: `bspline_work_len(n, k)` values.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. `t` and `c` are filled.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the data are wrong, `k` is above 7, a slice has the wrong length, or the system is singular.
+
+### `bspline_interpolate_end`
+
+**In plain words:** Like [bspline_interpolate](#bspline_interpolate), with the end rule of your choice: not-a-knot, natural or clamped.
+
+**Call:** `int32_t rm_interp_bspline_interpolate_end(const double *x, const double *y, size_t n, size_t k, int32_t end, const double *left, const double *right, size_t nend, double *t, size_t nt, double *c, size_t nc, double *work, size_t nwork, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `x`, `y`, `k`, `work`: as for [bspline_interpolate](#bspline_interpolate).
+- `end`: `BsplineEnd::NotAKnot`, `Natural` or `Clamped { left, right }`.
+- `t`: output, `n + k + 1` knots (not-a-knot) or `n + 2k`.
+- `c`: output, `n` or `n + k - 1` coefficients.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. `t` and `c` are filled.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when as [bspline_interpolate](#bspline_interpolate), the degree is even with natural or clamped ends, or `left` or `right` has the wrong length.
+
+### `bspline_interpolate_knots`
+
+**In plain words:** Fits a curve through your points when you choose the knots.
+
+**Call:** `int32_t rm_interp_bspline_interpolate_knots(const double *t, size_t nt, const double *x, const double *y, size_t n, size_t k, double *c, size_t nc, double *work, size_t nwork, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `t`: the knots, `n + k + 1`, never decreasing.
+- `x`, `y`: `n` points and values, `x` increasing inside `[t_k, t_n]`.
+- `k`, `c` (output, `n`), `work`: as before.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. `c` is filled.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the knots or points are wrong, a slice has the wrong length, or the conditions fail.
+
+### `bspline_least_squares`
+
+**In plain words:** Fits a curve with the knots that you give to many noisy points, with no need to pass through them.
+
+**Call:** `int32_t rm_interp_bspline_least_squares(const double *t, size_t nt, const double *x, const double *y, size_t n, size_t k, double *c, size_t nc, double *work, size_t nwork, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `t`: the knots; `x`, `y`: at least `n` points and values; `k`; `c` (output, `n`); `work`.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. `c` is filled.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when there are fewer points than coefficients, the data are wrong or do not meet the Schoenberg-Whitney conditions.
+
+### `bspline_value`
+
+**In plain words:** Gives the value of a B-spline curve at a point.
+
+**Call:** `int32_t rm_interp_bspline_value(const double *t, size_t nt, const double *c, size_t nc, size_t k, double x, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `t`: the knots, `n + k + 1`, never decreasing.
+- `c`: `n` coefficients.
+- `k`: the degree, 0 to 7.
+- `x`: the point, inside `[t_k, t_n]`.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The value, in the unit of `c`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the knots, the coefficients or the point are wrong, or the point is outside the knots.
+
+### `bspline_derivative`
+
+**In plain words:** Gives the value or a derivative of any order of a B-spline curve, and can go outside the knots.
+
+**Call:** `int32_t rm_interp_bspline_derivative(const double *t, size_t nt, const double *c, size_t nc, size_t k, double x, size_t order, int32_t extrapolate, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `t`, `c`, `k`, `x`: as for [bspline_value](#bspline_value).
+- `order`: the order of the derivative.
+- `ext`: `Extrapolate::Error` or `EndPiece`.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The derivative, in the unit of `c` divided by the unit of `x` to the power `order`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when as [bspline_value](#bspline_value); the point is outside only with `Extrapolate::Error`.
+
+### `bspline_integral`
+
+**In plain words:** Gives the area under a B-spline curve between two points.
+
+**Call:** `int32_t rm_interp_bspline_integral(const double *t, size_t nt, const double *c, size_t nc, size_t k, double a, double b, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `t`, `c`, `k`: as for [bspline_value](#bspline_value).
+- `a`, `b`: the limits, inside `[t_k, t_n]`.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The integral, in the unit of `c` times the unit of `x`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the knots, the coefficients or a limit are wrong, or a limit is outside the knots.
+
+### `bspline_insert_knot`
+
+**In plain words:** Adds one knot to a curve without changing the curve.
+
+**Call:** `int32_t rm_interp_bspline_insert_knot(const double *t, size_t nt, const double *c, size_t nc, size_t k, double x, double *t_out, size_t nt_out, double *c_out, size_t nc_out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `t`, `c`, `k`: the curve.
+- `x`: the new knot, inside `[t_k, t_n]`, at most `k` times in `t` already.
+- `t_out`, `c_out`: outputs, one longer than `t` and `c`.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. `t_out` and `c_out` are filled.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when an input is wrong, a length is wrong, or the knot occurs `k + 1` times already.
+
+### `bspline_basis`
+
+**In plain words:** Gives the `k + 1` basis functions that are not zero at a point.
+
+**Call:** `int32_t rm_interp_bspline_basis(const double *t, size_t nt, size_t k, double x, double *out, size_t nout, size_t *span, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `t`, `k`, `x`: as for [bspline_value](#bspline_value).
+- `out`: at least `k + 1` values (output).
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The span index.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the knots or the point are wrong, the point is outside, or `out` is too short.
+
+### `bspline_basis_derivs`
+
+**In plain words:** Gives the derivatives of the basis functions that are not zero at a point.
+
+**Call:** `int32_t rm_interp_bspline_basis_derivs(const double *t, size_t nt, size_t k, double x, size_t order, double *out, size_t nout, size_t *span, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `t`, `k`, `x`: as for [bspline_basis](#bspline_basis).
+- `order`: 0 to `k`.
+- `out`: `(order + 1)(k + 1)` values (output).
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The span index.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when as [bspline_basis](#bspline_basis), or `order` is above `k`.
+
+### `bspline_work_len`
+
+**In plain words:** Tells how long the work buffer of the fitting functions must be.
+
+**Call:** `size_t rm_interp_bspline_work_len(size_t n_coef, size_t k);`
+
+**Inputs:**
+
+- `n_coef`: the number of coefficients; `k`: the degree.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The length.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when it never fails.
+
+### `smoothing_spline_lambda`
+
+**In plain words:** Fits a smooth curve to noisy points for a smoothing number `lambda` that you give.
+
+**Call:** `int32_t rm_interp_smoothing_spline_lambda(const double *x, const double *y, const double *w, size_t n, double lambda, double *fit, double *slopes, double *work, size_t nwork, double *info, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `x`: the points, strictly increasing, at least 3.
+- `y`: the values, in any unit.
+- `w`: `None` for equal weights, or one weight above 0 for each point (for example 1 over the variance).
+- `lambda`: 0 or more, in the unit of `x` cubed per weight.
+- `fit`, `slopes` (output): the fitted values and the slopes at the points.
+- `work`: at least `smoothing_spline_work_len(n)` values.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. `lambda`, the effective degrees of freedom `edf` (between 2 and `n`) and the weighted squared error `sse`, read with `.lambda()`, `.edf()` and `.sse()`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when there are fewer than 3 points, the points are not in order or not finite, a length is wrong, a weight is 0 or less, `lambda` is negative or not finite, the work buffer is too short, or the number is too large for the number type.
+
+### `smoothing_spline_sse`
+
+**In plain words:** Fits a smooth curve whose squared error from the points is a size that you give.
+
+**Call:** `int32_t rm_interp_smoothing_spline_sse(const double *x, const double *y, const double *w, size_t n, double target, double *fit, double *slopes, double *work, size_t nwork, double *info, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- The same as [smoothing_spline_lambda](#smoothing_spline_lambda), but `target` instead of `lambda`: the weighted squared error, above 0 and below that of the least-squares line.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The same as [smoothing_spline_lambda](#smoothing_spline_lambda); `sse` equals `target` to about 9 digits.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the same as [smoothing_spline_lambda](#smoothing_spline_lambda), or `target` is 0 or less, not finite, as large as the error of a straight line, or smaller than the error at the smallest `lambda` of the search.
+
+### `smoothing_spline_gcv`
+
+**In plain words:** Fits a smooth curve and picks the smoothing number `lambda` for you from the data.
+
+**Call:** `int32_t rm_interp_smoothing_spline_gcv(const double *x, const double *y, const double *w, size_t n, double ignored, double *fit, double *slopes, double *work, size_t nwork, double *info, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- The same as [smoothing_spline_lambda](#smoothing_spline_lambda) without `lambda`.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The same as [smoothing_spline_lambda](#smoothing_spline_lambda), with the `lambda` found.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the same as [smoothing_spline_lambda](#smoothing_spline_lambda), apart from `lambda`.
+
+### `smoothing_spline_work_len`
+
+**In plain words:** Tells you how long the work buffer of the smoothing splines must be.
+
+**Call:** `size_t rm_interp_smoothing_spline_work_len(size_t n);`
+
+**Inputs:**
+
+- `n`: the number of points.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The length, a count.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when it never fails.
+
+### `linear_nd`
+
+**In plain words:** Tells you the value of a table with 1 to 8 axes at one point, with straight-line steps.
+
+**Call:** `int32_t rm_interp_linear_nd(const double *axes, const size_t *axis_len, size_t ndim, const double *z, size_t nz, const double *p, size_t np, int32_t outside, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `axes`: one list of knots for each axis (1 to 8 axes), each with at least 2 finite, increasing knots; any unit.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `p`: the point, one coordinate for each axis, finite.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell).
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. One number: the value, in the unit of `z`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the number of axes is not 1 to 8, `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type.
+
+### `linear_nd_grad`
+
+**In plain words:** The same as `linear_nd`, and it also gives the slope along each axis.
+
+**Call:** `int32_t rm_interp_linear_nd_grad(const double *axes, const size_t *axis_len, size_t ndim, const double *z, size_t nz, const double *p, size_t np, int32_t outside, double *out, double *grad, size_t ngrad, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `axes`: one list of knots for each axis (1 to 8 axes), each with at least 2 finite, increasing knots; any unit.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `p`: the point, one coordinate for each axis, finite.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell).
+- `grad`: the output, one number for each axis.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The value. The slopes are in `grad`, in the unit of `z` per unit of the axis.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `grad` has the wrong length, or `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type.
+
+### `linear3`
+
+**In plain words:** Tells you the value of a 3-D table at one point, with the three slopes.
+
+**Call:** `int32_t rm_interp_linear3(const double *x, size_t nx, const double *y, size_t ny, const double *w, size_t nw, const double *z, size_t nz, const double *p, int32_t outside, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `x`, `y`, `w`: the knots of the three axes.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `p`: the point `[x, y, w]`.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell).
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. Four numbers: the value, then the slopes along `x`, `y` and `w`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type.
+
+### `nearest_nd`
+
+**In plain words:** Gives the value of the grid point that is nearest to your point.
+
+**Call:** `int32_t rm_interp_nearest_nd(const double *axes, const size_t *axis_len, size_t ndim, const double *z, size_t nz, const double *p, size_t np, int32_t outside, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `axes`: one list of knots for each axis (1 to 8 axes), each with at least 2 finite, increasing knots; any unit.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `p`: the point, one coordinate for each axis, finite.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell). With `Edge` and `Extend` the edge knot is used.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. One number: a value of `z`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the number of axes is not 1 to 8, `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type.
+
+### `tricubic_slopes_len`
+
+**In plain words:** Tells you how long the `slopes` buffer of `tricubic_slopes` must be.
+
+**Call:** `size_t rm_interp_tricubic_slopes_len(size_t nx, size_t ny, size_t nw);`
+
+**Inputs:**
+
+- `nx`, `ny`, `nw`: the number of knots on each axis.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The length.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when it does not fail.
+
+### `tricubic_slopes`
+
+**In plain words:** Makes the slopes that `tricubic` needs. Call it once for each grid.
+
+**Call:** `int32_t rm_interp_tricubic_slopes(const double *x, size_t nx, const double *y, size_t ny, const double *w, size_t nw, const double *z, size_t nz, double *work, size_t nwork, double *slopes, size_t nslopes, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `x`, `y`, `w`: the knots of the three axes, at least 2 each.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `work`: a buffer, at least 3 times the longest axis.
+- `slopes`: the output, exactly `tricubic_slopes_len(nx, ny, nw)` numbers, 7 blocks in the order above.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. the slopes are in `slopes`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when an axis or `z` is wrong, `work` is too short, `slopes` has the wrong length, or a slope is too large for the number type.
+
+### `tricubic`
+
+**In plain words:** Tells you the value of a smooth 3-D function at one point, with the three slopes.
+
+**Call:** `int32_t rm_interp_tricubic(const double *x, size_t nx, const double *y, size_t ny, const double *w, size_t nw, const double *z, size_t nz, const double *slopes, size_t nslopes, const double *p, int32_t outside, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `x`, `y`, `w`: the knots of the three axes.
+- `z`: the values, one for each grid point, all finite. The last axis varies fastest: with 3 axes, `z[(i * n1 + j) * n2 + k]` is the value at `(axes[0][i], axes[1][j], axes[2][k])`.
+- `slopes`: the numbers made by `tricubic_slopes` for the same grid.
+- `p`: the point `[x, y, w]`.
+- `outside`: what to do for a point outside the grid: `Outside::Error` (give an error), `Outside::Edge` (use the edge value) or `Outside::Extend` (continue the end cell).
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. Four numbers: the value, then the slopes along `x`, `y` and `w`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `axes` or `z` is wrong, `p` has the wrong length or is not finite, `p` is outside the grid and the rule is `Outside::Error`, or the result is too large for the number type. It also fails when `slopes` has the wrong length.
+
+### `rbf_tail_len`
+
+**In plain words:** Tells you how many extra terms (a flat or tilted plane) the kernel adds after the point weights.
+
+**Call:** `size_t rm_interp_rbf_tail_len(int32_t kernel, size_t dim);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. A count: `dim + 1` for `ThinPlate` and `Cubic`, 1 for `Multiquadric`, 0 for `Gaussian`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when it never fails; `rbf_fit` rejects a bad `dim`.
+
+### `rbf_coef_len`
+
+**In plain words:** Tells you how long the `coef` slice must be for `n` points.
+
+**Call:** `size_t rm_interp_rbf_coef_len(int32_t kernel, size_t dim, size_t n);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. A count of numbers: `n` plus the tail length.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when it never fails.
+
+### `rbf_work_len`
+
+**In plain words:** Tells you how long the `work` slice must be for the fit.
+
+**Call:** `size_t rm_interp_rbf_work_len(int32_t kernel, size_t dim, size_t n);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. A count of numbers: the square of `rbf_coef_len`. It stops at the largest `usize` for a huge `n`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when it never fails.
+
+### `rbf_fit`
+
+**In plain words:** Fits a smooth surface to scattered points and stores its numbers in `coef`.
+
+**Call:** `int32_t rm_interp_rbf_fit(int32_t kernel, size_t dim, const double *pts, const double *y, size_t n, double shape, double smoothing, double *work, size_t nwork, double *coef, size_t ncoef, double *cond, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. An estimate of the condition number. A large number means the result is less exact.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `dim`, `shape` or `smoothing` is out of range, a number is not finite, a slice has the wrong length, two points are equal (the error names both), or the system is too badly conditioned for a safe answer.
+
+### `rbf_value`
+
+**In plain words:** Tells you the value of a fitted surface at one point.
+
+**Call:** `int32_t rm_interp_rbf_value(int32_t kernel, size_t dim, const double *pts, size_t n, const double *coef, size_t ncoef, double shape, const double *p, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. One number, in the unit of `y`. Outside the points the surface is extended and can be far from the truth.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `dim`, `shape`, `p` or `coef` is wrong, a number is not finite, or the result is too large for the number type.
+
+### `idw_value`
+
+**In plain words:** Tells you a value between scattered points by averaging them, near points counting more.
+
+**Call:** `int32_t rm_interp_idw_value(size_t dim, const double *pts, const double *y, size_t n, uint32_t power, const double *p, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. One number between the smallest and the largest `y`. At a data point it is that value.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `dim`, `power` or `p` is wrong, there is no point, a number is not finite, or a slice has the wrong length.
+
+### `influence_weights_linear`
+
+**In plain words:** Tells you how much each table point counts in a linearly interpolated value.
+
+**Call:** `int32_t rm_interp_influence_weights_linear(const double *x, size_t n_x, double xq, double *out, size_t n_out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The weights are written into `out`; they sum to 1.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `influence_weights_cubic`
+
+**In plain words:** Tells you how much each table point counts in a cubic spline value.
+
+**Call:** `int32_t rm_interp_influence_weights_cubic(const double *x, size_t n_x, rm_interp_end end, double xq, double *out, size_t n_out, double *work, size_t n_work, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The weights are written into `out`; they sum to 1.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `linear_u`
+
+**In plain words:** Gives the linearly interpolated value and its uncertainty from the uncertainty of each table point.
+
+**Call:** `int32_t rm_interp_linear_u(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, double xq, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `linear_u_cov`
+
+**In plain words:** The same as `linear_u`, for table points whose errors are correlated.
+
+**Call:** `int32_t rm_interp_linear_u_cov(const double *x, size_t n_x, const double *y, size_t n_y, const double *cov, size_t n_cov, double xq, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `linear_u_xq`
+
+**In plain words:** The same as `linear_u`, when the query point has an uncertainty too.
+
+**Call:** `int32_t rm_interp_linear_u_xq(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, double xq, double u_xq, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `covariance_between_linear`
+
+**In plain words:** Gives the covariance of two linearly interpolated values from one table.
+
+**Call:** `int32_t rm_interp_covariance_between_linear(const double *x, size_t n_x, const double *u_y, size_t n_u_y, double xq1, double xq2, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. One number: the covariance (unit of `y` squared).
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `cubic_u`
+
+**In plain words:** Gives the cubic spline value and its uncertainty from the uncertainty of each table point.
+
+**Call:** `int32_t rm_interp_cubic_u(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, rm_interp_end end, double xq, double *work, size_t n_work, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `cubic_u_cov`
+
+**In plain words:** The same as `cubic_u`, for correlated table points.
+
+**Call:** `int32_t rm_interp_cubic_u_cov(const double *x, size_t n_x, const double *y, size_t n_y, const double *cov, size_t n_cov, rm_interp_end end, double xq, double *work, size_t n_work, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `cubic_u_xq`
+
+**In plain words:** The same as `cubic_u`, when the query point has an uncertainty too.
+
+**Call:** `int32_t rm_interp_cubic_u_xq(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, rm_interp_end end, double xq, double u_xq, double *work, size_t n_work, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `covariance_between_cubic`
+
+**In plain words:** Gives the covariance of two cubic spline values from one table.
+
+**Call:** `int32_t rm_interp_covariance_between_cubic(const double *x, size_t n_x, const double *u_y, size_t n_u_y, rm_interp_end end, double xq1, double xq2, double *work, size_t n_work, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. One number: the covariance (unit of `y` squared).
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `pchip_u`
+
+**In plain words:** Gives the PCHIP value, its uncertainty and a flag that tells when the result is not reliable.
+
+**Call:** `int32_t rm_interp_pchip_u(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, double xq, double *work, size_t n_work, double *out, int32_t *rule_switch, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. A triple `(value, u, rule_switch)`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `pchip_u_xq`
+
+**In plain words:** The same as `pchip_u`, when the query point has an uncertainty too.
+
+**Call:** `int32_t rm_interp_pchip_u_xq(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, double xq, double u_xq, double *work, size_t n_work, double *out, int32_t *rule_switch, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. A triple `(value, u, rule_switch)`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `akima_u`
+
+**In plain words:** Gives the Akima value, its uncertainty and a flag that tells when the result is not reliable.
+
+**Call:** `int32_t rm_interp_akima_u(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, double xq, double *work, size_t n_work, double *out, int32_t *rule_switch, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. A triple `(value, u, rule_switch)`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `akima_u_xq`
+
+**In plain words:** The same as `akima_u`, when the query point has an uncertainty too.
+
+**Call:** `int32_t rm_interp_akima_u_xq(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, double xq, double u_xq, double *work, size_t n_work, double *out, int32_t *rule_switch, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. A triple `(value, u, rule_switch)`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `aaa_work_len`
+
+**In plain words:** Tells you how long the `work` slice must be for the fit.
+
+**Call:** `size_t rm_interp_aaa_work_len(size_t n, size_t max_degree);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. A count of numbers. It stops at the largest `usize` for a huge `n`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when it never fails.
+
+### `aaa_fit`
+
+**In plain words:** Fits a rational function to your samples and stores its numbers in `out`.
+
+**Call:** `int32_t rm_interp_aaa_fit(const double *z, const double *f, size_t n, double tolerance, size_t max_degree, double *out, size_t nout, double *work, size_t nwork, size_t *m, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. `m`, the number of support points. The first `3 * m` numbers of `out` hold the support points, their values and the weights.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `f` has the wrong length, there are fewer than 2 samples, a number is not finite, two sample points are equal, `tolerance` is below 0, `max_degree` is 0 or above 60, `out` or `work` is too short, or a fitted value is not finite.
+
+### `aaa_eval`
+
+**In plain words:** Tells you the value of the fitted rational function at one point.
+
+**Call:** `int32_t rm_interp_aaa_eval(const double *fit, size_t nfit, double x, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The value. At a support point it is the stored value.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `out` is empty or its length is not a multiple of 3, `x` is not finite, or `x` is at a pole so that the value is not finite.
+
+### `floater_hormann_weights`
+
+**In plain words:** Computes the weights that make a smooth rational curve pass through your points without any pole on the real line.
+
+**Call:** `int32_t rm_interp_floater_hormann_weights(const double *x, size_t n, size_t d, double *w, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. Nothing; the weights are in `w`. Only their ratios matter.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `x` is not finite or not increasing, `d` is above `x.len() - 1`, or `w` is too short.
+
+### `barycentric_rational_eval`
+
+**In plain words:** Gives the value of the rational interpolant at one point.
+
+**Call:** `int32_t rm_interp_barycentric_rational_eval(const double *x, const double *y, const double *w, size_t n, double t, int32_t extrapolate, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The value in the unit of `y`. At a point `t = x_k` the result is `y_k` exactly.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `x` is not valid, `y` or `w` has the wrong length, `t` is not finite, `t` is outside `[x_0, x_n]` with `Extrapolate::Error` (`OutsideGrid`), or the weights sum to zero at `t`.
+
+### `barycentric_rational_derivative`
+
+**In plain words:** Gives the slope of the rational interpolant at one point.
+
+**Call:** `int32_t rm_interp_barycentric_rational_derivative(const double *x, const double *y, const double *w, size_t n, double t, int32_t extrapolate, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The slope in the unit of `y` divided by the unit of `x`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the same cases as `barycentric_rational_eval`, and when `t` is a knot whose weight is zero (`InvalidInput`).
+
+### `floater_hormann`
+
+**In plain words:** Gives the value of the rational interpolant at one point, computing the weights for you.
+
+**Call:** `int32_t rm_interp_floater_hormann(const double *x, const double *y, size_t n, size_t d, double *w, double t, int32_t extrapolate, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The value in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when any of the cases of `floater_hormann_weights` and `barycentric_rational_eval`.
+
+### `fd_weights`
+
+**In plain words:** Gives the weights that turn values at your points into a slope (or a higher derivative) at a place that you choose.
+
+**Call:** `int32_t rm_interp_fd_weights(double x0, const double *nodes, size_t n_nodes, size_t derivative_order, double *out, size_t n_out, double *work, size_t n_work, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `x0`: the place, finite, in the unit of `nodes`.
+- `nodes`: 1 to 32 different points, in any order.
+- `derivative_order`: 0 for the value, 1 for the slope; it must be less than the number of points.
+- `out` (output): one weight for each point; the unit is 1 over the unit of `nodes` to the power `derivative_order`.
+- `work`: at least as many values as there are points.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. the weights are in `out`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when there are no points or more than 32, two points are equal, a value is not finite, `derivative_order` is too large, a slice has the wrong length, or a weight is too large for the number type.
+
+### `fd_weights_all_orders`
+
+**In plain words:** Gives the weights for every order from 0 up to the order that you choose, in one table.
+
+**Call:** `int32_t rm_interp_fd_weights_all_orders(double x0, const double *nodes, size_t n_nodes, size_t max_order, double *out, size_t n_out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `x0`, `nodes`: as for [fd_weights](#fd_weights).
+- `max_order`: less than the number of points.
+- `out` (output): `(max_order + 1)` rows of one weight for each point.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. the table is in `out`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the points are wrong as for [fd_weights](#fd_weights), `max_order` is too large, or `out` has the wrong length.
+
+### `fd_stencil_uniform`
+
+**In plain words:** Gives the standard weights for equally spaced points, centred, or looking forward or backward.
+
+**Call:** `int32_t rm_interp_fd_stencil_uniform(size_t derivative_order, size_t accuracy_order, int32_t kind, double *out, size_t n_out, size_t *count, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `derivative_order`: 1 or more.
+- `accuracy_order`: 1 or more.
+- `kind`: `StencilKind::Central`, `StencilKind::Forward` or `StencilKind::Backward`.
+- `out` (output): room for the weights (at most 32).
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The number of weights, which are in `out`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when an order is 0, the stencil needs more than 32 points, or `out` is too short.
+
+### `derivative_sampled`
+
+**In plain words:** Gives the slope of your data at every sample, for example the speed from measured positions.
+
+**Call:** `int32_t rm_interp_derivative_sampled(const double *x, size_t n_x, const double *y, size_t n_y, size_t derivative_order, size_t points, double *out, size_t n_out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `x`: the places of the samples, strictly increasing, at least 2.
+- `y`: the values, one for each place, in any unit.
+- `derivative_order`: less than `points`.
+- `points`: the window size, at most 32 and at most the number of samples.
+- `out` (output): the derivatives; the unit is the unit of `y` over the unit of `x` to the power `derivative_order`.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. the derivatives are in `out`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `x` does not increase, a value is not finite, `points` is more than the number of samples or more than 32, `derivative_order` is not less than `points`, or a slice has the wrong length.
+
+### `derivative_sampled_u`
+
+**In plain words:** Gives the slope at every sample, and how uncertain each slope is.
+
+**Call:** `int32_t rm_interp_derivative_sampled_u(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, size_t derivative_order, size_t points, double *out, size_t n_out, double *out_u, size_t n_out_u, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `x`, `y`, `derivative_order`, `points`, `out`: as for [derivative_sampled](#derivative_sampled).
+- `u_y`: the uncertainty of each value, 0 or more, in the unit of `y`.
+- `out_u` (output): the uncertainty of each derivative.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. the derivatives and their uncertainties are in `out` and `out_u`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_sampled](#derivative_sampled) are wrong, an uncertainty is negative or not finite, or a slice has the wrong length.
+
+### `derivative_at`
+
+**In plain words:** Gives the slope of your data at a place between samples.
+
+**Call:** `int32_t rm_interp_derivative_at(const double *x, size_t n_x, const double *y, size_t n_y, double xq, size_t derivative_order, size_t points, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `x`, `y`, `derivative_order`, `points`: as for [derivative_sampled](#derivative_sampled).
+- `xq`: the place, finite, from the first to the last of `x`.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The derivative at `xq`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_sampled](#derivative_sampled) are wrong, `xq` is not finite, or `xq` is outside the data.
+
+### `derivative_at_u`
+
+**In plain words:** Gives the slope at a place between samples, and how uncertain it is.
+
+**Call:** `int32_t rm_interp_derivative_at_u(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, double xq, size_t derivative_order, size_t points, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `x`, `y`, `u_y`, `xq`, `derivative_order`, `points`: as for [derivative_at](#derivative_at) and [derivative_sampled_u](#derivative_sampled_u).
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The derivative and its uncertainty, as a pair.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_at](#derivative_at) are wrong, or an uncertainty is negative or not finite.
+
+### `noise_gain`
+
+**In plain words:** Tells how much random noise in the values grows in the slope.
+
+**Call:** `int32_t rm_interp_noise_gain(const double *weights, size_t n_weights, double *out, rm_interp_error_detail *detail);`
+
+**Inputs:**
+
+- `weights`: any number of weights; an empty list gives 0.
+
+**Result:** Returns the status code (0 for success); the outputs are written through the pointers. The factor, in the unit of the weights.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when it never fails.
+
 ## Errors
 
 Each computing call returns 0 on success. On error it returns `kind + 256 * (position + 1)`. The kind is the status number below. The position is the zero-based place of the bad argument in the argument list of the C function, including the outputs. When no argument fits, the code is the kind alone.

@@ -524,7 +524,7 @@ console.log(show([b.value, b.dx, b.dy])); // 4.5 -1 3
 
 ### `linearNd`
 
-- **In plain words:** Tells you the value of a function at one point when you know the values on a grid with 1 to 8 axes. It is a straight-line blend between the grid corners.
+- **In plain words:** Tells you the value of a table with 1 to 8 axes at one point, with straight-line steps.
 
 - **Call:** `m.f64.linearNd(axes, z, p, outside?)`. Returns a `number`
 - **Inputs:**
@@ -550,7 +550,7 @@ console.log(m.f64.linearNd(cube, cubeZ, [0.5, 0.5, 0.5])); // 3
 
 ### `linearNdGrad`
 
-- **In plain words:** Tells you the value at one point and how fast it changes along each axis, on a grid with 1 to 8 axes.
+- **In plain words:** The same as `linear_nd`, and it also gives the slope along each axis.
 
 - **Call:** `m.f64.linearNdGrad(axes, z, p, outside?)`. Returns `{ value, grad }`
 - **Inputs:**
@@ -575,7 +575,7 @@ console.log(show([lg.value, ...lg.grad])); // 3 1 2 3
 
 ### `nearestNd`
 
-- **In plain words:** Gives the value of the grid knot that is nearest to a point. Use it for values that must not be blended, such as codes.
+- **In plain words:** Gives the value of the grid point that is nearest to your point.
 
 - **Call:** `m.f64.nearestNd(axes, z, p, outside?)`. Returns a `number`
 - **Inputs:**
@@ -599,7 +599,7 @@ console.log(m.f64.nearestNd(cube, cubeZ, [0.25, 0.75, 0.5])); // 2
 
 ### `linear3`
 
-- **In plain words:** Tells you the value and the slopes of a function at one point when you know the values on a grid with 3 axes.
+- **In plain words:** Tells you the value of a 3-D table at one point, with the three slopes.
 
 - **Call:** `m.f64.linear3(x, y, w, z, p, outside?)`. Returns `{ value, dx, dy, dw }`
 - **Inputs:**
@@ -626,7 +626,7 @@ console.log(show([l3.value, l3.dx, l3.dy, l3.dw])); // 3 1 2 3
 
 ### `tricubicSlopes`
 
-- **In plain words:** Makes the slopes that `tricubic` needs. Call it once for each 3-axis grid.
+- **In plain words:** Makes the slopes that `tricubic` needs. Call it once for each grid.
 
 - **Call:** `m.f64.tricubicSlopes(x, y, w, z)`. Returns a `Float64Array`
 - **Inputs:**
@@ -651,7 +651,7 @@ console.log(tcSlopes.length); // 56
 
 ### `tricubic`
 
-- **In plain words:** Tells you the value and the slopes of a smooth function at one point when you know the values on a 3-axis grid. Use it when `linear3` is not smooth enough.
+- **In plain words:** Tells you the value of a smooth 3-D function at one point, with the three slopes.
 
 - **Call:** `m.f64.tricubic(x, y, w, z, slopes, p, outside?)`. Returns `{ value, dx, dy, dw }`
 - **Inputs:**
@@ -679,7 +679,7 @@ console.log(show([tc.value, tc.dx, tc.dy, tc.dw])); // 3 1 2 3
 
 ### `rbfFit`
 
-- **In plain words:** Fits a smooth surface through scattered points. Call it once for each set of points, then use `rbfValue`.
+- **In plain words:** Fits a smooth surface to scattered points and stores its numbers in `coef`.
 
 - **Call:** `m.f64.rbfFit(kernel, dim, pts, y, shape?, smoothing?)`. Returns `{ condition, coef }`
 - **Inputs:**
@@ -706,7 +706,7 @@ console.log(show([fit.condition, ...fit.coef])); // 32 0.25 -0.5 0.25 -1.5 2
 
 ### `rbfValue`
 
-- **In plain words:** Gives the value of a fitted surface at one point.
+- **In plain words:** Tells you the value of a fitted surface at one point.
 
 - **Call:** `m.f64.rbfValue(kernel, dim, pts, coef, p, shape?)`. Returns a `number`
 - **Inputs:**
@@ -732,7 +732,7 @@ console.log(show([m.f64.rbfValue("cubic", 1, [0, 1, 2], fit.coef, [1.5])])); // 
 
 ### `idwValue`
 
-- **In plain words:** Estimates the value at one point from scattered points. Nearer points count more. It needs no fit, and the result stays inside the range of the data.
+- **In plain words:** Tells you a value between scattered points by averaging them, near points counting more.
 
 - **Call:** `m.f64.idwValue(dim, pts, y, p, power?)`. Returns a `number`
 - **Inputs:**
@@ -768,7 +768,7 @@ const sy = [0, 1.2, 1.9, 3.2, 3.9, 5.1];
 
 ### `bsplineBasis`
 
-- **In plain words:** Gives the B-spline basis functions that are not zero at a point. They are the weights of the coefficients. They add up to 1.
+- **In plain words:** Gives the `k + 1` basis functions that are not zero at a point.
 
 - **Call:** `m.f64.bsplineBasis(t, k, x)`. Returns `{ span, values }`.
 - **Inputs:**
@@ -792,7 +792,7 @@ console.log(show([basis.span, ...basis.values])); // 3 0.125 0.375 0.375 0.125
 
 ### `bsplineBasisDerivs`
 
-- **In plain words:** Gives the basis functions and their derivatives at a point. Use it to build your own fits.
+- **In plain words:** Gives the derivatives of the basis functions that are not zero at a point.
 
 - **Call:** `m.f64.bsplineBasisDerivs(t, k, x, order)`. Returns `{ span, values }`.
 - **Inputs:** The inputs of `bsplineBasis`, and:
@@ -814,7 +814,7 @@ console.log(show([bd.span, ...bd.values])); // 3 0.125 0.375 0.375 0.125 -0.75 -
 
 ### `bsplineValue`
 
-- **In plain words:** Gives the height of a B-spline curve at a point, from its knots and coefficients.
+- **In plain words:** Gives the value of a B-spline curve at a point.
 
 - **Call:** `m.f64.bsplineValue(t, c, k, x)`. Returns a `number`.
 - **Inputs:**
@@ -838,7 +838,7 @@ console.log(show([m.f64.bsplineValue(kn, co, 3, 0.5)])); // 2.5
 
 ### `bsplineDerivative`
 
-- **In plain words:** Gives the slope (or a higher derivative) of a B-spline curve at a point.
+- **In plain words:** Gives the value or a derivative of any order of a B-spline curve, and can go outside the knots.
 
 - **Call:** `m.f64.bsplineDerivative(t, c, k, x, order?, extrapolate?)`. Returns a `number`.
 - **Inputs:** The inputs of `bsplineValue`, and:
@@ -882,7 +882,7 @@ console.log(show([m.f64.bsplineIntegral(kn, co, 3, 0, 1)])); // 2.5
 
 ### `bsplineInsertKnot`
 
-- **In plain words:** Adds one knot to a B-spline. The curve does not change. Use it to give a curve more freedom, or to split it.
+- **In plain words:** Adds one knot to a curve without changing the curve.
 
 - **Call:** `m.f64.bsplineInsertKnot(t, c, k, x)`. Returns `{ t, c }`.
 - **Inputs:** The inputs of `bsplineValue`. `x` is the new knot.
@@ -900,7 +900,7 @@ console.log(show(ins.c)); // 1 1.5 2.5 3.5 4
 
 ### `bsplineInterpolateKnots`
 
-- **In plain words:** Finds the coefficients of a B-spline that passes through your points, for knots that you choose.
+- **In plain words:** Fits a curve through your points when you choose the knots.
 
 - **Call:** `m.f64.bsplineInterpolateKnots(t, x, y, k)`. Returns a `Float64Array`.
 - **Inputs:**
@@ -924,7 +924,7 @@ console.log(show(m.f64.bsplineInterpolateKnots([0, 0, 0, 0, 3, 3, 3, 3], [0, 1, 
 
 ### `bsplineInterpolate`
 
-- **In plain words:** Fits a smooth curve of degree 0 to 7 through your points. It picks the knots for you (not-a-knot ends).
+- **In plain words:** Fits a smooth curve of any degree 0 to 7 through your points and gives the knots and the coefficients of the curve.
 
 - **Call:** `m.f64.bsplineInterpolate(x, y, k)`. Returns `{ t, c }`.
 - **Inputs:**
@@ -948,7 +948,7 @@ console.log(show([sp.t.length, sp.c.length, m.f64.bsplineValue(sp.t, sp.c, 3, 2.
 
 ### `bsplineInterpolateEnd`
 
-- **In plain words:** Like `bsplineInterpolate`, with the end rule of your choice: not-a-knot, natural or clamped.
+- **In plain words:** Like [bspline_interpolate](#bspline_interpolate), with the end rule of your choice: not-a-knot, natural or clamped.
 
 - **Call:** `m.f64.bsplineInterpolateEnd(x, y, k, end?)`. Returns `{ t, c }`.
 - **Inputs:** `x`, `y` and `k` as for `bsplineInterpolate`, and:
@@ -972,7 +972,7 @@ console.log(show([m.f64.bsplineValue(clamped.t, clamped.c, 3, 2.5)])); // 6.25
 
 ### `bsplineLeastSquares`
 
-- **In plain words:** Fits a B-spline with knots that you choose to many noisy points. The curve does not pass through the points. It is the closest one in the least squares sense.
+- **In plain words:** Fits a curve with the knots that you give to many noisy points, with no need to pass through them.
 
 - **Call:** `m.f64.bsplineLeastSquares(t, x, y, k)`. Returns a `Float64Array`.
 - **Inputs:**
@@ -996,7 +996,7 @@ console.log(show(m.f64.bsplineLeastSquares(kn, [0, 0.25, 0.5, 0.75, 1], [1, 1.75
 
 ### `smoothingSplineLambda`
 
-- **In plain words:** Fits a smooth curve to noisy points. You give the smoothing number `lambda`: 0 gives a curve through every point, a very large number gives a straight line.
+- **In plain words:** Fits a smooth curve to noisy points for a smoothing number `lambda` that you give.
 
 - **Call:** `m.f64.smoothingSplineLambda(x, y, lambda, w?)`. Returns `{ fit, slopes, lambda, edf, sse }`.
 - **Inputs:**
@@ -1022,7 +1022,7 @@ console.log(show([r1.lambda, r1.edf, r1.sse])); // 1 3.0285 0.0877
 
 ### `smoothingSplineSse`
 
-- **In plain words:** Fits a smooth curve to noisy points so that the squared error is the value that you give. Use it when you know how large the noise is.
+- **In plain words:** Fits a smooth curve whose squared error from the points is a size that you give.
 
 - **Call:** `m.f64.smoothingSplineSse(x, y, target, w?)`. Returns `{ fit, slopes, lambda, edf, sse }`.
 - **Inputs:** `x`, `y` and `w` as for `smoothingSplineLambda`, and:
@@ -1045,7 +1045,7 @@ console.log(show([r2.lambda, r2.edf, r2.sse])); // 0.0863 4.4562 0.05
 
 ### `smoothingSplineGcv`
 
-- **In plain words:** Fits a smooth curve to noisy points and chooses the smoothing number for you. Use it when you do not know how large the noise is.
+- **In plain words:** Fits a smooth curve and picks the smoothing number `lambda` for you from the data.
 
 - **Call:** `m.f64.smoothingSplineGcv(x, y, w?)`. Returns `{ fit, slopes, lambda, edf, sse }`.
 - **Inputs:** `x`, `y` and `w` as for `smoothingSplineLambda`.
@@ -1084,6 +1084,423 @@ console.log(show(m.f64.call("linear_eval", [3, 4, 0, 1, 2, 4, 1, 3, 2, 5]))); //
 ```
 
 - **Method:** It copies the arguments into the memory of the module, runs the function and copies the result out.
+
+### `influenceWeightsLinear`
+
+**In plain words:** Tells you how much each table point counts in a linearly interpolated value.
+
+**Call:** `m.f64.influenceWeightsLinear(x: ArrayLike<number>, xq: number): Float64Array`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Float64Array`. The weights are written into `out`; they sum to 1.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `influenceWeightsCubic`
+
+**In plain words:** Tells you how much each table point counts in a cubic spline value.
+
+**Call:** `m.f64.influenceWeightsCubic(x: ArrayLike<number>, xq: number, end?: End): Float64Array`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Float64Array`. The weights are written into `out`; they sum to 1.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `linearU`
+
+**In plain words:** Gives the linearly interpolated value and its uncertainty from the uncertainty of each table point.
+
+**Call:** `m.f64.linearU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number): Uncertain`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `linearUCov`
+
+**In plain words:** The same as `linear_u`, for table points whose errors are correlated.
+
+**Call:** `m.f64.linearUCov(x: ArrayLike<number>, y: ArrayLike<number>, cov: ArrayLike<number>, xq: number): Uncertain`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `linearUXq`
+
+**In plain words:** The same as `linear_u`, when the query point has an uncertainty too.
+
+**Call:** `m.f64.linearUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number): Uncertain`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `covarianceBetweenLinear`
+
+**In plain words:** Gives the covariance of two linearly interpolated values from one table.
+
+**Call:** `m.f64.covarianceBetweenLinear(x: ArrayLike<number>, u: ArrayLike<number>, xq1: number, xq2: number): number`
+
+**Inputs:**
+
+
+
+**Result:** Returns `number`. One number: the covariance (unit of `y` squared).
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `cubicU`
+
+**In plain words:** Gives the cubic spline value and its uncertainty from the uncertainty of each table point.
+
+**Call:** `m.f64.cubicU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, end?: End): Uncertain`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `cubicUCov`
+
+**In plain words:** The same as `cubic_u`, for correlated table points.
+
+**Call:** `m.f64.cubicUCov(x: ArrayLike<number>, y: ArrayLike<number>, cov: ArrayLike<number>, xq: number, end?: End): Uncertain`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `cubicUXq`
+
+**In plain words:** The same as `cubic_u`, when the query point has an uncertainty too.
+
+**Call:** `m.f64.cubicUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number, end?: End): Uncertain`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Uncertain`. A pair `(value, u)` in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `covarianceBetweenCubic`
+
+**In plain words:** Gives the covariance of two cubic spline values from one table.
+
+**Call:** `m.f64.covarianceBetweenCubic(x: ArrayLike<number>, u: ArrayLike<number>, xq1: number, xq2: number, end?: End): number`
+
+**Inputs:**
+
+
+
+**Result:** Returns `number`. One number: the covariance (unit of `y` squared).
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `pchipU`
+
+**In plain words:** Gives the PCHIP value, its uncertainty and a flag that tells when the result is not reliable.
+
+**Call:** `m.f64.pchipU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number): Uncertain`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `pchipUXq`
+
+**In plain words:** The same as `pchip_u`, when the query point has an uncertainty too.
+
+**Call:** `m.f64.pchipUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number): Uncertain`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `akimaU`
+
+**In plain words:** Gives the Akima value, its uncertainty and a flag that tells when the result is not reliable.
+
+**Call:** `m.f64.akimaU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number): Uncertain`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `akimaUXq`
+
+**In plain words:** The same as `akima_u`, when the query point has an uncertainty too.
+
+**Call:** `m.f64.akimaUXq(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, uXq: number): Uncertain`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Uncertain`. A triple `(value, u, rule_switch)`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the grid is wrong, a slice has the wrong length or is too short, a number is not finite, an uncertainty is negative, or `xq` is outside the grid.
+
+### `aaaWorkLen`
+
+**In plain words:** Tells you how long the `work` slice must be for the fit.
+
+**Call:** `m.f64.aaaWorkLen(n: number, maxDegree: number): number`
+
+**Inputs:**
+
+
+
+**Result:** Returns `number`. A count of numbers. It stops at the largest `usize` for a huge `n`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when it never fails.
+
+### `aaaFit`
+
+**In plain words:** Fits a rational function to your samples and stores its numbers in `out`.
+
+**Call:** `m.f64.aaaFit(z: ArrayLike<number>, f: ArrayLike<number>, tolerance: number, maxDegree: number): Float64Array`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Float64Array`. `m`, the number of support points. The first `3 * m` numbers of `out` hold the support points, their values and the weights.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `f` has the wrong length, there are fewer than 2 samples, a number is not finite, two sample points are equal, `tolerance` is below 0, `max_degree` is 0 or above 60, `out` or `work` is too short, or a fitted value is not finite.
+
+### `aaaEval`
+
+**In plain words:** Tells you the value of the fitted rational function at one point.
+
+**Call:** `m.f64.aaaEval(fit: ArrayLike<number>, x: number): number`
+
+**Inputs:**
+
+
+
+**Result:** Returns `number`. The value. At a support point it is the stored value.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `out` is empty or its length is not a multiple of 3, `x` is not finite, or `x` is at a pole so that the value is not finite.
+
+### `floaterHormannWeights`
+
+**In plain words:** Computes the weights that make a smooth rational curve pass through your points without any pole on the real line.
+
+**Call:** `m.f64.floaterHormannWeights(x: ArrayLike<number>, d: number): Float64Array`
+
+**Inputs:**
+
+
+
+**Result:** Returns `Float64Array`. Nothing; the weights are in `w`. Only their ratios matter.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `x` is not finite or not increasing, `d` is above `x.len() - 1`, or `w` is too short.
+
+### `barycentricRationalEval`
+
+**In plain words:** Gives the value of the rational interpolant at one point.
+
+**Call:** `m.f64.barycentricRationalEval(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, t: number, extrapolate?: Extrapolate): number`
+
+**Inputs:**
+
+
+
+**Result:** Returns `number`. The value in the unit of `y`. At a point `t = x_k` the result is `y_k` exactly.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `x` is not valid, `y` or `w` has the wrong length, `t` is not finite, `t` is outside `[x_0, x_n]` with `Extrapolate::Error` (`OutsideGrid`), or the weights sum to zero at `t`.
+
+### `barycentricRationalDerivative`
+
+**In plain words:** Gives the slope of the rational interpolant at one point.
+
+**Call:** `m.f64.barycentricRationalDerivative(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, t: number, extrapolate?: Extrapolate): number`
+
+**Inputs:**
+
+
+
+**Result:** Returns `number`. The slope in the unit of `y` divided by the unit of `x`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the same cases as `barycentric_rational_eval`, and when `t` is a knot whose weight is zero (`InvalidInput`).
+
+### `floaterHormann`
+
+**In plain words:** Gives the value of the rational interpolant at one point, computing the weights for you.
+
+**Call:** `m.f64.floaterHormann(x: ArrayLike<number>, y: ArrayLike<number>, d: number, t: number, extrapolate?: Extrapolate): number`
+
+**Inputs:**
+
+
+
+**Result:** Returns `number`. The value in the unit of `y`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when any of the cases of `floater_hormann_weights` and `barycentric_rational_eval`.
+
+### `fdWeights`
+
+**In plain words:** Gives the weights that turn values at your points into a slope (or a higher derivative) at a place that you choose.
+
+**Call:** `m.f64.fdWeights(x0: number, nodes: ArrayLike<number>, order: number): Float64Array`
+
+**Inputs:**
+
+- `x0`: the place, finite, in the unit of `nodes`.
+- `nodes`: 1 to 32 different points, in any order.
+- `derivative_order`: 0 for the value, 1 for the slope; it must be less than the number of points.
+
+**Result:** Returns `Float64Array`. the weights are in `out`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when there are no points or more than 32, two points are equal, a value is not finite, `derivative_order` is too large, a slice has the wrong length, or a weight is too large for the number type.
+
+### `fdWeightsAllOrders`
+
+**In plain words:** Gives the weights for every order from 0 up to the order that you choose, in one table.
+
+**Call:** `m.f64.fdWeightsAllOrders(x0: number, nodes: ArrayLike<number>, maxOrder: number): Float64Array`
+
+**Inputs:**
+
+- `x0`, `nodes`: as for [fd_weights](#fd_weights).
+- `max_order`: less than the number of points.
+
+**Result:** Returns `Float64Array`. the table is in `out`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the points are wrong as for [fd_weights](#fd_weights), `max_order` is too large, or `out` has the wrong length.
+
+### `fdStencilUniform`
+
+**In plain words:** Gives the standard weights for equally spaced points, centred, or looking forward or backward.
+
+**Call:** `m.f64.fdStencilUniform(order: number, accuracy: number, kind?: "central" | "forward" | "backward"): Float64Array`
+
+**Inputs:**
+
+- `derivative_order`: 1 or more.
+- `accuracy_order`: 1 or more.
+- `kind`: `StencilKind::Central`, `StencilKind::Forward` or `StencilKind::Backward`.
+
+**Result:** Returns `Float64Array`. The number of weights, which are in `out`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when an order is 0, the stencil needs more than 32 points, or `out` is too short.
+
+### `derivativeSampled`
+
+**In plain words:** Gives the slope of your data at every sample, for example the speed from measured positions.
+
+**Call:** `m.f64.derivativeSampled(x: ArrayLike<number>, y: ArrayLike<number>, order: number, points: number): Float64Array`
+
+**Inputs:**
+
+- `x`: the places of the samples, strictly increasing, at least 2.
+- `y`: the values, one for each place, in any unit.
+- `derivative_order`: less than `points`.
+- `points`: the window size, at most 32 and at most the number of samples.
+
+**Result:** Returns `Float64Array`. the derivatives are in `out`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when `x` does not increase, a value is not finite, `points` is more than the number of samples or more than 32, `derivative_order` is not less than `points`, or a slice has the wrong length.
+
+### `derivativeSampledU`
+
+**In plain words:** Gives the slope at every sample, and how uncertain each slope is.
+
+**Call:** `m.f64.derivativeSampledU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, order: number, points: number): { value: Float64Array; uncertainty: Float64Array }`
+
+**Inputs:**
+
+- `u_y`: the uncertainty of each value, 0 or more, in the unit of `y`.
+
+**Result:** Returns `{ value: Float64Array; uncertainty: Float64Array }`. the derivatives and their uncertainties are in `out` and `out_u`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_sampled](#derivative_sampled) are wrong, an uncertainty is negative or not finite, or a slice has the wrong length.
+
+### `derivativeAt`
+
+**In plain words:** Gives the slope of your data at a place between samples.
+
+**Call:** `m.f64.derivativeAt(x: ArrayLike<number>, y: ArrayLike<number>, xq: number, order: number, points: number): number`
+
+**Inputs:**
+
+- `x`, `y`, `derivative_order`, `points`: as for [derivative_sampled](#derivative_sampled).
+- `xq`: the place, finite, from the first to the last of `x`.
+
+**Result:** Returns `number`. The derivative at `xq`.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_sampled](#derivative_sampled) are wrong, `xq` is not finite, or `xq` is outside the data.
+
+### `derivativeAtU`
+
+**In plain words:** Gives the slope at a place between samples, and how uncertain it is.
+
+**Call:** `m.f64.derivativeAtU(x: ArrayLike<number>, y: ArrayLike<number>, u: ArrayLike<number>, xq: number, order: number, points: number): Uncertain`
+
+**Inputs:**
+
+- `x`, `y`, `u_y`, `xq`, `derivative_order`, `points`: as for [derivative_at](#derivative_at) and [derivative_sampled_u](#derivative_sampled_u).
+
+**Result:** Returns `Uncertain`. The derivative and its uncertainty, as a pair.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when the inputs of [derivative_at](#derivative_at) are wrong, or an uncertainty is negative or not finite.
+
+### `noiseGain`
+
+**In plain words:** Tells how much random noise in the values grows in the slope.
+
+**Call:** `m.f64.noiseGain(weights: ArrayLike<number>): number`
+
+**Inputs:**
+
+- `weights`: any number of weights; an empty list gives 0.
+
+**Result:** Returns `number`. The factor, in the unit of the weights.
+
+**Errors:** The call fails, with the error of the Errors section of this page, when it never fails.
+
+Not in this language: `bspline_work_len`, `smoothing_spline_work_len`, `tricubic_slopes_len`, `rbf_tail_len`, `rbf_coef_len`, `rbf_work_len`.
 
 ## Errors
 
