@@ -10,4 +10,12 @@ export(interp_version, check_grid, check_values, find_interval,
        bspline_interpolate, bspline_interpolate_end, bspline_least_squares,
        smoothing_spline_lambda, smoothing_spline_sse, smoothing_spline_gcv,
        floater_hormann_weights, barycentric_rational_eval,
-       barycentric_rational_derivative, floater_hormann)
+       barycentric_rational_derivative, floater_hormann,
+       aaa_fit, aaa_eval, fd_weights, fd_weights_all_orders, fd_stencil_uniform,
+       derivative_sampled, derivative_at, derivative_sampled_u, derivative_at_u, noise_gain,
+       linear_u, linear_u_cov, linear_u_xq, covariance_between_linear,
+       cubic_u, cubic_u_cov, cubic_u_xq, covariance_between_cubic,
+       pchip_u, pchip_u_xq, akima_u, akima_u_xq,
+       influence_weights_linear, influence_weights_cubic,
+       linear_nd, linear_nd_grad, nearest_nd, linear3, tricubic_slopes, tricubic,
+       rbf_fit, rbf_value, idw_value)

@@ -1384,7 +1384,7 @@ assert_eq!(idw_value(1, &pts, &y, 2, &[0.5]).unwrap(), 15.0);
 
 ## Values with uncertainty
 
-These functions are in the module `ricemath_interp::uncertain`. Each table point has an uncertainty; they give the uncertainty of a value between the points. Use `use ricemath_interp::uncertain::{...}`. The result is `(value, u)`; `pchip_u` and `akima_u` add a flag `rule_switch` (`true` means the first-order result is not reliable: use a Monte Carlo run). The cubic functions need a work slice (`work`) of `3 n`, `4 n` or `5 n` numbers, as each page says. These functions are also in the C library, Java, Python, Go (`LinearU`, `CubicU`, `PchipU` and the others), WebAssembly and JavaScript (`linearU` and the others) and, as `INTERPOLATE_U` (method 0 to 3 for linear, cubic, PCHIP and Akima), in the Excel add-in; Ada does not have them yet.
+These functions are in the module `ricemath_interp::uncertain`. Each table point has an uncertainty; they give the uncertainty of a value between the points. Use `use ricemath_interp::uncertain::{...}`. The result is `(value, u)`; `pchip_u` and `akima_u` add a flag `rule_switch` (`true` means the first-order result is not reliable: use a Monte Carlo run). The cubic functions need a work slice (`work`) of `3 n`, `4 n` or `5 n` numbers, as each page says. These functions are also in the C library, Java, Python, Go (`LinearU`, `CubicU`, `PchipU` and the others), WebAssembly and JavaScript (`linearU` and the others) and, as `INTERPOLATE_U` (method 0 to 3 for linear, cubic, PCHIP and Akima), in the Excel add-in, and in Ada (package `Uncertain`, with the procedures `Linear_U_Xq`, `Cubic_U_Xq`, `Pchip_U_Xq` and the others; a query point with `U_Xq` = 0 gives the `_u` form).
 
 #### influence_weights_linear
 

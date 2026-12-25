@@ -695,6 +695,19 @@ print(round(floater_hormann(0:4, c(0, 1, 4, 9, 16), 4, 2.5), 9))
 Errors are R conditions of the classes `ricemath_interp_outside_grid` and `ricemath_interp_error`. The tests are in `r/tests/testthat/test-rational.R`.
 ```
 
+## More functions in plain words
+
+All of these stop with an error of class `ricemath_interp_error` when an input is not valid (see Errors).
+
+- **AAA rational approximation:** `aaa_fit(z, f, tolerance, max_degree)` gives a `fit`; `aaa_eval(fit, x)` gives the value.
+- **Finite-difference weights:** `fd_weights(x0, nodes, order)`, `fd_weights_all_orders(x0, nodes, max_order)` (one row for each order), `fd_stencil_uniform(order, accuracy, kind)`, `noise_gain(weights)`.
+- **Derivatives of sampled data:** `derivative_sampled(x, y, order, points)` and `derivative_at(x, y, xq, order, points)`. With an uncertainty for each `y`: `derivative_sampled_u` and `derivative_at_u`.
+- **Values with an uncertainty:** `linear_u`, `cubic_u`, `pchip_u` and `akima_u` give `c(value, uncertainty)`. `linear_u_cov` and `cubic_u_cov` take a covariance matrix. `linear_u_xq`, `cubic_u_xq`, `pchip_u_xq` and `akima_u_xq` also take the uncertainty of the point. `pchip_u` and `akima_u` set the attribute `rule_switch`.
+- **Covariance and influence:** `covariance_between_linear`, `covariance_between_cubic`, `influence_weights_linear`, `influence_weights_cubic`.
+- **Grids in 3 and more dimensions:** `linear_nd`, `linear_nd_grad`, `nearest_nd` (axes as a list, `z` as an array), `linear3`, `tricubic_slopes`, `tricubic`. `outside` is "error", "edge" or "extend".
+- **Scattered points:** `rbf_fit`, `rbf_value` (kernel "thin_plate", "cubic", "gaussian" or "multiquadric") and `idw_value`. Points are a matrix with one row for each point.
+- The `_f32` forms of the C library are not in R, because R numbers are double precision.
+
 ## Errors
 
 A rejected input stops with a condition of class `c("ricemath_interp_<kind>", "ricemath_interp_error", "error", "condition")`. Catch it with `tryCatch`. The condition has these fields:
