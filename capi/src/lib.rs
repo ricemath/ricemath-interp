@@ -2422,218 +2422,81 @@ pub unsafe extern "C" fn rm_interp_covariance_between_cubic(
         })
     }
 }
-/// PCHIP value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
-/// Null pointers return kind 9; the core reports length and value errors.
-/// # Safety
-/// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_interp_pchip_u(
-    x: *const f64,
-    n_x: usize,
-    y: *const f64,
-    n_y: usize,
-    u_y: *const f64,
-    n_u_y: usize,
-    xq: f64,
-    work: *mut f64,
-    n_work: usize,
-    out: *mut f64,
-    rule_switch: *mut i32,
-    detail: *mut RmInterpErrorDetail,
-) -> i32 {
-    let names = [
-        "x",
-        "n_x",
-        "y",
-        "n_y",
-        "u_y",
-        "n_u_y",
-        "xq",
-        "work",
-        "n_work",
-        "out",
-        "rule_switch",
-    ];
-    // SAFETY: the caller upholds the documented pointer contracts.
-    unsafe {
-        spl_guard(detail, || {
-            let x = spl_rd(x, n_x, "x", &names)?;
-            let y = spl_rd(y, n_y, "y", &names)?;
-            let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
-            let work = spl_wr(work, n_work, "work", &names)?;
-            spl_out(out, "out", &names)?;
-            spl_out(rule_switch, "rule_switch", &names)?;
-            let r = spl_core(
-                &names,
-                ricemath_interp::uncertain::pchip_u(x, y, u_y, xq, work),
-            )?;
-            out.write(r.0);
-            out.add(1).write(r.1);
-            rule_switch.write(i32::from(r.2));
-            Ok(())
-        })
-    }
+/// Generates the PCHIP and Akima value-with-uncertainty exports (`plain`: table uncertainty; `xq`: also of xq).
+macro_rules! uq_export {
+    (@body [$(#[$m:meta])*] $name:ident, $t:ty, $core:ident, [$($u:ident)?]) => {
+        $(#[$m])*
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(
+            x: *const $t, n_x: usize, y: *const $t, n_y: usize, u_y: *const $t, n_u_y: usize,
+            xq: $t, $($u: $t,)? work: *mut $t, n_work: usize, out: *mut $t,
+            rule_switch: *mut i32, detail: *mut RmInterpErrorDetail,
+        ) -> i32 {
+            let names = [
+                "x", "n_x", "y", "n_y", "u_y", "n_u_y", "xq", $(stringify!($u),)?
+                "work", "n_work", "out", "rule_switch",
+            ];
+            // SAFETY: the caller upholds the documented pointer contracts.
+            unsafe {
+                spl_guard(detail, || {
+                    let x = spl_rd(x, n_x, "x", &names)?;
+                    let y = spl_rd(y, n_y, "y", &names)?;
+                    let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
+                    let work = spl_wr(work, n_work, "work", &names)?;
+                    spl_out(out, "out", &names)?;
+                    spl_out(rule_switch, "rule_switch", &names)?;
+                    let r = spl_core(&names, ricemath_interp::uncertain::$core(x, y, u_y, xq, $($u,)? work))?;
+                    out.write(r.0);
+                    out.add(1).write(r.1);
+                    rule_switch.write(i32::from(r.2));
+                    Ok(())
+                })
+            }
+        }
+    };
+    ($(#[$m:meta])* plain, $name:ident, $t:ty, $core:ident) => { uq_export!(@body [$(#[$m])*] $name, $t, $core, []); };
+    ($(#[$m:meta])* xq, $name:ident, $t:ty, $core:ident) => { uq_export!(@body [$(#[$m])*] $name, $t, $core, [u_xq]); };
 }
-/// PCHIP value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for pchip_u.
-/// Null pointers return kind 9; the core reports length and value errors.
-/// # Safety
-/// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_interp_pchip_u_xq(
-    x: *const f64,
-    n_x: usize,
-    y: *const f64,
-    n_y: usize,
-    u_y: *const f64,
-    n_u_y: usize,
-    xq: f64,
-    u_xq: f64,
-    work: *mut f64,
-    n_work: usize,
-    out: *mut f64,
-    rule_switch: *mut i32,
-    detail: *mut RmInterpErrorDetail,
-) -> i32 {
-    let names = [
-        "x",
-        "n_x",
-        "y",
-        "n_y",
-        "u_y",
-        "n_u_y",
-        "xq",
-        "u_xq",
-        "work",
-        "n_work",
-        "out",
-        "rule_switch",
-    ];
-    // SAFETY: the caller upholds the documented pointer contracts.
-    unsafe {
-        spl_guard(detail, || {
-            let x = spl_rd(x, n_x, "x", &names)?;
-            let y = spl_rd(y, n_y, "y", &names)?;
-            let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
-            let work = spl_wr(work, n_work, "work", &names)?;
-            spl_out(out, "out", &names)?;
-            spl_out(rule_switch, "rule_switch", &names)?;
-            let r = spl_core(
-                &names,
-                ricemath_interp::uncertain::pchip_u_xq(x, y, u_y, xq, u_xq, work),
-            )?;
-            out.write(r.0);
-            out.add(1).write(r.1);
-            rule_switch.write(i32::from(r.2));
-            Ok(())
-        })
-    }
-}
-/// Akima value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
-/// Null pointers return kind 9; the core reports length and value errors.
-/// # Safety
-/// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_interp_akima_u(
-    x: *const f64,
-    n_x: usize,
-    y: *const f64,
-    n_y: usize,
-    u_y: *const f64,
-    n_u_y: usize,
-    xq: f64,
-    work: *mut f64,
-    n_work: usize,
-    out: *mut f64,
-    rule_switch: *mut i32,
-    detail: *mut RmInterpErrorDetail,
-) -> i32 {
-    let names = [
-        "x",
-        "n_x",
-        "y",
-        "n_y",
-        "u_y",
-        "n_u_y",
-        "xq",
-        "work",
-        "n_work",
-        "out",
-        "rule_switch",
-    ];
-    // SAFETY: the caller upholds the documented pointer contracts.
-    unsafe {
-        spl_guard(detail, || {
-            let x = spl_rd(x, n_x, "x", &names)?;
-            let y = spl_rd(y, n_y, "y", &names)?;
-            let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
-            let work = spl_wr(work, n_work, "work", &names)?;
-            spl_out(out, "out", &names)?;
-            spl_out(rule_switch, "rule_switch", &names)?;
-            let r = spl_core(
-                &names,
-                ricemath_interp::uncertain::akima_u(x, y, u_y, xq, work),
-            )?;
-            out.write(r.0);
-            out.add(1).write(r.1);
-            rule_switch.write(i32::from(r.2));
-            Ok(())
-        })
-    }
-}
-/// Akima value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for akima_u.
-/// Null pointers return kind 9; the core reports length and value errors.
-/// # Safety
-/// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_interp_akima_u_xq(
-    x: *const f64,
-    n_x: usize,
-    y: *const f64,
-    n_y: usize,
-    u_y: *const f64,
-    n_u_y: usize,
-    xq: f64,
-    u_xq: f64,
-    work: *mut f64,
-    n_work: usize,
-    out: *mut f64,
-    rule_switch: *mut i32,
-    detail: *mut RmInterpErrorDetail,
-) -> i32 {
-    let names = [
-        "x",
-        "n_x",
-        "y",
-        "n_y",
-        "u_y",
-        "n_u_y",
-        "xq",
-        "u_xq",
-        "work",
-        "n_work",
-        "out",
-        "rule_switch",
-    ];
-    // SAFETY: the caller upholds the documented pointer contracts.
-    unsafe {
-        spl_guard(detail, || {
-            let x = spl_rd(x, n_x, "x", &names)?;
-            let y = spl_rd(y, n_y, "y", &names)?;
-            let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
-            let work = spl_wr(work, n_work, "work", &names)?;
-            spl_out(out, "out", &names)?;
-            spl_out(rule_switch, "rule_switch", &names)?;
-            let r = spl_core(
-                &names,
-                ricemath_interp::uncertain::akima_u_xq(x, y, u_y, xq, u_xq, work),
-            )?;
-            out.write(r.0);
-            out.add(1).write(r.1);
-            rule_switch.write(i32::from(r.2));
-            Ok(())
-        })
-    }
-}
+uq_export!(
+    /// PCHIP value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    plain,
+    rm_interp_pchip_u,
+    f64,
+    pchip_u
+);
+uq_export!(
+    /// PCHIP value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for pchip_u.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    xq,
+    rm_interp_pchip_u_xq,
+    f64,
+    pchip_u_xq
+);
+uq_export!(
+    /// Akima value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    plain,
+    rm_interp_akima_u,
+    f64,
+    akima_u
+);
+uq_export!(
+    /// Akima value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for akima_u.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    xq,
+    rm_interp_akima_u_xq,
+    f64,
+    akima_u_xq
+);
 /// Weights of the derivative of order derivative_order at x0 for the nodes: out has n_nodes values.
 /// Null pointers return kind 9; the core reports length and value errors.
 /// # Safety
@@ -3350,215 +3213,43 @@ pub unsafe extern "C" fn rm_interp_covariance_between_cubic_f32(
         })
     }
 }
-/// PCHIP value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
-/// Null pointers return kind 9; the core reports length and value errors.
-/// # Safety
-/// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_interp_pchip_u_f32(
-    x: *const f32,
-    n_x: usize,
-    y: *const f32,
-    n_y: usize,
-    u_y: *const f32,
-    n_u_y: usize,
-    xq: f32,
-    work: *mut f32,
-    n_work: usize,
-    out: *mut f32,
-    rule_switch: *mut i32,
-    detail: *mut RmInterpErrorDetail,
-) -> i32 {
-    let names = [
-        "x",
-        "n_x",
-        "y",
-        "n_y",
-        "u_y",
-        "n_u_y",
-        "xq",
-        "work",
-        "n_work",
-        "out",
-        "rule_switch",
-    ];
-    // SAFETY: the caller upholds the documented pointer contracts.
-    unsafe {
-        spl_guard(detail, || {
-            let x = spl_rd(x, n_x, "x", &names)?;
-            let y = spl_rd(y, n_y, "y", &names)?;
-            let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
-            let work = spl_wr(work, n_work, "work", &names)?;
-            spl_out(out, "out", &names)?;
-            spl_out(rule_switch, "rule_switch", &names)?;
-            let r = spl_core(
-                &names,
-                ricemath_interp::uncertain::pchip_u(x, y, u_y, xq, work),
-            )?;
-            out.write(r.0);
-            out.add(1).write(r.1);
-            rule_switch.write(i32::from(r.2));
-            Ok(())
-        })
-    }
-}
-/// PCHIP value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for pchip_u.
-/// Null pointers return kind 9; the core reports length and value errors.
-/// # Safety
-/// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_interp_pchip_u_xq_f32(
-    x: *const f32,
-    n_x: usize,
-    y: *const f32,
-    n_y: usize,
-    u_y: *const f32,
-    n_u_y: usize,
-    xq: f32,
-    u_xq: f32,
-    work: *mut f32,
-    n_work: usize,
-    out: *mut f32,
-    rule_switch: *mut i32,
-    detail: *mut RmInterpErrorDetail,
-) -> i32 {
-    let names = [
-        "x",
-        "n_x",
-        "y",
-        "n_y",
-        "u_y",
-        "n_u_y",
-        "xq",
-        "u_xq",
-        "work",
-        "n_work",
-        "out",
-        "rule_switch",
-    ];
-    // SAFETY: the caller upholds the documented pointer contracts.
-    unsafe {
-        spl_guard(detail, || {
-            let x = spl_rd(x, n_x, "x", &names)?;
-            let y = spl_rd(y, n_y, "y", &names)?;
-            let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
-            let work = spl_wr(work, n_work, "work", &names)?;
-            spl_out(out, "out", &names)?;
-            spl_out(rule_switch, "rule_switch", &names)?;
-            let r = spl_core(
-                &names,
-                ricemath_interp::uncertain::pchip_u_xq(x, y, u_y, xq, u_xq, work),
-            )?;
-            out.write(r.0);
-            out.add(1).write(r.1);
-            rule_switch.write(i32::from(r.2));
-            Ok(())
-        })
-    }
-}
-/// Akima value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
-/// Null pointers return kind 9; the core reports length and value errors.
-/// # Safety
-/// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_interp_akima_u_f32(
-    x: *const f32,
-    n_x: usize,
-    y: *const f32,
-    n_y: usize,
-    u_y: *const f32,
-    n_u_y: usize,
-    xq: f32,
-    work: *mut f32,
-    n_work: usize,
-    out: *mut f32,
-    rule_switch: *mut i32,
-    detail: *mut RmInterpErrorDetail,
-) -> i32 {
-    let names = [
-        "x",
-        "n_x",
-        "y",
-        "n_y",
-        "u_y",
-        "n_u_y",
-        "xq",
-        "work",
-        "n_work",
-        "out",
-        "rule_switch",
-    ];
-    // SAFETY: the caller upholds the documented pointer contracts.
-    unsafe {
-        spl_guard(detail, || {
-            let x = spl_rd(x, n_x, "x", &names)?;
-            let y = spl_rd(y, n_y, "y", &names)?;
-            let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
-            let work = spl_wr(work, n_work, "work", &names)?;
-            spl_out(out, "out", &names)?;
-            spl_out(rule_switch, "rule_switch", &names)?;
-            let r = spl_core(
-                &names,
-                ricemath_interp::uncertain::akima_u(x, y, u_y, xq, work),
-            )?;
-            out.write(r.0);
-            out.add(1).write(r.1);
-            rule_switch.write(i32::from(r.2));
-            Ok(())
-        })
-    }
-}
-/// Akima value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for akima_u.
-/// Null pointers return kind 9; the core reports length and value errors.
-/// # Safety
-/// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_interp_akima_u_xq_f32(
-    x: *const f32,
-    n_x: usize,
-    y: *const f32,
-    n_y: usize,
-    u_y: *const f32,
-    n_u_y: usize,
-    xq: f32,
-    u_xq: f32,
-    work: *mut f32,
-    n_work: usize,
-    out: *mut f32,
-    rule_switch: *mut i32,
-    detail: *mut RmInterpErrorDetail,
-) -> i32 {
-    let names = [
-        "x",
-        "n_x",
-        "y",
-        "n_y",
-        "u_y",
-        "n_u_y",
-        "xq",
-        "u_xq",
-        "work",
-        "n_work",
-        "out",
-        "rule_switch",
-    ];
-    // SAFETY: the caller upholds the documented pointer contracts.
-    unsafe {
-        spl_guard(detail, || {
-            let x = spl_rd(x, n_x, "x", &names)?;
-            let y = spl_rd(y, n_y, "y", &names)?;
-            let u_y = spl_rd(u_y, n_u_y, "u_y", &names)?;
-            let work = spl_wr(work, n_work, "work", &names)?;
-            spl_out(out, "out", &names)?;
-            spl_out(rule_switch, "rule_switch", &names)?;
-            let r = spl_core(
-                &names,
-                ricemath_interp::uncertain::akima_u_xq(x, y, u_y, xq, u_xq, work),
-            )?;
-            out.write(r.0);
-            out.add(1).write(r.1);
-            rule_switch.write(i32::from(r.2));
-            Ok(())
-        })
-    }
-}
+uq_export!(
+    /// PCHIP value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    plain,
+    rm_interp_pchip_u_f32,
+    f32,
+    pchip_u
+);
+uq_export!(
+    /// PCHIP value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for pchip_u.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    xq,
+    rm_interp_pchip_u_xq_f32,
+    f32,
+    pchip_u_xq
+);
+uq_export!(
+    /// Akima value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    plain,
+    rm_interp_akima_u_f32,
+    f32,
+    akima_u
+);
+uq_export!(
+    /// Akima value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for akima_u.
+    /// Null pointers return kind 9; the core reports length and value errors.
+    /// # Safety
+    /// As for the other exports: pointers are live and aligned; writable arrays are disjoint; `detail` is null or exclusive.
+    xq,
+    rm_interp_akima_u_xq_f32,
+    f32,
+    akima_u_xq
+);
