@@ -32,6 +32,7 @@ fn triple<T: Float>(out: &mut Vec<f64>, (v, u, s): (T, T, bool)) {
 }
 
 /// Run one of the functions 43 to 64.
+#[expect(clippy::too_many_lines, reason = "one dispatch table over the function numbers")]
 pub(crate) fn call<T: Float>(
     function: u32,
     code: i32,
@@ -138,7 +139,7 @@ pub(crate) fn call<T: Float>(
             let u = take(rest, n).0;
             out.push(un::covariance_between_linear(x, u, t(0), t(1))?.to_f64());
         }
-        57 | 58 | 59 | 60 => {
+        57..=60 => {
             let mut work = vec![T::ZERO; 5 * n];
             if function == 60 {
                 let u = take(rest, n).0;
@@ -202,8 +203,11 @@ pub(crate) fn stencil(code: i32, args: &[f64], out: &mut Vec<f64>) -> Result<(),
         _ => return Err(Fault::BadCall("stencil kind must be 0, 1 or 2")),
     };
     let mut w = [0.0_f64; 64];
-    let n = fd::fd_stencil_uniform(count(args[0])?, count(args[1])?, kind, &mut w)
+    let (Some(&a0), Some(&a1)) = (args.first(), args.get(1)) else {
+        return Err(Fault::BadCall("too few fixed arguments"));
+    };
+    let n = fd::fd_stencil_uniform(count(a0)?, count(a1)?, kind, &mut w)
         .map_err(|e: Error| Fault::Core(e))?;
-    out.extend_from_slice(&w[..n.min(64)]);
+    out.extend_from_slice(w.get(..n.min(64)).unwrap_or(&[]));
     Ok(())
 }
