@@ -214,6 +214,11 @@ console.log(interp.version);
 console.log(interp.f64.linearEval([0, 1, 3], [1, 3, 2], 0.5));
 ```
 
+## Rational approximation (AAA)
+
+The module has the functions 43 to 45: `aaa_work_len`, `aaa_fit` and `aaa_eval`. In JavaScript they are `aaaWorkLen(n, maxDegree)`, `aaaFit(z, f, tolerance, maxDegree)` and `aaaEval(fit, x)`. `z` are finite and all different; `f` has the same length; `tolerance` is finite and 0 or more; `maxDegree` is 1 to 60. `aaaFit` gives a `Float64Array` of 3 m numbers: the support points, their values, then the weights. `aaaEval` gives the value at `x`. The errors are those of the Rust functions. Example: `m.f64.aaaEval(m.f64.aaaFit([0,1,2,3,4,5],[1,1/2,1/3,1/4,1/5,1/6],1e-12,5),2.5).toFixed(6)` gives `0.285714`. The test is `wasm/tests/aaa.mjs`; it replays `tests/aaa_data/aaa.tsv` and checks this example.
+
+
 ## Rational interpolation without poles
 
 The module has the functions 39 to 42: `floater_hormann_weights`, `barycentric_rational_eval`, `barycentric_rational_derivative` and `floater_hormann`. In JavaScript they are `floaterHormannWeights(x, d)`, `barycentricRationalEval(x, y, w, t, extrapolate)`, `barycentricRationalDerivative(...)` and `floaterHormann(x, y, d, t, extrapolate)`. `x` is strictly increasing; `d` is an integer from 0 to n-1. The errors are those of the Rust functions. Example: `m.f64.floaterHormann([0,1,2,3,4],[0,1,4,9,16],4,2.5)` gives `6.25`. The test is `wasm/tests/rational.mjs`.

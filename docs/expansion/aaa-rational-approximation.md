@@ -2,7 +2,7 @@
 
 Module `ricemath_interp::aaa` (`src/aaa.rs`). Later tasks for other languages read the signatures
 below. No item is re-exported at the crate root. No present function, type or result changed.
-The C library and Python have the functions now (see "Languages" below).
+The C library, Python, Go, Ada, WebAssembly and JavaScript, and Excel have the functions now (see "Languages" below).
 
 ## Signatures
 
@@ -62,4 +62,8 @@ Reference values: `tools/oracle/gen_aaa.py` (mpmath, 60 digits; `tests/aaa_data/
 |---|---|
 | C (`capi/`) | `rm_interp_aaa_work_len`, `rm_interp_aaa_fit`, `rm_interp_aaa_eval` and the `_f32` forms of fit and eval. Test: `capi/tests/aaa.rs`. |
 | Python (ctypes) | `aaa_work_len`, `aaa_fit`, `aaa_eval` and the `_f32` forms. Test: `python/tests/test_aaa.py`. The pyo3 module does not have them. |
-| C#, Java, Perl, MATLAB and Octave, R, Fortran, COBOL, Excel | Not yet. A later task adds them over the C functions. |
+| Go (`go/`) | `AaaWorkLen`, `AaaFit`, `AaaEval`. Test: `go/aaa_test.go`. |
+| Ada (`ada/`) | `Work_Len`, `Fit`, `Eval` in `RiceMath_Interp.Aaa`. Test: `Check_Aaa` in `ada/tests`. |
+| WebAssembly and JavaScript (`wasm/`) | `aaaWorkLen`, `aaaFit`, `aaaEval` (functions 43 to 45). Test: `wasm/tests/aaa.mjs`. |
+| Excel (`excel/`) | `AAA_FIT` and `AAA_EVAL`. `aaa_work_len` is not a worksheet function: the add-in makes the work space. Test: `excel/tests/page-examples.test.ts`. |
+| C#, Java, Perl, MATLAB and Octave, R, Fortran, COBOL | Not yet. A later task adds them over the C functions. |

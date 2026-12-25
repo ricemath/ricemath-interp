@@ -1,8 +1,8 @@
 package interp
 
 import (
-	"fmt"
 	"errors"
+	"fmt"
 	"math"
 	"os"
 	"strconv"
