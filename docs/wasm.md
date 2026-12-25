@@ -214,6 +214,10 @@ console.log(interp.version);
 console.log(interp.f64.linearEval([0, 1, 3], [1, 3, 2], 0.5));
 ```
 
+## Rational interpolation without poles
+
+The module has the functions 39 to 42: `floater_hormann_weights`, `barycentric_rational_eval`, `barycentric_rational_derivative` and `floater_hormann`. In JavaScript they are `floaterHormannWeights(x, d)`, `barycentricRationalEval(x, y, w, t, extrapolate)`, `barycentricRationalDerivative(...)` and `floaterHormann(x, y, d, t, extrapolate)`. `x` is strictly increasing; `d` is an integer from 0 to n-1. The errors are those of the Rust functions. Example: `m.f64.floaterHormann([0,1,2,3,4],[0,1,4,9,16],4,2.5)` gives `6.25`. The test is `wasm/tests/rational.mjs`.
+
 ## Rules
 
 - One instance is for one thread.

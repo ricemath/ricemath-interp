@@ -1692,6 +1692,8 @@ assert!((u - 0.1_f64).abs() < 1e-13);
 
 These functions are in the module `ricemath_interp::aaa`. They fit a rational function (a ratio of two polynomials) to samples with the AAA method. This suits a function that has poles. Use `use ricemath_interp::aaa::{...}`. Call `aaa_fit` once, then `aaa_eval` for each point. A tolerance that is below the noise of the data gives poles that mean nothing: the fit then shows false pole pairs, and this version does not remove them. This version has no `aaa_poles` function, because the crate has no code for eigenvalues.
 
+**In C and Python:** C has `rm_interp_aaa_work_len`, `rm_interp_aaa_fit` and `rm_interp_aaa_eval`, each also with the `_f32` suffix for fit and eval. They give a status code, the error detail and use your buffers. Python has `aaa_work_len`, `aaa_fit` and `aaa_eval` (plain call: `fit = aaa_fit(z, f, 1e-13, 4)`, then `aaa_eval(fit, 0.25)`). The other languages do not have these functions yet.
+
 #### aaa_work_len
 
 **In plain words:** Tells you how long the `work` slice must be for the fit.
