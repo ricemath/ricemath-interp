@@ -86,7 +86,9 @@ await test("Given the reference stencils, when FD_WEIGHTS_ALL_ORDERS runs, then 
     const all = fd_weights_all_orders(Number(f[1]), nodes, order);
     assert.equal(all.length, order + 1);
     const scale = Math.max(...want.map(Math.abs));
-    want.forEach((w, i): void => near(all[order]?.[i], w, 1e-12 * scale, `case ${f[0] ?? ""}`));
+    want.forEach((w, i): void => {
+      near(all[order]?.[i], w, 1e-12 * scale, `case ${f[0] ?? ""}`);
+    });
     assert.deepEqual(all[order], fd_weights(Number(f[1]), nodes, order)[0]);
     checked += 1;
   }
@@ -110,9 +112,13 @@ await test("Given samples of a quadratic, when DERIVATIVE_SAMPLED runs, then eac
   const ys = [xs[0]?.map((v): number => v * v) ?? []];
   const d = derivative_sampled(xs, ys, 1, 3);
   assert.equal(d.length, 1);
-  xs[0]?.forEach((v, i): void => near(d[0]?.[i], 2 * v, 1e-12, `node ${String(v)}`));
+  xs[0]?.forEach((v, i): void => {
+    near(d[0]?.[i], 2 * v, 1e-12, `node ${String(v)}`);
+  });
   const d2 = derivative_sampled(xs, ys, 2, 4);
-  d2[0]?.forEach((v): void => near(v, 2, 1e-11, "second derivative"));
+  d2[0]?.forEach((v): void => {
+    near(v, 2, 1e-11, "second derivative");
+  });
   const r = derivative_sampled_u(xs, ys, [[0.1, 0.1, 0.1, 0.1, 0.1, 0.1]], 1, 3);
   assert.equal(r.length, 2);
   assert.deepEqual(r[0], d[0]);
