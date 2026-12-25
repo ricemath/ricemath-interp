@@ -32,7 +32,7 @@ Cuts of the plan row NUM-5, written here as the plan asks:
   15-hardware-targets.md asks for, scalar only).
 
 Later, not in 0.1: periodic B-spline interpolation (B-splines of degree 0 to 7 are in the Rust crate: `docs/expansion/b-splines-rs.md`; the cubic smoothing splines are in the Rust crate too: `docs/expansion/smoothing-splines-rs.md`); natural-neighbour interpolation (RBF and inverse-distance weighting are in the Rust crate); monotone 2-D
-methods; the upstream families AAA, Krogh and Lagrange interpolators, the class FloaterHormannInterpolator (its functions are in the Rust crate: `docs/expansion/floater-hormann-rational.md`; no class added), approximate_taylor_polynomial and pade (rational and polynomial interpolation; classified later, not in 0.1, no function added); 2-D integrals; the inverse problem (the point for a given value); SIMD batch paths; the Python package
+methods; the upstream families AAA, Krogh and Lagrange interpolators, the barycentric class FloaterHormannInterpolator (its functions are in the Rust crate: `docs/expansion/floater-hormann-rational.md`; no class added), approximate_taylor_polynomial and pade (rational and polynomial interpolation; classified later, not in 0.1, no function added); 2-D integrals; the inverse problem (the point for a given value); SIMD batch paths; the Python package
 (its own repository), other languages; the platform matrix of the owner decision of 2026-11-28 (a
 row of its own after 0.1).
 

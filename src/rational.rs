@@ -66,7 +66,7 @@ fn count<T: Float>(n: usize) -> T {
 ///
 /// # Citation
 /// - source: `Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315`
-/// - locator: `missing`
+/// - locator: `task text, item 1 (weights, r(t) and r'(t) formulas)`
 /// - read: `via`
 /// - via: `this task (INTERP-FLOATER-HORMANN-RATIONAL-RS), docs/expansion/floater-hormann-rational.md`
 pub fn floater_hormann_weights<T: Float>(x: &[T], d: usize, w: &mut [T]) -> Result<(), Error> {
@@ -182,7 +182,7 @@ fn check_eval<T: Float>(
 ///
 /// # Citation
 /// - source: `Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315`
-/// - locator: `missing`
+/// - locator: `task text, item 1 (weights, r(t) and r'(t) formulas)`
 /// - read: `via`
 /// - via: `this task (INTERP-FLOATER-HORMANN-RATIONAL-RS), docs/expansion/floater-hormann-rational.md`
 pub fn barycentric_rational_eval<T: Float>(
@@ -250,7 +250,7 @@ pub fn barycentric_rational_eval<T: Float>(
 ///
 /// # Citation
 /// - source: `Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315`
-/// - locator: `missing`
+/// - locator: `task text, item 1 (weights, r(t) and r'(t) formulas)`
 /// - read: `via`
 /// - via: `this task (INTERP-FLOATER-HORMANN-RATIONAL-RS), docs/expansion/floater-hormann-rational.md`
 pub fn barycentric_rational_derivative<T: Float>(
@@ -329,7 +329,7 @@ pub fn barycentric_rational_derivative<T: Float>(
 ///
 /// # Citation
 /// - source: `Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315`
-/// - locator: `missing`
+/// - locator: `task text, item 1 (weights, r(t) and r'(t) formulas)`
 /// - read: `via`
 /// - via: `this task (INTERP-FLOATER-HORMANN-RATIONAL-RS), docs/expansion/floater-hormann-rational.md`
 pub fn floater_hormann<T: Float>(
