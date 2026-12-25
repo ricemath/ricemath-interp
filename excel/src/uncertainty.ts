@@ -63,7 +63,9 @@ export function fd_weights_all_orders(x0: number, nodes: Range, max_order: numbe
     const flat = Array.from(
       engine().f64.fdWeightsAllOrders(x0, nodes.flat(), whole("max_order", max_order)),
     );
-    return Array.from({ length: flat.length / n }, (_, m): number[] => flat.slice(m * n, (m + 1) * n));
+    return Array.from({ length: flat.length / n }, (_, m): number[] =>
+      flat.slice(m * n, (m + 1) * n),
+    );
   });
 }
 /** Find the weights of a standard finite-difference stencil for data with spacing 1.
@@ -76,7 +78,11 @@ export function fd_stencil_uniform(order: number, accuracy: number, kind: number
   return call(() => {
     const k = (["central", "forward", "backward"] as const)[whole("kind", kind)];
     if (k === undefined) throw new InterpError(STATUS.BAD_CALL, "bad_call", { input: "kind" });
-    return [Array.from(engine().f64.fdStencilUniform(whole("order", order), whole("accuracy", accuracy), k))];
+    return [
+      Array.from(
+        engine().f64.fdStencilUniform(whole("order", order), whole("accuracy", accuracy), k),
+      ),
+    ];
   });
 }
 /** Find the derivative of sampled data at every node.
@@ -88,7 +94,14 @@ export function fd_stencil_uniform(order: number, accuracy: number, kind: number
  * @returns One row with the derivative at each node, in y per x^order. */
 export function derivative_sampled(x: Range, y: Range, order: number, points: number): Range {
   return call(() => [
-    Array.from(engine().f64.derivativeSampled(x.flat(), y.flat(), whole("order", order), whole("points", points))),
+    Array.from(
+      engine().f64.derivativeSampled(
+        x.flat(),
+        y.flat(),
+        whole("order", order),
+        whole("points", points),
+      ),
+    ),
   ]);
 }
 /** Find the derivative of sampled data at every node, with its uncertainty.
@@ -99,9 +112,21 @@ export function derivative_sampled(x: Range, y: Range, order: number, points: nu
  * @param order Derivative order, integer at least 1 (dimensionless).
  * @param points Stencil size, integer from order+1 to 32 and not more than the node count (dimensionless).
  * @returns Two rows: the derivative at each node, then its standard uncertainty, in y per x^order. */
-export function derivative_sampled_u(x: Range, y: Range, u: Range, order: number, points: number): Range {
+export function derivative_sampled_u(
+  x: Range,
+  y: Range,
+  u: Range,
+  order: number,
+  points: number,
+): Range {
   return call(() => {
-    const r = engine().f64.derivativeSampledU(x.flat(), y.flat(), u.flat(), whole("order", order), whole("points", points));
+    const r = engine().f64.derivativeSampledU(
+      x.flat(),
+      y.flat(),
+      u.flat(),
+      whole("order", order),
+      whole("points", points),
+    );
     return [Array.from(r.value), Array.from(r.uncertainty)];
   });
 }
@@ -181,7 +206,9 @@ export function cubic_u_cov(x: Range, y: Range, cov: Range, xq: number, end = 0)
  * @param end Dimensionless integer: 0 not-a-knot ends (default), 1 natural ends.
  * @returns One row of two cells: the value in y units, then its standard uncertainty in y units. */
 export function cubic_u_xq(x: Range, y: Range, u: Range, xq: number, u_xq: number, end = 0): Range {
-  return call(() => pair(engine().f64.cubicUXq(x.flat(), y.flat(), u.flat(), xq, u_xq, endOf(end))));
+  return call(() =>
+    pair(engine().f64.cubicUXq(x.flat(), y.flat(), u.flat(), xq, u_xq, endOf(end))),
+  );
 }
 /** Find the covariance of two cubic spline interpolations at two query points, from independent table errors.
  * @customfunction COVARIANCE_BETWEEN_CUBIC
@@ -191,7 +218,13 @@ export function cubic_u_xq(x: Range, y: Range, u: Range, xq: number, u_xq: numbe
  * @param xq2 Second query point in x units.
  * @param end Dimensionless integer: 0 not-a-knot ends (default), 1 natural ends.
  * @returns The covariance in y units squared. */
-export function covariance_between_cubic(x: Range, u: Range, xq1: number, xq2: number, end = 0): number {
+export function covariance_between_cubic(
+  x: Range,
+  u: Range,
+  xq1: number,
+  xq2: number,
+  end = 0,
+): number {
   return call(() => engine().f64.covarianceBetweenCubic(x.flat(), u.flat(), xq1, xq2, endOf(end)));
 }
 /** Interpolate with PCHIP and find the uncertainty of the result from the table values and from the query point.
@@ -224,9 +257,21 @@ export function akima_u_xq(x: Range, y: Range, u: Range, xq: number, u_xq: numbe
  * @param order Derivative order, integer at least 1 (dimensionless).
  * @param points Stencil size, integer from order+1 to 32 and not more than the node count (dimensionless).
  * @returns The derivative at xq, in y per x^order. */
-export function derivative_at(x: Range, y: Range, xq: number, order: number, points: number): number {
+export function derivative_at(
+  x: Range,
+  y: Range,
+  xq: number,
+  order: number,
+  points: number,
+): number {
   return call(() =>
-    engine().f64.derivativeAt(x.flat(), y.flat(), xq, whole("order", order), whole("points", points)),
+    engine().f64.derivativeAt(
+      x.flat(),
+      y.flat(),
+      xq,
+      whole("order", order),
+      whole("points", points),
+    ),
   );
 }
 /** Find the derivative of sampled data at one query point, with its uncertainty.
@@ -238,8 +283,24 @@ export function derivative_at(x: Range, y: Range, xq: number, order: number, poi
  * @param order Derivative order, integer at least 1 (dimensionless).
  * @param points Stencil size, integer from order+1 to 32 and not more than the node count (dimensionless).
  * @returns One row of two cells: the derivative at xq, then its standard uncertainty, in y per x^order. */
-export function derivative_at_u(x: Range, y: Range, u: Range, xq: number, order: number, points: number): Range {
+export function derivative_at_u(
+  x: Range,
+  y: Range,
+  u: Range,
+  xq: number,
+  order: number,
+  points: number,
+): Range {
   return call(() =>
-    pair(engine().f64.derivativeAtU(x.flat(), y.flat(), u.flat(), xq, whole("order", order), whole("points", points))),
+    pair(
+      engine().f64.derivativeAtU(
+        x.flat(),
+        y.flat(),
+        u.flat(),
+        xq,
+        whole("order", order),
+        whole("points", points),
+      ),
+    ),
   );
 }

@@ -8,6 +8,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 - New in Go (`LinearValuesSorted`, `CubicValuesSorted`), in Ada (`Batch.Linear_Values_Sorted`, `Batch.Cubic_Values_Sorted`; `aaa_fit`, `bspline_value` and the three smoothing-spline functions are `Aaa.Fit`, `Bspline.Value_At` and `Smoothing.Fit_Lambda`, `Fit_Sse`, `Fit_Gcv`) and in Excel (the uncertainty, covariance, influence-weight, finite-difference, `derivative_sampled` and `noise_gain` functions). Each language test reads the C header and fails when a function is missing.
 
+### More functions in Fortran (unreleased)
+
+- New in Fortran (module `ricemath_interp_more`): the AAA, finite-difference, uncertainty, grid and scattered-point functions of the C header, in double precision. A test reads the C header and fails when a function is not there.
+
 ### Tests need only Rust
 
 - `cargo test` now passes on a computer that has only Rust: a test that needs `python3`, `cc` or `git` prints a SKIP line and returns when the program is missing. The gate sets `RICEMATH_REPO_TESTS=1`, so there a missing program is an error.
