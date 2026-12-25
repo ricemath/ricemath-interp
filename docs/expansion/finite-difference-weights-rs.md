@@ -72,3 +72,7 @@ within 1e-15. The `f32` versions are the same generic functions (checked at 1e-5
 - No draft of `docs/sverif/proposed/` names this job (`cubic_derivative_sorted` is the derivative of a spline),
   so no draft was moved and no name was merged.
 - `capi/` and the language folders: the next tasks.
+
+## Languages that have these functions now
+
+C (`capi/`), Java (`java/`) and Python with ctypes (`python/`). Not yet: C#, the pyo3 module, Perl, MATLAB and Octave, R, Fortran, COBOL, Excel XLL (they follow in later runs).

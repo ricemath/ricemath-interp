@@ -761,6 +761,12 @@ printf("%d: %g %g %g\n", (int)status, out[0], out[1], out[2]);
 
 - **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.
 
+## Derivatives and values with uncertainty
+
+The header has 44 more functions (22 for `double`, 22 with the suffix `_f32`). They give finite-difference weights (`rm_interp_fd_weights`, `rm_interp_fd_weights_all_orders`, `rm_interp_fd_stencil_uniform`), derivatives of sampled data (`rm_interp_derivative_sampled`, `rm_interp_derivative_at`, and the forms `_u` with uncertainty), `rm_interp_noise_gain`, the influence weights of linear and cubic interpolation, and linear, cubic, PCHIP and Akima values with uncertainty (`rm_interp_linear_u`, `rm_interp_cubic_u`, `rm_interp_pchip_u`, `rm_interp_akima_u` with the forms `_cov` and `_xq`), and the covariance of two values.
+
+Every array has its own length `n_<name>`. The function returns a status code and fills `detail` as the other functions do. A result with an uncertainty goes to `out` with 2 values (value, uncertainty). PCHIP and Akima also write `*rule_switch` (1 when the slope rule switches). A null pointer gives kind 9. The units are those of the Rust functions: a derivative of order `m` is in `Y/X^m`. The tests `capi/tests/derivs_uncertain.rs` replay `tests/fd_weights_data` and `tests/uncertain_data`.
+
 ## Errors
 
 Each computing call returns 0 on success. On error it returns `kind + 256 * (position + 1)`. The kind is the status number below. The position is the zero-based place of the bad argument in the argument list of the C function, including the outputs. When no argument fits, the code is the kind alone.

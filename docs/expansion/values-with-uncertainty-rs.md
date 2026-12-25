@@ -64,3 +64,7 @@ The third element of the PCHIP and Akima results is `rule_switch`.
 - `cubic_u_cov` with an uncertain `xq`: use `cubic_u_xq` or `cubic_u_cov`.
 - The uncertainty type of ricemath-core: this crate does not use it today.
 - `capi/` and the language folders: the next tasks.
+
+## Languages that have these functions now
+
+C (`capi/`), Java (`java/`) and Python with ctypes (`python/`). Not yet: C#, the pyo3 module, Perl, MATLAB and Octave, R, Fortran, COBOL, Excel XLL.
