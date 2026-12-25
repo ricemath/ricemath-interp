@@ -262,6 +262,97 @@ int32_t rm_interp_smoothing_spline_sse_f32(const float *x, const float *y, const
 /* The argument ignored is unused: lambda is chosen by generalized cross-validation. */
 int32_t rm_interp_smoothing_spline_gcv_f32(const float *x, const float *y, const float *w, size_t n, float ignored, float *fit, float *slopes, float *work, size_t nwork, float *info, rm_interp_error_detail *detail);
 
+/* Derivatives and values with uncertainty (double). Every array has its own length n_<name>; the core checks the length rules. Status 0 writes the outputs. */
+/* Weights of the derivative of order derivative_order at x0 for the nodes: out has n_nodes values. */
+int32_t rm_interp_fd_weights(double x0, const double *nodes, size_t n_nodes, size_t derivative_order, double *out, size_t n_out, double *work, size_t n_work, rm_interp_error_detail *detail);
+/* Weights of all orders 0..=max_order: out has (max_order+1)*n_nodes values, row m for order m. */
+int32_t rm_interp_fd_weights_all_orders(double x0, const double *nodes, size_t n_nodes, size_t max_order, double *out, size_t n_out, rm_interp_error_detail *detail);
+/* Weights of a standard stencil on spacing 1 (kind 0 central, 1 forward, 2 backward); *count gets the number of points. */
+int32_t rm_interp_fd_stencil_uniform(size_t derivative_order, size_t accuracy_order, int32_t kind, double *out, size_t n_out, size_t *count, rm_interp_error_detail *detail);
+/* Derivative of sampled data at every sample: out has n_x values. */
+int32_t rm_interp_derivative_sampled(const double *x, size_t n_x, const double *y, size_t n_y, size_t derivative_order, size_t points, double *out, size_t n_out, rm_interp_error_detail *detail);
+/* Derivative of sampled data at xq (inside the data); out: 1 value. */
+int32_t rm_interp_derivative_at(const double *x, size_t n_x, const double *y, size_t n_y, double xq, size_t derivative_order, size_t points, double *out, rm_interp_error_detail *detail);
+/* Derivative and its uncertainty at every sample: out and out_u have n_x values. */
+int32_t rm_interp_derivative_sampled_u(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, size_t derivative_order, size_t points, double *out, size_t n_out, double *out_u, size_t n_out_u, rm_interp_error_detail *detail);
+/* Derivative and its uncertainty at xq; out: 2 values (value, uncertainty). */
+int32_t rm_interp_derivative_at_u(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, double xq, size_t derivative_order, size_t points, double *out, rm_interp_error_detail *detail);
+/* Noise gain sqrt(sum w^2) of a weight table; out: 1 value. */
+int32_t rm_interp_noise_gain(const double *weights, size_t n_weights, double *out, rm_interp_error_detail *detail);
+/* Weights of the table values for linear interpolation at xq: out has n_x values. */
+int32_t rm_interp_influence_weights_linear(const double *x, size_t n_x, double xq, double *out, size_t n_out, rm_interp_error_detail *detail);
+/* Weights of the table values for the cubic spline at xq: out has n_x values; work needs 3*n_x. */
+int32_t rm_interp_influence_weights_cubic(const double *x, size_t n_x, rm_interp_end end, double xq, double *out, size_t n_out, double *work, size_t n_work, rm_interp_error_detail *detail);
+/* Linear interpolation with uncertainty from independent u_y; out: 2 values (value, uncertainty). */
+int32_t rm_interp_linear_u(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, double xq, double *out, rm_interp_error_detail *detail);
+/* Linear interpolation with uncertainty from a covariance matrix (n_x*n_x, row-major); out: 2 values. */
+int32_t rm_interp_linear_u_cov(const double *x, size_t n_x, const double *y, size_t n_y, const double *cov, size_t n_cov, double xq, double *out, rm_interp_error_detail *detail);
+/* Linear interpolation with uncertainty of the table and of xq; out: 2 values. */
+int32_t rm_interp_linear_u_xq(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, double xq, double u_xq, double *out, rm_interp_error_detail *detail);
+/* Covariance of the linear values at xq1 and xq2; out: 1 value. */
+int32_t rm_interp_covariance_between_linear(const double *x, size_t n_x, const double *u_y, size_t n_u_y, double xq1, double xq2, double *out, rm_interp_error_detail *detail);
+/* Cubic spline value with uncertainty; work needs 4*n_x; out: 2 values. */
+int32_t rm_interp_cubic_u(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, rm_interp_end end, double xq, double *work, size_t n_work, double *out, rm_interp_error_detail *detail);
+/* Cubic spline value with uncertainty from a covariance matrix (n_x*n_x); work needs 4*n_x; out: 2 values. */
+int32_t rm_interp_cubic_u_cov(const double *x, size_t n_x, const double *y, size_t n_y, const double *cov, size_t n_cov, rm_interp_end end, double xq, double *work, size_t n_work, double *out, rm_interp_error_detail *detail);
+/* Cubic spline value with uncertainty of the table and of xq; work needs 4*n_x; out: 2 values. */
+int32_t rm_interp_cubic_u_xq(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, rm_interp_end end, double xq, double u_xq, double *work, size_t n_work, double *out, rm_interp_error_detail *detail);
+/* Covariance of the cubic spline values at xq1 and xq2; work needs 5*n_x; out: 1 value. */
+int32_t rm_interp_covariance_between_cubic(const double *x, size_t n_x, const double *u_y, size_t n_u_y, rm_interp_end end, double xq1, double xq2, double *work, size_t n_work, double *out, rm_interp_error_detail *detail);
+/* PCHIP value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches. */
+int32_t rm_interp_pchip_u(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, double xq, double *work, size_t n_work, double *out, int32_t *rule_switch, rm_interp_error_detail *detail);
+/* PCHIP value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for pchip_u. */
+int32_t rm_interp_pchip_u_xq(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, double xq, double u_xq, double *work, size_t n_work, double *out, int32_t *rule_switch, rm_interp_error_detail *detail);
+/* Akima value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches. */
+int32_t rm_interp_akima_u(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, double xq, double *work, size_t n_work, double *out, int32_t *rule_switch, rm_interp_error_detail *detail);
+/* Akima value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for akima_u. */
+int32_t rm_interp_akima_u_xq(const double *x, size_t n_x, const double *y, size_t n_y, const double *u_y, size_t n_u_y, double xq, double u_xq, double *work, size_t n_work, double *out, int32_t *rule_switch, rm_interp_error_detail *detail);
+/* Derivatives and values with uncertainty (float). Every array has its own length n_<name>; the core checks the length rules. Status 0 writes the outputs. */
+/* Weights of the derivative of order derivative_order at x0 for the nodes: out has n_nodes values. */
+int32_t rm_interp_fd_weights_f32(float x0, const float *nodes, size_t n_nodes, size_t derivative_order, float *out, size_t n_out, float *work, size_t n_work, rm_interp_error_detail *detail);
+/* Weights of all orders 0..=max_order: out has (max_order+1)*n_nodes values, row m for order m. */
+int32_t rm_interp_fd_weights_all_orders_f32(float x0, const float *nodes, size_t n_nodes, size_t max_order, float *out, size_t n_out, rm_interp_error_detail *detail);
+/* Weights of a standard stencil on spacing 1 (kind 0 central, 1 forward, 2 backward); *count gets the number of points. */
+int32_t rm_interp_fd_stencil_uniform_f32(size_t derivative_order, size_t accuracy_order, int32_t kind, float *out, size_t n_out, size_t *count, rm_interp_error_detail *detail);
+/* Derivative of sampled data at every sample: out has n_x values. */
+int32_t rm_interp_derivative_sampled_f32(const float *x, size_t n_x, const float *y, size_t n_y, size_t derivative_order, size_t points, float *out, size_t n_out, rm_interp_error_detail *detail);
+/* Derivative of sampled data at xq (inside the data); out: 1 value. */
+int32_t rm_interp_derivative_at_f32(const float *x, size_t n_x, const float *y, size_t n_y, float xq, size_t derivative_order, size_t points, float *out, rm_interp_error_detail *detail);
+/* Derivative and its uncertainty at every sample: out and out_u have n_x values. */
+int32_t rm_interp_derivative_sampled_u_f32(const float *x, size_t n_x, const float *y, size_t n_y, const float *u_y, size_t n_u_y, size_t derivative_order, size_t points, float *out, size_t n_out, float *out_u, size_t n_out_u, rm_interp_error_detail *detail);
+/* Derivative and its uncertainty at xq; out: 2 values (value, uncertainty). */
+int32_t rm_interp_derivative_at_u_f32(const float *x, size_t n_x, const float *y, size_t n_y, const float *u_y, size_t n_u_y, float xq, size_t derivative_order, size_t points, float *out, rm_interp_error_detail *detail);
+/* Noise gain sqrt(sum w^2) of a weight table; out: 1 value. */
+int32_t rm_interp_noise_gain_f32(const float *weights, size_t n_weights, float *out, rm_interp_error_detail *detail);
+/* Weights of the table values for linear interpolation at xq: out has n_x values. */
+int32_t rm_interp_influence_weights_linear_f32(const float *x, size_t n_x, float xq, float *out, size_t n_out, rm_interp_error_detail *detail);
+/* Weights of the table values for the cubic spline at xq: out has n_x values; work needs 3*n_x. */
+int32_t rm_interp_influence_weights_cubic_f32(const float *x, size_t n_x, rm_interp_end_f32 end, float xq, float *out, size_t n_out, float *work, size_t n_work, rm_interp_error_detail *detail);
+/* Linear interpolation with uncertainty from independent u_y; out: 2 values (value, uncertainty). */
+int32_t rm_interp_linear_u_f32(const float *x, size_t n_x, const float *y, size_t n_y, const float *u_y, size_t n_u_y, float xq, float *out, rm_interp_error_detail *detail);
+/* Linear interpolation with uncertainty from a covariance matrix (n_x*n_x, row-major); out: 2 values. */
+int32_t rm_interp_linear_u_cov_f32(const float *x, size_t n_x, const float *y, size_t n_y, const float *cov, size_t n_cov, float xq, float *out, rm_interp_error_detail *detail);
+/* Linear interpolation with uncertainty of the table and of xq; out: 2 values. */
+int32_t rm_interp_linear_u_xq_f32(const float *x, size_t n_x, const float *y, size_t n_y, const float *u_y, size_t n_u_y, float xq, float u_xq, float *out, rm_interp_error_detail *detail);
+/* Covariance of the linear values at xq1 and xq2; out: 1 value. */
+int32_t rm_interp_covariance_between_linear_f32(const float *x, size_t n_x, const float *u_y, size_t n_u_y, float xq1, float xq2, float *out, rm_interp_error_detail *detail);
+/* Cubic spline value with uncertainty; work needs 4*n_x; out: 2 values. */
+int32_t rm_interp_cubic_u_f32(const float *x, size_t n_x, const float *y, size_t n_y, const float *u_y, size_t n_u_y, rm_interp_end_f32 end, float xq, float *work, size_t n_work, float *out, rm_interp_error_detail *detail);
+/* Cubic spline value with uncertainty from a covariance matrix (n_x*n_x); work needs 4*n_x; out: 2 values. */
+int32_t rm_interp_cubic_u_cov_f32(const float *x, size_t n_x, const float *y, size_t n_y, const float *cov, size_t n_cov, rm_interp_end_f32 end, float xq, float *work, size_t n_work, float *out, rm_interp_error_detail *detail);
+/* Cubic spline value with uncertainty of the table and of xq; work needs 4*n_x; out: 2 values. */
+int32_t rm_interp_cubic_u_xq_f32(const float *x, size_t n_x, const float *y, size_t n_y, const float *u_y, size_t n_u_y, rm_interp_end_f32 end, float xq, float u_xq, float *work, size_t n_work, float *out, rm_interp_error_detail *detail);
+/* Covariance of the cubic spline values at xq1 and xq2; work needs 5*n_x; out: 1 value. */
+int32_t rm_interp_covariance_between_cubic_f32(const float *x, size_t n_x, const float *u_y, size_t n_u_y, rm_interp_end_f32 end, float xq1, float xq2, float *work, size_t n_work, float *out, rm_interp_error_detail *detail);
+/* PCHIP value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches. */
+int32_t rm_interp_pchip_u_f32(const float *x, size_t n_x, const float *y, size_t n_y, const float *u_y, size_t n_u_y, float xq, float *work, size_t n_work, float *out, int32_t *rule_switch, rm_interp_error_detail *detail);
+/* PCHIP value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for pchip_u. */
+int32_t rm_interp_pchip_u_xq_f32(const float *x, size_t n_x, const float *y, size_t n_y, const float *u_y, size_t n_u_y, float xq, float u_xq, float *work, size_t n_work, float *out, int32_t *rule_switch, rm_interp_error_detail *detail);
+/* Akima value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches. */
+int32_t rm_interp_akima_u_f32(const float *x, size_t n_x, const float *y, size_t n_y, const float *u_y, size_t n_u_y, float xq, float *work, size_t n_work, float *out, int32_t *rule_switch, rm_interp_error_detail *detail);
+/* Akima value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for akima_u. */
+int32_t rm_interp_akima_u_xq_f32(const float *x, size_t n_x, const float *y, size_t n_y, const float *u_y, size_t n_u_y, float xq, float u_xq, float *work, size_t n_work, float *out, int32_t *rule_switch, rm_interp_error_detail *detail);
+
 #ifdef __cplusplus
 }
 #endif
