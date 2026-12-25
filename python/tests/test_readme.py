@@ -60,7 +60,7 @@ def test_readme_sections() -> None:
 
 
 def _derivative_names() -> set[str]:
-    from pyrmathinterp import _derivs  # noqa: PLC0415
+    from pyrmathinterp import _derivs
 
     return set(_derivs.DERIVATIVE_FUNCTIONS)
 
