@@ -475,9 +475,9 @@ fn call_aaa<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     let arg = |i: usize| args.get(i).copied().unwrap_or(0.0);
     let values: Vec<T> = args.iter().skip(fixed).map(|&v| T::from_f64(v)).collect();
     match function {
-        43 => out.push(
-            f64::from(u32::try_from(aaa::aaa_work_len(count(arg(0))?, count(arg(1))?)).unwrap_or(u32::MAX)),
-        ),
+        43 => out.push(f64::from(
+            u32::try_from(aaa::aaa_work_len(count(arg(0))?, count(arg(1))?)).unwrap_or(u32::MAX),
+        )),
         44 => {
             let max_degree = count(arg(1))?;
             let (z, rest) = take(&values, count(arg(2))?);
