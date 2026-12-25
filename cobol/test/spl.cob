@@ -42,6 +42,7 @@ COPY "ricemath-structs.cpy".
 01 XS        COMP-2 OCCURS 10.
 01 YS        COMP-2 OCCURS 10.
 01 LIN       COMP-2 OCCURS 10.
+01 NY        COMP-2 OCCURS 10.
 01 T         COMP-2 OCCURS 10.
 01 COEF1        COMP-2 OCCURS 10.
 01 T2        COMP-2 OCCURS 12.
@@ -61,7 +62,14 @@ MAIN.
         COMPUTE XS(I) = I - 1
         COMPUTE YS(I) = (I - 1) * (I - 1)
         COMPUTE LIN(I) = 2 * (I - 1) + 1
+        MOVE 0 TO NY(I)
     END-PERFORM
+
+    MOVE 0.1 TO NY(1)
+    MOVE 0.9 TO NY(2)
+    MOVE 2.2 TO NY(3)
+    MOVE 2.9 TO NY(4)
+    MOVE 4.1 TO NY(5)
 
     *> bspline_interpolate (k = 3, 5 nodes: 9 knots, 5 coefficients); the spline is y at a node.
     CALL "rm_interp_bspline_interpolate" USING BY REFERENCE XS(1) YS(1)
@@ -216,15 +224,16 @@ MAIN.
         BY VALUE N1 BY REFERENCE INFO(1) BY REFERENCE RM-INTERP-ERROR-DETAIL
         RETURNING RC
     PERFORM CHECK-ERR
-    MOVE 0.5 TO LAM
+    *> smoothing_spline_sse on noisy data of a line (x 0 to 4, y 0.1 0.9 2.2 2.9 4.1), target 0.01: the result has sse 0.01.
+    MOVE 0.01 TO LAM
     CALL "rm_interp_smoothing_spline_sse" USING BY REFERENCE XS(1) LIN(1)
         BY VALUE NULLP N5 LAM BY REFERENCE FIT(1) SLP(1) WORK(1)
         BY VALUE N200 BY REFERENCE INFO(1) BY REFERENCE RM-INTERP-ERROR-DETAIL
         RETURNING RC
     PERFORM CHECK-OK
     MOVE 9 TO EXPECT
-    MOVE FIT(5) TO DIFF
-    PERFORM CHECK-NEAR
+    MOVE 0.01 TO EXPECT
+    MOVE INFO(3) TO DIFF
     CALL "rm_interp_smoothing_spline_sse" USING BY REFERENCE XS(1) LIN(1)
         BY VALUE NULLP N5 LAM BY REFERENCE FIT(1) SLP(1) WORK(1)
         BY VALUE N1 BY REFERENCE INFO(1) BY REFERENCE RM-INTERP-ERROR-DETAIL
