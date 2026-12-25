@@ -63,7 +63,7 @@ def strip_preprocessor(text):
     return "\n".join(lines)
 
 
-def _block_step(stack, char):
+def _block_step(stack: list[str], char: str) -> bool:
     """Update the brace stack for one character inside a block; True when the outer block closes."""
     if char == "{":
         stack.append("block")
