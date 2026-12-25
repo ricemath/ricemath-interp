@@ -97,8 +97,8 @@ fn call_nd<T: Float>(
     let mut rest = values.as_slice();
     let mut axes: Vec<&[T]> = Vec::with_capacity(ndim);
     for &n in &lengths {
-        let (axis, after) = cut(rest, n);
-        axes.push(axis);
+        let (one, after) = cut(rest, n);
+        axes.push(one);
         rest = after;
     }
     match function {
