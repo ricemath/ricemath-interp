@@ -34,14 +34,14 @@ def test_given_nd_rows_when_called_then_agree_within_tolerance() -> None:
         if r[0] == "linear":
             value, grad = rm.linear_nd_grad(axes, z, p)
             assert abs(value - want[0]) <= tol
-            assert all(abs(g - w) <= tol * 8 for g, w in zip(grad, want[1:]))
+            assert all(abs(g - w) <= tol * 8 for g, w in zip(grad, want[1:], strict=False))
             assert abs(rm.linear_nd(axes, z, p) - want[0]) <= tol
         elif r[0] == "nearest":
             assert rm.nearest_nd(axes, z, p) == want[0]
         else:
             slopes = rm.tricubic_slopes(axes[0], axes[1], axes[2], z)
             out = rm.tricubic(axes[0], axes[1], axes[2], z, slopes, p)
-            assert all(abs(o - w) <= 1e-11 * _scale(z) for o, w in zip(out, want))
+            assert all(abs(o - w) <= 1e-11 * _scale(z) for o, w in zip(out, want, strict=False))
     assert counts["cubic3"] == 4
     assert counts["linear"] >= 10
 

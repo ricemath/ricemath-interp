@@ -20,9 +20,9 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 try:  # NumPy is optional.
-    import numpy as _np
+    import numpy as np
 except ImportError:  # pragma: no cover
-    _np = None
+    np = None
 
 _SIZE = ctypes.c_size_t
 # name -> (parameters, result kind, one-line text). Parameter kinds: in (array), out (array), work (array),
@@ -51,13 +51,10 @@ pchip_u_xq | in:x in:y in:u_y s:xq s:u_xq work:work | flag | PCHIP value with un
 akima_u | in:x in:y in:u_y s:xq work:work | flag | Akima value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
 akima_u_xq | in:x in:y in:u_y s:xq s:u_xq work:work | flag | Akima value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for akima_u.
 """
-_SPEC = {
-    f[0]: (f[1], f[2], f[3])
-    for f in (tuple(r.split(" | ")) for r in _TABLE.splitlines())
-}
+_SPEC = {f[0]: (f[1], f[2], f[3]) for f in (tuple(r.split(" | ")) for r in _TABLE.splitlines())}
 _WORK = {"fd_weights": 1, "influence_weights_cubic": 3, "covariance_between_cubic": 5}
-_WORK.update({k: 4 for k in ("cubic_u", "cubic_u_cov", "cubic_u_xq")})
-_WORK.update({k: 3 for k in ("pchip_u", "pchip_u_xq", "akima_u", "akima_u_xq")})
+_WORK.update(dict.fromkeys(("cubic_u", "cubic_u_cov", "cubic_u_xq"), 4))
+_WORK.update(dict.fromkeys(("pchip_u", "pchip_u_xq", "akima_u", "akima_u_xq"), 3))
 
 
 def _parse(name: str) -> tuple[list[tuple[str, str]], str, str]:
@@ -76,11 +73,9 @@ def _out_len(name: str, n: int, args: dict[str, Any]) -> int:
 def _pack(scalar: Any, values: Any) -> tuple[Any, int, Any]:
     """Return (pointer, length, keep-alive) for an input array without a copy when possible."""
     ptr = ctypes.POINTER(scalar)
-    if _np is not None and isinstance(values, _np.ndarray):
-        want = _np.float64 if scalar is ctypes.c_double else _np.float32
-        arr = _np.ascontiguousarray(
-            values, dtype=want
-        )  # no copy when the type and layout fit
+    if np is not None and isinstance(values, np.ndarray):
+        want = np.float64 if scalar is ctypes.c_double else np.float32
+        arr = np.ascontiguousarray(values, dtype=want)  # no copy when the type and layout fit
         return arr.ctypes.data_as(ptr), int(arr.size), arr
     arr = (scalar * len(values))(*values)
     return ctypes.cast(arr, ptr), len(values), arr
@@ -175,8 +170,8 @@ def _make(name: str, suffix: str) -> Callable[..., Any]:
             return _scalar_call(name, suffix, bound)
         rows = [_scalar_call(name, suffix, {**bound, "xq": q}) for q in xq]
         cols = [[r[i] for r in rows] for i in range(len(rows[0]) if rows else 2)]
-        if _np is not None and isinstance(xq, _np.ndarray):
-            return tuple(_np.asarray(c) for c in cols)
+        if np is not None and isinstance(xq, np.ndarray):
+            return tuple(np.asarray(c) for c in cols)
         return tuple(cols)
 
     sig = inspect.Signature(

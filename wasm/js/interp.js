@@ -334,7 +334,8 @@ function functions(e, names, text, single) {
     },
     /** @param {Numbers} x @param {Numbers} y @param {number} k @param {BsplineEnd} [end] @returns {{t: Float64Array, c: Float64Array}} */
     bsplineInterpolateEnd(x, y, k, end = "notAKnot") {
-      let code = 0, left = [], right = [];
+      /** @type {ArrayLike<number>} */ let left = [], right = [];
+      let code = 0;
       if (end === "natural") code = 1;
       else if (typeof end === "object" && end && end.kind === "clamped") ({ left, right } = end), code = 2;
       else if (end !== "notAKnot") return bad("invalid end condition");

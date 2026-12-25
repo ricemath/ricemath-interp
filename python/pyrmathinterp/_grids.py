@@ -62,7 +62,9 @@ def _arr(scalar: Any, values: int | Sequence[float]) -> ctypes.Array:
     return (scalar * len(values))(*values)
 
 
-def _finish(funcs: Sequence[Callable[..., object]], suffix: str) -> dict[str, Callable[..., object]]:
+def _finish(
+    funcs: Sequence[Callable[..., object]], suffix: str
+) -> dict[str, Callable[..., object]]:
     result: dict[str, Callable[..., object]] = {}
     for f in funcs:
         f.__name__ += suffix
@@ -101,7 +103,9 @@ def _build_nd(suffix: str) -> dict[str, Callable[..., object]]:
     grad_c = _declare(suffix, "linear_nd_grad", "plzpzpzippz")
     linear_nd = point_value(_declare(suffix, "linear_nd", "plzpzpzip"))
     linear_nd.__name__ = "linear_nd"
-    linear_nd.__doc__ = "Return the multilinear value at `p` on a grid of 1 to 8 axes (last axis fastest in `z`)."
+    linear_nd.__doc__ = (
+        "Return the multilinear value at `p` on a grid of 1 to 8 axes (last axis fastest in `z`)."
+    )
     nearest_nd = point_value(_declare(suffix, "nearest_nd", "plzpzpzip"))
     nearest_nd.__name__ = "nearest_nd"
     nearest_nd.__doc__ = "Return the value of the grid knot nearest to `p`."
@@ -159,8 +163,7 @@ def _build_cubic(suffix: str) -> dict[str, Callable[..., object]]:
         out = arr(4)
         _run(
             lin3_c,
-            [arr(x), len(x), arr(y), len(y), arr(w), len(w), arr(z), len(z), arr(p)]
-            + [int(outside), out],
+            [arr(x), len(x), arr(y), len(y), arr(w), len(w), arr(z), len(z), arr(p), int(outside), out],
         )
         return list(out)
 
@@ -176,8 +179,7 @@ def _build_cubic(suffix: str) -> dict[str, Callable[..., object]]:
         work = arr(3 * max(len(x), len(y), len(w), 1))
         _run(
             slopes_c,
-            [arr(x), len(x), arr(y), len(y), arr(w), len(w), arr(z), len(z)]
-            + [work, len(work), out, n],
+            [arr(x), len(x), arr(y), len(y), arr(w), len(w), arr(z), len(z), work, len(work), out, n],
         )
         return list(out)
 
@@ -194,8 +196,7 @@ def _build_cubic(suffix: str) -> dict[str, Callable[..., object]]:
         out = arr(4)
         _run(
             cubic_c,
-            [arr(x), len(x), arr(y), len(y), arr(w), len(w), arr(z), len(z)]
-            + [arr(slopes), len(slopes), arr(p), int(outside), out],
+            [arr(x), len(x), arr(y), len(y), arr(w), len(w), arr(z), len(z), arr(slopes), len(slopes), arr(p), int(outside), out],
         )
         return list(out)
 
@@ -231,8 +232,7 @@ def _build_scattered(suffix: str) -> dict[str, Callable[..., object]]:
         coef, cond = arr(nc), arr(1)
         _run(
             fit_c,
-            [int(kernel), dim, arr(pts), arr(y), n, shape, smoothing]
-            + [arr(nw), nw, coef, nc, cond],
+            [int(kernel), dim, arr(pts), arr(y), n, shape, smoothing, arr(nw), nw, coef, nc, cond],
         )
         return RbfFit(list(coef), cond[0])
 

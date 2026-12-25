@@ -47,7 +47,9 @@ def test_given_60_influence_cases_when_weights_computed_then_within_1e12() -> No
 
 def test_given_numpy_arrays_and_many_queries_when_called_then_two_arrays_come_back() -> None:
     x = np.array([0.0, 1.0])
-    values, unc = rm.linear_u(x, np.array([10.0, 20.0]), np.array([0.2, 0.2]), np.array([0.0, 0.5, 1.0]))
+    values, unc = rm.linear_u(
+        x, np.array([10.0, 20.0]), np.array([0.2, 0.2]), np.array([0.0, 0.5, 1.0])
+    )
     assert list(values) == [10.0, 15.0, 20.0]
     assert abs(unc[1] - 0.1414213562373095) < 1e-15
     v, u = rm.derivative_at_u(np.arange(5.0), np.arange(5.0) ** 2, [0.1] * 5, 1.5, 1, 3)

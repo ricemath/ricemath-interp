@@ -62,9 +62,7 @@ def _declare(ctx: _Ctx, base: str, kinds: str) -> Callable[..., int]:
     return func
 
 
-def _opt(
-    arr: Callable[..., ctypes.Array], values: Sequence[float] | None
-) -> ctypes.Array | None:
+def _opt(arr: Callable[..., ctypes.Array], values: Sequence[float] | None) -> ctypes.Array | None:
     """Return a C array for a non-empty optional sequence, else None."""
     return arr(values) if values is not None and len(values) else None
 
@@ -97,9 +95,7 @@ def _eval_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
         _run(derivs_c, [arr(t), len(t), k, x, order, out, len(out), ctypes.byref(span)])
         return list(out), span.value
 
-    def bspline_value(
-        t: Sequence[float], c: Sequence[float], k: int, x: float
-    ) -> float:
+    def bspline_value(t: Sequence[float], c: Sequence[float], k: int, x: float) -> float:
         """Return the value of the spline at `x`."""
         out = arr(1)
         _run(value_c, [arr(t), len(t), arr(c), len(c), k, x, out])
@@ -323,7 +319,18 @@ def _aaa_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
         m = _SIZE(0)
         _run(
             fit_c,
-            [arr(z), arr(f), len(z), tolerance, max_degree, out, len(out), work, len(work), ctypes.byref(m)],
+            [
+                arr(z),
+                arr(f),
+                len(z),
+                tolerance,
+                max_degree,
+                out,
+                len(out),
+                work,
+                len(work),
+                ctypes.byref(m),
+            ],
         )
         return list(out)[: 3 * m.value]
 

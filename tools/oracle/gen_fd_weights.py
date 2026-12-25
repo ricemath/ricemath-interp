@@ -26,7 +26,7 @@ OUT = (
 def solve(a, b):
     """Exact Gaussian elimination with row pivoting on Fractions: a x = b."""
     n = len(b)
-    rows = [list(r) + [v] for r, v in zip(a, b)]
+    rows = [[*list(r), v] for r, v in zip(a, b, strict=False)]
     for col in range(n):
         pivot = next(r for r in range(col, n) if rows[r][col] != 0)
         rows[col], rows[pivot] = rows[pivot], rows[col]
@@ -35,7 +35,7 @@ def solve(a, b):
         for r in range(n):
             if r != col and rows[r][col] != 0:
                 f = rows[r][col]
-                rows[r] = [v - f * w for v, w in zip(rows[r], rows[col])]
+                rows[r] = [v - f * w for v, w in zip(rows[r], rows[col], strict=False)]
     return [rows[r][n] for r in range(n)]
 
 
@@ -50,7 +50,7 @@ def weights(x0, nodes, m):
 class Lcg:
     """A small deterministic generator (no random module, so the file never changes)."""
 
-    def __init__(self, seed):
+    def __init__(self, seed) -> None:
         self.state = seed
 
     def next(self, bound):
@@ -83,11 +83,15 @@ def cases():
             k = rng.next(n - 1)
             x0 = (nodes[k] + nodes[k + 1]) / 2 + F(rng.next(5) - 2, 16)
         else:
-            x0 = nodes[-1] + F(1 + rng.next(8), 8) if rng.next(2) else nodes[0] - F(1 + rng.next(8), 8)
+            x0 = (
+                nodes[-1] + F(1 + rng.next(8), 8)
+                if rng.next(2)
+                else nodes[0] - F(1 + rng.next(8), 8)
+            )
         yield x0, nodes, m
 
 
-def main():
+def main() -> None:
     """Write the data file."""
     lines = ["# generator: tools/oracle/gen_fd_weights.py (exact Fractions, moment equations)"]
     for index, (x0, nodes, m) in enumerate(cases()):

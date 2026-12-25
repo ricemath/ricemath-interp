@@ -94,7 +94,9 @@ def exported_names(library, darwin):
     try:
         result = subprocess.run(
             ["nm", "-g", "--defined-only", library],
-            check=True, capture_output=True, text=True,
+            check=True,
+            capture_output=True,
+            text=True,
         )
     except (OSError, subprocess.CalledProcessError) as error:
         sys.stderr.write(f"check_c_exports: nm failed: {error}\n")
