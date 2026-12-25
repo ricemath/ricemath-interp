@@ -461,6 +461,7 @@ fn call_extra<T: Float>(
 }
 /// Functions 17 to 29: B-splines and smoothing splines. A header of counts, then the lists.
 /// The result is `[span, values]` for the basis, the curve values, `t_out, c_out`, `t, c` or `c`
+#[allow(clippy::too_many_lines)]
 /// for the fits, and `fit, slopes, lambda, edf, sse` for the smoothing splines.
 fn call_splines<T: Float>(
     function: u32,
@@ -514,7 +515,9 @@ fn call_splines<T: Float>(
             match function {
                 19 => out.push(b::bspline_value(t, c, k, real(1))?.to_f64()),
                 20 => {
-                    out.push(b::bspline_derivative(t, c, k, real(1), count(arg(2))?, ext)?.to_f64());
+                    out.push(
+                        b::bspline_derivative(t, c, k, real(1), count(arg(2))?, ext)?.to_f64(),
+                    );
                 }
                 21 => out.push(b::bspline_integral(t, c, k, real(1), real(2))?.to_f64()),
                 _ => {
