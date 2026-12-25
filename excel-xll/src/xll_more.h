@@ -244,13 +244,13 @@ static int32_t op_cubic_eval(struct More *m) {
     return rm_interp_cubic_eval(&c, t, m->out, NULL);
 }
 static int32_t op_linear_integral(struct More *m) {
-    double lo = 0; double hi = 0; MORE_NEED(more_scalar(m, 2, &lo)); MORE_NEED(more_scalar(m, 3, &hi)); MORE_NEED(more_alloc(m, 1, 0));
-    rm_interp_curve c = {m->a[0], m->a[1], NULL, m->n[0], 0}; if (m->n[1] != m->n[0]) { return RM_INTERP_LENGTH_MISMATCH; }
+    double lo = 0; double hi = 0; int32_t ext = 0; MORE_NEED(more_scalar(m, 2, &lo)); MORE_NEED(more_scalar(m, 3, &hi)); MORE_NEED(more_flag(m, 4, &ext)); MORE_NEED(more_alloc(m, 1, 0));
+    rm_interp_curve c = {m->a[0], m->a[1], NULL, m->n[0], ext}; if (m->n[1] != m->n[0]) { return RM_INTERP_LENGTH_MISMATCH; }
     return rm_interp_linear_integral(&c, lo, hi, m->out, NULL);
 }
 static int32_t op_cubic_integral(struct More *m) {
-    double lo = 0; double hi = 0; MORE_NEED(more_scalar(m, 3, &lo)); MORE_NEED(more_scalar(m, 4, &hi)); MORE_NEED(more_alloc(m, 1, 0));
-    rm_interp_curve c = {m->a[0], m->a[1], m->a[2], m->n[0], 0}; if (m->n[1] != m->n[0] || m->n[2] != m->n[0]) { return RM_INTERP_LENGTH_MISMATCH; }
+    double lo = 0; double hi = 0; int32_t ext = 0; MORE_NEED(more_scalar(m, 3, &lo)); MORE_NEED(more_scalar(m, 4, &hi)); MORE_NEED(more_flag(m, 5, &ext)); MORE_NEED(more_alloc(m, 1, 0));
+    rm_interp_curve c = {m->a[0], m->a[1], m->a[2], m->n[0], ext}; if (m->n[1] != m->n[0] || m->n[2] != m->n[0]) { return RM_INTERP_LENGTH_MISMATCH; }
     return rm_interp_cubic_integral(&c, lo, hi, m->out, NULL);
 }
 /* Grids in 3 and more dimensions. axes: every axis one after the other; lens: the length of each axis (1 to 8 numbers). */

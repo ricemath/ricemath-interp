@@ -74,14 +74,15 @@ static XLOPER12 take_operand(const double *a, size_t count, size_t *offset, size
 REPLAY_UNIT_SHARED static XLOPER12 *invoke_curve(HMODULE module, const char *name, const double *a, size_t count, int rule) {
     int cubic = name[0] == 'c'; int integral = strstr(name, "_integral") != NULL; size_t offset = integral ? 2 : 1; size_t n = 0;
     char symbol[80]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", name);
-    if (count < offset || !take_count(a, count, &offset, &n) || n > 1000 || count != offset + (cubic ? 3 : 2) * n) { check(0); return NULL; }
-    static _Thread_local XLOPER12 cells[3000]; static _Thread_local XLOPER12 sc[2]; static _Thread_local XLOPER12 sv[2]; XLOPER12 v[5]; size_t k = 0;
+    if (count < offset || !take_count(a, count, &offset, &n) || n > 1000) { check(0); return NULL; }
+    static _Thread_local XLOPER12 cells[3000]; static _Thread_local XLOPER12 sc[3]; XLOPER12 v[6]; size_t k = 0;
     for (size_t i = 0; i < (cubic ? 3u : 2u); ++i) { v[k++] = take_operand(a, count, &offset, n, cells + i * n); }
-    const double rule_value = (double)rule; sv[0] = operand(a, 1, sc);
-    if (integral) { sv[1] = operand(a + 1, 1, sc + 1); } else { sv[1] = operand(&rule_value, 1, sc + 1); }
-    v[k++] = sv[0]; v[k++] = sv[1];
+    const double rule_value = (double)rule; v[k++] = operand(a, 1, sc);
+    if (integral) { v[k++] = operand(a + 1, 1, sc + 1); }
+    v[k++] = operand(&rule_value, 1, sc + 2);
     FARPROC proc = GetProcAddress(module, symbol); check(proc != NULL); if (proc == NULL) { return NULL; }
-    if (cubic) { typedef XLOPER12 *(WINAPI *F5)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *); F5 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(&v[0], &v[1], &v[2], &v[3], &v[4]); }
+    if (cubic && integral) { typedef XLOPER12 *(WINAPI *F6)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *); F6 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(&v[0], &v[1], &v[2], &v[3], &v[4], &v[5]); }
+    if (cubic || integral) { typedef XLOPER12 *(WINAPI *F5)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *); F5 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(&v[0], &v[1], &v[2], &v[3], &v[4]); }
     typedef XLOPER12 *(WINAPI *F4)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *); F4 f; memcpy((void *)&f, (const void *)&proc, sizeof(f)); return f(&v[0], &v[1], &v[2], &v[3]);
 }
 REPLAY_UNIT_SHARED static XLOPER12 *invoke(HMODULE module, const char *name, const double *a, size_t count, int rule) {

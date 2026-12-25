@@ -101,8 +101,8 @@ value units. Counts, indices and enum numbers are dimensionless.
 | `INTERP.AKIMA_U_XQ` | Value, std_dev, note (1 when the slope rule switches); args x,y,u_y,xq,u_xq. | `rm_interp_akima_u_xq` |
 | `INTERP.LINEAR_EVAL` | Value, slope in y, y/x units; args x,y,t,extrapolate (0 or 1). | `rm_interp_linear_eval` |
 | `INTERP.CUBIC_EVAL` | Value, first, second derivative; args x,y,d (slopes),t,extrapolate (0 or 1). | `rm_interp_cubic_eval` |
-| `INTERP.LINEAR_INTEGRAL` | Integral in y*x units; args x,y,a,b. | `rm_interp_linear_integral` |
-| `INTERP.CUBIC_INTEGRAL` | Integral in y*x units; args x,y,d (slopes),a,b. | `rm_interp_cubic_integral` |
+| `INTERP.LINEAR_INTEGRAL` | Integral in y*x units; args x,y,a,b,extrapolate (0 or 1). | `rm_interp_linear_integral` |
+| `INTERP.CUBIC_INTEGRAL` | Integral in y*x units; args x,y,d (slopes),a,b,extrapolate (0 or 1). | `rm_interp_cubic_integral` |
 | `INTERP.LINEAR_ND` | Value in z units; args axes (all axes in one range),lens (length of each axis),z (row-major),p,outside (0 error, 1 edge, 2 extend). | `rm_interp_linear_nd` |
 | `INTERP.LINEAR_ND_GRAD` | Value, then the partial derivatives; args as LINEAR_ND. | `rm_interp_linear_nd_grad` |
 | `INTERP.NEAREST_ND` | Value of the nearest knot; args as LINEAR_ND. | `rm_interp_nearest_nd` |
