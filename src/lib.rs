@@ -90,6 +90,7 @@ pub mod bicubic;
 pub mod bilinear;
 pub mod bspline;
 pub mod cubic;
+pub mod fd_weights;
 pub mod grid;
 pub mod linear;
 pub mod ndgrid;
