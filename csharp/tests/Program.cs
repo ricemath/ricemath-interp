@@ -26,6 +26,7 @@ internal static class Tests
             case "coverage": Coverage(args[1], args[2]); break;
             case "splines": Splines.Run(args[1]); break;
             case "rational": Rational.Run(); break;
+            case "aaa": Aaa.Run(args[1]); break;
             case "derivs": Derivs.Run(args[1]); break;
             case "grids": Grids.Run(args[1], args[2]); break;
             case "errors": Errors(); break;
