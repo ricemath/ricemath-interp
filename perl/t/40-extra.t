@@ -31,6 +31,7 @@ my %except = (
     rbf_work_len              => 'the module sizes the arrays itself',
     smoothing_spline_work_len => 'the module sizes the work array itself',
     tricubic_slopes_len       => 'the module sizes the slopes array itself',
+    version                   => 'the module has the package variable VERSION',
     error_kind      => 'errors are exception classes, no status number reaches the caller',
     error_kind_name => 'errors are exception classes, no status number reaches the caller',
     status_name     => 'errors are exception classes, no status number reaches the caller',
