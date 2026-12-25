@@ -1,4 +1,5 @@
-% TEST_RATIONAL Floater-Hormann functions: exact cubic (1e-11, derivative 1e-9), single precision, invalid input.
+% TEST_RATIONAL Floater-Hormann functions.
+% Checks the exact cubic (1e-11, derivative 1e-9), single precision and invalid input.
 % Copyright (c) 2026 Kevin J. Rice
 %!test
 %! x = [0.0 0.3 0.5 1.1 1.4 2.0 2.7];
