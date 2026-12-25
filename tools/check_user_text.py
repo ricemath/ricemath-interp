@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check that the text a user reads has no words from the work on the library.
 
 Standard library only. Fails, with file and line, on:
@@ -81,35 +80,46 @@ def _files_under(root, rel_dir, suffixes):
     return sorted(found)
 
 
-def collect(root):
-    """Return the list of (path, lines, only_fields) to check, paths relative to root."""
-    items = []
+def _add_item(items, root, rel, only_fields=None):
+    full = os.path.join(root, rel)
+    if os.path.isfile(full) and rel not in WORK_NOTES:
+        items.append((rel, _read(full), only_fields))
 
-    def add(rel, only_fields=None):
-        full = os.path.join(root, rel)
-        if os.path.isfile(full) and rel not in WORK_NOTES:
-            items.append((rel, _read(full), only_fields))
 
-    add('README.md')
-    add('CHANGELOG.md')
+def _collect_pages(root, items):
+    """Add the user pages: the READMEs, the docs and the docs page folders."""
+    _add_item(items, root, 'README.md')
+    _add_item(items, root, 'CHANGELOG.md')
     for name in sorted(os.listdir(root)):
         if os.path.isfile(os.path.join(root, name, 'README.md')) and name not in ('cobol', 'docs'):
-            add(os.path.join(name, 'README.md'))
+            _add_item(items, root, os.path.join(name, 'README.md'))
     docs = os.path.join(root, 'docs')
     if os.path.isdir(docs):
         for name in sorted(os.listdir(docs)):
             if name.endswith('.md'):
-                add(os.path.join('docs', name))
+                _add_item(items, root, os.path.join('docs', name))
     for rel_dir in ('docs/pages', 'docs/guide', 'docs/validation'):
         for full in _files_under(root, rel_dir, ('.md', '.html', '.txt', '.yaml', '.json')):
-            add(os.path.relpath(full, root))
+            _add_item(items, root, os.path.relpath(full, root))
+
+
+def _collect_spec_and_src(root, items):
+    """Add the citation fields of spec/ and the doc comments of src/."""
     for full in _files_under(root, 'spec', ('.yaml',)):
-        add(os.path.relpath(full, root), only_fields={'source', 'via', 'read', 'locator', 'note'})
+        _add_item(items, root, os.path.relpath(full, root),
+                  only_fields={'source', 'via', 'read', 'locator', 'note'})
     for full in _files_under(root, 'src', ('.rs',)):
         rel = os.path.relpath(full, root)
         lines = [line for line in _read(full) if line.lstrip().startswith(('///', '//!'))]
         if rel not in WORK_NOTES:
             items.append((rel, lines, 'doc-comment'))
+
+
+def collect(root):
+    """Return the list of (path, lines, only_fields) to check, paths relative to root."""
+    items = []
+    _collect_pages(root, items)
+    _collect_spec_and_src(root, items)
     return items
 
 
@@ -133,7 +143,7 @@ def self_test():
     def expect(label, text, want_kinds):
         got = [kind for kind, _ in violations_in_line(text)]
         if sorted(got) != sorted(want_kinds):
-            failures.append('%s: got %r, want %r' % (label, got, want_kinds))
+            failures.append(f'{label}: got {got!r}, want {want_kinds!r}')
 
     expect('plan row fails', 'the value is in the plan row of the work', ['plan row'])
     expect('plan rows fails', 'see the plan rows', ['plan row'])
@@ -159,9 +169,9 @@ def main(argv):
     root = os.path.abspath(root)
     problems = check(root)
     for path, number, kind, text in problems:
-        print('%s:%d: %s: %s' % (path, number, kind, text), file=sys.stderr)
+        print(f'{path}:{number}: {kind}: {text}', file=sys.stderr)
     if problems:
-        print('check_user_text: %d problem(s)' % len(problems), file=sys.stderr)
+        print(f'check_user_text: {len(problems)} problem(s)', file=sys.stderr)
         return 1
     print('check_user_text: ok')
     return 0
