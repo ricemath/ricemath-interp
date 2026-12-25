@@ -7,8 +7,9 @@
     clippy::indexing_slicing,
     clippy::unwrap_used,
     clippy::cast_possible_wrap,
-    clippy::too_many_arguments
-)] // test file: short fixtures, direct indexing
+    clippy::too_many_arguments,
+    reason = "test file: long replay bodies, fixed-size fixtures and direct indexing"
+)]
 use core::ptr::null_mut;
 use ricemath_interp_capi::*;
 
