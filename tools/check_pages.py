@@ -213,6 +213,14 @@ def self_test() -> None:
     assert check_page("p.md", ok.replace("## Technical notes", "## Other"), fs)
     left = good.replace("### Zed", "").replace("### NewQux", "Not in this language: Qux::new\n")
     assert not check_page("p.md", left, fs)
+    dfun = f"### G\n\n#### foo_bar\n\n{para} a thing.\n"
+    ds = {k: v for k, v in sections(dfun, True).items() if plain(v)}
+    assert "foobar" in ds
+    deep_ok = good.replace("### FooBar", "#### FooBar").replace("### NewQux", "Not in this language: foo_bar\n")
+    dpage = good.replace("### NewQux\n\n" + para + " b.\n", "")
+    assert not check_plain("p.md", dpage, ds, True)
+    assert check_plain("p.md", dpage.replace("### FooBar", "### Zed"), ds, True)
+    assert deep_ok
     print("self-test ok")
 
 
