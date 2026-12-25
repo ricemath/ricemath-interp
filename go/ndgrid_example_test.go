@@ -10,7 +10,11 @@ import (
 func ExampleLinear3() {
 	a := []float64{0, 1}
 	z := []float64{0, 3, 2, 5, 1, 4, 3, 6} // z = x + 2y + 3w
-	r, _ := interp.Linear3(a, a, a, z, [3]float64{0.5, 0.5, 0.5}, interp.OutsideError)
+	r, err := interp.Linear3(a, a, a, z, [3]float64{0.5, 0.5, 0.5}, interp.OutsideError)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
 	fmt.Println(r)
 	pts := []float64{0, 1}
 	fmt.Println(interp.IDWValue(1, pts, []float64{10, 20}, 2, []float64{0.5}))

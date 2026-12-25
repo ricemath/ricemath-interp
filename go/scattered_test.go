@@ -30,7 +30,10 @@ func scFit(k Kernel, dim int, pts, y []float64, shape float64) ([]float64, error
 func TestScatteredReplayReferenceRows(t *testing.T) {
 	rbf, idw := 0, 0
 	for _, r := range tsvRows(t, "tests/scattered_data/scattered.tsv") {
-		dim, _ := strconv.Atoi(r[2])
+		dim, derr := strconv.Atoi(r[2])
+		if derr != nil {
+			t.Fatal(derr)
+		}
 		pts, y, q, want := scPoints(r[5]), tsvList(r[6]), tsvList(r[7]), tsvNum(r[8])
 		switch r[0] {
 		case "rbf":
@@ -54,7 +57,10 @@ func TestScatteredReplayReferenceRows(t *testing.T) {
 			}
 			rbf++
 		case "idw":
-			power, _ := strconv.ParseUint(r[4], 10, 32)
+			power, perr := strconv.ParseUint(r[4], 10, 32)
+			if perr != nil {
+				t.Fatal(perr)
+			}
 			v, err := IDWValue(dim, pts, y, uint32(power), q)
 			if err != nil || math.Abs(v-want) > 1e-13*(1+math.Abs(want)) {
 				t.Fatalf("idw %v want %v err %v", v, want, err)

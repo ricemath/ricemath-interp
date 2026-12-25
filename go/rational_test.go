@@ -37,8 +37,8 @@ func TestFloaterHormannReproducesCubic(t *testing.T) {
 		}
 	}
 	for i, xv := range ratX {
-		v, _ := BarycentricRationalEval(ratX, y, w, xv, ExtrapolateError)
-		if v != y[i] {
+		v, err := BarycentricRationalEval(ratX, y, w, xv, ExtrapolateError)
+		if err != nil || v != y[i] {
 			t.Errorf("node %d not exact", i)
 		}
 		d, err := BarycentricRationalDerivative(ratX, y, w, xv, ExtrapolateError)

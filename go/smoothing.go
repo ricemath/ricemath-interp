@@ -234,7 +234,7 @@ func smEmit[T Float](x, y, w []T, s smSolved[T], work, fit, slopes []T) (Smoothi
 }
 
 // SmoothingSplineLambda fits the natural cubic smoothing spline of the points (x, y) for
-// the smoothing parameter lambda, which minimises sum w_i (y_i-g_i)^2 + lambda * integral g”^2.
+// the smoothing parameter lambda, which minimizes sum w_i (y_i-g_i)^2 + lambda * integral g”^2.
 // x is strictly increasing with at least 3 points. w is nil (unit weights) or has one
 // weight above 0 per point. fit receives the fitted values (y unit) and slopes the slopes
 // (y per x) at the knots; both have n values and are the y and d of a piecewise cubic.
@@ -363,7 +363,7 @@ func smGcvRefine[T Float](x, y, w, work []T, m int, br [3]T, vb T) (T, error) {
 
 // SmoothingSplineGcv chooses lambda by generalised cross-validation, then fits as
 // SmoothingSplineLambda. The result carries the chosen Lambda. Errors: those of SmoothingSplineLambda.
-func SmoothingSplineGcv[T Float](x, y, w []T, fit, slopes, work []T) (SmoothingFit[T], error) {
+func SmoothingSplineGcv[T Float](x, y, w, fit, slopes, work []T) (SmoothingFit[T], error) {
 	m, err := smCheck(x, y, w, fit, slopes, work)
 	if err != nil {
 		return SmoothingFit[T]{}, err
@@ -375,9 +375,9 @@ func SmoothingSplineGcv[T Float](x, y, w []T, fit, slopes, work []T) (SmoothingF
 	best, bestV, last := lo, maxFloat[T](), lo
 	lam := lo
 	for k := 0; k <= 4*d; k++ {
-		v, err := smGcvScore(x, y, w, lam, work, m)
-		if err != nil {
-			return SmoothingFit[T]{}, err
+		v, gerr := smGcvScore(x, y, w, lam, work, m)
+		if gerr != nil {
+			return SmoothingFit[T]{}, gerr
 		}
 		if v < bestV {
 			best, bestV = lam, v

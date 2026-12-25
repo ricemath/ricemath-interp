@@ -25,7 +25,7 @@ func tsvList(s string) []float64 {
 	return out
 }
 
-func tsvPair(s string) ([]float64, []float64) {
+func tsvPair(s string) (first, second []float64) {
 	a, b, _ := strings.Cut(s, "|")
 	return tsvList(a), tsvList(b)
 }
@@ -171,8 +171,11 @@ func TestBsplineInsertKnotKeepsCurve(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, q := range []float64{0, 0.1, 0.4, 0.55, 0.9, 1} {
-		a, _ := BsplineValue(knots, c, 3, q)
-		b, _ := BsplineValue(t2, c2, 3, q)
+		a, errA := BsplineValue(knots, c, 3, q)
+		b, errB := BsplineValue(t2, c2, 3, q)
+		if errA != nil || errB != nil {
+			t.Fatal(errA, errB)
+		}
 		if math.Abs(a-b) > 1e-14 {
 			t.Fatalf("q=%v: %v vs %v", q, a, b)
 		}
