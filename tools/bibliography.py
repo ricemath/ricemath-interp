@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Source register of the public functions (standard library only).
 
 python3 -I tools/bibliography.py --check [--root DIR]   fail when the register or a written file is wrong
@@ -332,7 +331,7 @@ def generate(root: Path, works: dict, funcs: dict, gaps: dict, found: dict) -> d
 
 def functions_page(text: str, works: dict, funcs: dict, gaps: dict, found: dict) -> str:
     """Put one **Sources:** paragraph at the end of each function section."""
-    norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())  # noqa: E731
+    norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
     byn = {norm(n): n for n in found}
     heads = [m for m in re.finditer(r"^#{1,4} .*$", text, flags=re.MULTILINE)]
     out, pos = [], 0

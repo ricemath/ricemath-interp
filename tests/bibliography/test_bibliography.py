@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
-import bibliography as b  # noqa: E402
+import bibliography as b
 
 SRC = "/// Doc.\npub fn f(x: f64) -> f64 {\n    x\n}\n\n/// Doc.\npub fn g(x: f64) -> f64 {\n    x\n}\n"
 WORKS = '[w1]\nkind = "paper"\nauthors = ["Doe, J."]\ntitle = "T"\nyear = 2000\ncontainer = "J"\nchecked = "no"\n'
