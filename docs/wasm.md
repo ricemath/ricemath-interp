@@ -12,6 +12,7 @@ It builds with cargo and `wasm32-unknown-unknown`, with no imports, wasm-bindgen
 | 3 | JavaScript wrapper `wasm/js/` with types | done |
 | 4 | gate step: build, types check, fixture replay under Node with equal bits | done |
 | 5 | document, Node example, README | done |
+| 6 | grids in 3 and more dimensions, scattered points (calls 17 to 25) | done |
 
 ## Install from npm
 
@@ -52,8 +53,8 @@ Counts must be integers from 0 through 16777216; counts are not rounded to f32.
 | `rm_interp_wasm_result_ptr` | none | result address |
 | `rm_interp_wasm_result_len` | none | result count |
 | `rm_interp_wasm_error_ptr` | none | error record address |
-| `rm_interp_wasm_function_count` | none | 17 |
-| `rm_interp_wasm_function_name` | function | static NUL-terminated name address; 0 above 16 |
+| `rm_interp_wasm_function_count` | none | 26 |
+| `rm_interp_wasm_function_name` | function | static NUL-terminated name address; 0 above 25 |
 | `rm_interp_wasm_status_name` | status | static NUL-terminated status name address |
 | `rm_interp_wasm_version` | none | static NUL-terminated core version address |
 
@@ -98,6 +99,15 @@ A wasm panic traps rather than returning status 10.
 | 14 | bilinear | px, py, nx, ny, x..., y..., z... | value, dz/dx, dz/dy | outside rule |
 | 15 | bicubic_slopes | nx, ny, x..., y..., z... | 3 nx ny slopes | not read |
 | 16 | bicubic | px, py, nx, ny, x..., y..., z..., slopes... | value, dz/dx, dz/dy | outside rule |
+| 17 | linear_nd | ndim, n1..nN, p1..pN, axis knots..., z... | value | outside rule (0 to 2) |
+| 18 | linear_nd_grad | ndim, n1..nN, p1..pN, axis knots..., z... | value, N partials | outside rule (0 to 2) |
+| 19 | linear3 | px, py, pw, nx, ny, nw, x..., y..., w..., z... | value, dx, dy, dw | outside rule (0 to 2) |
+| 20 | nearest_nd | ndim, n1..nN, p1..pN, axis knots..., z... | value | outside rule (0 to 2) |
+| 21 | tricubic_slopes | nx, ny, nw, x..., y..., w..., z... | 7 nx ny nw slopes | not read |
+| 22 | tricubic | px, py, pw, nx, ny, nw, x..., y..., w..., z..., slopes... | value, dx, dy, dw | outside rule (0 to 2) |
+| 23 | rbf_fit | dim, n, shape, smoothing, points..., y... | condition, then the weights and tail | kernel (0 to 3) |
+| 24 | rbf_value | dim, n, shape, p1..pdim, points..., coef... | value | kernel (0 to 3) |
+| 25 | idw_value | dim, n, power, p1..pdim, points..., y... | value | not read |
 
 The outside rule is 0 to reject points outside the grid or 1 to extend the end piece.
 The end kind is 0 for not-a-knot, 1 for natural, 2 for clamped first derivatives,
@@ -114,6 +124,18 @@ excessive length gives bad_call. The module allocates n work values for call 7,
 2 n for call 8, and 3 max(nx, ny) for call 15. Slopes from call 15 are in the core's
 layout: nx ny values of dz/dx, then nx ny of dz/dy, then nx ny mixed derivatives;
 z uses index i ny + j for node (x[i], y[j]). Batch errors leave no results.
+
+Calls 17 to 25 (grids in 3 and more dimensions, and scattered points) follow the same packing rule.
+`ndim` is 1 to 8; the axis knots of the N axes follow one after the other, and `z` has the last axis
+fastest (`z[(i*n2+j)*n3+k]`). The outside rule of calls 17 to 20 and 22 is 0 (reject), 1 (edge)
+or 2 (extend the end cell). The kernel of calls 23 and 24 is 0 thin-plate, 1 cubic, 2 Gaussian,
+3 multiquadric. A point set has `dim` (1, 2 or 3) numbers per point, `points[i*dim+k]`. Call 23
+accepts at most 4096 points and gives the coefficients of `rbf_coef_len` values after the condition
+estimate; call 24 reads those coefficients. Call 21 allocates 7 nx ny nw slopes and 3 max(nx, ny, nw)
+work values. A repeated point or an ill-conditioned fit gives status 11 (`unknown_error`). The wrapper
+names are `linearNd`, `linearNdGrad`, `nearestNd`, `linear3`, `tricubicSlopes`, `tricubic`, `rbfFit`,
+`rbfValue` and `idwValue`. `wasm/tests/grids.mjs` replays `tests/ndgrid_data/ndgrid.tsv` and
+`tests/scattered_data/scattered.tsv` through them and tests invalid input.
 
 ## JavaScript wrapper
 
