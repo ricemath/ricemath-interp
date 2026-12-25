@@ -54,6 +54,10 @@ export interface Functions {
   smoothingSplineLambda(x: ArrayLike<number>, y: ArrayLike<number>, lambda: number, w?: ArrayLike<number>): SmoothingFit;
   smoothingSplineSse(x: ArrayLike<number>, y: ArrayLike<number>, target: number, w?: ArrayLike<number>): SmoothingFit;
   smoothingSplineGcv(x: ArrayLike<number>, y: ArrayLike<number>, w?: ArrayLike<number>): SmoothingFit;
+  floaterHormannWeights(x: ArrayLike<number>, d: number): Float64Array;
+  barycentricRationalEval(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, t: number, extrapolate?: Extrapolate): number;
+  barycentricRationalDerivative(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, t: number, extrapolate?: Extrapolate): number;
+  floaterHormann(x: ArrayLike<number>, y: ArrayLike<number>, d: number, t: number, extrapolate?: Extrapolate): number;
 }
 /** Knot interval index and the basis values (one row per derivative order for the derivatives). */
 export interface BsplineBasis { span: number; values: Float64Array; }

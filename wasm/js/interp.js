@@ -274,6 +274,20 @@ function functions(e, names, text, single) {
     smoothingSplineSse(x, y, target, w = []) { return smooth(call("smoothing_spline_sse", pack([target, x.length, w.length], x, y, w)), x.length); },
     /** @param {Numbers} x @param {Numbers} y @param {Numbers} [w] @returns {SmoothingFit} */
     smoothingSplineGcv(x, y, w = []) { return smooth(call("smoothing_spline_gcv", pack([x.length, w.length], x, y, w)), x.length); },
+    /** @param {Numbers} x @param {number} d @returns {Float64Array} */
+    floaterHormannWeights(x, d) { return call("floater_hormann_weights", pack([d, x.length], x)); },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} w @param {number} t @param {Extrapolate} [extrapolate] @returns {number} */
+    barycentricRationalEval(x, y, w, t, extrapolate) {
+      return call("barycentric_rational_eval", pack([t, x.length], x, y, w), outside(extrapolate))[0];
+    },
+    /** @param {Numbers} x @param {Numbers} y @param {Numbers} w @param {number} t @param {Extrapolate} [extrapolate] @returns {number} */
+    barycentricRationalDerivative(x, y, w, t, extrapolate) {
+      return call("barycentric_rational_derivative", pack([t, x.length], x, y, w), outside(extrapolate))[0];
+    },
+    /** @param {Numbers} x @param {Numbers} y @param {number} d @param {number} t @param {Extrapolate} [extrapolate] @returns {number} */
+    floaterHormann(x, y, d, t, extrapolate) {
+      return call("floater_hormann", pack([t, d, x.length], x, y), outside(extrapolate))[0];
+    },
   };
 }
 
