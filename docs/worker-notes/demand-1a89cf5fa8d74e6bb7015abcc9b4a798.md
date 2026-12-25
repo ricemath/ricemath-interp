@@ -1,3 +1,4 @@
 Start: read AGENTS.md, inspect excel-xll/ structure, add missing functions per existing pattern.
 Read xll.c/harness/replay; design: add a generic ABI path (arrays + scalars) per function.
 turn ~14: designing generic Q-args dispatcher in excel-xll/src/xll_more.h
+- 2026-12-25T19:27:13Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-1a89cf5fa8d74e6bb7015abcc9b4a798.md.
