@@ -194,6 +194,12 @@ fn finish<T: Float>(var: T) -> T {
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
+/// # Citation
+///
+/// - source: `First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)`
+/// - locator: `missing`
+/// - read: `none`
+///
 /// # Errors
 ///
 /// The grid `x` (`TooFewPoints`, `NotFinite`, `NotIncreasing`), `out` (`LengthMismatch`), `xq`
@@ -229,6 +235,12 @@ pub fn influence_weights_linear<T: Float>(x: &[T], xq: T, out: &mut [T]) -> Resu
 /// assert!((w[1] - 1.0).abs() < 1e-13 && w[0].abs() < 1e-13);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # Citation
+///
+/// - source: `First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)`
+/// - locator: `missing`
+/// - read: `none`
 ///
 /// # Errors
 ///
@@ -269,6 +281,12 @@ pub fn influence_weights_cubic<T: Float>(
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
+/// # Citation
+///
+/// - source: `First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)`
+/// - locator: `missing`
+/// - read: `none`
+///
 /// # Errors
 ///
 /// As [`influence_weights_linear`]; `y` and `u_y` (`LengthMismatch`, `NotFinite`); a negative
@@ -299,6 +317,12 @@ pub fn linear_u<T: Float>(x: &[T], y: &[T], u_y: &[T], xq: T) -> Result<(T, T), 
 /// assert!((u - 0.2).abs() < 1e-15);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # Citation
+///
+/// - source: `First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)`
+/// - locator: `missing`
+/// - read: `none`
 ///
 /// # Errors
 ///
@@ -355,6 +379,12 @@ pub fn linear_u_cov<T: Float>(x: &[T], y: &[T], cov: &[T], xq: T) -> Result<(T, 
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
+/// # Citation
+///
+/// - source: `First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)`
+/// - locator: `missing`
+/// - read: `none`
+///
 /// # Errors
 ///
 /// As [`linear_u`]; a negative or non-finite `u_xq` gives `InvalidInput`.
@@ -398,6 +428,12 @@ pub fn linear_u_xq<T: Float>(x: &[T], y: &[T], u_y: &[T], xq: T, u_xq: T) -> Res
 /// assert!((c - 0.015).abs() < 1e-15);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # Citation
+///
+/// - source: `First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)`
+/// - locator: `missing`
+/// - read: `none`
 ///
 /// # Errors
 ///
@@ -468,6 +504,12 @@ pub fn covariance_between_linear<T: Float>(x: &[T], u_y: &[T], xq1: T, xq2: T) -
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
+/// # Citation
+///
+/// - source: `First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)`
+/// - locator: `missing`
+/// - read: `none`
+///
 /// # Errors
 ///
 /// As [`influence_weights_cubic`] (with `work` of `4 n`), and for `y` and `u_y` as [`linear_u`].
@@ -505,6 +547,12 @@ pub fn cubic_u<T: Float>(
 /// assert!((u - 0.1).abs() < 1e-13);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # Citation
+///
+/// - source: `First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)`
+/// - locator: `missing`
+/// - read: `none`
 ///
 /// # Errors
 ///
@@ -568,6 +616,12 @@ fn cubic_value<T: Float>(
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
+/// # Citation
+///
+/// - source: `First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)`
+/// - locator: `missing`
+/// - read: `none`
+///
 /// # Errors
 ///
 /// As [`cubic_u`]; a negative or non-finite `u_xq` gives `InvalidInput`.
@@ -615,6 +669,12 @@ pub fn cubic_u_xq<T: Float>(
 /// assert!((c - 0.01).abs() < 1e-13);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # Citation
+///
+/// - source: `First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)`
+/// - locator: `missing`
+/// - read: `none`
 ///
 /// # Errors
 ///
@@ -752,6 +812,12 @@ fn rule_u<T: Float>(
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
+/// # Citation
+///
+/// - source: `First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)`
+/// - locator: `missing`
+/// - read: `none`
+///
 /// # Errors
 ///
 /// As [`cubic_u`] (with `work` of `3 n`).
@@ -785,6 +851,12 @@ pub fn pchip_u<T: Float>(
 /// assert!((u - 0.2).abs() < 1e-13);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # Citation
+///
+/// - source: `First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)`
+/// - locator: `missing`
+/// - read: `none`
 ///
 /// # Errors
 ///
@@ -823,6 +895,12 @@ pub fn pchip_u_xq<T: Float>(
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
 ///
+/// # Citation
+///
+/// - source: `First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)`
+/// - locator: `missing`
+/// - read: `none`
+///
 /// # Errors
 ///
 /// As [`pchip_u`].
@@ -857,6 +935,12 @@ pub fn akima_u<T: Float>(
 /// assert!((u - 0.1).abs() < 1e-13);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
+/// # Citation
+///
+/// - source: `First-order propagation of uncertainty through a linear map (derived for the task text; no source or paper was read)`
+/// - locator: `missing`
+/// - read: `none`
 ///
 /// # Errors
 ///
