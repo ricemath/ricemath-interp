@@ -1452,6 +1452,112 @@ use ricemath_interp::aaa::aaa_eval;
 assert_eq!(aaa_eval(&[1.0_f64, 5.0, 1.0], 3.0).unwrap(), 5.0);
 ```
 
+## Rational interpolation without poles
+
+#### floater_hormann_weights
+
+**In plain words:** Computes the weights that make a smooth rational curve pass through your points without any pole on the real line.
+
+**You give it:**
+- `x`: strictly increasing points (any unit), at least 2.
+- `d`: the degree, from 0 to `x.len() - 1`. 3 is a good first choice; a large `d` with equal steps is dangerous.
+- `w`: a slice of at least `x.len()` entries, which receives the weights.
+
+**Result:** Nothing; the weights are in `w`. Only their ratios matter.
+
+**It fails when:** `x` is not finite or not increasing, `d` is above `x.len() - 1`, or `w` is too short.
+
+**Method:** Floater and Hormann (2007): the weights are sums of products of `1/(x_k - x_j)`, each factor scaled by the mean step.
+
+**Example:**
+```rust
+use ricemath_interp::rational::floater_hormann_weights;
+let x = [0.0_f64, 1.0, 2.0];
+let mut w = [0.0; 3];
+floater_hormann_weights(&x, 0, &mut w)?;
+assert!(w[0] * w[1] < 0.0);
+```
+
+#### barycentric_rational_eval
+
+**In plain words:** Gives the value of the rational interpolant at one point.
+
+**You give it:**
+- `x`, `y`: the points and the values (same length).
+- `w`: the weights from `floater_hormann_weights`.
+- `t`: the point, finite.
+- `extrapolate`: `Extrapolate::Error` or `Extrapolate::EndPiece`.
+
+**Result:** The value in the unit of `y`. At a point `t = x_k` the result is `y_k` exactly.
+
+**It fails when:** `x` is not valid, `y` or `w` has the wrong length, `t` is not finite, `t` is outside `[x_0, x_n]` with `Extrapolate::Error` (`OutsideGrid`), or the weights sum to zero at `t`.
+
+**Method:** The barycentric form `(sum w_k y_k/(t - x_k)) / (sum w_k/(t - x_k))`.
+
+**Example:**
+```rust
+use ricemath_interp::Extrapolate;
+use ricemath_interp::rational::{barycentric_rational_eval, floater_hormann_weights};
+let x = [0.0_f64, 1.0, 2.0];
+let y = [0.0, 1.0, 4.0];
+let mut w = [0.0; 3];
+floater_hormann_weights(&x, 2, &mut w)?;
+let v = barycentric_rational_eval(&x, &y, &w, 1.5, Extrapolate::Error)?;
+assert!((v - 2.25).abs() < 1e-12);
+```
+
+#### barycentric_rational_derivative
+
+**In plain words:** Gives the slope of the rational interpolant at one point.
+
+**You give it:** The same arguments as `barycentric_rational_eval`.
+
+**Result:** The slope in the unit of `y` divided by the unit of `x`.
+
+**It fails when:** The same cases as `barycentric_rational_eval`, and when `t` is a knot whose weight is zero (`InvalidInput`).
+
+**Method:** The derivative of the barycentric form; at a knot the node formula `-(1/w_i) sum_{k != i} w_k (y_i - y_k)/(x_i - x_k)`.
+
+**Example:**
+```rust
+use ricemath_interp::Extrapolate;
+use ricemath_interp::rational::{barycentric_rational_derivative, floater_hormann_weights};
+let x = [0.0_f64, 1.0, 2.0];
+let y = [0.0, 1.0, 4.0];
+let mut w = [0.0; 3];
+floater_hormann_weights(&x, 2, &mut w)?;
+let slope = barycentric_rational_derivative(&x, &y, &w, 1.0, Extrapolate::Error)?;
+assert!((slope - 2.0).abs() < 1e-12);
+```
+
+#### floater_hormann
+
+**In plain words:** Gives the value of the rational interpolant at one point, computing the weights for you.
+
+**You give it:**
+- `x`, `y`: the points and the values.
+- `d`: the degree, from 0 to `x.len() - 1`; 3 is a good first choice.
+- `w`: a work slice of at least `x.len()` entries.
+- `t`: the point.
+- `extrapolate`: `Extrapolate::Error` or `Extrapolate::EndPiece`.
+
+**Result:** The value in the unit of `y`.
+
+**It fails when:** Any of the cases of `floater_hormann_weights` and `barycentric_rational_eval`.
+
+**Method:** `floater_hormann_weights` followed by `barycentric_rational_eval`.
+
+**Example:**
+```rust
+use ricemath_interp::Extrapolate;
+use ricemath_interp::rational::floater_hormann;
+let x = [0.0_f64, 1.0, 2.0, 3.0];
+let y = [1.0, 3.0, 7.0, 13.0];
+let mut w = [0.0; 4];
+let v = floater_hormann(&x, &y, 3, &mut w, 1.5, Extrapolate::Error)?;
+assert!((v - 4.75).abs() < 1e-12);
+```
+
 ## Slopes of measured data (finite differences)
 
 These functions are in the module `ricemath_interp::fd_weights`. They give the slope (or a higher derivative) of measured or tabulated data, on any grid. Use `use ricemath_interp::fd_weights::{...}`. A weight is a number that you multiply by a value; the slope is the sum of the weights times the values. The number of points is at most 32. The functions work with `f32` and `f64`. The Rust crate has them; other languages come later. A function that gives the weights as exact fractions is not built: the crate has no exact number type.

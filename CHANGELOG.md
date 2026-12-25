@@ -9,6 +9,7 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 ## Rust (unreleased)
 
 - New module `ricemath_interp::aaa`: rational approximation of data with the AAA method (`aaa_fit`, `aaa_eval`, `aaa_work_len`). No present function changed.
+- New module `ricemath_interp::rational`: Floater-Hormann rational interpolation with no poles on the real line for any increasing points (`floater_hormann_weights`, `barycentric_rational_eval`, `barycentric_rational_derivative`, `floater_hormann`), see `docs/expansion/floater-hormann-rational.md`.
 - New module `ricemath_interp::fd_weights`: finite-difference weights on any grid (`fd_weights`, `fd_weights_all_orders`, `fd_stencil_uniform`), derivatives of sampled data with uncertainty (`derivative_sampled`, `derivative_at` and their `_u` forms) and `noise_gain`; see `docs/expansion/finite-difference-weights-rs.md`
 
 - New module `ricemath_interp::bspline`: B-splines of degree 0 to 7 (basis and derivatives, value, derivative, integral, knot insertion, interpolation with not-a-knot, natural and clamped ends, least squares). No present function changed.
