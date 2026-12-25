@@ -21,7 +21,8 @@ include = [
 default = ["std"]
 std = []
 # AVX2 kernels for the batch functions (x86_64 only). Off by default: the crate keeps
-# `forbid(unsafe_code)` without it.
+# `forbid(unsafe_code)` without it. With it, the crate uses `deny(unsafe_code)` and only
+# `src/simd/` allows unsafe code.
 simd = []
 
 # The only dependency (owner decision 2026-11-28: all math that is not exact in IEEE 754
