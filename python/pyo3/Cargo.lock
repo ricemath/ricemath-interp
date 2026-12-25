@@ -104,6 +104,7 @@ version = "0.1.2"
 dependencies = [
  "pyo3",
  "ricemath-interp",
+ "ricemath-interp-capi",
 ]
 
 [[package]]
@@ -120,6 +121,13 @@ name = "ricemath-interp"
 version = "0.1.2"
 dependencies = [
  "libm",
+]
+
+[[package]]
+name = "ricemath-interp-capi"
+version = "0.1.2"
+dependencies = [
+ "ricemath-interp",
 ]
 
 [[package]]

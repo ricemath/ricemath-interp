@@ -86,7 +86,11 @@ def test_pyo3_package_builds() -> None:
     assert manifest["lib"]["name"] == "_native_pyo3"
     pyo3 = manifest["dependencies"]["pyo3"]
     assert pyo3["version"].startswith("="), "pyo3 must be pinned to one version"
-    assert set(pyo3["features"]) == {"abi3-py311", "extension-module"}
+    assert set(pyo3["features"]) == {"extension-module"}
+    features = manifest["features"]
+    assert features["default"] == ["abi3"]
+    assert features["abi3"] == ["pyo3/abi3-py311"]
+    assert features["free-threaded"] == []
     assert manifest["dependencies"]["ricemath-interp"]["path"] == "../.."
     root = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
     assert manifest["lints"] == {"workspace": True}

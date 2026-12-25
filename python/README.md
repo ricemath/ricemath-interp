@@ -20,6 +20,12 @@ pip install pyrmathinterp
 - Wheels exist for Linux x86_64 and aarch64 (manylinux and musllinux), macOS x86_64 and arm64, and Windows amd64.
 - A wheel has no runtime dependency. It needs no build step and no environment variable.
 
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS and Windows (CPython 3.11 and later) | abi3 wheel | On PyPI |
+| Other platforms with Rust (for example FreeBSD, riscv64 or ppc64le) | Source package | Not on PyPI yet |
+| Free-threaded Python 3.14t on Linux, macOS and Windows | Wheel for 3.14t | Built by the workflow, not on PyPI yet |
+
 Import the package like this:
 
 ```python
