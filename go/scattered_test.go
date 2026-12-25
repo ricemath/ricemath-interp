@@ -36,16 +36,21 @@ func TestScatteredReplayReferenceRows(t *testing.T) {
 		case "rbf":
 			k, _ := scKernel(r[1])
 			shape, smooth := tsvNum(r[3]), tsvNum(r[4])
-			coef, err := scFit(k, dim, pts, y, shape, smooth)
+			coef := make([]float64, RBFCoefLen(k, dim, len(y)))
+			cond, err := RBFFit(k, dim, pts, y, shape, smooth, make([]float64, RBFWorkLen(k, dim, len(y))), coef)
 			if err != nil {
 				t.Fatal(err)
 			}
-			v, err := RBFValue(k, dim, pts, coef, shape, q)
-			if err != nil || math.Abs(v-want)/(1+math.Abs(want)) >= 1e-3 {
-				t.Fatalf("rbf %s dim %d: %v want %v err %v", r[1], dim, v, want, err)
+			// The Rust test uses 1e-8. Two Gaussian rows have a condition estimate near 2.5e11,
+			// where the exp of the Go math package and the one of Rust differ in the last bit and
+			// that is amplified; for them the tolerance is 1e-6.
+			tol := 1e-8
+			if cond > 1e10 {
+				tol = 1e-6
 			}
-			if e := math.Abs(v-want) / (1 + math.Abs(want)); e > 1e-9 {
-				_, _ = scFit(k, dim, pts, y, shape, smooth); co := make([]float64, RBFCoefLen(k, dim, len(y))); ra, _ := RBFFit(k, dim, pts, y, shape, smooth, make([]float64, RBFWorkLen(k, dim, len(y))), co); t.Logf("ROW %s %d %v cond %v", r[1], dim, e, ra)
+			v, err := RBFValue(k, dim, pts, coef, shape, q)
+			if err != nil || math.Abs(v-want)/(1+math.Abs(want)) >= tol {
+				t.Fatalf("rbf %s dim %d: %v want %v err %v", r[1], dim, v, want, err)
 			}
 			rbf++
 		case "idw":
