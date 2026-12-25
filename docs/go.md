@@ -140,6 +140,20 @@ v, _ := interp.FloaterHormann(x, y, 4, w, 2.5, interp.OutsideError)
 fmt.Printf("%.6f\n", v) // 6.250000
 ```
 
+## Rational approximation (AAA)
+
+`AaaWorkLen(n, maxDegree)` gives the length of the work slice. `AaaFit(z, f, tolerance, maxDegree, out, work)` fits a rational function to the samples and returns `m`, the number of support points. `z` are finite and all different (at least 2, any unit); `f` are finite values with the same length; `tolerance` is finite and 0 or more; `maxDegree` is 1 to 60. `out` has `3*maxDegree` entries and `work` has `AaaWorkLen(len(z), maxDegree)` entries. The result is `out[:3*m]`: the support points, their values, then the weights. `AaaEval(out[:3*m], x)` gives the value at `x`, in the unit of `f`. Both are generic over `float32` and `float64`. Errors: too few points, a value that is not finite, a length mismatch, equal points, a bad `tolerance` or `maxDegree`, a short `out` or `work` (all as for the Rust functions), and `ErrOutOfRange` for a pole. The test is `go/aaa_test.go`; it replays `tests/aaa_data/aaa.tsv`. `aaa_poles` does not exist in Rust, so it is not here.
+
+```go
+z := []float64{0, 1, 2, 3, 4, 5}
+f := []float64{1, 1.0 / 2, 1.0 / 3, 1.0 / 4, 1.0 / 5, 1.0 / 6}
+out := make([]float64, 3*5)
+m, _ := interp.AaaFit(z, f, 1e-12, 5, out, make([]float64, interp.AaaWorkLen(len(z), 5)))
+v, _ := interp.AaaEval(out[:3*m], 2.5)
+fmt.Printf("%d %.6f\n", m, v) // 2 0.285714
+```
+
+The gate runs this example as `ExampleAaaFit` in `go/aaa_test.go`.
 ## Derivatives of sampled data and values with uncertainty
 
 These functions are a port of `src/fd_weights.rs` and `src/uncertain.rs`. They work with `float32` and `float64`. Each one returns an `error`; no function panics. The plain call comes first in each line.

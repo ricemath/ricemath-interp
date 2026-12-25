@@ -6,10 +6,17 @@ import { setEngine } from "../src/engine.ts";
 import * as basic from "../src/functions.ts";
 import * as derivativeFunctions from "../src/uncertainty.ts";
 import * as rationalFunctions from "../src/rational.ts";
+import * as aaaFunctions from "../src/rational_aaa.ts";
 import * as splineFunctions from "../src/splines.ts";
 import { formatCell } from "../examples/example.ts";
 
-const functions = { ...basic, ...splineFunctions, ...rationalFunctions, ...derivativeFunctions };
+const functions = {
+  ...basic,
+  ...splineFunctions,
+  ...rationalFunctions,
+  ...aaaFunctions,
+  ...derivativeFunctions,
+};
 
 // Parse only the literal formulas used in the guide; never execute document text as JavaScript.
 export function splitArguments(source: string, delimiter = ","): string[] {
@@ -81,7 +88,7 @@ await test("Given each worksheet example, when replayed through the Office bindi
   const blocks = [
     ...document.matchAll(/<!-- replay-example -->\n```excel\n([^`]+)```\n\n```text\n([^`]+)```/g),
   ];
-  assert.equal(blocks.length, 47, "two quick starts and forty-five function examples");
+  assert.equal(blocks.length, 49, "two quick starts and forty-seven function examples");
   for (const block of blocks) {
     assert.equal(printedFormula(block[1] ?? ""), block[2]?.trimEnd(), block[1]);
   }

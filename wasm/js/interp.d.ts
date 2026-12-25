@@ -70,6 +70,10 @@ export interface Functions {
   barycentricRationalEval(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, t: number, extrapolate?: Extrapolate): number;
   barycentricRationalDerivative(x: ArrayLike<number>, y: ArrayLike<number>, w: ArrayLike<number>, t: number, extrapolate?: Extrapolate): number;
   floaterHormann(x: ArrayLike<number>, y: ArrayLike<number>, d: number, t: number, extrapolate?: Extrapolate): number;
+  aaaWorkLen(n: number, maxDegree: number): number;
+  /** The support points, their values and the weights, 3 m numbers in this order. */
+  aaaFit(z: ArrayLike<number>, f: ArrayLike<number>, tolerance: number, maxDegree: number): Float64Array;
+  aaaEval(fit: ArrayLike<number>, x: number): number;
   fdWeights(x0: number, nodes: ArrayLike<number>, order: number): Float64Array;
   fdWeightsAllOrders(x0: number, nodes: ArrayLike<number>, maxOrder: number): Float64Array;
   fdStencilUniform(order: number, accuracy: number, kind?: "central" | "forward" | "backward"): Float64Array;

@@ -192,8 +192,8 @@ mod tests {
     #[test] fn names_and_version() {
         assert_eq!(status_name(100), c"bad_call");
         assert_eq!(version().to_str().unwrap(), ricemath_interp::VERSION);
-        assert_eq!(FUNCTION_NAMES.len(), 65); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
-        assert_eq!(rm_interp_wasm_function_count(), 65); assert_eq!(rm_interp_wasm_function_name(65), 0);
+        assert_eq!(FUNCTION_NAMES.len(), 68); assert_eq!(FUNCTION_NAMES[5], c"cubic_eval");
+        assert_eq!(rm_interp_wasm_function_count(), 68); assert_eq!(rm_interp_wasm_function_name(68), 0);
     }
 }
 
@@ -247,7 +247,7 @@ pub fn error_record(e: &Error) -> RmInterpError { let mut r = RmInterpError { st
     text(&mut r.name, name); r }
 
 /// Function numbers for the interpolation core.
-pub const FUNCTION_NAMES: [&CStr; 65] = [
+pub const FUNCTION_NAMES: [&CStr; 68] = [
     c"check_grid",
     c"check_values",
     c"find_interval",
@@ -313,6 +313,9 @@ pub const FUNCTION_NAMES: [&CStr; 65] = [
     c"pchip_u_xq",
     c"akima_u",
     c"akima_u_xq",
+    c"aaa_work_len",
+    c"aaa_fit",
+    c"aaa_eval",
 ];
 /// Invalid function, outside rule, count or argument header.
 pub const RM_INTERP_WASM_BAD_CALL: i32 = 100;
@@ -385,6 +388,10 @@ pub fn call<T: Float>(
     }
     if (43..=64).contains(&function) {
         return derivs::call::<T>(function, code, args, out);
+    }
+    if (65..=67).contains(&function) {
+        // Functions 65 to 67 are the AAA functions; call_aaa counts them from 43.
+        return call_aaa::<T>(function - 22, args, out);
     }
     if (39..=42).contains(&function) {
         return call_rational::<T>(function, code, args, out);
@@ -478,6 +485,39 @@ fn call_rational<T: Float>(
             let mut w = vec![T::ZERO; n];
             out.push(r::floater_hormann(x, y, count(arg(1))?, &mut w, t, ext)?.to_f64());
         }
+    }
+    Ok(())
+}
+/// Functions 43 to 45: AAA rational approximation. The header is `n, max_degree` (43),
+/// `tolerance, max_degree, n` (44, then `z` and `f`) or `x` (45, then the `3 m` numbers of a fit).
+/// The result is the length of `work` (43), the `3 m` numbers of the fit (44) or the value (45).
+fn call_aaa<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    use ricemath_interp::aaa;
+    let fixed = match function {
+        43 => 2,
+        44 => 3,
+        _ => 1,
+    };
+    if args.len() < fixed {
+        return Err(Fault::BadCall("too few fixed arguments"));
+    }
+    length(Some(args.len()))?;
+    let arg = |i: usize| args.get(i).copied().unwrap_or(0.0);
+    let values: Vec<T> = args.iter().skip(fixed).map(|&v| T::from_f64(v)).collect();
+    match function {
+        43 => out.push(f64::from(
+            u32::try_from(aaa::aaa_work_len(count(arg(0))?, count(arg(1))?)).unwrap_or(u32::MAX),
+        )),
+        44 => {
+            let max_degree = count(arg(1))?;
+            let (z, rest) = take(&values, count(arg(2))?);
+            let f = take(rest, z.len()).0;
+            let mut res = vec![T::ZERO; 3 * max_degree.min(60)];
+            let mut work = vec![T::ZERO; aaa::aaa_work_len(z.len(), max_degree.min(60))];
+            let m = aaa::aaa_fit(z, f, T::from_f64(arg(0)), max_degree, &mut res, &mut work)?;
+            out.extend(res.into_iter().take(3 * m).map(T::to_f64));
+        }
+        _ => out.push(aaa::aaa_eval(&values, T::from_f64(arg(0)))?.to_f64()),
     }
     Ok(())
 }

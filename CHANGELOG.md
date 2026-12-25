@@ -2,6 +2,9 @@
 
 This file lists what is new in each release for a user of `ricemath-interp`.
 
+## AAA rational approximation in Go, Ada, WebAssembly and Excel (unreleased)
+
+- New in Go, Ada, WebAssembly and JavaScript, and Excel (`INTERP.AAA_FIT` and `INTERP.AAA_EVAL`): `aaa_fit` and `aaa_eval` (and `aaa_work_len` where the language needs it) for rational approximation with the AAA method. No present function changed.
 ## Derivatives and uncertainty in Go, JavaScript, Excel and Ada (unreleased)
 
 - New in Go and WebAssembly/JavaScript (all functions of `fd_weights` and `uncertain`), in the Excel add-in (`INTERP.FD_WEIGHTS`, `INTERP.INTERPOLATE_U`) and in Ada (the weights and derivatives; the uncertainty functions follow). No present function changed.

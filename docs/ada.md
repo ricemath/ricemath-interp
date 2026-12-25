@@ -650,6 +650,11 @@ Not in this language yet: the values with uncertainty of `src/uncertain.rs` (`in
 
 The child package `RiceMath_Interp.Rational` has `Floater_Hormann_Weights (X, D, W)`, `Barycentric_Rational_Eval`, `Barycentric_Rational_Derivative` and `Floater_Hormann`. `X` is strictly increasing with at least 2 nodes; `D` is from 0 to N-1, and 3 is a good start. `W` has one weight for each node. The errors are the same as for the Rust functions: too few nodes, nodes that do not increase, a value that is not finite, `D` above N-1, and a `W` that is too short (`Buffer_Too_Short`). The tests are in `Check_Rational` of `ada/tests`.
 
+## Rational approximation (AAA)
+
+The child package `RiceMath_Interp.Aaa` has `Work_Len (N, Max_Degree)`, `Fit (Z, F, Tolerance, Max_Degree, Output, Work, Result)` and `Eval (Output, X)`. `Z` has at least 2 finite, different values; `F` has the same length; `Tolerance` is finite and 0 or more; `Max_Degree` is 1 to 60. `Output` has `3 * Max_Degree` entries and `Work` has `Work_Len (Z'Length, Max_Degree)` entries. `Result.M` is the number of support points; `Output (0 .. 3 * Result.M - 1)` holds the support points, their values and the weights. `Eval` gives the value at `X` in the unit of `F`. The errors are values, as for the Rust functions: `Too_Few_Points`, `Not_Finite`, `Length_Mismatch`, `Invalid_Input`, `Buffer_Too_Short` and `Out_Of_Range` (a pole). Example: samples of `1/(x+1)` at `x = 0 .. 5` give `M = 2`, and `Eval` at `2.5` gives `0.285714`. The test is `Check_Aaa` of `ada/tests`; it replays `tests/aaa_data/aaa.tsv` (in `Long_Float`; the `Float` run checks the example and the invalid input) and checks this example.
+
+
 ## Errors
 
 An error is a value of the type `Error`. The field `Kind` tells which one it is. `Message` gives the text.

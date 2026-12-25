@@ -1,6 +1,7 @@
 import { load } from "../../wasm/js/interp.js";
 import * as functions from "./functions.ts";
 import * as rational from "./rational.ts";
+import * as aaa from "./rational_aaa.ts";
 import * as splines from "./splines.ts";
 import * as derivatives from "./uncertainty.ts";
 import { setEngine, setErrorFactory } from "./engine.ts";
@@ -55,6 +56,8 @@ const registrations = {
   BARYCENTRIC_RATIONAL_EVAL: rational.barycentric_rational_eval,
   BARYCENTRIC_RATIONAL_DERIVATIVE: rational.barycentric_rational_derivative,
   FLOATER_HORMANN: rational.floater_hormann,
+  AAA_FIT: aaa.aaa_fit,
+  AAA_EVAL: aaa.aaa_eval,
   FD_WEIGHTS: derivatives.fd_weights,
   INTERPOLATE_U: derivatives.interpolate_u,
 };
