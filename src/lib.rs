@@ -97,6 +97,7 @@ pub mod linear;
 pub mod ndgrid;
 pub mod pchip;
 pub mod periodic;
+pub mod rational;
 pub mod scattered;
 pub mod simd;
 pub mod smoothing;

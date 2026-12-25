@@ -1,0 +1,26 @@
+# Spec of one public item; checked by tools/check_specs.py.
+name: barycentric_rational_derivative
+kind: fn
+module: rational
+status: implemented
+row: INTERP-FLOATER-HORMANN-RATIONAL-RS
+signature: "pub fn barycentric_rational_derivative<T: Float>(x: &[T], y: &[T], w: &[T], t: T, extrapolate: Extrapolate) -> Result<T, Error>"
+summary: "The first derivative of the barycentric rational interpolant."
+fixture: "all"
+formulas: "r'(t) = (sum w_k (r(t) - y_k)/(t - x_k)^2)/(sum w_k/(t - x_k)); at t = x_i: r'(x_i) = -(1/w_i) sum over k != i of w_k (y_i - y_k)/(x_i - x_k)"
+citations:
+  - source: "Floater, M. S. and Hormann, K. (2007), Barycentric rational interpolation with no poles and high rates of approximation, Numerische Mathematik 107, 315"
+    locator: "task text, item 1 (weights, r(t) and r'(t) formulas)"
+    read: via
+    via: "this task (INTERP-FLOATER-HORMANN-RATIONAL-RS): docs/expansion/floater-hormann-rational.md"
+validation:
+  - route: O
+    what: "exact polynomial values: a cubic on 7 uneven points is reproduced exactly with d = 3; a quadratic on 3 points with d = 2; the exact derivative of the cubic"
+    test: tests/rational.rs
+  - route: S
+    what: "a second calculation from the defining sums of the weights (no call to floater_hormann_weights) for the cubic on 7 uneven points with d = 3; r(t) as the quotient of the two sums agrees within 1e-11"
+    test: tests/rational.rs
+  - route: P
+    what: "node values returned exactly; the order d + 1 of the error for exp when the step is halved; no swing at the ends for 1/(1 + 25 x^2) with equal steps; constant data for steps 1e-200 and 1e150"
+    test: tests/rational.rs
+types: [f32, f64]
