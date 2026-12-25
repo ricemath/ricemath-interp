@@ -18,8 +18,7 @@ const rows = async (name: string): Promise<string[][]> =>
     .split("\n")
     .filter((line) => !line.startsWith("#"))
     .map((line) => line.split("\t"));
-const list = (text: string | undefined): number[] =>
-  !text ? [] : text.split(";").map(Number);
+const list = (text: string | undefined): number[] => (!text ? [] : text.split(";").map(Number));
 const pair = (text: string | undefined): [number[], number[]] => {
   const [a, b] = (text ?? "").split("|");
   return [list(a), list(b)];
@@ -55,7 +54,13 @@ await test("Given the B-spline reference rows, when replayed, then each result i
     } else if (r[0] === "integral") {
       const c = list(r[3]);
       const [a = 0, b = 0] = list(r[4]);
-      within(s.bspline_integral(row(knots), row(c), k, a, b), Number(r[6]), maxAbs(c), 256, "integral");
+      within(
+        s.bspline_integral(row(knots), row(c), k, a, b),
+        Number(r[6]),
+        maxAbs(c),
+        256,
+        "integral",
+      );
     } else if (r[0] === "interp") {
       const [x, y] = [list(r[3]), list(r[4])];
       const [left, right] = pair(r[5]);
@@ -120,7 +125,14 @@ await test("Given invalid input, when a function is called, then it throws an Ex
   assert.throws((): number => s.bspline_value(knots, coefficients, 3, 2), /#NUM!/);
   assert.throws((): number => s.bspline_value(knots, coefficients, 8, 0.5), /#NUM!/);
   assert.throws((): number => s.bspline_value(knots, coefficients, 0.5, 0.5), /#NUM!.*k/);
-  assert.throws((): number[][] => s.smoothing_spline_gcv(row([0, 1, 2, 3]), row([0, 1, 0, 1]), row([1, 0, 1, 1])), /#NUM!/);
-  assert.throws((): number[][] => s.bspline_interpolate_end(row([0, 1, 2, 3]), row([0, 1, 0, 1]), 3, 7, [], []), /#VALUE!/);
+  assert.throws(
+    (): number[][] =>
+      s.smoothing_spline_gcv(row([0, 1, 2, 3]), row([0, 1, 0, 1]), row([1, 0, 1, 1])),
+    /#NUM!/,
+  );
+  assert.throws(
+    (): number[][] => s.bspline_interpolate_end(row([0, 1, 2, 3]), row([0, 1, 0, 1]), 3, 7, [], []),
+    /#VALUE!/,
+  );
   assert.equal(s.bspline_value(knots, coefficients, 3, 0.5), 2.5);
 });

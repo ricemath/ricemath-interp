@@ -8,7 +8,7 @@ import * as splines from "../src/splines.ts";
 import { bits, decode, fixtures, traces } from "./lib/fixtures.ts";
 import type { Trace } from "./lib/fixtures.ts";
 const custom = { ...basic, ...splines };
-type Argument =number | string | number[][];
+type Argument = number | string | number[][];
 type Binding = (...args: Argument[]) => number | boolean | number[][];
 const bindings = custom as unknown as Record<string, Binding | undefined>;
 function binding(name: string): Binding {

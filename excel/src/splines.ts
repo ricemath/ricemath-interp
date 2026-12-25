@@ -192,7 +192,9 @@ function smoothing(fit: {
  * @param w Finite weights above 0, same count as x; use 1 for each point for equal weights.
  * @returns Column: n fitted values (y units), n slopes (y/x units), then lambda, the effective degrees of freedom and the sum of squared errors. */
 export function smoothing_spline_lambda(x: Range, y: Range, lambda: number, w: Range): Range {
-  return call(() => smoothing(engine().f64.smoothingSplineLambda(x.flat(), y.flat(), lambda, w.flat())));
+  return call(() =>
+    smoothing(engine().f64.smoothingSplineLambda(x.flat(), y.flat(), lambda, w.flat())),
+  );
 }
 /** Fit a smoothing spline that has a sum of squared errors that you give.
  * @customfunction SMOOTHING_SPLINE_SSE
@@ -202,7 +204,9 @@ export function smoothing_spline_lambda(x: Range, y: Range, lambda: number, w: R
  * @param w Finite weights above 0, same count as x; use 1 for each point for equal weights.
  * @returns Column: n fitted values (y units), n slopes (y/x units), then lambda, the effective degrees of freedom and the sum of squared errors. */
 export function smoothing_spline_sse(x: Range, y: Range, target: number, w: Range): Range {
-  return call(() => smoothing(engine().f64.smoothingSplineSse(x.flat(), y.flat(), target, w.flat())));
+  return call(() =>
+    smoothing(engine().f64.smoothingSplineSse(x.flat(), y.flat(), target, w.flat())),
+  );
 }
 /** Fit a smoothing spline and choose the smoothing parameter by cross-validation.
  * @customfunction SMOOTHING_SPLINE_GCV
