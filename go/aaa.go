@@ -115,9 +115,9 @@ func aaaSmallestVector[T Float](u, v []T, m int) int {
 		}
 	}
 	best := 0
-	bestNorm := T(math.MaxFloat32)
+	bestNorm := fromF64[T](math.MaxFloat32)
 	if !is32[T]() {
-		bestNorm = T(math.MaxFloat64)
+		bestNorm = fromF64[T](math.MaxFloat64)
 	}
 	for j := 0; j < m; j++ {
 		nj := aaaDot(u, j*m, u, j*m, m)
