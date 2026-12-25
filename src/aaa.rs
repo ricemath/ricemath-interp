@@ -57,7 +57,7 @@ const MAX_SWEEPS: usize = 40;
 /// ```
 ///
 /// # Citation
-/// - source: `Y. Nakatsukasa, O. Sete, L. N. Trefethen, The AAA algorithm for rational approximation, https://arxiv.org/abs/1612.00337 (copy: docs/sources/aaa-1612.00337.pdf)`
+/// - source: `Y. Nakatsukasa, O. Sete, L. N. Trefethen, The AAA algorithm for rational approximation, https://arxiv.org/abs/1612.00337`
 /// - locator: `Section 3 (Core AAA algorithm)`
 /// - read: `via`
 /// - via: the text that asked for this function; the source was not read
@@ -361,7 +361,7 @@ fn check_fit<T: Float>(
 /// `work`), [`Error::OutOfRange`] (a fitted value is not finite: a pole at a sample).
 ///
 /// # Citation
-/// - source: `Y. Nakatsukasa, O. Sete, L. N. Trefethen, The AAA algorithm for rational approximation, https://arxiv.org/abs/1612.00337 (copy: docs/sources/aaa-1612.00337.pdf)`
+/// - source: `Y. Nakatsukasa, O. Sete, L. N. Trefethen, The AAA algorithm for rational approximation, https://arxiv.org/abs/1612.00337`
 /// - locator: `Section 3 (Core AAA algorithm)`
 /// - read: `via`
 /// - via: the text that asked for this function; the source was not read
@@ -447,7 +447,7 @@ pub fn aaa_fit<T: Float>(
 /// not finite; [`Error::OutOfRange`] when the value is not finite (`x` is at a pole).
 ///
 /// # Citation
-/// - source: `Y. Nakatsukasa, O. Sete, L. N. Trefethen, The AAA algorithm for rational approximation, https://arxiv.org/abs/1612.00337 (copy: docs/sources/aaa-1612.00337.pdf)`
+/// - source: `Y. Nakatsukasa, O. Sete, L. N. Trefethen, The AAA algorithm for rational approximation, https://arxiv.org/abs/1612.00337`
 /// - locator: `Section 3 (Core AAA algorithm)`
 /// - read: `via`
 /// - via: the text that asked for this function; the source was not read
