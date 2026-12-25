@@ -31,3 +31,8 @@ main = "rational.f90"
 name = "example"
 source-dir = "example"
 main = "example.f90"
+
+[[test]]
+name = "more"
+source-dir = "test"
+main = "more.f90"
