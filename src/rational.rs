@@ -19,7 +19,13 @@
 
 use crate::error::Error;
 use crate::float::Float;
-use crate::grid::{Extrapolate, check_grid, check_values};
+use crate::grid::{Extrapolate, check_grid, check_values, get, get_mut};
+
+/// The count `n` as a float. Point counts are far below `2^32`; larger counts saturate,
+/// which changes only the mean step used for scaling.
+fn count<T: Float>(n: usize) -> T {
+    T::from_f64(f64::from(u32::try_from(n).unwrap_or(u32::MAX)))
+}
 
 /// Computes the Floater-Hormann weights `w_0 .. w_n` of the points `x` for the degree `d`.
 ///
@@ -29,7 +35,7 @@ use crate::grid::{Extrapolate, check_grid, check_values};
 /// # Usage
 ///
 /// Call it when the points are fixed and many values are needed: the weights are computed once.
-/// `x` is strictly increasing (any unit); `y` and `w` have the length of `x`; `d` is at most
+/// `x` is strictly increasing (any unit); `w` has at least the length of `x`; `d` is at most
 /// `n`. Use `f64` unless the data is `f32`. A common mistake is a large `d` with equal steps.
 ///
 /// # Errors
@@ -51,11 +57,11 @@ use crate::grid::{Extrapolate, check_grid, check_values};
 /// assert!(w[0] * w[1] < 0.0 && w[1] * w[2] < 0.0);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
 /// # See also
 ///
-/// - [`floater_hormann_weights`]: the weights that the evaluation functions use.
-/// - [`barycentric_rational_eval`]: the value at a point.
-/// - [`barycentric_rational_derivative`]: the slope at a point.
+/// - [`barycentric_rational_eval`]: the value at a point, from these weights.
+/// - [`barycentric_rational_derivative`]: the slope at a point, from these weights.
 /// - [`floater_hormann`]: weights and value in one call.
 pub fn floater_hormann_weights<T: Float>(x: &[T], d: usize, w: &mut [T]) -> Result<(), Error> {
     check_grid("x", x, 2)?;
@@ -73,16 +79,17 @@ pub fn floater_hormann_weights<T: Float>(x: &[T], d: usize, w: &mut [T]) -> Resu
             got: w.len(),
         });
     }
-    let h = (x[n] - x[0]) / T::from_f64(n as f64);
+    let h = (*get(x, n)? - *get(x, 0)?) / count::<T>(n);
     for k in 0..=n {
+        let xk = *get(x, k)?;
         let lo = k.saturating_sub(d);
-        let hi = if k < n - d { k } else { n - d };
+        let hi = k.min(n - d);
         let mut sum = T::ZERO;
         for i in lo..=hi {
             let mut p = T::ONE;
             for j in i..=i + d {
                 if j != k {
-                    p = p * (h / (x[k] - x[j]));
+                    p = p * (h / (xk - *get(x, j)?));
                 }
             }
             if i % 2 == 0 {
@@ -91,7 +98,7 @@ pub fn floater_hormann_weights<T: Float>(x: &[T], d: usize, w: &mut [T]) -> Resu
                 sum -= p;
             }
         }
-        w[k] = sum;
+        *get_mut(w, k)? = sum;
     }
     Ok(())
 }
@@ -114,8 +121,12 @@ fn check_eval<T: Float>(
             index: 0,
         });
     }
-    if extrapolate == Extrapolate::Error && (t < x[0] || t > x[x.len() - 1]) {
-        return Err(Error::OutsideGrid);
+    if extrapolate == Extrapolate::Error {
+        let first = *get(x, 0)?;
+        let last = *get(x, x.len() - 1)?;
+        if t < first || t > last {
+            return Err(Error::OutsideGrid);
+        }
     }
     Ok(())
 }
@@ -131,9 +142,8 @@ fn check_eval<T: Float>(
 ///
 /// # Usage
 ///
-/// Call it when the points are fixed and many values are needed: the weights are computed once.
-/// `x` is strictly increasing (any unit); `y` and `w` have the length of `x`; `d` is at most
-/// `n`. Use `f64` unless the data is `f32`. A common mistake is a large `d` with equal steps.
+/// Call it with the weights of [`floater_hormann_weights`] for the same `x`. Use `f64` unless
+/// the data is `f32`. A common mistake is weights computed for other points.
 ///
 /// # Errors
 ///
@@ -157,11 +167,11 @@ fn check_eval<T: Float>(
 /// assert!((v - 2.25).abs() < 1e-12);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
 /// # See also
 ///
-/// - [`floater_hormann_weights`]: the weights that the evaluation functions use.
-/// - [`barycentric_rational_eval`]: the value at a point.
-/// - [`barycentric_rational_derivative`]: the slope at a point.
+/// - [`floater_hormann_weights`]: the weights `w`.
+/// - [`barycentric_rational_derivative`]: the slope at the same point.
 /// - [`floater_hormann`]: weights and value in one call.
 pub fn barycentric_rational_eval<T: Float>(
     x: &[T],
@@ -174,12 +184,12 @@ pub fn barycentric_rational_eval<T: Float>(
     let mut num = T::ZERO;
     let mut den = T::ZERO;
     for k in 0..x.len() {
-        let dt = t - x[k];
+        let dt = t - *get(x, k)?;
         if dt == T::ZERO {
-            return Ok(y[k]);
+            return Ok(*get(y, k)?);
         }
-        let a = w[k] / dt;
-        num += a * y[k];
+        let a = *get(w, k)? / dt;
+        num += a * *get(y, k)?;
         den += a;
     }
     if den == T::ZERO {
@@ -199,9 +209,8 @@ pub fn barycentric_rational_eval<T: Float>(
 ///
 /// # Usage
 ///
-/// Call it when the points are fixed and many values are needed: the weights are computed once.
-/// `x` is strictly increasing (any unit); `y` and `w` have the length of `x`; `d` is at most
-/// `n`. Use `f64` unless the data is `f32`. A common mistake is a large `d` with equal steps.
+/// Call it with the same `x`, `y` and weights as [`barycentric_rational_eval`]. Use `f64`
+/// unless the data is `f32`. A common mistake is a knot whose weight is zero.
 ///
 /// # Errors
 ///
@@ -221,12 +230,11 @@ pub fn barycentric_rational_eval<T: Float>(
 /// assert!((d1 - 2.0).abs() < 1e-12);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
 /// # See also
 ///
-/// - [`floater_hormann_weights`]: the weights that the evaluation functions use.
-/// - [`barycentric_rational_eval`]: the value at a point.
-/// - [`barycentric_rational_derivative`]: the slope at a point.
-/// - [`floater_hormann`]: weights and value in one call.
+/// - [`barycentric_rational_eval`]: the value at the same point.
+/// - [`floater_hormann_weights`]: the weights `w`.
 pub fn barycentric_rational_derivative<T: Float>(
     x: &[T],
     y: &[T],
@@ -237,29 +245,33 @@ pub fn barycentric_rational_derivative<T: Float>(
     check_eval(x, y, w, t, extrapolate)?;
     let n = x.len() - 1;
     for i in 0..=n {
-        if t == x[i] {
-            if w[i] == T::ZERO {
+        let xi = *get(x, i)?;
+        if t == xi {
+            let wi = *get(w, i)?;
+            if wi == T::ZERO {
                 return Err(Error::InvalidInput {
                     name: "w",
                     reason: "the weight at the knot is zero",
                 });
             }
+            let yi = *get(y, i)?;
             let mut s = T::ZERO;
             for k in 0..=n {
                 if k != i {
-                    s += w[k] * (y[i] - y[k]) / (x[i] - x[k]);
+                    s += *get(w, k)? * (yi - *get(y, k)?) / (xi - *get(x, k)?);
                 }
             }
-            return Ok(-s / w[i]);
+            return Ok(-s / wi);
         }
     }
     let r = barycentric_rational_eval(x, y, w, t, Extrapolate::EndPiece)?;
     let mut num = T::ZERO;
     let mut den = T::ZERO;
     for k in 0..=n {
-        let dt = t - x[k];
-        num += w[k] * (r - y[k]) / (dt * dt);
-        den += w[k] / dt;
+        let dt = t - *get(x, k)?;
+        let wk = *get(w, k)?;
+        num += wk * (r - *get(y, k)?) / (dt * dt);
+        den += wk / dt;
     }
     Ok(num / den)
 }
@@ -272,9 +284,8 @@ pub fn barycentric_rational_derivative<T: Float>(
 ///
 /// # Usage
 ///
-/// Call it when the points are fixed and many values are needed: the weights are computed once.
-/// `x` is strictly increasing (any unit); `y` and `w` have the length of `x`; `d` is at most
-/// `n`. Use `f64` unless the data is `f32`. A common mistake is a large `d` with equal steps.
+/// Call it for one value. For many values at the same points, compute the weights once with
+/// [`floater_hormann_weights`]. Use `f64` unless the data is `f32`.
 ///
 /// # Errors
 ///
@@ -292,12 +303,11 @@ pub fn barycentric_rational_derivative<T: Float>(
 /// assert!((v - 4.75).abs() < 1e-12);
 /// # Ok::<(), ricemath_interp::Error>(())
 /// ```
+///
 /// # See also
 ///
-/// - [`floater_hormann_weights`]: the weights that the evaluation functions use.
-/// - [`barycentric_rational_eval`]: the value at a point.
+/// - [`floater_hormann_weights`]: the weights alone, for many values.
 /// - [`barycentric_rational_derivative`]: the slope at a point.
-/// - [`floater_hormann`]: weights and value in one call.
 pub fn floater_hormann<T: Float>(
     x: &[T],
     y: &[T],
@@ -307,5 +317,5 @@ pub fn floater_hormann<T: Float>(
     extrapolate: Extrapolate,
 ) -> Result<T, Error> {
     floater_hormann_weights(x, d, w)?;
-    barycentric_rational_eval(x, y, &w[..x.len()], t, extrapolate)
+    barycentric_rational_eval(x, y, get(w, ..x.len())?, t, extrapolate)
 }
