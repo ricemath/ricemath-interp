@@ -61,6 +61,19 @@ contains
     close (u)
   end subroutine
 
+  !> A list of the tables of the repository: the values are split at semicolons.
+  function plist(s) result(v)
+    character(len=*), intent(in) :: s
+    real(c_double), allocatable :: v(:)
+    character(len=len_trim(s)) :: t
+    integer :: i
+    t = s(1:len_trim(s))
+    do i = 1, len(t)
+      if (t(i:i) == ';') t(i:i) = ','
+    end do
+    v = parse_list(t)
+  end function
+
   subroutine table_aaa()
     real(c_double) :: bad(2)
     real(c_double), allocatable :: fit(:)
@@ -81,10 +94,10 @@ contains
     integer :: m, st, deg, i
     read (f(2), *) tol
     read (f(3), *) deg
-    z = parse_list(trim(f(4)))
-    fv = parse_list(trim(f(5)))
-    q = parse_list(trim(f(6)))
-    e = parse_list(trim(f(7)))
+    z = plist(f(4))
+    fv = plist(f(5))
+    q = plist(f(6))
+    e = plist(f(7))
     allocate (fit(3 * deg))
     st = rm_aaa_fit(z, fv, tol, deg, fit, m)
     call check(st == 0 .and. m > 0, 'aaa_fit '//trim(f(1)))
@@ -114,11 +127,11 @@ contains
     real(c_double), allocatable :: nodes(:), e(:), w(:)
     real(c_double) :: x0
     integer :: order, st
-    if (n < 4) return
-    read (f(1), *) order
+    if (n < 5) return
+    read (f(4), *) order
     read (f(2), *) x0
-    nodes = parse_list(trim(f(3)))
-    e = parse_list(trim(f(4)))
+    nodes = plist(f(3))
+    e = plist(f(5))
     if (size(e) /= size(nodes)) return
     allocate (w(size(nodes)))
     st = rm_fd_weights(x0, nodes, order, w)
