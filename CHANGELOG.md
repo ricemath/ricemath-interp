@@ -8,6 +8,8 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Rust (unreleased)
 
+- New module `ricemath_interp::rational`: Floater-Hormann rational interpolation with no poles on the real line for any increasing points (`floater_hormann_weights`, `barycentric_rational_eval`, `barycentric_rational_derivative`, `floater_hormann`), see `docs/expansion/floater-hormann-rational.md`.
+
 - New module `ricemath_interp::bspline`: B-splines of degree 0 to 7 (basis and derivatives, value, derivative, integral, knot insertion, interpolation with not-a-knot, natural and clamped ends, least squares). No present function changed.
 
 - New module `ricemath_interp::smoothing`: cubic smoothing splines for noisy data with weights, with lambda given, a squared-error target, or generalised cross-validation (`smoothing_spline_lambda`, `smoothing_spline_sse`, `smoothing_spline_gcv`); they report lambda, the effective degrees of freedom and the squared error. No present function changed.
