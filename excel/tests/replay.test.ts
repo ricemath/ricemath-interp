@@ -63,7 +63,9 @@ assert.ok(path, "RICEMATH_INTERP_WASM must name the wasm module");
 const wrapper = await load(await readFile(path));
 setEngine(wrapper);
 await test("every f64 wrapper member has a custom function", (): void => {
-  for (const member of Object.keys(wrapper.f64).filter((name): boolean => name !== "call")) {
+  // aaaWorkLen sizes a buffer for the wrapper: a worksheet has no buffers.
+  const helpers = new Set(["call", "aaaWorkLen"]);
+  for (const member of Object.keys(wrapper.f64).filter((name): boolean => !helpers.has(name))) {
     binding(member.replace(/[A-Z]/g, (letter): string => `_${letter.toLowerCase()}`));
   }
   assert.throws((): Binding => binding("missing_member"), /missing_member/);
