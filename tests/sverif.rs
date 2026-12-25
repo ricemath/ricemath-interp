@@ -1392,7 +1392,7 @@ mod audit {
             })
             .collect();
         specs.sort();
-        assert_eq!(specs.len(), 17);
+        assert_eq!(specs.len(), 21);
         for spec in &specs {
             let row = map
                 .iter()
