@@ -328,32 +328,94 @@ static size_t sp_size(const mxArray *a)
     return (size_t)v;
 }
 
+
+/* A scalar argument: exactly one element. */
+static double ms_num(const mxArray *a)
+{
+    if (mxGetNumberOfElements(a) != 1U) { fail("invalid_input", "scalar argument expected"); }
+    return mxGetScalar(a);
+}
+
+/* A whole number that fits int32_t (codes: kernel, outside, kind). */
+static int32_t ms_i32(const mxArray *a)
+{
+    const double v = ms_num(a);
+    if (!(v >= -1e9 && v <= 1e9) || v != (double)(int32_t)v) {
+        fail("invalid_input", "code arguments must be whole numbers");
+    }
+    return (int32_t)v;
+}
+
+/* A buffer length a * b; invalid_input when it is too large (the C library gives SIZE_MAX). */
+static size_t ms_len(size_t a, size_t b)
+{
+    if (a == (size_t)-1 || (b != 0U && a > 100000000U / b)) {
+        fail("invalid_input", "invalid size or code argument, or the buffer is too large");
+    }
+    return a * b;
+}
+
+#define MS_COMMANDS \
+    {{"linear_u", 0, 4}, {"linear_u_cov", 0, 4}, {"linear_u_xq", 0, 5}, \
+     {"covariance_between_linear", 0, 4}, {"cubic_u", 1, 7}, {"cubic_u_cov", 1, 7}, \
+     {"cubic_u_xq", 1, 8}, {"covariance_between_cubic", 1, 7}, {"pchip_u", 2, 4}, \
+     {"akima_u", 2, 4}, {"pchip_u_xq", 2, 5}, {"akima_u_xq", 2, 5}, \
+     {"fd_weights", 3, 3}, {"fd_weights_all_orders", 3, 3}, {"fd_stencil_uniform", 3, 3}, \
+     {"noise_gain", 3, 1}, {"derivative_sampled", 3, 4}, {"derivative_sampled_u", 3, 5}, \
+     {"derivative_at", 3, 5}, {"derivative_at_u", 3, 6}, {"influence_weights_linear", 4, 2}, \
+     {"influence_weights_cubic", 4, 5}, {"aaa_fit", 5, 4}, {"aaa_eval", 5, 2}, \
+     {"linear3", 6, 6}, {"tricubic", 6, 7}, {"tricubic_slopes", 6, 4}, \
+     {"linear_nd", 6, 5}, {"linear_nd_grad", 6, 5}, {"nearest_nd", 6, 5}, \
+     {"idw_value", 7, 5}, {"rbf_fit", 7, 6}, {"rbf_value", 7, 6}}
+
 #define SP_T double
+#define SP_NUM(a) ms_num(a)
+#define SP_D(x) (x)
 #define SP_VEC sp_vec64
 #define SP_OUT sp_out64
 #define SP_STRUCT2 sp_struct2_64
 #define SP_RUN sp_run64
+#define SP_END rm_interp_end
+#define MS_RUN ms_run64
+#define MSN(n) ms64_##n
 #define SP_FN(n) rm_interp_##n
 #include "mex_splines.h"
+#include "mex_misc.h"
 #undef SP_T
+#undef SP_NUM
+#undef SP_D
 #undef SP_VEC
 #undef SP_OUT
 #undef SP_STRUCT2
 #undef SP_RUN
+#undef SP_END
+#undef MS_RUN
+#undef MSN
 #undef SP_FN
 
 #define SP_T float
+#define SP_NUM(a) ((float)ms_num(a))
+#define SP_D(x) ((double)(x))
 #define SP_VEC sp_vec32
 #define SP_OUT sp_out32
 #define SP_STRUCT2 sp_struct2_32
 #define SP_RUN sp_run32
+#define SP_END rm_interp_end_f32
+#define MS_RUN ms_run32
+#define MSN(n) ms32_##n
 #define SP_FN(n) rm_interp_##n##_f32
 #include "mex_splines.h"
+#include "mex_misc.h"
 #undef SP_T
+#undef SP_NUM
+#undef SP_D
 #undef SP_VEC
 #undef SP_OUT
 #undef SP_STRUCT2
 #undef SP_RUN
+#undef SP_END
+#undef MS_RUN
+#undef MSN
 #undef SP_FN
 
 /* Command names of the spline functions, with their argument counts. */
@@ -385,6 +447,29 @@ static mxArray *call_spline(const char *name, const mxArray *const *prhs, mxArra
     return res;
 }
 
+static const struct { const char *name; int group; size_t nargs; } ms_list[] = MS_COMMANDS;
+
+static int is_misc(const char *name, size_t *nargs)
+{
+    for (size_t i = 0; i < RM_COUNT(ms_list); i++) {
+        if (ms_list[i].group >= 0 && strcmp(name, ms_list[i].name) == 0) { *nargs = ms_list[i].nargs; return 1; }
+    }
+    return 0;
+}
+
+static mxArray *call_misc(const char *name, const mxArray *const *prhs, mxArray **err)
+{
+    mxArray *res = NULL;
+    rm_interp_error_detail d;
+    int32_t st = 0;
+    (void)memset(&d, 0, sizeof d);
+    const int known = mxGetScalar(prhs[1]) != 0.0 ? ms_run32(name, prhs + 2, &res, &d, &st)
+                                                  : ms_run64(name, prhs + 2, &res, &d, &st);
+    if (known == 0) { fail("invalid_input", "unknown command"); }
+    if (st != 0 && res != NULL) { return finish_result(res, st, &d, err); }
+    return res;
+}
+
 static void deliver_error(int nlhs, mxArray *plhs[], mxArray *err)
 {
     if (nlhs == 2) {
@@ -400,12 +485,16 @@ static void deliver_error(int nlhs, mxArray *plhs[], mxArray *err)
 
 static mxArray *list_functions(void)
 {
-    mxArray *out = mxCreateCellMatrix(1, (mwSize)(RM_COUNT(rm_table) + RM_COUNT(sp_list)));
+    mxArray *out = mxCreateCellMatrix(1, (mwSize)(RM_COUNT(rm_table) + RM_COUNT(sp_list) + RM_COUNT(ms_list)));
     for (size_t i = 0; i < RM_COUNT(rm_table); i++) {
         mxSetCell(out, (mwIndex)i, mxCreateString(rm_table[i].name));
     }
     for (size_t i = 0; i < RM_COUNT(sp_list); i++) {
         mxSetCell(out, (mwIndex)(RM_COUNT(rm_table) + i), mxCreateString(sp_list[i].name));
+    }
+    for (size_t i = 0; i < RM_COUNT(ms_list); i++) {
+        mxSetCell(out, (mwIndex)(RM_COUNT(rm_table) + RM_COUNT(sp_list) + i),
+                  mxCreateString(ms_list[i].name));
     }
     return out;
 }
@@ -433,6 +522,14 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             fail("invalid_input", "wrong number of arguments");
         }
         plhs[0] = call_spline(name, prhs, &err);
+        deliver_error(nlhs, plhs, err);
+        return;
+    }
+    if (is_misc(name, &spline_args)) {
+        if ((size_t)nrhs != 2U + spline_args) {
+            fail("invalid_input", "wrong number of arguments");
+        }
+        plhs[0] = call_misc(name, prhs, &err);
         deliver_error(nlhs, plhs, err);
         return;
     }
