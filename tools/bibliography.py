@@ -188,7 +188,8 @@ def problems(root: Path) -> list[str]:
             errs.append(f"spec/{spec}: citation work {w!r} is not in works.toml")
         elif rd in READS and READS.index(rd) > best.get(w, 0):
             errs.append(f"spec/{spec}: read {rd} says more than the register for {w}")
-    for path, text in sorted(generate(root, works, funcs, gaps, found).items()):
+    # The written files are checked only when the register itself has no fault.
+    for path, text in sorted(generate(root, works, funcs, gaps, found).items() if not errs else []):
         f = root / path
         if not f.exists() or f.read_text() != text:
             errs.append(f"{path}: differs from what --write gives; run python3 -I tools/bibliography.py --write")
