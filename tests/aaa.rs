@@ -73,7 +73,7 @@ fn rational_type_3_3_is_met_with_4_support_points() {
 fn exp_on_1000_points_to_1e_13() {
     let c = case("exp");
     let (m, out) = fit(&c);
-        assert!((6..=9).contains(&m), "m = {m}");
+    assert!((6..=9).contains(&m), "m = {m}");
     assert!(worst(&c, &out) < 1e-14);
 }
 
@@ -81,7 +81,7 @@ fn exp_on_1000_points_to_1e_13() {
 fn tan_near_its_pole() {
     let c = case("tan_half_pi");
     let (_, out) = fit(&c);
-        assert!(worst(&c, &out) < 1e-8);
+    assert!(worst(&c, &out) < 1e-8);
 }
 
 #[test]
@@ -159,7 +159,10 @@ fn invalid_inputs_give_errors() {
     let run = |z: &[f64], f: &[f64], tol: f64, deg: usize, out: &mut [f64], work: &mut [f64]| {
         aaa_fit(z, f, tol, deg, out, work)
     };
-    assert_eq!(run(&z, &f, 1e-8, 4, &mut out, &mut work).map(|_| ()), Ok(()));
+    assert_eq!(
+        run(&z, &f, 1e-8, 4, &mut out, &mut work).map(|_| ()),
+        Ok(())
+    );
     assert!(matches!(
         run(&z, &f[..3], 1e-8, 4, &mut out, &mut work),
         Err(Error::LengthMismatch { name: "f", .. })
@@ -174,27 +177,50 @@ fn invalid_inputs_give_errors() {
     ));
     assert!(matches!(
         run(&[0.0, f64::NAN, 1.0, 2.0], &f, 1e-8, 4, &mut out, &mut work),
-        Err(Error::NotFinite { name: "z", index: 1 })
+        Err(Error::NotFinite {
+            name: "z",
+            index: 1
+        })
     ));
     assert!(matches!(
-        run(&z, &[1.0, f64::INFINITY, 1.0, 2.0], 1e-8, 4, &mut out, &mut work),
-        Err(Error::NotFinite { name: "f", index: 1 })
+        run(
+            &z,
+            &[1.0, f64::INFINITY, 1.0, 2.0],
+            1e-8,
+            4,
+            &mut out,
+            &mut work
+        ),
+        Err(Error::NotFinite {
+            name: "f",
+            index: 1
+        })
     ));
     for tol in [-1.0, f64::NAN, f64::INFINITY] {
         assert!(matches!(
             run(&z, &f, tol, 4, &mut out, &mut work),
-            Err(Error::InvalidInput { name: "tolerance", .. })
+            Err(Error::InvalidInput {
+                name: "tolerance",
+                ..
+            })
         ));
     }
     for deg in [0, 61] {
         assert!(matches!(
             run(&z, &f, 1e-8, deg, &mut out, &mut work),
-            Err(Error::InvalidInput { name: "max_degree", .. })
+            Err(Error::InvalidInput {
+                name: "max_degree",
+                ..
+            })
         ));
     }
     assert!(matches!(
         run(&z, &f, 1e-8, 4, &mut out[..11], &mut work),
-        Err(Error::BufferTooShort { name: "out", needed: 12, got: 11 })
+        Err(Error::BufferTooShort {
+            name: "out",
+            needed: 12,
+            got: 11
+        })
     ));
     assert!(matches!(
         run(&z, &f, 1e-8, 4, &mut out, &mut work[..10]),

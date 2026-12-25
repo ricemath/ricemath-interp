@@ -119,7 +119,11 @@ fn triangular<T: Float>(a: &mut [T], ld: usize, n: usize, m: usize, u: &mut [T])
     }
     for j in 0..m {
         for i in 0..m {
-            u[i + j * m] = if i <= j && i < n { a[i + j * ld] } else { T::ZERO };
+            u[i + j * m] = if i <= j && i < n {
+                a[i + j * ld]
+            } else {
+                T::ZERO
+            };
         }
     }
 }
@@ -395,7 +399,10 @@ pub fn aaa_eval<T: Float>(out: &[T], x: T) -> Result<T, Error> {
         return Err(invalid("out", "length must be 3 * m with m at least 1"));
     }
     if !x.is_finite() {
-        return Err(Error::NotFinite { name: "x", index: 0 });
+        return Err(Error::NotFinite {
+            name: "x",
+            index: 0,
+        });
     }
     let m = out.len() / 3;
     let (zs, rest) = out.split_at(m);
