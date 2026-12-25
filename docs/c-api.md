@@ -889,7 +889,7 @@ Ask a question or report a fault on the [issues page](https://github.com/ricemat
 
 ## Technical notes
 
-`capi/` has no formula of its own. Unsafe code is confined to the C boundary. The Rust core forbids unsafe code. A `no_std` build of the C library is not made yet: the C boundary uses the standard library for panic handling.
+`capi/` has no formula of its own. Unsafe code is confined to the C boundary. The default build of the Rust core forbids unsafe code. The optional feature `simd` uses unsafe code in `src/simd/` only. A `no_std` build of the C library is not made yet: the C boundary uses the standard library for panic handling.
 
 Rust unwinding panics are caught at the boundary and return `RM_INTERP_PANIC`. No unwind crosses into C. An aborting panic ends the process. Invalid non-null pointers or overlapping arrays break the caller contract, and panic handling does not make them safe.
 

@@ -11,10 +11,10 @@ In two dimensions, it gives bilinear and bicubic values on rectilinear grids.
 
 - `no_std`: the crate works without the standard library.
 - No allocation: the caller supplies all slices.
-- No unsafe code.
+- No unsafe code in the default build. The optional feature `simd` uses unsafe code for the processor instructions, in `src/simd/` only.
 - `f32` and `f64`.
 - The same bits on every platform: all math that is not exact in IEEE 754 goes through `libm`.
-- An Ada 2022 port is in `ada/`. Install it with `alr with ricemath_interp`. See the [Ada page](https://github.com/ricemath/ricemath-interp/blob/main/docs/ada.md).
+- An Ada 2022 port is in `ada/`. The package is not on the Alire index yet. To use it today, build it from a copy of this repository: see the [Ada page](https://github.com/ricemath/ricemath-interp/blob/main/docs/ada.md).
 
 ## Install
 

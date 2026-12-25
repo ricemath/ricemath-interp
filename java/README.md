@@ -8,7 +8,27 @@ The Java package is `com.ricemath.interp`. It calls the C library `ricemath_inte
 
 ## Install
 
-Use Java 22 or newer. After the owner publishes the release to Maven Central, add this dependency:
+Use Java 22 or newer.
+
+Until then, build it from the source. The package is not on Maven Central yet. You need a Rust toolchain:
+
+```text
+git clone https://github.com/ricemath/ricemath-interp
+cd ricemath-interp
+cargo build --release -p ricemath-interp-capi
+javac --release 22 -d out $(find java/src/main/java -name '*.java')
+jar --create --file ricemath-interp.jar -C out .
+```
+
+Run your program with the jar, the library file and the native access switch. The system property `ricemath.interp.lib` names the C library file:
+
+```text
+java --enable-native-access=ALL-UNNAMED \
+     -Dricemath.interp.lib=target/release/libricemath_interp_capi.so \
+     -cp ricemath-interp.jar:. YourProgram
+```
+
+When the package is on Maven Central, this command installs it:
 
 ```xml
 <dependency>
@@ -25,28 +45,11 @@ repositories { mavenCentral() }
 dependencies { implementation("com.ricemath:ricemath-interp:0.1.2") }
 ```
 
-The jar bundles Linux (glibc) x86_64 and aarch64, macOS x86_64 and aarch64,
+The released jar bundles Linux (glibc) x86_64 and aarch64, macOS x86_64 and aarch64,
 and Windows x86_64. Windows aarch64 is not included. No C library installation is needed
 on these platforms. Start Java with `--enable-native-access=ALL-UNNAMED`.
 The loader extracts the platform library into a private temporary directory for the
 process, then unloads it and removes the files at JVM shutdown.
-
-To build from a checkout instead, you need a Rust toolchain:
-
-```text
-git clone https://github.com/ricemath/ricemath-interp
-cd ricemath-interp
-cargo build --release -p ricemath-interp-capi
-javac --release 22 -d out $(find java/src/main -name '*.java')
-```
-
-Run your program with the library file and the native access switch:
-
-```text
-java --enable-native-access=ALL-UNNAMED \
-     -Dricemath.interp.lib=target/release/libricemath_interp_capi.so \
-     -cp out:. YourProgram
-```
 
 The package looks for the library in this order:
 

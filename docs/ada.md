@@ -11,13 +11,16 @@ It uses no allocation and no exception. You give each buffer.
 
 ## Install
 
-With Alire, add the crate to your project:
+The crate is not in the Alire index yet. No crate named `ricemath_interp` can be fetched from the index today. Use a copy of this repository.
+
+With Alire, make a copy of the repository, then add the crate from the folder `ada/` of the copy:
 
 ```sh
-alr with ricemath_interp
+git clone https://github.com/ricemath/ricemath-interp
+alr with ricemath_interp --use=<path of the copy>/ada
 ```
 
-From a clone of the repository, add the project file to your own project file:
+Or, from a copy of the repository, add the project file to your own project file and build with `gprbuild`:
 
 ```ada
 with "path/to/ricemath-interp/ada/ricemath_interp.gpr";
