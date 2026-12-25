@@ -365,6 +365,9 @@ static void rational_udfs(HMODULE module) {
     check(near_value(derivative_fn(&vx, &vy, &vw, t, 0), dp, 1e-9));
     check(near_value(fh_fn(&vx, &vy, 3, t, 0), p, 1e-11));
     check(near_value(fh_fn(&vx, &vy, 3, 2.9, 1), 1.0 - 2.0 * 2.9 + 0.5 * 2.9 * 2.9 - 2.9 * 2.9 * 2.9, 1e-9));
+    { const double ex[] = {0, 1, 2, 3, 4}; const double ey[] = {0, 1, 4, 9, 16}; XLOPER12 ax[5]; XLOPER12 ay[5];
+      XLOPER12 wx = operand(ex, 5, ax); XLOPER12 wy = operand(ey, 5, ay);
+      check(near_value(fh_fn(&wx, &wy, 4, 2.5, 0), 6.25, 1e-12)); } /* the example of docs/excel-xll.md */
     result(fh_fn(&vx, &vy, 3, 9, 0), 0, xlerrNum);
     result(fh_fn(&vx, &vy, 7, t, 0), 0, xlerrNum);
     result(fh_fn(&vx, &vy, 3, t, 2), 0, xlerrNum);
