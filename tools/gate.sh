@@ -153,7 +153,7 @@ ALLOWED = (
 )
 FOLDERS = ("src/", "tests/", "examples/")
 # Extra paths of the Cargo.toml include list that a test or build reads (a folder ends in "/").
-EXTRA = ()
+EXTRA = ("benches/",)
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
 
 
