@@ -23,8 +23,8 @@ module ricemath_interp_more
   public :: rm_cubic_u, rm_cubic_u_cov, rm_cubic_u_xq, rm_covariance_between_cubic
   public :: rm_pchip_u, rm_pchip_u_xq, rm_akima_u, rm_akima_u_xq
   public :: rm_linear_nd, rm_linear_nd_grad, rm_linear3, rm_nearest_nd
-  public :: rm_tricubic_slopes, rm_tricubic
-  public :: rm_rbf_fit, rm_rbf_value, rm_idw_value
+  public :: rm_tricubic_slopes, rm_tricubic, rm_tricubic_slopes_len
+  public :: rm_rbf_fit, rm_rbf_value, rm_idw_value, rm_rbf_coef_len, rm_rbf_tail_len, rm_rbf_work_len
 
   interface
     function rm_interp_aaa_work_len(n, max_degree) &
@@ -365,6 +365,50 @@ contains
     integer, intent(in) :: n
     integer :: w
     w = 8 * max(n, 1) + 16
+  end function
+
+  !> Length of the slopes array of the tricubic function, or -1 when the sizes are not valid.
+  function rm_tricubic_slopes_len(nx, ny, nw) result(n)
+    integer, intent(in) :: nx, ny, nw
+    integer :: n
+    integer(c_size_t) :: r
+    n = -1
+    if (nx < 1 .or. ny < 1 .or. nw < 1) return
+    r = rm_interp_tricubic_slopes_len(sz(nx), sz(ny), sz(nw))
+    if (r < huge(n)) n = int(r)
+  end function
+
+  !> Length of the polynomial tail of a radial basis function fit, or -1 for a kernel or dim that is not valid.
+  function rm_rbf_tail_len(kernel, dim) result(n)
+    integer, intent(in) :: kernel, dim
+    integer :: n
+    integer(c_size_t) :: r
+    n = -1
+    if (dim < 1 .or. kernel < 0) return
+    r = rm_interp_rbf_tail_len(int(kernel, c_int32_t), sz(dim))
+    if (r < huge(n)) n = int(r)
+  end function
+
+  !> Length of the coefficient array of a radial basis function fit with n points, or -1.
+  function rm_rbf_coef_len(kernel, dim, n) result(m)
+    integer, intent(in) :: kernel, dim, n
+    integer :: m
+    integer(c_size_t) :: r
+    m = -1
+    if (dim < 1 .or. kernel < 0 .or. n < 1) return
+    r = rm_interp_rbf_coef_len(int(kernel, c_int32_t), sz(dim), sz(n))
+    if (r < huge(m)) m = int(r)
+  end function
+
+  !> Length of the work array of a radial basis function fit with n points, or -1.
+  function rm_rbf_work_len(kernel, dim, n) result(m)
+    integer, intent(in) :: kernel, dim, n
+    integer :: m
+    integer(c_size_t) :: r
+    m = -1
+    if (dim < 1 .or. kernel < 0 .or. n < 1) return
+    r = rm_interp_rbf_work_len(int(kernel, c_int32_t), sz(dim), sz(n))
+    if (r < huge(m)) m = int(r)
   end function
 
   ! ---------------- AAA ----------------
@@ -810,17 +854,24 @@ contains
                                    sz(size(z)), c_loc(p), outside_of(outside), c_loc(out), c_null_ptr))
   end function
 
-  !> Slopes for the tricubic function. slopes: size at least the length the C library needs (7 * nx * ny * nw).
+  !> Slopes for the tricubic function. slopes: size at least rm_tricubic_slopes_len(nx, ny, nw); pass
+  !> slopes(1:n) with that n to rm_tricubic.
   function rm_tricubic_slopes(x, y, w, z, slopes) result(status)
     real(c_double), intent(in), contiguous, target :: x(:), y(:), w(:), z(:)
     real(c_double), intent(out), contiguous, target :: slopes(:)
     integer :: status
     real(c_double), allocatable, target :: work(:)
+    integer :: n
     slopes = 0.0_c_double
+    n = rm_tricubic_slopes_len(size(x), size(y), size(w))
+    if (n < 0 .or. size(slopes) < n) then
+      status = st_buffer
+      return
+    end if
     allocate (work(3 * max(size(x), size(y), size(w), 1) + 3))
     status = int(rm_interp_tricubic_slopes(c_loc(x), sz(size(x)), c_loc(y), sz(size(y)), c_loc(w), sz(size(w)), &
                                            c_loc(z), sz(size(z)), c_loc(work), sz(size(work)), c_loc(slopes), &
-                                           sz(size(slopes)), c_null_ptr))
+                                           sz(n), c_null_ptr))
   end function
 
   !> Tricubic value and gradient. slopes: from rm_tricubic_slopes. p: 3 values. out(1:4): value, d/dx, d/dy, d/dw.
@@ -850,6 +901,7 @@ contains
     integer :: status
     real(c_double), allocatable, target :: work(:)
     integer(c_size_t) :: wl
+    integer :: cl
     coef = 0.0_c_double
     cond = 0.0_c_double
     if (dim < 1 .or. dim > 3 .or. kernel < 0 .or. kernel > 3) then
@@ -861,9 +913,14 @@ contains
       status = st_invalid
       return
     end if
+    cl = rm_rbf_coef_len(kernel, dim, size(y))
+    if (cl < 0 .or. size(coef) < cl) then
+      status = st_buffer
+      return
+    end if
     allocate (work(int(wl) + 1))
     status = int(rm_interp_rbf_fit(int(kernel, c_int32_t), sz(dim), c_loc(pts), c_loc(y), sz(size(y)), shape, &
-                                   smoothing, c_loc(work), sz(size(work) - 1), c_loc(coef), sz(size(coef)), &
+                                   smoothing, c_loc(work), sz(size(work) - 1), c_loc(coef), sz(cl), &
                                    c_loc(cond), c_null_ptr))
   end function
 
