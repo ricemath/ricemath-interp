@@ -139,7 +139,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
   }
 }
 assert.equal(count, end, 'C count must match END');
-assert.equal(m.functionNames.length, 43);
+assert.equal(m.functionNames.length, 43 + DERIVS.length);
 for (const type of ['f64', 'f32']) {
   for (const name of FUNCTIONS) assert.ok(seen[type].has(name), `${type}: missing ${name}`);
   // Statuses 5 (buffer_too_short), 9, 10 and 11 cannot come from a well-formed call; their names are checked above.
