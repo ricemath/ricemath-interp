@@ -4,6 +4,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Unreleased
 
+### More functions in COBOL (unreleased)
+
+- New in COBOL: test programs that call more functions of the C header (finite-difference weights, uncertainty forms, B-splines, smoothing splines, AAA, grids in 3 and more dimensions, scattered points). Five functions that take `rm_interp_end` by value cannot be called from COBOL; the page says why. A test reads the C header and fails when a function is not there.
+
 ### More functions in Excel XLL (unreleased)
 
 - New in the Excel XLL add-in: 50 worksheet functions (B-splines, smoothing splines, AAA, finite-difference weights, uncertainty forms, grids in 3 and more dimensions, scattered points, curve values and integrals). A test reads the C header and fails when a function is not there.
