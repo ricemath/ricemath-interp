@@ -1,4 +1,0 @@
-- Plan: Go and Ada fd weights already exist (commits ce6e11bf, b126d0ba); Go uncertain exists. Check what remains (Ada uncertain, wasm, excel, docs) and do it in order.
-- wasm calls 43-64, JS methods and wasm/tests/derivs.mjs done and passing; next Excel, then docs, then Ada tests/uncertain.
-- Excel FD_WEIGHTS + INTERPOLATE_U done, tests pass. Next: docs (wasm.md, excel done, go.md, ada.md, notes, changelog), Ada tests.
-- docs for go, wasm, ada, excel, functions.md, changelog written. Ada uncertain not ported, Ada fd test not written (turn budget). Running doc checks, then finish PARTIAL.
