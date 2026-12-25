@@ -61,6 +61,9 @@ func TestUncertainHandCases(t *testing.T) {
 	if err != nil || math.Abs(sx-1) > 1e-14 {
 		t.Fatal(sx, err)
 	}
+}
+
+func TestUncertainCubicAndRules(t *testing.T) {
 	x4, y4, u4 := []float64{0, 1, 2, 3}, []float64{0, 1, 4, 9}, []float64{.1, .1, .1, .1}
 	work := make([]float64, 20)
 	_, s1, err := CubicU(x4, y4, u4, Natural[float64](), 1.5, work)
