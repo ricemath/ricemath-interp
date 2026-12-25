@@ -1,0 +1,61 @@
+# Works cited by the register. Form: docs/bibliography/README.md. `checked` says where the
+# publication data were checked; it does not say that the work was read.
+[akima1970]
+kind = "paper"
+authors = ["Akima, H."]
+title = "A New Method of Interpolation and Smooth Curve Fitting Based on Local Procedures"
+year = 1970
+container = "Journal of the ACM"
+volume = "17"
+issue = "4"
+pages = "589-602"
+doi = "10.1145/321607.321609"
+checked = "Crossref register, 2026-12-25"
+
+[floater2007]
+kind = "paper"
+authors = ["Floater, M. S.", "Hormann, K."]
+title = "Barycentric rational interpolation with no poles and high rates of approximation"
+year = 2007
+container = "Numerische Mathematik"
+volume = "107"
+issue = "2"
+pages = "315-331"
+doi = "10.1007/s00211-007-0093-y"
+checked = "Crossref register, 2026-12-25"
+
+[fornberg1988]
+kind = "paper"
+authors = ["Fornberg, B."]
+title = "Generation of finite difference formulas on arbitrarily spaced grids"
+year = 1988
+container = "Mathematics of Computation"
+volume = "51"
+issue = "184"
+pages = "699-706"
+doi = "10.1090/s0025-5718-1988-0935077-0"
+checked = "Crossref register, 2026-12-25"
+
+[fritsch1980]
+kind = "paper"
+authors = ["Fritsch, F. N.", "Carlson, R. E."]
+title = "Monotone Piecewise Cubic Interpolation"
+year = 1980
+container = "SIAM Journal on Numerical Analysis"
+volume = "17"
+issue = "2"
+pages = "238-246"
+doi = "10.1137/0717021"
+checked = "Crossref register, 2026-12-25"
+
+[fritsch1984]
+kind = "paper"
+authors = ["Fritsch, F. N.", "Butland, J."]
+title = "A Method for Constructing Local Monotone Piecewise Cubic Interpolants"
+year = 1984
+container = "SIAM Journal on Scientific and Statistical Computing"
+volume = "5"
+issue = "2"
+pages = "300-304"
+doi = "10.1137/0905021"
+checked = "Crossref register, 2026-12-25"
