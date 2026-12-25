@@ -459,6 +459,115 @@ fn call_extra<T: Float>(
         Ok(())
     }
 }
+/// Functions 17 to 29: B-splines and smoothing splines. A header of counts, then the lists.
+/// The result is `[span, values]` for the basis, the curve values, `t_out, c_out`, `t, c` or `c`
+/// for the fits, and `fit, slopes, lambda, edf, sse` for the smoothing splines.
+fn call_splines<T: Float>(
+    function: u32,
+    code: i32,
+    args: &[f64],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    use ricemath_interp::{bspline as b, smoothing as s};
+    let fixed = match function {
+        17 | 19 | 22 | 23 | 25 | 26 | 27 | 28 => 3,
+        18 | 20 | 21 => 4,
+        _ => 2,
+    };
+    if args.len() < fixed {
+        return Err(Fault::BadCall("too few fixed arguments"));
+    }
+    length(Some(args.len()))?;
+    let arg = |i: usize| args.get(i).copied().unwrap_or(0.0);
+    let values: Vec<T> = args.iter().skip(fixed).map(|&v| T::from_f64(v)).collect();
+    let real = |i: usize| T::from_f64(arg(i));
+    if function >= 27 {
+        let (lead, n, nw) = if function == 29 { (0.0, arg(0), arg(1)) } else { (arg(0), arg(1), arg(2)) };
+        let (n, nw) = (count(n)?, count(nw)?);
+        let (x, rest) = take(&values, n);
+        let (y, rest) = take(rest, n);
+        let w = (nw > 0).then(|| take(rest, nw).0);
+        let (mut fit, mut slopes) = (vec![T::ZERO; n], vec![T::ZERO; n]);
+        let mut work = vec![T::ZERO; length(n.checked_mul(7))?];
+        let lead = T::from_f64(lead);
+        let r = match function {
+            27 => s::smoothing_spline_lambda(x, y, w, lead, &mut fit, &mut slopes, &mut work)?,
+            28 => s::smoothing_spline_sse(x, y, w, lead, &mut fit, &mut slopes, &mut work)?,
+            _ => s::smoothing_spline_gcv(x, y, w, &mut fit, &mut slopes, &mut work)?,
+        };
+        out.extend(fit.into_iter().chain(slopes).map(T::to_f64));
+        out.extend([r.lambda(), r.edf(), r.sse()].map(T::to_f64));
+        return Ok(());
+    }
+    let k = count(arg(0))?;
+    let ksize = k.min(8);
+    let nt = |i: usize| count(arg(i));
+    match function {
+        17 | 18 => {
+            let order = if function == 18 { count(arg(2))?.min(8) } else { 0 };
+            let (t, _) = take(&values, nt(fixed - 1)?);
+            let mut row = vec![T::ZERO; length((order + 1).checked_mul(ksize + 1))?];
+            let span = if function == 17 {
+                b::bspline_basis(t, k, real(1), &mut row)?
+            } else {
+                b::bspline_basis_derivs(t, k, real(1), count(arg(2))?, &mut row)?
+            };
+            out.push(index_f64(span));
+            out.extend(row.into_iter().map(T::to_f64));
+        }
+        19..=22 => {
+            let (t, c) = take(&values, nt(fixed - 1)?);
+            let ext = if function == 20 { outside_rule(code)? } else { grid::Extrapolate::Error };
+            match function {
+                19 => out.push(b::bspline_value(t, c, k, real(1))?.to_f64()),
+                20 => out.push(b::bspline_derivative(t, c, k, real(1), count(arg(2))?, ext)?.to_f64()),
+                21 => out.push(b::bspline_integral(t, c, k, real(1), real(2))?.to_f64()),
+                _ => {
+                    let mut t_out = vec![T::ZERO; length(t.len().checked_add(1))?];
+                    let mut c_out = vec![T::ZERO; length(c.len().checked_add(1))?];
+                    b::bspline_insert_knot(t, c, k, real(1), &mut t_out, &mut c_out)?;
+                    out.extend(t_out.into_iter().chain(c_out).map(T::to_f64));
+                }
+            }
+        }
+        23 | 26 => {
+            let (t, rest) = take(&values, nt(1)?);
+            let nx = nt(2)?;
+            let (x, rest) = take(rest, nx);
+            let (y, _) = take(rest, nx);
+            let n_coef = t.len().saturating_sub(k + 1);
+            let mut c = vec![T::ZERO; n_coef];
+            let mut work = vec![T::ZERO; length(n_coef.checked_mul(3 * ksize + 2))?];
+            if function == 23 {
+                b::bspline_interpolate_knots(t, x, y, k, &mut c, &mut work)?;
+            } else {
+                b::bspline_least_squares(t, x, y, k, &mut c, &mut work)?;
+            }
+            out.extend(c.into_iter().map(T::to_f64));
+        }
+        _ => {
+            let nx = nt(1)?;
+            let (x, rest) = take(&values, nx);
+            let (y, rest) = take(rest, nx);
+            let side = if function == 25 { nt(2)? } else { 0 };
+            let (left, rest) = take(rest, side);
+            let (right, _) = take(rest, side);
+            let end = match (function, code) {
+                (24, _) | (_, 0) => b::BsplineEnd::NotAKnot,
+                (_, 1) => b::BsplineEnd::Natural,
+                (_, 2) => b::BsplineEnd::Clamped { left, right },
+                _ => return Err(Fault::BadCall("end kind must be from 0 to 2")),
+            };
+            let n_coef = if matches!(end, b::BsplineEnd::NotAKnot) { nx } else { length(nx.checked_add(ksize.max(1) - 1))? };
+            let mut t = vec![T::ZERO; length(n_coef.checked_add(ksize + 1))?];
+            let mut c = vec![T::ZERO; n_coef];
+            let mut work = vec![T::ZERO; length(n_coef.checked_mul(3 * ksize + 2))?];
+            b::bspline_interpolate_end(x, y, k, end, &mut t, &mut c, &mut work)?;
+            out.extend(t.into_iter().chain(c).map(T::to_f64));
+        }
+    }
+    Ok(())
+}
 fn outside_rule(code: i32) -> Result<grid::Extrapolate, Fault> {
     extrapolate_from_code(code).ok_or(Fault::BadCall("outside rule must be 0 or 1"))
 }
