@@ -71,6 +71,12 @@ f.pchipUXq(xs, ys, us, 1.5, 0.1); f.akimaUXq(xs, ys, us, 1.5, 0.1);
 const single = m.f32.derivativeAt([0, 1, 2], [0, 1, 4], 1, 1, 3);
 near(single, 2, 1e-5, 'f32');
 
+// The examples of docs/wasm.md.
+assert.deepEqual([...f.fdWeights(0, [-1, 0, 1], 1)].map((v) => Math.abs(v) < 1e-15 ? 0 : v), [-0.5, 0, 0.5]);
+const doc = f.linearU([0, 1, 2, 3], [1, 3, 5, 7], [0.1, 0.1, 0.1, 0.1], 1.5);
+assert.equal(doc.value, 4);
+assert.equal(doc.uncertainty.toFixed(4), '0.0707');
+
 // Invalid input.
 fails(STATUS.INVALID_INPUT, () => f.fdWeights(0, [-1, 0, 1], 3));
 assert.throws(() => f.fdWeights(0, [1, 1, 2], 1), InterpError); // duplicate nodes: the C status table has no own code
