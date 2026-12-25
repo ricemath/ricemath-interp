@@ -11,7 +11,8 @@ is
    function Bad (Name, Reason : String) return Check_Result
    is (False, (Invalid_Input, To_Text (Name), To_Text (Reason)));
 
-   function Check_U (Name : String; U : Vector; N : Natural) return Check_Result
+   function Check_U
+     (Name : String; U : Vector; N : Natural) return Check_Result
    is
       R : constant Check_Result := Check_Values (Name, U, N);
    begin
@@ -28,7 +29,8 @@ is
      (Name : String; V : Real; Non_Negative : Boolean) return Check_Result is
    begin
       if not Ops.Is_Finite (V) or else (Non_Negative and then V < 0.0) then
-         return Bad (Name, "must be finite (and not negative for an uncertainty)");
+         return
+           Bad (Name, "must be finite (and not negative for an uncertainty)");
       end if;
       return Ok_Result;
    end Check_Scalar;
@@ -36,7 +38,8 @@ is
    function Need_Work (Work : Vector; Needed : Natural) return Check_Result is
    begin
       if Work'Length < Needed then
-         return (False, (Buffer_Too_Short, To_Text ("work"), Needed, Work'Length));
+         return
+           (False, (Buffer_Too_Short, To_Text ("work"), Needed, Work'Length));
       end if;
       return Ok_Result;
    end Need_Work;
@@ -94,12 +97,12 @@ is
       Work   : in out Vector;
       Result : out Check_Result)
    is
-      N    : constant Natural := X'Length;
-      F    : constant Integer := Work'First;
-      E    : Vector renames Work (F .. F + N - 1);
-      D    : Vector renames Work (F + N .. F + 2 * N - 1);
-      Scr  : Vector renames Work (F + 2 * N .. F + 3 * N - 1);
-      Vals : Cubics.Triple;
+      N      : constant Natural := X'Length;
+      F      : constant Integer := Work'First;
+      E      : Vector renames Work (F .. F + N - 1);
+      D      : Vector renames Work (F + N .. F + 2 * N - 1);
+      Scr    : Vector renames Work (F + 2 * N .. F + 3 * N - 1);
+      Vals   : Cubics.Triple;
       Offset : Real;
    begin
       Result := Check_Grid ("x", X, 2);
@@ -155,19 +158,27 @@ is
       Acc : Real := 0.0;
    begin
       for K in 0 .. W'Length - 1 loop
-         Acc := Acc + (W (W'First + K) * U (U'First + K)) * (W (W'First + K) * U (U'First + K));
+         Acc :=
+           Acc
+           + (W (W'First + K) * U (U'First + K))
+             * (W (W'First + K) * U (U'First + K));
       end loop;
       return Acc;
    end Var_Independent;
 
    procedure Var_Cov
-     (W : Vector; Cov : Vector; N : Natural; Var : out Real; Result : out Check_Result)
+     (W      : Vector;
+      Cov    : Vector;
+      N      : Natural;
+      Var    : out Real;
+      Result : out Check_Result)
    is
       Inner : Real;
    begin
       Var := 0.0;
       if Cov'Length /= N * N then
-         Result := (False, (Length_Mismatch, To_Text ("cov"), N * N, Cov'Length));
+         Result :=
+           (False, (Length_Mismatch, To_Text ("cov"), N * N, Cov'Length));
          return;
       end if;
       Result := Check_Values ("cov", Cov, N * N);
@@ -180,7 +191,8 @@ is
             Inner := Inner + Cov (Cov'First + I * N + J) * W (W'First + J);
          end loop;
          if Cov (Cov'First + I * N + I) < 0.0 then
-            Result := Bad ("cov", "a variance on the diagonal must not be negative");
+            Result :=
+              Bad ("cov", "a variance on the diagonal must not be negative");
             return;
          end if;
          Var := Var + W (W'First + I) * Inner;
@@ -188,15 +200,15 @@ is
    end Var_Cov;
 
    procedure Linear_Line
-     (X, Y     : Vector;
-      XQ       : Real;
-      I        : out Natural;
-      T        : out Real;
-      Value    : out Real;
-      Slope    : out Real;
-      Result   : out Check_Result)
+     (X, Y   : Vector;
+      XQ     : Real;
+      I      : out Natural;
+      T      : out Real;
+      Value  : out Real;
+      Slope  : out Real;
+      Result : out Check_Result)
    is
-      Loc : constant Locate_Result := Locate ("t", X, XQ, Error_Outside);
+      Loc      : constant Locate_Result := Locate ("t", X, XQ, Error_Outside);
       H, Dy, S : Real;
    begin
       I := 0;
@@ -227,10 +239,11 @@ is
       Value, U  : out Real;
       Result    : out Check_Result)
    is
-      N     : constant Natural := X'Length;
-      I     : Natural;
+      N                   : constant Natural := X'Length;
+      I                   : Natural;
       T, Slope, A, B, Var : Real;
-      function Cv (R, S : Natural) return Real is (Cov (Cov'First + R * N + S));
+      function Cv (R, S : Natural) return Real
+      is (Cov (Cov'First + R * N + S));
    begin
       Value := 0.0;
       U := 0.0;
@@ -248,7 +261,8 @@ is
       A := 1.0 - T;
       B := T;
       if Cov'Length /= N * N then
-         Result := (False, (Length_Mismatch, To_Text ("cov"), N * N, Cov'Length));
+         Result :=
+           (False, (Length_Mismatch, To_Text ("cov"), N * N, Cov'Length));
          return;
       end if;
       Result := Check_Values ("cov", Cov, N * N);
@@ -256,24 +270,27 @@ is
          return;
       end if;
       if Cv (I, I) < 0.0 or else Cv (I + 1, I + 1) < 0.0 then
-         Result := Bad ("cov", "a variance on the diagonal must not be negative");
+         Result :=
+           Bad ("cov", "a variance on the diagonal must not be negative");
          return;
       end if;
       Var :=
-        A * A * Cv (I, I)
+        A
+        * A
+        * Cv (I, I)
         + B * B * Cv (I + 1, I + 1)
         + A * B * (Cv (I, I + 1) + Cv (I + 1, I));
       U := Finish (Var);
    end Linear_U_Cov;
 
    procedure Linear_U_Xq
-     (X, Y, U_Y    : Vector;
-      XQ, U_Xq     : Real;
-      Value, U     : out Real;
-      Result       : out Check_Result)
+     (X, Y, U_Y : Vector;
+      XQ, U_Xq  : Real;
+      Value, U  : out Real;
+      Result    : out Check_Result)
    is
-      N     : constant Natural := X'Length;
-      I     : Natural;
+      N                   : constant Natural := X'Length;
+      I                   : Natural;
       T, Slope, A, B, Var : Real;
    begin
       Value := 0.0;
@@ -311,7 +328,8 @@ is
       I1, I2 : Natural := 0;
       T1, T2 : Real := 0.0;
 
-      procedure Cell (Q : Real; I : out Natural; T : out Real; R : out Check_Result)
+      procedure Cell
+        (Q : Real; I : out Natural; T : out Real; R : out Check_Result)
       is
          X0 : Real;
       begin
@@ -360,13 +378,13 @@ is
 
    --  Value and slope of the cubic spline of (X, Y); Scratch has 2 n values.
    procedure Cubic_Value
-     (X, Y     : Vector;
-      End_At   : Splines.End_Condition;
-      XQ       : Real;
-      Scratch  : in out Vector;
-      Value    : out Real;
-      Slope    : out Real;
-      Result   : out Check_Result)
+     (X, Y    : Vector;
+      End_At  : Splines.End_Condition;
+      XQ      : Real;
+      Scratch : in out Vector;
+      Value   : out Real;
+      Slope   : out Real;
+      Result  : out Check_Result)
    is
       N    : constant Natural := X'Length;
       F    : constant Integer := Scratch'First;
@@ -395,8 +413,8 @@ is
       Value, U  : out Real;
       Result    : out Check_Result)
    is
-      N     : constant Natural := X'Length;
-      F     : constant Integer := Work'First;
+      N          : constant Natural := X'Length;
+      F          : constant Integer := Work'First;
       Slope, Var : Real;
    begin
       Value := 0.0;
@@ -438,8 +456,8 @@ is
       Value, U  : out Real;
       Result    : out Check_Result)
    is
-      N     : constant Natural := X'Length;
-      F     : constant Integer := Work'First;
+      N          : constant Natural := X'Length;
+      F          : constant Integer := Work'First;
       Slope, Var : Real;
    begin
       Value := 0.0;
@@ -519,8 +537,11 @@ is
       end;
    end Covariance_Between_Cubic;
 
-   procedure Slopes_Of (Is_Pchip : Boolean; X, Y : Vector; D : in out Vector; R : out Check_Result)
-   is
+   procedure Slopes_Of
+     (Is_Pchip : Boolean;
+      X, Y     : Vector;
+      D        : in out Vector;
+      R        : out Check_Result) is
    begin
       if Is_Pchip then
          Pchips.Pchip_Slopes (X, Y, D, R);
@@ -559,13 +580,18 @@ is
       Rule_Switch : out Boolean;
       Result      : out Check_Result)
    is
-      N      : constant Natural := X'Length;
-      F      : constant Integer := Work'First;
-      Reach  : constant Natural := (if Is_Pchip then 2 else 3);
-      Vals   : Cubics.Triple;
-      I, Lo, Hi : Natural;
+      N                                                           :
+        constant Natural := X'Length;
+      F                                                           :
+        constant Integer := Work'First;
+      Reach                                                       :
+        constant Natural := (if Is_Pchip then 2 else 3);
+      Vals                                                        :
+        Cubics.Triple;
+      I, Lo, Hi                                                   : Natural;
       Acc, Slope, Yj, Uj, Sp, Sm, Fwd, Bwd, Cen, Diff, Big, Floor : Real;
-      Noise  : constant Real := 1.0E3 * C.Epsilon;
+      Noise                                                       :
+        constant Real := 1.0E3 * C.Epsilon;
    begin
       Value := 0.0;
       U := 0.0;

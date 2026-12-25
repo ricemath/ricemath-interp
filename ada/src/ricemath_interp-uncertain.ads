@@ -53,10 +53,10 @@ is
    --  Errors: grid X, Y, U_Y (Invalid_Input "u_y" if negative), Invalid_Input
    --  "u_xq", then "t" (invalid or outside), Out_Of_Range "value".
    procedure Linear_U_Xq
-     (X, Y, U_Y    : Vector;
-      XQ, U_Xq     : Real;
-      Value, U     : out Real;
-      Result       : out Check_Result);
+     (X, Y, U_Y : Vector;
+      XQ, U_Xq  : Real;
+      Value, U  : out Real;
+      Result    : out Check_Result);
 
    --  Formula: sum L_i(xq1) L_i(xq2) u_i^2. Units: Y squared.
    --  Errors: grid X, U_Y, then Invalid_Input "xq" or Outside_Grid for each point.

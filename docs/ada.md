@@ -644,7 +644,21 @@ The package `Ricemath_Interp.Fd_Weights` is a port of `src/fd_weights.rs`; it is
 
 Errors are `Too_Few_Points`, `Not_Finite`, `Duplicate_Points`, `Not_Increasing`, `Length_Mismatch`, `Buffer_Too_Short`, `Invalid_Input`, `Outside_Grid` and `Out_Of_Range`.
 
-Not in this language yet: the values with uncertainty of `src/uncertain.rs` (`influence_weights_linear`, `influence_weights_cubic`, `linear_u`, `linear_u_cov`, `linear_u_xq`, `covariance_between_linear`, `cubic_u`, `cubic_u_cov`, `cubic_u_xq`, `covariance_between_cubic`, `pchip_u`, `pchip_u_xq`, `akima_u`, `akima_u_xq`). The port is not written yet; a later run does it. The Ada test suite does not yet replay `tests/fd_weights_data/fd_weights.tsv`; this is open work.
+## Values with uncertainty
+
+The child package `Ricemath_Interp.Uncertain` is a port of `src/uncertain.rs`. Make it with `package Unc is new Ricemath_Interp.Uncertain (Long_Float, Grids, Splines, Cubics, Pchips, Akimas);` where each of the five packages is made from `Ricemath_Interp.Spline`, `Cubic`, `Pchip` and `Akima` with the same `Grids`. Each table point `Y (I)` has an uncertainty `U_Y (I)` (not negative). Each procedure has a `Result : out Check_Result` and raises no exception for bad input.
+
+- `Influence_Weights_Linear (X, XQ, W, Result)` and `Influence_Weights_Cubic (X, End_At, XQ, W, Work, Result)`: the weights of each table point at `XQ`. They sum to 1. `W` has `X'Length` values; `Work` has at least `3 * X'Length` values.
+- `Linear_U_Xq (X, Y, U_Y, XQ, U_Xq, Value, U, Result)`: the linear value and its uncertainty for independent points and an uncertain `XQ`. With `U_Xq = 0.0` this is `linear_u` of the C library. `Linear_U_Cov` takes the covariance matrix `Cov` (`N * N` values, by rows) in place of `U_Y`.
+- `Cubic_U_Xq (X, Y, U_Y, End_At, XQ, U_Xq, Work, Value, U, Result)` and `Cubic_U_Cov`: the same for a cubic spline; `Work` has at least `4 * X'Length` values. With `U_Xq = 0.0` the first is `cubic_u` of the C library.
+- `Covariance_Between_Linear (X, U_Y, XQ1, XQ2, Value, Result)` and `Covariance_Between_Cubic (X, U_Y, End_At, XQ1, XQ2, Work, Value, Result)`: the covariance of two values from one table; `Work` has at least `5 * X'Length` values.
+- `Pchip_U_Xq` and `Akima_U_Xq (X, Y, U_Y, XQ, U_Xq, Work, Value, U, Rule_Switch, Result)`: the value and uncertainty by central differences; `Work` has at least `3 * X'Length` values. `Rule_Switch` is true when the linear propagation is not reliable (use a Monte Carlo run). With `U_Xq = 0.0` they are `pchip_u` and `akima_u` of the C library.
+
+Errors are the errors of the Rust functions: `Too_Few_Points`, `Not_Increasing`, `Not_Finite`, `Length_Mismatch`, `Buffer_Too_Short`, `Invalid_Input` (a negative uncertainty or variance), `Outside_Grid` and `Out_Of_Range`. Example: `Unc.Linear_U_Xq ([0.0, 1.0], [10.0, 20.0], [0.2, 0.2], 0.5, 0.0, V, U, R)` gives `V = 15.0` and `U = 0.1414`. The test is `Check_Uncertain` of `ada/tests`; it replays `tests/uncertain_data/weights.tsv` and checks the hand cases and the invalid input.
+
+## Coverage of the C header
+
+The test `Each C function is in ada/src or has a reason` (`ada/tests/coverage_check.adb`) reads `capi/include/ricemath_interp.h` and fails with the name of each C function that Ada does not have. Some functions have another name in Ada: `bspline_value` is `Bspline.Value_At`, `aaa_fit` is `Aaa.Fit`, `cubic_eval` is `Cubic.Eval`, and `smoothing_spline_lambda`, `smoothing_spline_sse` and `smoothing_spline_gcv` are `Smoothing.Fit_Lambda`, `Fit_Sse` and `Fit_Gcv`. Ada does not have these, for the reason given: `version` (the constant `Version`), `status_name`, `error_kind` and `error_kind_name` (the `Error` record and `Message` give them), and `linear_eval`, `linear_integral`, `linear_values_sorted` and `cubic_values_sorted` (there is no one-dimensional linear package; `Bilinear` and `Grid.Locate` give the method, and a loop over `Cubic.Eval` gives the sorted values).
 
 ## Rational interpolation without poles
 
