@@ -30,6 +30,11 @@ def strip_preprocessor(text):
     return "\n".join(out)
 
 
+def strip_linkage_blocks(text):
+    """Remove 'extern "C" {' so its declarations count as file level; its '}' is then harmless."""
+    return re.sub(r'extern\s+"C"\s*\{', " ", text)
+
+
 def split_statements(text):
     """Split file-level text at ';' and drop the contents of brace groups."""
     statements = []
@@ -42,6 +47,10 @@ def split_statements(text):
         elif ch == "}":
             brace = max(0, brace - 1)
             current.append(" ")
+            # A function body ends its statement; a typedef keeps its name up to ';'.
+            if brace == 0 and "typedef" not in "".join(current).split():
+                statements.append("".join(current))
+                current = []
         elif brace == 0:
             if ch == ";":
                 statements.append("".join(current))
@@ -71,7 +80,7 @@ def top_level_text(statement):
 
 def header_names(text):
     names = set()
-    for statement in split_statements(strip_preprocessor(strip_comments(text))):
+    for statement in split_statements(strip_linkage_blocks(strip_preprocessor(strip_comments(text)))):
         words = re.findall(r"\w+", statement)
         if not words or words[0] == "typedef" or "static" in words or "inline" in words:
             continue
