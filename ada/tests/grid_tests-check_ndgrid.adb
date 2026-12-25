@@ -210,7 +210,7 @@ procedure Check_Ndgrid is
       Pts  : constant Vector := [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
       Sl   : Vector (0 .. 55) := [others => 0.0];
       Work : Vector (0 .. 63) := [others => 0.0];
-      Co   : Vector (0 .. 4) := [others => 0.0];
+      Co   : Vector (0 .. 6) := [others => 0.0];
       Cond : Real;
    begin
       Assert (Q.Ok and then Q.Values (0) = 3.5 and then Q.Values (1) = 0.0, "edge");
@@ -228,7 +228,7 @@ procedure Check_Ndgrid is
       Sc.RBF_Fit (Sc.Gaussian, 2, Pts (0 .. 5), [1.0, 2.0, 3.0], 0.0, 0.0, Work, Co (0 .. 2), Cond, R);
       Want (R, "InvalidInput:shape");
       Sc.RBF_Fit (Sc.Thin_Plate, 2, [0.0, 0.0, 1.0, 1.0, 2.0, 2.0], [1.0, 2.0, 3.0], 1.0, 0.0,
-                  Work, Co (0 .. 4), Cond, R);
+                  Work, Co (0 .. 5), Cond, R);
       Want (R, "IllConditioned");
       Assert (not Sc.IDW_Value (1, [0.0, 1.0], [1.0, 2.0], 0, [0.5]).Ok, "power 0");
    end Invalid_Inputs;
