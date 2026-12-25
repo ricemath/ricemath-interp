@@ -93,6 +93,23 @@ begin
    Ada.Text_IO.Close (File);
    Assert (Rows >= 3, "reference rows");
 
+   --  The example of docs/ada.md.
+   declare
+      Z   : constant Vector := [0.0, 1.0, 2.0, 3.0, 4.0, 5.0];
+      F   : constant Vector := [1.0, 1.0 / 2.0, 1.0 / 3.0, 1.0 / 4.0, 1.0 / 5.0, 1.0 / 6.0];
+      Out1 : Vector (0 .. 14) := [others => 0.0];
+      Wk   : Vector (0 .. A.Work_Len (6, 5) - 1) := [others => 0.0];
+      Res  : A.Fit_Result;
+   begin
+      A.Fit (Z, F, 1.0E-6, 5, Out1, Wk, Res);
+      Assert (Res.Ok, "example fit");
+      declare
+         V : constant A.Evaluation := A.Eval (Out1 (0 .. 3 * Res.M - 1), 2.5);
+      begin
+         Assert (V.Ok and then abs (V.Value - 1.0 / 3.5) < 1.0E-4, "example value");
+      end;
+   end;
+
    declare
       Z    : constant Vector := [0.0, 1.0, 1.0];
       F    : constant Vector := [0.0, 1.0, 2.0];

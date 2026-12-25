@@ -25,6 +25,10 @@ for (const line of text.split('\n')) {
 assert.ok(rows >= 3);
 assert.equal(f.aaaWorkLen(10, 3), 10 + 30 + 18 + 3);
 assert.equal(f.aaaEval([1, 5, 1], 3), 5);
+// The example of docs/wasm.md.
+const ez = [0, 1, 2, 3, 4, 5];
+const ef = ez.map((v) => 1 / (v + 1));
+assert.equal(f.aaaEval(f.aaaFit(ez, ef, 1e-12, 5), 2.5).toFixed(6), '0.285714');
 const fails = (status, call) => assert.throws(call, (e) => e instanceof InterpError && e.status === status, `status ${status}`);
 fails(STATUS.INVALID_INPUT, () => f.aaaFit([0, 1, 1], [0, 1, 2], 1e-8, 2));
 fails(STATUS.INVALID_INPUT, () => f.aaaFit([0, 1, 2], [0, 1, 2], 1e-8, 61));

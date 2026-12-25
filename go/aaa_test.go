@@ -1,6 +1,7 @@
 package interp
 
 import (
+	"fmt"
 	"errors"
 	"math"
 	"os"
@@ -100,4 +101,14 @@ func TestAaaFloat32AndInvalidInputs(t *testing.T) {
 	if v, err := AaaEval([]float64{1, 5, 1}, 3); err != nil || v != 5 {
 		t.Errorf("const %v %v", v, err)
 	}
+}
+
+func ExampleAaaFit() {
+	z := []float64{0, 1, 2, 3, 4, 5}
+	f := []float64{1, 1.0 / 2, 1.0 / 3, 1.0 / 4, 1.0 / 5, 1.0 / 6}
+	out := make([]float64, 3*5)
+	m, _ := AaaFit(z, f, 1e-12, 5, out, make([]float64, AaaWorkLen(len(z), 5)))
+	v, _ := AaaEval(out[:3*m], 2.5)
+	fmt.Printf("%d %.6f\n", m, v)
+	// Output: 2 0.285714
 }
