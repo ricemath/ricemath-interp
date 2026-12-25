@@ -46,9 +46,10 @@ is
    end Check_Nodes;
 
    --  Coefficients of the Lagrange basis polynomial of node J in powers of (x - x0).
-   procedure Lagrange (X0 : Real; Nodes : Vector; J : Natural; P : out Buffer) is
-      F      : constant Natural := Nodes'First;
-      Degree : Natural := 0;
+   procedure Lagrange (X0 : Real; Nodes : Vector; J : Natural; P : out Buffer)
+   is
+      F                 : constant Natural := Nodes'First;
+      Degree            : Natural := 0;
       Shift, Den, Lower : Real;
    begin
       P := [others => 0.0];
@@ -73,8 +74,7 @@ is
    is (False, (Out_Of_Range, To_Text ("out")));
 
    --  The weights of order M into W (first index W'First).
-   procedure Core
-     (X0 : Real; Nodes : Vector; M : Natural; W : in out Vector)
+   procedure Core (X0 : Real; Nodes : Vector; M : Natural; W : in out Vector)
    is
       Scale : constant Real := Factorial (M);
       P     : Buffer;
@@ -100,11 +100,13 @@ is
          return;
       end if;
       if Derivative_Order >= N then
-         Result := Invalid ("derivative_order", "must be below the number of nodes");
+         Result :=
+           Invalid ("derivative_order", "must be below the number of nodes");
       elsif W'Length /= N then
          Result := (False, (Length_Mismatch, To_Text ("out"), N, W'Length));
       elsif Work'Length < N then
-         Result := (False, (Buffer_Too_Short, To_Text ("work"), N, Work'Length));
+         Result :=
+           (False, (Buffer_Too_Short, To_Text ("work"), N, Work'Length));
       else
          Core (X0, Nodes, Derivative_Order, W);
          if not All_Finite (W) then
@@ -114,11 +116,11 @@ is
    end Fd_Weights;
 
    procedure Fd_Weights_All_Orders
-     (X0         : Real;
-      Nodes      : Vector;
-      Max_Order  : Natural;
-      W          : in out Vector;
-      Result     : out Check_Result)
+     (X0        : Real;
+      Nodes     : Vector;
+      Max_Order : Natural;
+      W         : in out Vector;
+      Result    : out Check_Result)
    is
       N : constant Natural := Nodes'Length;
       P : Buffer;
@@ -131,7 +133,8 @@ is
          Result := Invalid ("max_order", "must be below the number of nodes");
       elsif W'Length /= (Max_Order + 1) * N then
          Result :=
-           (False, (Length_Mismatch, To_Text ("out"), (Max_Order + 1) * N, W'Length));
+           (False,
+            (Length_Mismatch, To_Text ("out"), (Max_Order + 1) * N, W'Length));
       else
          for J in 0 .. N - 1 loop
             Lagrange (X0, Nodes, J, P);
@@ -165,16 +168,17 @@ is
          Result := Invalid ("accuracy_order", "must be at least 1");
          return;
       elsif Derivative_Order + Accuracy_Order > Max_Nodes + 1 then
-         Result := Invalid ("accuracy_order", "the stencil has more than 32 points");
+         Result :=
+           Invalid ("accuracy_order", "the stencil has more than 32 points");
          return;
       end if;
       case Kind is
-         when Central =>
+         when Central  =>
             C := Derivative_Order + Accuracy_Order - 1;
             C := C + (1 - C mod 2);
             First := -((C - 1) / 2);
 
-         when Forward =>
+         when Forward  =>
             C := Derivative_Order + Accuracy_Order;
             First := 0;
 
@@ -183,7 +187,8 @@ is
             First := -(C - 1);
       end case;
       if C > Max_Nodes then
-         Result := Invalid ("accuracy_order", "the stencil has more than 32 points");
+         Result :=
+           Invalid ("accuracy_order", "the stencil has more than 32 points");
          return;
       elsif W'Length < C then
          Result := (False, (Buffer_Too_Short, To_Text ("out"), C, W'Length));
@@ -222,7 +227,8 @@ is
       return (Ok => True);
    end Check_Sampled;
 
-   function Check_Uncertainty (U_Y : Vector; N : Natural) return Check_Result is
+   function Check_Uncertainty (U_Y : Vector; N : Natural) return Check_Result
+   is
    begin
       if U_Y'Length /= N then
          return (False, (Length_Mismatch, To_Text ("u_y"), N, U_Y'Length));
@@ -248,9 +254,10 @@ is
       M, Points       : Natural;
       Value, Variance : out Real)
    is
-      W    : Buffer;
-      Sub  : constant Vector := X (X'First + Start .. X'First + Start + Points - 1);
-      T    : Real;
+      W   : Buffer;
+      Sub : constant Vector :=
+        X (X'First + Start .. X'First + Start + Points - 1);
+      T   : Real;
    begin
       Core (X0, Sub, M, W);
       Value := 0.0;
@@ -289,13 +296,22 @@ is
          Result := (False, (Length_Mismatch, To_Text ("out"), N, D'Length));
          return;
       elsif With_U and then D_U'Length /= N then
-         Result := (False, (Length_Mismatch, To_Text ("out_u"), N, D_U'Length));
+         Result :=
+           (False, (Length_Mismatch, To_Text ("out_u"), N, D_U'Length));
          return;
       end if;
       for I in 0 .. N - 1 loop
          Window
-           (X, Y, U_Y, With_U, Centered_Start (I, N, Points), X (X'First + I),
-            Derivative_Order, Points, V, S);
+           (X,
+            Y,
+            U_Y,
+            With_U,
+            Centered_Start (I, N, Points),
+            X (X'First + I),
+            Derivative_Order,
+            Points,
+            V,
+            S);
          D (D'First + I) := V;
          if With_U then
             D_U (D_U'First + I) := Ops.Sqrt (S);
@@ -318,7 +334,8 @@ is
       Unused : Vector (1 .. 0);
       Spare  : Vector (1 .. 0);
    begin
-      Sampled (X, Y, Unused, False, Derivative_Order, Points, D, Spare, Result);
+      Sampled
+        (X, Y, Unused, False, Derivative_Order, Points, D, Spare, Result);
    end Derivative_Sampled;
 
    procedure Derivative_Sampled_U
@@ -340,9 +357,9 @@ is
       Value, Unc       : out Real;
       Result           : out Check_Result)
    is
-      N     : constant Natural := X'Length;
-      K     : Natural := 0;
-      Var   : Real;
+      N   : constant Natural := X'Length;
+      K   : Natural := 0;
+      Var : Real;
    begin
       Value := 0.0;
       Unc := 0.0;
@@ -367,8 +384,16 @@ is
          K := K + 1;
       end loop;
       Window
-        (X, Y, U_Y, With_U, Centered_Start (K, N, Points), Xq, Derivative_Order, Points,
-         Value, Var);
+        (X,
+         Y,
+         U_Y,
+         With_U,
+         Centered_Start (K, N, Points),
+         Xq,
+         Derivative_Order,
+         Points,
+         Value,
+         Var);
       Unc := Ops.Sqrt (Var);
       if not Ops.Is_Finite (Value) then
          Result := (False, (Out_Of_Range, To_Text ("value")));
@@ -388,7 +413,17 @@ is
       Unused : Vector (1 .. 0);
       Spare  : Real;
    begin
-      At_Query (X, Y, Unused, False, Xq, Derivative_Order, Points, Value, Spare, Result);
+      At_Query
+        (X,
+         Y,
+         Unused,
+         False,
+         Xq,
+         Derivative_Order,
+         Points,
+         Value,
+         Spare,
+         Result);
    end Derivative_At;
 
    procedure Derivative_At_U
@@ -400,7 +435,17 @@ is
       Uncertainty      : out Real;
       Result           : out Check_Result) is
    begin
-      At_Query (X, Y, U_Y, True, Xq, Derivative_Order, Points, Value, Uncertainty, Result);
+      At_Query
+        (X,
+         Y,
+         U_Y,
+         True,
+         Xq,
+         Derivative_Order,
+         Points,
+         Value,
+         Uncertainty,
+         Result);
    end Derivative_At_U;
 
    function Noise_Gain (Weights : Vector) return Real is

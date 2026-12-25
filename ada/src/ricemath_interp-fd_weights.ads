@@ -30,11 +30,11 @@ is
 
    --  A table of (Max_Order + 1) * n values: row m (n values) is the weights of order m.
    procedure Fd_Weights_All_Orders
-     (X0         : Real;
-      Nodes      : Vector;
-      Max_Order  : Natural;
-      W          : in out Vector;
-      Result     : out Check_Result);
+     (X0        : Real;
+      Nodes     : Vector;
+      Max_Order : Natural;
+      W         : in out Vector;
+      Result    : out Check_Result);
 
    --  Weights for spacing 1 (divide by h^m for spacing h). Central: Derivative_Order +
    --  Accuracy_Order - 1 points rounded up to odd, nodes -k .. k. Forward: Derivative_Order +
