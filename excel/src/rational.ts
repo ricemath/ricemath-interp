@@ -78,13 +78,7 @@ export function barycentric_rational_derivative(
  * @param t Finite point in x units.
  * @param extrapolate Dimensionless integer: 0 error outside the nodes, 1 evaluate the rational function there.
  * @returns Value in y units. */
-export function floater_hormann(
-  x: Range,
-  y: Range,
-  d: number,
-  t: number,
-  extrapolate = 0,
-): number {
+export function floater_hormann(x: Range, y: Range, d: number, t: number, extrapolate = 0): number {
   return call(() =>
     engine().f64.floaterHormann(x.flat(), y.flat(), whole("d", d), t, outside(extrapolate)),
   );
