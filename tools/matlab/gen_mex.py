@@ -364,7 +364,8 @@ SPLINES = {
 }
 
 
-# Functions of mex_misc.h: name -> (summary, [(parameter, default or None, help)], call order, result).
+# Functions of mex_misc.h: name -> (summary, [(parameter, default or None, help)],
+# call order, result).
 _P = {
     "x": "x    real vector, abscissae, strictly increasing.",
     "y": "y    real vector, values at x.",
@@ -391,7 +392,13 @@ _UV = "Result: struct with value and uncertainty."
 _RS = "Result: struct with value, uncertainty and rule_switch (1 when the slope rule switches)."
 
 
-def _m(what, names, result, order=None, extra=None):
+def _m(
+    what: str,
+    names: list[str],
+    result: str,
+    order: str | None = None,
+    extra: dict[str, str] | None = None,
+) -> tuple:
     """Return one MISC entry; names without a default; extra: {name: help}."""
     extra = extra or {}
     params = [(n, None, extra.get(n, _P.get(n))) for n in names]
