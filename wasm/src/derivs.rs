@@ -32,10 +32,6 @@ fn triple<T: Float>(out: &mut Vec<f64>, (v, u, s): (T, T, bool)) {
 }
 
 /// Run one of the functions 43 to 64.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one dispatch table over the function numbers"
-)]
 pub(crate) fn call<T: Float>(
     function: u32,
     code: i32,
@@ -142,53 +138,74 @@ pub(crate) fn call<T: Float>(
             let u = take(rest, n).0;
             out.push(un::covariance_between_linear(x, u, t(0), t(1))?.to_f64());
         }
-        57..=60 => {
-            let mut work = vec![T::ZERO; 5 * n];
-            if function == 60 {
-                let u = take(rest, n).0;
-                let e = end(code, a(2), a(3))?;
-                out.push(un::covariance_between_cubic(x, u, e, t(0), t(1), &mut work)?.to_f64());
-            } else {
-                let (y, rest) = take(rest, n);
-                match function {
-                    57 => pair(
-                        out,
-                        un::cubic_u(
-                            x,
-                            y,
-                            take(rest, n).0,
-                            end(code, a(1), a(2))?,
-                            t(0),
-                            &mut work,
-                        )?,
-                    ),
-                    58 => pair(
-                        out,
-                        un::cubic_u_cov(
-                            x,
-                            y,
-                            take(rest, n.saturating_mul(n)).0,
-                            end(code, a(1), a(2))?,
-                            t(0),
-                            &mut work,
-                        )?,
-                    ),
-                    _ => pair(
-                        out,
-                        un::cubic_u_xq(
-                            x,
-                            y,
-                            take(rest, n).0,
-                            end(code, a(2), a(3))?,
-                            t(0),
-                            t(1),
-                            &mut work,
-                        )?,
-                    ),
-                }
-            }
-        }
+        57..=60 => cubic_group(
+            function,
+            code,
+            (x, rest),
+            t(0),
+            t(1),
+            [a(1), a(2), a(3)],
+            out,
+        )?,
         _ => return Err(Fault::BadCall("unsupported function")),
+    }
+    Ok(())
+}
+
+/// Functions 57 to 60: cubic spline values and covariances. `e1` holds `a(1)`, `a(2)`, `a(3)`.
+fn cubic_group<T: Float>(
+    function: u32,
+    code: i32,
+    (x, rest): (&[T], &[T]),
+    t0: T,
+    t1: T,
+    e1: [f64; 3],
+    out: &mut Vec<f64>,
+) -> Result<(), Fault> {
+    let n = x.len();
+    let mut work = vec![T::ZERO; 5 * n];
+    if function == 60 {
+        let u = take(rest, n).0;
+        let e = end(code, e1[1], e1[2])?;
+        out.push(un::covariance_between_cubic(x, u, e, t0, t1, &mut work)?.to_f64());
+    } else {
+        let (y, rest) = take(rest, n);
+        match function {
+            57 => pair(
+                out,
+                un::cubic_u(
+                    x,
+                    y,
+                    take(rest, n).0,
+                    end(code, e1[0], e1[1])?,
+                    t0,
+                    &mut work,
+                )?,
+            ),
+            58 => pair(
+                out,
+                un::cubic_u_cov(
+                    x,
+                    y,
+                    take(rest, n.saturating_mul(n)).0,
+                    end(code, e1[0], e1[1])?,
+                    t0,
+                    &mut work,
+                )?,
+            ),
+            _ => pair(
+                out,
+                un::cubic_u_xq(
+                    x,
+                    y,
+                    take(rest, n).0,
+                    end(code, e1[1], e1[2])?,
+                    t0,
+                    t1,
+                    &mut work,
+                )?,
+            ),
+        }
     }
     Ok(())
 }
