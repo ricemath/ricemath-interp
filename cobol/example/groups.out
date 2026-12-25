@@ -1,0 +1,6 @@
+bspline_interpolate status +0000000000
+bspline_value  03.3750 status +0000000000
+fd_weights -00.5000 status +0000000000
+idw_value  20.0000 status +0000000000
+linear_u value  04.5000 status +0000000000
+linear_u u  00.3535

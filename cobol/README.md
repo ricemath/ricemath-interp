@@ -1581,10 +1581,96 @@ The function returns a status in `BINARY-LONG` (use `RETURNING`); 0 is good. Rea
 
 Not in this language: Linear::new, Linear::value, Linear::derivative, PiecewiseCubic::new, PiecewiseCubic::value, PiecewiseCubic::derivative, PiecewiseCubic::second_derivative
 
+## Example for the other groups
+
+This program calls one function from four groups: `bspline_interpolate` and `bspline_value` (B-splines), `fd_weights` (finite differences), `idw_value` (scattered points) and `linear_u` (values with uncertainty). The file is `cobol/example/groups.cob`; `cobol/check.sh` builds it and compares its output with `cobol/example/groups.out`.
+
+```cobol
+*> Example: one call from four groups: B-spline, finite difference, scattered point, uncertainty.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GROUPS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+COPY "ricemath-status.cpy".
+COPY "ricemath-structs.cpy".
+01 X4        COMP-2 OCCURS 4.
+01 Y4        COMP-2 OCCURS 4.
+01 KNOTS     COMP-2 OCCURS 8.
+01 COEF      COMP-2 OCCURS 4.
+01 WORK      COMP-2 OCCURS 64.
+01 NODES     COMP-2 OCCURS 3.
+01 WTS       COMP-2 OCCURS 3.
+01 PTS       COMP-2 OCCURS 3.
+01 YV        COMP-2 OCCURS 3.
+01 UY        COMP-2 OCCURS 4.
+01 OUT       COMP-2.
+01 X0        COMP-2.
+01 XQ        COMP-2.
+01 PW        BINARY-LONG UNSIGNED.
+01 N         BINARY-DOUBLE UNSIGNED.
+01 K         BINARY-DOUBLE UNSIGNED.
+01 NT        BINARY-DOUBLE UNSIGNED.
+01 NW        BINARY-DOUBLE UNSIGNED.
+01 DIM       BINARY-DOUBLE UNSIGNED.
+01 ORD       BINARY-DOUBLE UNSIGNED.
+01 RC        BINARY-LONG.
+01 SHOW      PIC -99.9999.
+PROCEDURE DIVISION.
+    MOVE 0 TO X4(1)  MOVE 1 TO X4(2)  MOVE 2 TO X4(3)  MOVE 3 TO X4(4)
+    MOVE 0 TO Y4(1)  MOVE 1 TO Y4(2)  MOVE 8 TO Y4(3)  MOVE 27 TO Y4(4)
+    MOVE 4 TO N  MOVE 3 TO K  MOVE 8 TO NT  MOVE 64 TO NW
+    CALL "rm_interp_bspline_interpolate" USING BY REFERENCE X4(1) BY REFERENCE Y4(1)
+        BY VALUE N BY VALUE K BY REFERENCE KNOTS(1) BY VALUE NT BY REFERENCE COEF(1)
+        BY VALUE N BY REFERENCE WORK(1) BY VALUE NW BY REFERENCE RM-INTERP-ERROR-DETAIL RETURNING RC
+    DISPLAY "bspline_interpolate status " RC
+    MOVE 1.5 TO XQ
+    CALL "rm_interp_bspline_value" USING BY REFERENCE KNOTS(1) BY VALUE NT
+        BY REFERENCE COEF(1) BY VALUE N BY VALUE K BY VALUE XQ BY REFERENCE OUT
+        BY REFERENCE RM-INTERP-ERROR-DETAIL RETURNING RC
+    MOVE OUT TO SHOW
+    DISPLAY "bspline_value " SHOW " status " RC
+    MOVE -1 TO NODES(1)  MOVE 0 TO NODES(2)  MOVE 1 TO NODES(3)
+    MOVE 0 TO X0  MOVE 3 TO N  MOVE 1 TO ORD
+    CALL "rm_interp_fd_weights" USING BY VALUE X0 BY REFERENCE NODES(1) BY VALUE N
+        BY VALUE ORD BY REFERENCE WTS(1) BY VALUE N BY REFERENCE WORK(1) BY VALUE N
+        BY REFERENCE RM-INTERP-ERROR-DETAIL RETURNING RC
+    MOVE WTS(1) TO SHOW
+    DISPLAY "fd_weights " SHOW " status " RC
+    MOVE 0 TO PTS(1)  MOVE 2 TO PTS(2)  MOVE 4 TO PTS(3)
+    MOVE 10 TO YV(1)  MOVE 20 TO YV(2)  MOVE 40 TO YV(3)
+    MOVE 1 TO DIM  MOVE 2 TO PW  MOVE 2 TO XQ
+    CALL "rm_interp_idw_value" USING BY VALUE DIM BY REFERENCE PTS(1) BY REFERENCE YV(1)
+        BY VALUE N BY VALUE PW BY REFERENCE XQ BY REFERENCE OUT
+        BY REFERENCE RM-INTERP-ERROR-DETAIL RETURNING RC
+    MOVE OUT TO SHOW
+    DISPLAY "idw_value " SHOW " status " RC
+    MOVE 0.5 TO UY(1)  MOVE 0.5 TO UY(2)  MOVE 0.5 TO UY(3)  MOVE 0.5 TO UY(4)
+    MOVE 4 TO N  MOVE 1.5 TO XQ
+    CALL "rm_interp_linear_u" USING BY REFERENCE X4(1) BY VALUE N BY REFERENCE Y4(1)
+        BY VALUE N BY REFERENCE UY(1) BY VALUE N BY VALUE XQ BY REFERENCE WORK(1)
+        BY REFERENCE RM-INTERP-ERROR-DETAIL RETURNING RC
+    MOVE WORK(1) TO SHOW
+    DISPLAY "linear_u value " SHOW " status " RC
+    MOVE WORK(2) TO SHOW
+    DISPLAY "linear_u u " SHOW
+    STOP RUN.
+```
+
+Output:
+
+```
+bspline_interpolate status +0000000000
+bspline_value  03.3750 status +0000000000
+fd_weights -00.5000 status +0000000000
+idw_value  20.0000 status +0000000000
+linear_u value  04.5000 status +0000000000
+linear_u u  00.3535
+```
+
 ## Release notes
 
 - Floater-Hormann rational functions (`floater_hormann_weights`, `barycentric_rational_eval`, `barycentric_rational_derivative`, `floater_hormann`) are in COBOL, for `double` and `float`.
-- 0.1.1: first release of the COBOL binding. It covers the same functions as the C library, except the two that take a struct by value.
+- 0.1.1: first release of the COBOL binding. It covers the functions of the C library, except those that take a struct by value (see Functions).
 
 ## Source
 
