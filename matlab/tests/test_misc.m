@@ -108,7 +108,7 @@
 %!error id=ricemath:interp:invalid_input ricemath.interp.cubic_u(x, y, u, 9, 0, 0, 1.5);
 %!error id=ricemath:interp:invalid_input ricemath.interp.fd_weights(0, [-1 0 1], 1.5);
 %!error id=ricemath:interp:invalid_input ricemath.interp.aaa_fit([0 1 2], [1 2 3], 1e-8, 0);
-%!error id=ricemath:interp:length_mismatch ricemath.interp.linear_nd([0 1 0 1], [3 2], [1 2 3 4], [0.5 0.5], 0);
+%!error id=ricemath:interp:length_mismatch ricemath.interp.linear_nd([0 1 0 1], [3 2], 1:4, [0.5 0.5], 0);
 %!error id=ricemath:interp:invalid_input ricemath.interp.rbf_fit(9, 2, [0 0 1 1], [1 2], 1, 0);
 %!error id=ricemath:interp:invalid_input ricemath.interp.idw_value(0, [0 1], [1 2], 2, 0.5);
 %!error id=ricemath:interp:invalid_input ricemath.interp.tricubic(0:1, 0:1, 0:1, 0, 0, [0 0], 0)
