@@ -4,6 +4,10 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Unreleased
 
+### Tests need only Rust
+
+- `cargo test` now passes on a computer that has only Rust: a test that needs `python3`, `cc` or `git` prints a SKIP line and returns when the program is missing. The gate sets `RICEMATH_REPO_TESTS=1`, so there a missing program is an error.
+
 ### Uncertainty functions in Ada
 
 - New in Ada (package `Ricemath_Interp.Uncertain`): `influence_weights_linear`, `influence_weights_cubic`, `linear_u_cov`, `linear_u_xq`, `covariance_between_linear`, `cubic_u_cov`, `cubic_u_xq`, `covariance_between_cubic`, `pchip_u_xq` and `akima_u_xq`, with a coverage test of the C header. No present function changed.
