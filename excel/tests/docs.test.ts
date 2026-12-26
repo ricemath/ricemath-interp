@@ -102,7 +102,7 @@ await test("Given the guide, when checked, then every function and required sect
   ]) {
     assert.ok(document.includes(`## ${section}\n`), section);
   }
-  assert.match(document, /owner steps/i);
+  assert.match(document, /done by hand on your computer/i);
   assert.match(document, /office-addin-manifest validate/);
   assert.doesNotMatch(document, /TODO/);
   const readme = await readFile(new URL("README.md", root), "utf8");
