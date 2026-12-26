@@ -4,6 +4,7 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Unreleased
 
+- CI: the `gate` workflow runs on push only for `main`, `dev-*`, `release/**` and tags, and on pull requests, so task branches are not gated on GitHub.
 - Gate: when the Ada gnatcheck step fails, it prints each `gnatcheck.out` finding (file, line, column and rule text) and removes an older `gnatcheck.out` before the step runs.
 
 ### More functions in COBOL (unreleased)
