@@ -17,7 +17,7 @@ static void check(const char *name, int condition)
 }
 #define CHECK(name, condition) check(name, !!(condition))
 #define CALL(name, expression) CHECK(name, (expression) == RM_INTERP_OK)
-#define DEFINE_FINITE(T, S) static int finite##S(const T *array, size_t count) \
+#define DEFINE_FINITE(T, S) static int all_finite##S(const T *array, size_t count) \
 { \
     size_t fi; \
     for (fi = 0; fi < count; ++fi) { \
@@ -25,7 +25,7 @@ static void check(const char *name, int condition)
     } \
     return 1; \
 }
-#define FINITE(S, name, array, count) CHECK(name, finite##S(array, count))
+#define FINITE(S, name, array, count) CHECK(name, all_finite##S(array, count))
 static int all_true(const int *flags, size_t count)
 {
     size_t k;

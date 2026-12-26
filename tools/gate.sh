@@ -347,7 +347,9 @@ step "C library: release workflow check"
 cargo test --offline --locked $J -p ricemath-interp-capi --test c_release_workflow
 
 step "C library: C99 smoke test"
-cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_interp_capi.a -ldl -lpthread -lm -o target/capi/smoke
+# macOS math.h declares int finite(double); the smoke program must still compile with that declaration.
+printf 'int finite(double);\n' > target/capi/finite_prelude.h
+cc -std=c99 -Wall -Wextra -Werror -pedantic -include target/capi/finite_prelude.h -I capi/include capi/tests/smoke.c target/release/libricemath_interp_capi.a -ldl -lpthread -lm -o target/capi/smoke
 target/capi/smoke
 
 step "C library: header is valid C++11"
