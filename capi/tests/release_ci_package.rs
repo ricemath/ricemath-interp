@@ -3,20 +3,29 @@
 use std::fs;
 
 fn workflow() -> String {
-    let p = format!("{}/../.github/workflows/release-ci.yml", env!("CARGO_MANIFEST_DIR"));
+    let p = format!(
+        "{}/../.github/workflows/release-ci.yml",
+        env!("CARGO_MANIFEST_DIR")
+    );
     fs::read_to_string(&p).unwrap_or_else(|e| panic!("cannot read {p}: {e}"))
 }
 
 /// Returns the text of one job: from its header line to the next job header.
 fn job<'a>(text: &'a str, name: &str) -> &'a str {
     let header = format!("\n  {name}:\n");
-    let start = text.find(&header).unwrap_or_else(|| panic!("no job {name}"));
+    let start = text
+        .find(&header)
+        .unwrap_or_else(|| panic!("no job {name}"));
     let rest = &text[start + 1..];
     // The next job header is a line with exactly two spaces, a name and a colon.
     let mut offset = 0;
     let mut end = rest.len();
     for (i, line) in rest.split_inclusive('\n').enumerate() {
-        if i > 0 && line.starts_with("  ") && !line.starts_with("   ") && line.trim_end().ends_with(':') {
+        if i > 0
+            && line.starts_with("  ")
+            && !line.starts_with("   ")
+            && line.trim_end().ends_with(':')
+        {
             end = offset;
             break;
         }
@@ -31,9 +40,15 @@ fn each_job_tests_the_unpacked_package() {
     let w = workflow();
     for name in ["native", "musl", "emulated"] {
         let j = job(&w, name);
-        assert!(j.contains("cargo package --no-verify --allow-dirty --locked"), "{name}: no cargo package");
+        assert!(
+            j.contains("cargo package --no-verify --allow-dirty --locked"),
+            "{name}: no cargo package"
+        );
         assert!(j.contains("tar -xzf"), "{name}: no unpack");
-        assert!(j.contains("package-test"), "{name}: no package-test target dir");
+        assert!(
+            j.contains("package-test"),
+            "{name}: no package-test target dir"
+        );
     }
     assert!(job(&w, "emulated").contains("cross test --release --target ${{ matrix.target }}"));
     assert!(job(&w, "emulated").contains("CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\""));
@@ -44,7 +59,10 @@ fn native_and_musl_check_for_exactly_one_crate_file() {
     // Given release-ci.yml, when the native and musl jobs are read, then each checks for exactly one .crate file.
     let w = workflow();
     for name in ["native", "musl"] {
-        assert!(job(&w, name).contains("expected exactly one .crate file"), "{name}");
+        assert!(
+            job(&w, name).contains("expected exactly one .crate file"),
+            "{name}"
+        );
     }
 }
 
