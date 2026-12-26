@@ -107,30 +107,21 @@ is
              To_Text ("must be finite and greater than 0")))
        else (Ok => True));
 
-   procedure RBF_Fit
+   function Idx (W, NN, I, J : Natural) return Natural is (W + I * NN + J);
+
+   --  Private helpers of RBF_Fit, in the same order of calculation.
+   procedure Check_Fit_Inputs
      (K                : Kernel;
       Dim              : Natural;
       Pts, Y           : Vector;
       Shape, Smoothing : Real;
-      Work, Coef       : in out Vector;
-      Condition        : out Real;
+      Work, Coef       : Vector;
       Result           : out Check_Result)
    is
-      N                                 : constant Natural := Y'Length;
-      NN                                : constant Natural :=
-        N + RBF_Tail_Len (K, Dim);
-      W                                 : constant Natural := Work'First;
-      C                                 : constant Natural := Coef'First;
-      Big, Small, Best_Abs, F, Pivot, S : Real;
-      Best                              : Natural;
-      Same                              : Boolean;
-      Ratio                             : Real;
-      Singular                          : Boolean := False;
-
-      function A (I, J : Natural) return Natural
-      is (W + I * NN + J);
+      N    : constant Natural := Y'Length;
+      NN   : constant Natural := N + RBF_Tail_Len (K, Dim);
+      Same : Boolean;
    begin
-      Condition := 0.0;
       Result := Check_Points (Dim, Pts, Y);
       if not Result.Ok then
          return;
@@ -171,6 +162,21 @@ is
             end if;
          end loop;
       end loop;
+   end Check_Fit_Inputs;
+
+   procedure Fill_System
+     (K                : Kernel;
+      Dim              : Natural;
+      Pts, Y           : Vector;
+      Shape, Smoothing : Real;
+      Work             : in out Vector;
+      Coef             : in out Vector)
+   is
+      N  : constant Natural := Y'Length;
+      NN : constant Natural := N + RBF_Tail_Len (K, Dim);
+      W  : constant Natural := Work'First;
+      C  : constant Natural := Coef'First;
+   begin
       for I in 0 .. NN - 1 loop
          for J in 0 .. NN - 1 loop
             if I < N and then J < N then
@@ -190,14 +196,26 @@ is
       for I in 0 .. NN - 1 loop
          Coef (C + I) := (if I < N then Y (Y'First + I) else 0.0);
       end loop;
-      Big := 0.0;
-      Small := Real'Last;
+   end Fill_System;
+
+   procedure Eliminate
+     (Work, Coef : in out Vector;
+      NN         : Natural;
+      Big, Small : in out Real;
+      Singular   : out Boolean)
+   is
+      W                      : constant Natural := Work'First;
+      C                      : constant Natural := Coef'First;
+      Best_Abs, F, Pivot, S  : Real;
+      Best                   : Natural;
+   begin
+      Singular := False;
       for Col in 0 .. NN - 1 loop
          Best := Col;
          Best_Abs := 0.0;
          for R in Col .. NN - 1 loop
-            if Ops.Abs_Of (Work (A (R, Col))) > Best_Abs then
-               Best_Abs := Ops.Abs_Of (Work (A (R, Col)));
+            if Ops.Abs_Of (Work (Idx (W, NN, R, Col))) > Best_Abs then
+               Best_Abs := Ops.Abs_Of (Work (Idx (W, NN, R, Col)));
                Best := R;
             end if;
          end loop;
@@ -207,9 +225,9 @@ is
          end if;
          if Best /= Col then
             for X in 0 .. NN - 1 loop
-               S := Work (A (Col, X));
-               Work (A (Col, X)) := Work (A (Best, X));
-               Work (A (Best, X)) := S;
+               S := Work (Idx (W, NN, Col, X));
+               Work (Idx (W, NN, Col, X)) := Work (Idx (W, NN, Best, X));
+               Work (Idx (W, NN, Best, X)) := S;
             end loop;
             S := Coef (C + Col);
             Coef (C + Col) := Coef (C + Best);
@@ -217,27 +235,61 @@ is
          end if;
          Big := Real'Max (Big, Best_Abs);
          Small := Real'Min (Small, Best_Abs);
-         Pivot := Work (A (Col, Col));
+         Pivot := Work (Idx (W, NN, Col, Col));
          for R in Col + 1 .. NN - 1 loop
-            F := Work (A (R, Col)) / Pivot;
+            F := Work (Idx (W, NN, R, Col)) / Pivot;
             for X in Col .. NN - 1 loop
-               Work (A (R, X)) :=
-                 Ops.Mul_Add (-F, Work (A (Col, X)), Work (A (R, X)));
+               Work (Idx (W, NN, R, X)) :=
+                 Ops.Mul_Add (-F, Work (Idx (W, NN, Col, X)), Work (Idx (W, NN, R, X)));
             end loop;
             Coef (C + R) := Ops.Mul_Add (-F, Coef (C + Col), Coef (C + R));
          end loop;
       end loop;
+   end Eliminate;
+
+   procedure Back_Substitute (Work, Coef : in out Vector; NN : Natural) is
+      W : constant Natural := Work'First;
+      C : constant Natural := Coef'First;
+      S : Real;
+   begin
+      for I in reverse 0 .. NN - 1 loop
+         S := Coef (C + I);
+         for X in I + 1 .. NN - 1 loop
+            S := Ops.Mul_Add (-Work (Idx (W, NN, I, X)), Coef (C + X), S);
+         end loop;
+         Coef (C + I) := S / Work (Idx (W, NN, I, I));
+      end loop;
+   end Back_Substitute;
+
+   procedure RBF_Fit
+     (K                : Kernel;
+      Dim              : Natural;
+      Pts, Y           : Vector;
+      Shape, Smoothing : Real;
+      Work, Coef       : in out Vector;
+      Condition        : out Real;
+      Result           : out Check_Result)
+   is
+      N                                 : constant Natural := Y'Length;
+      NN                                : constant Natural :=
+        N + RBF_Tail_Len (K, Dim);
+      Big, Small, Ratio                 : Real;
+      Singular                          : Boolean;
+   begin
+      Condition := 0.0;
+      Check_Fit_Inputs (K, Dim, Pts, Y, Shape, Smoothing, Work, Coef, Result);
+      if not Result.Ok then
+         return;
+      end if;
+      Fill_System (K, Dim, Pts, Y, Shape, Smoothing, Work, Coef);
+      Big := 0.0;
+      Small := Real'Last;
+      Eliminate (Work, Coef, NN, Big, Small, Singular);
       if Singular then
          Result := Fail ((Kind => Ill_Conditioned, IC_Log10 => Huge_Log));
          return;
       end if;
-      for I in reverse 0 .. NN - 1 loop
-         S := Coef (C + I);
-         for X in I + 1 .. NN - 1 loop
-            S := Ops.Mul_Add (-Work (A (I, X)), Coef (C + X), S);
-         end loop;
-         Coef (C + I) := S / Work (A (I, I));
-      end loop;
+      Back_Substitute (Work, Coef, NN);
       Ratio := Big / Small;
       if not (Ops.Is_Finite (Ratio) and then Ratio * Eps < 0.01) then
          declare
