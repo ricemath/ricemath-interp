@@ -196,6 +196,7 @@ print(f"crates.io package: {len(paths)} files, archive {size} bytes")
 PY_PACKAGE
 
 step "crates.io package: tests run from the unpacked package (no python3, node or git)"
+mkdir -p target
 cargo package --no-verify --allow-dirty --offline >/dev/null 2>target/package-step.err || { cat target/package-step.err >&2; fail "cargo package failed"; }
 PKG_TMP=$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="ricemath-pkg-"))')
 PKG_BIN="$PKG_TMP/bin"
