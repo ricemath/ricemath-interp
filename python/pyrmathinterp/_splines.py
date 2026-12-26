@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ctypes
+import inspect
 from typing import TYPE_CHECKING, NamedTuple
 
 from ._errors import check
@@ -16,6 +17,36 @@ _SIZE = ctypes.c_size_t
 _I32 = ctypes.c_int32
 _DETAIL = ctypes.POINTER(Detail)
 _MAX_DEGREE = 7
+_EMPTY = inspect.Parameter.empty
+
+
+def _make_func(
+    name: str,
+    doc: str,
+    params: Sequence[tuple[str, object]],
+    impl: Callable[[dict], object],
+) -> Callable[..., object]:
+    signature = inspect.Signature(
+        [
+            inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD, default=default)
+            for p, default in params
+        ],
+    )
+
+    def function(*args: object, **kwargs: object) -> object:
+        bound = signature.bind(*args, **kwargs)
+        bound.apply_defaults()
+        return impl(bound.arguments)
+
+    metadata = (
+        ("__name__", name),
+        ("__qualname__", name),
+        ("__doc__", doc),
+        ("__signature__", signature),
+    )
+    for attr, value in metadata:
+        setattr(function, attr, value)
+    return function
 
 
 class SmoothingFit(NamedTuple):
@@ -104,21 +135,28 @@ def _eval_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
         _run(value_c, [arr(t), len(t), arr(c), len(c), k, x, out])
         return out[0]
 
-    def bspline_derivative(
-        t: Sequence[float],
-        c: Sequence[float],
-        k: int,
-        x: float,
-        order: int,
-        extrapolate: int = 0,
-    ) -> float:
-        """Return the derivative of the given order at `x`."""
+    def _bspline_derivative(a: dict) -> float:
+        t, c = a["t"], a["c"]
         out = arr(1)
         _run(
             deriv_c,
-            [arr(t), len(t), arr(c), len(c), k, x, order, int(extrapolate), out],
+            [arr(t), len(t), arr(c), len(c), a["k"], a["x"], a["order"], int(a["extrapolate"]), out],
         )
         return out[0]
+
+    bspline_derivative = _make_func(
+        "bspline_derivative",
+        "Return the derivative of the given order at `x`.",
+        (
+            ("t", _EMPTY),
+            ("c", _EMPTY),
+            ("k", _EMPTY),
+            ("x", _EMPTY),
+            ("order", _EMPTY),
+            ("extrapolate", 0),
+        ),
+        _bspline_derivative,
+    )
 
     def bspline_integral(
         t: Sequence[float], c: Sequence[float], k: int, a: float, b: float
@@ -189,15 +227,8 @@ def _fit_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
         _run(interp_c, [arr(x), arr(y), n, k, t, len(t), c, n, work, len(work)])
         return list(t), list(c)
 
-    def bspline_interpolate_end(
-        x: Sequence[float],
-        y: Sequence[float],
-        k: int,
-        end: int = 0,
-        left: Sequence[float] = (),
-        right: Sequence[float] = (),
-    ) -> tuple[list[float], list[float]]:
-        """Interpolate with end 0 not-a-knot, 1 natural or 2 clamped (odd k)."""
+    def _bspline_interpolate_end(a: dict) -> tuple[list[float], list[float]]:
+        x, y, k, end, left, right = a["x"], a["y"], a["k"], a["end"], a["left"], a["right"]
         n = len(x)
         nc, nt = _end_sizes(n, k, end)
         t, c, work = arr(nt), arr(nc), arr(int(work_len(nc, k)))
@@ -222,6 +253,20 @@ def _fit_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
             ],
         )
         return list(t), list(c)
+
+    bspline_interpolate_end = _make_func(
+        "bspline_interpolate_end",
+        "Interpolate with end 0 not-a-knot, 1 natural or 2 clamped (odd k).",
+        (
+            ("x", _EMPTY),
+            ("y", _EMPTY),
+            ("k", _EMPTY),
+            ("end", 0),
+            ("left", ()),
+            ("right", ()),
+        ),
+        _bspline_interpolate_end,
+    )
 
     def bspline_least_squares(
         t: Sequence[float], x: Sequence[float], y: Sequence[float], k: int

@@ -34,5 +34,11 @@ def test_import_keeps_gil_state() -> None:
         "after = check() if check else None\n"
         "assert before is not False or after is False, (before, after)\n"
     )
-    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
+    done = subprocess.run(
+        [sys.executable, "-"],
+        input=code,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     assert done.returncode == 0, done.stderr
