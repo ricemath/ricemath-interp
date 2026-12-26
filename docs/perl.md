@@ -758,22 +758,6 @@ The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-interp/b
 
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-interp/issues).
 
-## Technical notes
-
-- The module calls the C library of [docs/c-api.md](https://github.com/ricemath/ricemath-interp/blob/main/docs/c-api.md) through `FFI::Platypus`. It has no compiler step and no second copy of the numeric code, so a result is the result of the Rust core.
-- A nonzero C status becomes an exception object of a class `Math::RiceMath::Interp::Error::<Kind>`.
-- Sizes of the buffers: `d` is n, `work` is n (cubic), 2*n (periodic) or 3*max(nx,ny) (bicubic). Bicubic slopes use 3*nx*ny entries in the zx, zy and zxy blocks, and `z` is row-major.
-- The gate `tools/gate.sh` runs `perl -c`, `podchecker`, `perlcritic` (severity 3, `perl/.perlcriticrc`), `perltidy` and `prove -r perl/t`.
-- A policy is switched off for one line only, with this syntax: `## no critic (Policy::Name) -- reason`. The gate refuses a `## no critic` line without a policy name and a reason.
-- The script `perl/examples/example.pl` is the first program of the Quick start. The tests in `perl/t/20-docs.t` and `perl/t/22-pages.t` run the examples of this page.
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Finite differences, uncertainty, grids, scattered points and AAA
 
 The module `Math::RiceMath::Interp::Extra` has these functions, each with a double and a `_f32` version: `aaa_fit`, `aaa_eval`, `fd_weights`, `fd_weights_all_orders`, `fd_stencil_uniform`, `derivative_sampled`, `derivative_at`, `derivative_sampled_u`, `derivative_at_u`, `noise_gain`, `influence_weights_linear`, `influence_weights_cubic`, `linear_u`, `linear_u_cov`, `linear_u_xq`, `covariance_between_linear`, `cubic_u`, `cubic_u_cov`, `cubic_u_xq`, `covariance_between_cubic`, `pchip_u`, `pchip_u_xq`, `akima_u`, `akima_u_xq`, `linear_eval`, `linear_integral`, `cubic_eval`, `cubic_integral`, `linear_nd`, `linear_nd_grad`, `nearest_nd`, `linear3`, `tricubic_slopes`, `tricubic`, `rbf_fit`, `rbf_value` and `idw_value`.
@@ -797,3 +781,19 @@ Arrays are array references. A function returns its result, or a list of array r
 use Math::RiceMath::Interp::Splines qw(bspline_value);
 print bspline_value( [ 0, 0, 1, 1 ], [ 0, 1 ], 1, 0.25 ), "\n";    # 0.25
 ```
+
+## Technical notes
+
+- The module calls the C library of [docs/c-api.md](https://github.com/ricemath/ricemath-interp/blob/main/docs/c-api.md) through `FFI::Platypus`. It has no compiler step and no second copy of the numeric code, so a result is the result of the Rust core.
+- A nonzero C status becomes an exception object of a class `Math::RiceMath::Interp::Error::<Kind>`.
+- Sizes of the buffers: `d` is n, `work` is n (cubic), 2*n (periodic) or 3*max(nx,ny) (bicubic). Bicubic slopes use 3*nx*ny entries in the zx, zy and zxy blocks, and `z` is row-major.
+- The gate `tools/gate.sh` runs `perl -c`, `podchecker`, `perlcritic` (severity 3, `perl/.perlcriticrc`), `perltidy` and `prove -r perl/t`.
+- A policy is switched off for one line only, with this syntax: `## no critic (Policy::Name) -- reason`. The gate refuses a `## no critic` line without a policy name and a reason.
+- The script `perl/examples/example.pl` is the first program of the Quick start. The tests in `perl/t/20-docs.t` and `perl/t/22-pages.t` run the examples of this page.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-interp/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
