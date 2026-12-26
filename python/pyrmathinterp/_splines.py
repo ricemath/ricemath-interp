@@ -140,7 +140,17 @@ def _eval_funcs(ctx: _Ctx) -> tuple[Callable[..., object], ...]:
         out = arr(1)
         _run(
             deriv_c,
-            [arr(t), len(t), arr(c), len(c), a["k"], a["x"], a["order"], int(a["extrapolate"]), out],
+            [
+                arr(t),
+                len(t),
+                arr(c),
+                len(c),
+                a["k"],
+                a["x"],
+                a["order"],
+                int(a["extrapolate"]),
+                out,
+            ],
         )
         return out[0]
 
