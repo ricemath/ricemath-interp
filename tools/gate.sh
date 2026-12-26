@@ -601,6 +601,11 @@ git archive --format=tar HEAD go | tar -xf - -C "$go_tmp"
 )
 rm -rf "$go_tmp"
 ADA_OBJ="$PWD/target/ada"
+# gnatcheck is installed in a folder that is not on the default PATH: use it when the folder exists.
+if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then
+  PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
+  export PATH
+fi
 export RICEMATH_OBJ="$ADA_OBJ"
 # AUnit is found through GPR_PROJECT_PATH. The default folders are added only when
 # the present value does not already name AUnit, and the present value is kept.

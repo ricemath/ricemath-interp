@@ -133,6 +133,47 @@ is
    end Place;
 
    type Work_Array is array (0 .. 255) of Real;
+   type Real_Axis_Array is array (0 .. Max_Axes - 1) of Real;
+   type Moved_Array is array (0 .. Max_Axes - 1) of Boolean;
+
+   --  Private helper of Core: the gradient, in the same order of calculation.
+   procedure Gradient
+     (Dims, Corners : Natural;
+      Buf           : Work_Array;
+      S_K, H        : Real_Axis_Array;
+      Moved         : Moved_Array;
+      Grad          : in out Vector;
+      Result        : out Check_Result)
+   is
+      Work : Work_Array := [others => 0.0];
+      Size : Natural;
+      A, B : Real;
+   begin
+      Result := (Ok => True);
+      for Want in 0 .. Dims - 1 loop
+         Work (0 .. Corners - 1) := Buf (0 .. Corners - 1);
+         Size := Corners;
+         for K in 0 .. Dims - 1 loop
+            Size := Size / 2;
+            for C in 0 .. Size - 1 loop
+               A := Work (C);
+               B := Work (C + Size);
+               if K /= Want then
+                  Work (C) := A + S_K (K) * (B - A);
+               elsif Moved (K) then
+                  Work (C) := 0.0;
+               else
+                  Work (C) := (B - A) / H (K);
+               end if;
+            end loop;
+         end loop;
+         if not Ops.Is_Finite (Work (0)) then
+            Result := Fail ((Out_Of_Range, To_Text ("value")));
+            return;
+         end if;
+         Grad (Grad'First + Want) := Work (0);
+      end loop;
+   end Gradient;
 
    procedure Core
      (Axes      : Vector;
@@ -146,13 +187,11 @@ is
    is
       Dims                        : constant Natural := Counts'Length;
       N, Base, Corners, Size, Off : Natural;
-      S_K, H                      : array (0 .. Max_Axes - 1) of Real :=
-        [others => 0.0];
-      Moved                       : array (0 .. Max_Axes - 1) of Boolean :=
-        [others => False];
+      S_K, H                      : Real_Axis_Array := [others => 0.0];
+      Moved                       : Moved_Array := [others => False];
       Stride                      : array (0 .. Max_Axes - 1) of Natural :=
         [others => 0];
-      Buf, Work                   : Work_Array := [others => 0.0];
+      Buf                         : Work_Array := [others => 0.0];
       T                           : Real;
       Edge                        : Boolean;
       Acc                         : Natural := 1;
@@ -206,29 +245,10 @@ is
          Buf (C) := Z (Z'First + Off);
       end loop;
       if Want_Grad then
-         for Want in 0 .. Dims - 1 loop
-            Work (0 .. Corners - 1) := Buf (0 .. Corners - 1);
-            Size := Corners;
-            for K in 0 .. Dims - 1 loop
-               Size := Size / 2;
-               for C in 0 .. Size - 1 loop
-                  A := Work (C);
-                  B := Work (C + Size);
-                  if K /= Want then
-                     Work (C) := A + S_K (K) * (B - A);
-                  elsif Moved (K) then
-                     Work (C) := 0.0;
-                  else
-                     Work (C) := (B - A) / H (K);
-                  end if;
-               end loop;
-            end loop;
-            if not Ops.Is_Finite (Work (0)) then
-               Result := Fail ((Out_Of_Range, To_Text ("value")));
-               return;
-            end if;
-            Grad (Grad'First + Want) := Work (0);
-         end loop;
+         Gradient (Dims, Corners, Buf, S_K, H, Moved, Grad, Result);
+         if not Result.Ok then
+            return;
+         end if;
       end if;
       Size := Corners;
       for K in 0 .. Dims - 1 loop
