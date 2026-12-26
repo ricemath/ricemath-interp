@@ -181,16 +181,18 @@ is
       for I in 0 .. NN - 1 loop
          for J in 0 .. NN - 1 loop
             if I < N and then J < N then
-               Work (A (I, J)) := Phi (K, Dist2 (Pts, I, Pts, J, Dim), Shape);
+               Work (Idx (W, NN, I, J)) :=
+                 Phi (K, Dist2 (Pts, I, Pts, J, Dim), Shape);
                if I = J then
-                  Work (A (I, J)) := Work (A (I, J)) + Smoothing;
+                  Work (Idx (W, NN, I, J)) :=
+                    Work (Idx (W, NN, I, J)) + Smoothing;
                end if;
             elsif I < N then
-               Work (A (I, J)) := Basis (Pts, I, Dim, J - N);
+               Work (Idx (W, NN, I, J)) := Basis (Pts, I, Dim, J - N);
             elsif J < N then
-               Work (A (I, J)) := Basis (Pts, J, Dim, I - N);
+               Work (Idx (W, NN, I, J)) := Basis (Pts, J, Dim, I - N);
             else
-               Work (A (I, J)) := 0.0;
+               Work (Idx (W, NN, I, J)) := 0.0;
             end if;
          end loop;
       end loop;
