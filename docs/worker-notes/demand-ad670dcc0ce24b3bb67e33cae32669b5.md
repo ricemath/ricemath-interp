@@ -1,0 +1,3 @@
+- Plan: replace on: line in .github/workflows/ci.yml with point 1 text; grep tests/tools for old line; add one CHANGELOG line under Unreleased; run focused checks.
+- Edited ci.yml, gate-prerequisites.mjs assert, CHANGELOG. Next: node --test on that file.
+- node --test gate-prerequisites: 76/76 pass. Committing. Full gate not run (time limit).
