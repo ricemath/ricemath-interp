@@ -4,6 +4,7 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Unreleased
 
+- C: the smoke test helpers are named `all_finite` and `all_finite_f32`, so they no longer clash with `finite` from macOS math.h; the gate compiles the smoke program with `int finite(double);` declared (no change of result).
 - Ada: the gate now finds gnatcheck in `$HOME/.local/opt/gnatcheck/gate-bin`; `ada/gnatcheck.rules` uses the four rules with names that gnatcheck knows; two subprograms above complexity 20 are split into private helpers (no change of result).
 
 - CI and gate: the tests of the crate run from the unpacked crate package, as a user gets it, with no python3, node or git; tests that read repository files are left out of the package
