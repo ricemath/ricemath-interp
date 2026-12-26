@@ -1,0 +1,76 @@
+//! Checks `.github/workflows/release-ci.yml` as text: each job tests the unpacked crate package. No network.
+
+use std::fs;
+
+fn workflow() -> String {
+    let p = format!(
+        "{}/../.github/workflows/release-ci.yml",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let text = fs::read_to_string(&p).unwrap_or_default();
+    assert!(!text.is_empty(), "cannot read {p}");
+    text
+}
+
+/// Returns the text of one job: from its header line to the next job header.
+fn job<'a>(text: &'a str, name: &str) -> &'a str {
+    let header = format!("\n  {name}:\n");
+    let found = text.find(&header);
+    assert!(found.is_some(), "no job {name}");
+    let start = found.unwrap_or(0);
+    let rest = &text[start + 1..];
+    // The next job header is a line with exactly two spaces, a name and a colon.
+    let mut offset = 0;
+    let mut end = rest.len();
+    for (i, line) in rest.split_inclusive('\n').enumerate() {
+        if i > 0
+            && line.starts_with("  ")
+            && !line.starts_with("   ")
+            && line.trim_end().ends_with(':')
+        {
+            end = offset;
+            break;
+        }
+        offset += line.len();
+    }
+    &rest[..end]
+}
+
+#[test]
+fn each_job_tests_the_unpacked_package() {
+    // Given release-ci.yml, when the jobs native, musl and emulated are read, then each unpacks the crate and tests it.
+    let w = workflow();
+    for name in ["native", "musl", "emulated"] {
+        let j = job(&w, name);
+        assert!(
+            j.contains("cargo package --no-verify --allow-dirty --locked"),
+            "{name}: no cargo package"
+        );
+        assert!(j.contains("tar -xzf"), "{name}: no unpack");
+        assert!(
+            j.contains("package-test"),
+            "{name}: no package-test target dir"
+        );
+    }
+    assert!(job(&w, "emulated").contains("cross test --release --target ${{ matrix.target }}"));
+    assert!(job(&w, "emulated").contains("CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\""));
+}
+
+#[test]
+fn native_and_musl_check_for_exactly_one_crate_file() {
+    // Given release-ci.yml, when the native and musl jobs are read, then each checks for exactly one .crate file.
+    let w = workflow();
+    for name in ["native", "musl"] {
+        assert!(
+            job(&w, name).contains("expected exactly one .crate file"),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn windows_path_goes_through_cygpath() {
+    // Given release-ci.yml, when the native job is read, then the Windows path goes through cygpath.
+    let w = workflow();
+    assert!(job(&w, "native").contains("cygpath -u"));
+}

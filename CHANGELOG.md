@@ -6,6 +6,7 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 - Ada: the gate now finds gnatcheck in `$HOME/.local/opt/gnatcheck/gate-bin`; `ada/gnatcheck.rules` uses the four rules with names that gnatcheck knows; two subprograms above complexity 20 are split into private helpers (no change of result).
 
+- CI and gate: the tests of the crate run from the unpacked crate package, as a user gets it, with no python3, node or git; tests that read repository files are left out of the package
 - CI: the `gate` workflow runs on push only for `main`, `dev-*`, `release/**` and tags, and on pull requests, so task branches are not gated on GitHub.
 - Gate: when the Ada gnatcheck step fails, it prints each `gnatcheck.out` finding (file, line, column and rule text) and removes an older `gnatcheck.out` before the step runs.
 
