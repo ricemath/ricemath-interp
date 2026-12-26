@@ -13,7 +13,11 @@ func aaaList(s string) []float64 {
 	parts := strings.Split(s, ";")
 	v := make([]float64, len(parts))
 	for i, p := range parts {
-		v[i], _ = strconv.ParseFloat(p, 64)
+		x, err := strconv.ParseFloat(p, 64)
+		if err != nil {
+			panic(err)
+		}
+		v[i] = x
 	}
 	return v
 }
@@ -29,8 +33,14 @@ func TestAaaReplaysReferenceFile(t *testing.T) {
 			continue
 		}
 		c := strings.Split(l, "\t")
-		tol, _ := strconv.ParseFloat(c[1], 64)
-		deg, _ := strconv.Atoi(c[2])
+		tol, err := strconv.ParseFloat(c[1], 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		deg, err := strconv.Atoi(c[2])
+		if err != nil {
+			t.Fatal(err)
+		}
 		z, f, q, e := aaaList(c[3]), aaaList(c[4]), aaaList(c[5]), aaaList(c[6])
 		bound := 1e-8
 		switch c[0] {
@@ -106,8 +116,14 @@ func ExampleAaaFit() {
 	z := []float64{0, 1, 2, 3, 4, 5}
 	f := []float64{1, 1.0 / 2, 1.0 / 3, 1.0 / 4, 1.0 / 5, 1.0 / 6}
 	out := make([]float64, 3*5)
-	m, _ := AaaFit(z, f, 1e-12, 5, out, make([]float64, AaaWorkLen(len(z), 5)))
-	v, _ := AaaEval(out[:3*m], 2.5)
+	m, err := AaaFit(z, f, 1e-12, 5, out, make([]float64, AaaWorkLen(len(z), 5)))
+	if err != nil {
+		panic(err)
+	}
+	v, err := AaaEval(out[:3*m], 2.5)
+	if err != nil {
+		panic(err)
+	}
 	fmt.Printf("%d %.6f\n", m, v)
 	// Output: 2 0.285714
 }

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import ctypes
 import inspect
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from ._errors import check
 from ._native import LIB, SCALARS, STRUCTS, Detail
@@ -93,7 +93,9 @@ def _out_len(name: str, n: int, args: dict[str, Any]) -> int:
     return n
 
 
-def _pack(scalar: Any, values: Sequence[float]) -> tuple[object, int, object]:
+def _pack(
+    scalar: type[ctypes.c_double | ctypes.c_float], values: Sequence[float]
+) -> tuple[object, int, object]:
     """Return (pointer, length, keep-alive) for an input array without a copy when possible."""
     ptr = ctypes.POINTER(scalar)
     if np is not None and isinstance(values, np.ndarray):
@@ -109,7 +111,7 @@ def _end(suffix: str, end: int | tuple[int, float, float]) -> object:
     return STRUCTS[suffix]["end"](kind, left, right)
 
 
-def _scalar_call(name: str, suffix: str, args: dict[str, Any]) -> Any:
+def _scalar_call(name: str, suffix: str, args: dict[str, Any]) -> object:
     params, ret, _ = _parse(name)
     scalar = SCALARS[suffix]
     packed = {p: _pack(scalar, args[p]) for k, p in params if k == "in"}
@@ -191,7 +193,7 @@ def _make(name: str, suffix: str) -> Callable[..., Any]:
         xq: Any = bound.get("xq", ())
         if not (many and hasattr(xq, "__len__")):
             return _scalar_call(name, suffix, bound)
-        rows = [_scalar_call(name, suffix, {**bound, "xq": q}) for q in xq]
+        rows = [cast("Sequence[float]", _scalar_call(name, suffix, {**bound, "xq": q})) for q in xq]
         cols = [[r[i] for r in rows] for i in range(len(rows[0]) if rows else 2)]
         if np is not None and isinstance(xq, np.ndarray):
             return tuple(np.asarray(c) for c in cols)
