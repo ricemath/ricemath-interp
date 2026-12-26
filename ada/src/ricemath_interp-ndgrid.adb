@@ -198,6 +198,8 @@ is
       A, B                        : Real;
    begin
       Value := 0.0;
+      goto Skip;
+      <<Skip>>
       Check_Axes (Axes, Counts, Z, N, Result);
       if not Result.Ok then
          return;
