@@ -69,6 +69,10 @@ const MAX_SWEEPS: usize = 40;
 /// # See also
 ///
 /// - [`aaa_fit`]: the fit that uses `work`.
+///
+/// # References
+///
+/// - Method: `docs/methods/aaa.md#aaa_work_len`.
 #[must_use]
 pub fn aaa_work_len(n: usize, max_degree: usize) -> usize {
     n.saturating_add(n.saturating_mul(max_degree))
@@ -374,6 +378,12 @@ fn check_fit<T: Float>(
 ///
 /// - [`aaa_eval`]: the value of the fit.
 /// - [`aaa_work_len`]: the length of `work`.
+///
+/// # References
+///
+/// - Method: `docs/methods/aaa.md#aaa_fit`.
+/// - Note: The spec cites Nakatsukasa, Sete and Trefethen (arXiv 1612.00337) with read via the task text; nobody read the work, so no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn aaa_fit<T: Float>(
     z: &[T],
     f: &[T],
@@ -459,6 +469,12 @@ pub fn aaa_fit<T: Float>(
 /// # See also
 ///
 /// - [`aaa_fit`]: makes `out`.
+///
+/// # References
+///
+/// - Method: `docs/methods/aaa.md#aaa_eval`.
+/// - Note: The spec cites Nakatsukasa, Sete and Trefethen (arXiv 1612.00337) with read via the task text; nobody read the work, so no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn aaa_eval<T: Float>(out: &[T], x: T) -> Result<T, Error> {
     if out.is_empty() || out.len() % 3 != 0 {
         return Err(invalid("out", "length must be 3 * m with m at least 1"));

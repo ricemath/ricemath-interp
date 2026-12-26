@@ -201,6 +201,10 @@ python3 -I tools/check_fixtures.py
 step "each public item has a spec, each spec names an item of a module (standard-library check)"
 python3 -I tools/check_specs.py
 
+step "source register: every public function has an entry or a gap, written files match (standard-library check)"
+python3 -I tests/bibliography/test_bibliography.py
+python3 -I tools/bibliography.py --check
+
 step "user pages: plain words, Languages line, footer, no banned text (standard-library check)"
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py .

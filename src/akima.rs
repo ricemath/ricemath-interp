@@ -77,6 +77,12 @@ use crate::grid::{get, get_mut};
 /// - [`makima_slopes`]: modified weights, better on flat runs.
 /// - [`pchip_slopes`](crate::pchip_slopes): monotone slopes.
 /// - [`PiecewiseCubic`](crate::PiecewiseCubic): evaluates the slopes as a curve.
+///
+/// # References
+///
+/// - Method: `docs/methods/akima.md#akima_slopes`.
+/// - Source: Akima (1970), Journal of the ACM 17(4), 589-602, doi:10.1145/321607.321609. Role: formula. Locator: missing. Read: none, not read.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error> {
     slopes(x, y, d, false)
 }
@@ -139,6 +145,12 @@ pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error
 /// - [`akima_slopes`]: the original weights.
 /// - [`pchip_slopes`](crate::pchip_slopes): monotone slopes.
 /// - [`PiecewiseCubic`](crate::PiecewiseCubic): evaluates the slopes as a curve.
+///
+/// # References
+///
+/// - Method: `docs/methods/akima.md#makima_slopes`.
+/// - Note: The spec cites Moler (2019), a blog text, read none; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn makima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error> {
     slopes(x, y, d, true)
 }

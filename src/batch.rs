@@ -63,6 +63,10 @@ use crate::{Error, Extrapolate, Float, Linear, PiecewiseCubic};
 ///
 /// - [`PiecewiseCubic::value`]: one point.
 /// - [`linear_values_sorted`]: the broken-line form.
+///
+/// # References
+///
+/// - Same method as `PiecewiseCubic::value`.
 pub fn cubic_values_sorted<T: Float>(
     c: &PiecewiseCubic<'_, T>,
     t: &[T],
@@ -142,6 +146,11 @@ pub fn cubic_values_sorted<T: Float>(
 ///
 /// - [`Linear::value`]: one point.
 /// - [`cubic_values_sorted`]: the piecewise cubic form.
+///
+/// # References
+///
+/// - Same method as `Linear::value`.
+/// - Gap: same as a function of the next part.
 pub fn linear_values_sorted<T: Float>(
     line: &Linear<'_, T>,
     t: &[T],

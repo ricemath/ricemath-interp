@@ -6,10 +6,11 @@
 
 1. Read only the sources in `PROVENANCE.md` (today: mpmath, numpy and scipy for the oracle; no code of another
    library). To add a source: check its licence, then add a row to `PROVENANCE.md` first.
+   Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and number to a source that was read; a number from memory is not a source. A free paper gives us the formula, not the right to copy its text, tables or figures.
 2. **Source denylist. Do not read, run or copy:** Numerical Recipes (any edition, book code or text), GSL and
    any other GPL or LGPL code, and the source of Boost. Do not read or copy the source code of scipy's
    interpolators or of FITPACK: scipy is called as route X by the generator only. Textbooks and papers may be
-   read.
+   read only within the owner decision of 2026-12-25 above.
 3. Write the Rust code new from the formulas in the spec.
 4. Dependencies of the library: `libm` only (owner decision 2026-11-28). No other dependency, no
    dev-dependency and no other ricemath crate without the owner's approval.
@@ -58,6 +59,8 @@
    `mod common;`.
 
 ## 4. Citation rule
+
+0. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section in `docs/methods/`; `python3 -I tools/bibliography.py --check` (in the gate) fails without them. Form: `docs/bibliography/README.md`. Run `--write` to make the generated files.
 
 1. A citation has a source, a locator and a `read` value: `direct` (the author of the spec read it), `via`
    (taken from another source, named in `via`) or `none` (no source text was read).

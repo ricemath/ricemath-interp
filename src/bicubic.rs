@@ -62,6 +62,12 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 ///
 /// - [`bicubic()`](crate::bicubic()): evaluates the surface with these slopes.
 /// - [`cubic_spline_slopes`]: the 1-D slopes used on each line.
+///
+/// # References
+///
+/// - Method: `docs/methods/bicubic.md#bicubic_slopes`.
+/// - Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn bicubic_slopes<T: Float>(
     x: &[T],
     y: &[T],
@@ -189,6 +195,12 @@ pub fn bicubic_slopes<T: Float>(
 ///
 /// - [`bicubic_slopes`]: makes the `slopes` argument.
 /// - [`bilinear`](crate::bilinear()): the same grid, linear in each cell.
+///
+/// # References
+///
+/// - Method: `docs/methods/bicubic.md#bicubic`.
+/// - Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn bicubic<T: Float>(
     x: &[T],
     y: &[T],

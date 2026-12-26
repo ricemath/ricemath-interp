@@ -10,9 +10,11 @@ fixture: "pchip"
 formulas: "m_k = (y_(k+1) - y_k)/h_k; interior: 0 when sign(m_(k-1)) sign(m_k) <= 0, else (w1 + w2)/(w1/m_(k-1) + w2/m_k) with w1 = 2 h_k + h_(k-1), w2 = h_k + 2 h_(k-1); end: e = ((2 h_0 + h_1) m_0 - h_0 m_1)/(h_0 + h_1); 0 when sign(e) != sign(m_0); 3 m_0 when sign(m_0) != sign(m_1) and |e| > 3 |m_0|; else e; the right end the same with h_(n-2), h_(n-3), m_(n-2), m_(n-3); n = 2: the line. This is the end rule of scipy PchipInterpolator (measured by route X: no difference)"
 citations:
   - source: "Fritsch, F. N. and Carlson, R. E. (1980), Monotone piecewise cubic interpolation, SIAM J. Numer. Anal."
+    work: "fritsch1980"
     locator: "missing"
     read: none
   - source: "Fritsch, F. N. and Butland, J. (1984), A method for constructing local monotone piecewise cubic interpolants, SIAM J. Sci. Stat. Comput."
+    work: "fritsch1984"
     locator: "missing"
     read: none
 validation:

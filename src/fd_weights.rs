@@ -186,6 +186,12 @@ fn weights_core<T: Float>(
 /// - [`fd_weights_all_orders`]: the table for all orders up to a maximum.
 /// - [`fd_stencil_uniform`]: standard stencils for spacing 1.
 /// - [`derivative_sampled`]: the derivative of sampled data at every sample.
+///
+/// # References
+///
+/// - Method: `docs/methods/fd_weights.md#fd_weights`.
+/// - Source: Fornberg (1988), Mathematics of Computation 51(184), 699-706, doi:10.1090/s0025-5718-1988-0935077-0. Role: see-also. Locator: missing. Read: none, not read.
+/// - Note: The spec says Fornberg (1988) was not used and not read; the weights are derived from the Lagrange basis.
 pub fn fd_weights<T: Float>(
     x0: T,
     nodes: &[T],
@@ -260,6 +266,10 @@ pub fn fd_weights<T: Float>(
 ///
 /// - [`fd_weights`]: one order, with a caller work slice.
 /// - [`fd_stencil_uniform`]: standard stencils for spacing 1.
+///
+/// # References
+///
+/// - Method: `docs/methods/fd_weights.md#fd_weights_all_orders`.
 pub fn fd_weights_all_orders<T: Float>(
     x0: T,
     nodes: &[T],
@@ -333,6 +343,10 @@ pub fn fd_weights_all_orders<T: Float>(
 ///
 /// - [`fd_weights`]: weights for any nodes.
 /// - [`derivative_sampled`]: derivatives of sampled data.
+///
+/// # References
+///
+/// - Method: `docs/methods/fd_weights.md#fd_stencil_uniform`.
 pub fn fd_stencil_uniform<T: Float>(
     derivative_order: usize,
     accuracy_order: usize,
@@ -492,6 +506,10 @@ fn centered_start(i: usize, n: usize, points: usize) -> usize {
 /// - [`derivative_sampled_u`]: the same with the uncertainty.
 /// - [`derivative_at`]: the derivative at a point between samples.
 /// - [`fd_weights`]: the weights of one window.
+///
+/// # References
+///
+/// - Method: `docs/methods/fd_weights.md#derivative_sampled`.
 pub fn derivative_sampled<T: Float>(
     x: &[T],
     y: &[T],
@@ -560,6 +578,10 @@ pub fn derivative_sampled<T: Float>(
 ///
 /// - [`derivative_sampled`]: the derivative without the uncertainty.
 /// - [`noise_gain`]: the factor for equal uncertainties.
+///
+/// # References
+///
+/// - Method: `docs/methods/fd_weights.md#derivative_sampled_u`.
 pub fn derivative_sampled_u<T: Float>(
     x: &[T],
     y: &[T],
@@ -664,6 +686,10 @@ fn at_start<T: Float>(
 ///
 /// - [`derivative_at_u`]: the same with the uncertainty.
 /// - [`derivative_sampled`]: the derivative at every sample.
+///
+/// # References
+///
+/// - Method: `docs/methods/fd_weights.md#derivative_at`.
 pub fn derivative_at<T: Float>(
     x: &[T],
     y: &[T],
@@ -712,6 +738,10 @@ pub fn derivative_at<T: Float>(
 ///
 /// - [`derivative_at`]: without the uncertainty.
 /// - [`derivative_sampled_u`]: at every sample.
+///
+/// # References
+///
+/// - Method: `docs/methods/fd_weights.md#derivative_at_u`.
 pub fn derivative_at_u<T: Float>(
     x: &[T],
     y: &[T],
@@ -761,6 +791,10 @@ pub fn derivative_at_u<T: Float>(
 ///
 /// - [`fd_weights`]: the weights to give it.
 /// - [`derivative_sampled_u`]: the uncertainty for unequal `u_y`.
+///
+/// # References
+///
+/// - Method: `docs/methods/fd_weights.md#noise_gain`.
 pub fn noise_gain<T: Float>(weights: &[T]) -> T {
     let mut s = T::ZERO;
     for c in weights {

@@ -69,6 +69,13 @@ fn count<T: Float>(n: usize) -> T {
 /// - locator: `task text, item 1 (weights, r(t) and r'(t) formulas)`
 /// - read: `via`
 /// - via: the text that asked for this function; the source was not read
+///
+/// # References
+///
+/// - Method: `docs/methods/rational.md#floater_hormann_weights`.
+/// - Source: Floater and Hormann (2007), Numerische Mathematik 107(2), 315-331, doi:10.1007/s00211-007-0093-y. Role: formula. Locator: missing. Read: none, not read.
+/// - Note: The spec says read via the task text; nobody read the work, so the register says none.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn floater_hormann_weights<T: Float>(x: &[T], d: usize, w: &mut [T]) -> Result<(), Error> {
     check_grid("x", x, 2)?;
     let n = x.len() - 1;
@@ -185,6 +192,13 @@ fn check_eval<T: Float>(
 /// - locator: `task text, item 1 (weights, r(t) and r'(t) formulas)`
 /// - read: `via`
 /// - via: the text that asked for this function; the source was not read
+///
+/// # References
+///
+/// - Method: `docs/methods/rational.md#barycentric_rational_eval`.
+/// - Source: Floater and Hormann (2007), Numerische Mathematik 107(2), 315-331, doi:10.1007/s00211-007-0093-y. Role: formula. Locator: missing. Read: none, not read.
+/// - Note: The spec says read via the task text; nobody read the work, so the register says none.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn barycentric_rational_eval<T: Float>(
     x: &[T],
     y: &[T],
@@ -253,6 +267,13 @@ pub fn barycentric_rational_eval<T: Float>(
 /// - locator: `task text, item 1 (weights, r(t) and r'(t) formulas)`
 /// - read: `via`
 /// - via: the text that asked for this function; the source was not read
+///
+/// # References
+///
+/// - Method: `docs/methods/rational.md#barycentric_rational_derivative`.
+/// - Source: Floater and Hormann (2007), Numerische Mathematik 107(2), 315-331, doi:10.1007/s00211-007-0093-y. Role: formula. Locator: missing. Read: none, not read.
+/// - Note: The spec says read via the task text; nobody read the work, so the register says none.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn barycentric_rational_derivative<T: Float>(
     x: &[T],
     y: &[T],
@@ -332,6 +353,13 @@ pub fn barycentric_rational_derivative<T: Float>(
 /// - locator: `task text, item 1 (weights, r(t) and r'(t) formulas)`
 /// - read: `via`
 /// - via: the text that asked for this function; the source was not read
+///
+/// # References
+///
+/// - Method: `docs/methods/rational.md#floater_hormann`.
+/// - Source: Floater and Hormann (2007), Numerische Mathematik 107(2), 315-331, doi:10.1007/s00211-007-0093-y. Role: formula. Locator: missing. Read: none, not read.
+/// - Note: The spec says read via the task text; nobody read the work, so the register says none.
+/// - Gap: source not read: the register has no read ref with a locator.
 pub fn floater_hormann<T: Float>(
     x: &[T],
     y: &[T],

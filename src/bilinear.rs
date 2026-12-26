@@ -64,6 +64,10 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 ///
 /// - [`bicubic`](crate::bicubic()): smooth surface on the same grid.
 /// - [`Linear`](crate::Linear): the 1-D form.
+///
+/// # References
+///
+/// - Method: `docs/methods/bilinear.md#bilinear`.
 pub fn bilinear<T: Float>(
     x: &[T],
     y: &[T],

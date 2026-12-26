@@ -99,6 +99,10 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// - [`Linear::new`](crate::Linear::new): the broken-line form.
     /// - [`value`](Self::value): evaluates the curve.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/cubic.md#piecewisecubicnew`.
     pub fn new(
         x: &'a [T],
         y: &'a [T],
@@ -152,6 +156,10 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// - [`values`](Self::values): the values `y`.
     /// - [`slopes`](Self::slopes): the slopes `d`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/cubic.md#piecewisecubic-accessors`.
     #[must_use]
     pub fn knots(&self) -> &'a [T] {
         self.x
@@ -193,6 +201,10 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// - [`knots`](Self::knots): the knots.
     /// - [`value`](Self::value): the curve at any `t`.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/cubic.md#piecewisecubic-accessors`.
     #[must_use]
     pub fn values(&self) -> &'a [T] {
         self.y
@@ -234,6 +246,10 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// - [`derivative`](Self::derivative): the slope at any `t`.
     /// - [`values`](Self::values): the values.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/cubic.md#piecewisecubic-accessors`.
     #[must_use]
     pub fn slopes(&self) -> &'a [T] {
         self.d
@@ -275,6 +291,10 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// - [`new`](Self::new): sets the rule.
     /// - [`eval`](Self::eval): applies the rule.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/cubic.md#piecewisecubic-accessors`.
     #[must_use]
     pub fn extrapolate(&self) -> Extrapolate {
         self.extrapolate
@@ -329,6 +349,10 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// - [`value`](Self::value): the value only.
     /// - [`derivative`](Self::derivative): the first derivative only.
     /// - [`second_derivative`](Self::second_derivative): the second derivative only.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/cubic.md#piecewisecubiceval`.
     pub fn eval(&self, t: T) -> Result<[T; 3], Error> {
         let i = locate("t", self.x, t, self.extrapolate)?;
         let [v, v1, v2] = hermite_local(
@@ -388,6 +412,10 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// - [`eval`](Self::eval): value and both derivatives.
     /// - [`cubic_values_sorted`](crate::cubic_values_sorted): the batch form.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/cubic.md#piecewisecubicvalue`.
     pub fn value(&self, t: T) -> Result<T, Error> {
         self.eval(t).map(|r| r[0])
     }
@@ -434,6 +462,10 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     /// - [`eval`](Self::eval): value and both derivatives.
     /// - [`second_derivative`](Self::second_derivative): the curvature.
     /// - [`slopes`](Self::slopes): the stored knot slopes.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/cubic.md#piecewisecubicderivative`.
     pub fn derivative(&self, t: T) -> Result<T, Error> {
         self.eval(t).map(|r| r[1])
     }
@@ -481,6 +513,10 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// - [`eval`](Self::eval): value and both derivatives.
     /// - [`derivative`](Self::derivative): the first derivative.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/cubic.md#piecewisecubicsecond_derivative`.
     pub fn second_derivative(&self, t: T) -> Result<T, Error> {
         self.eval(t).map(|r| r[2])
     }
@@ -538,6 +574,10 @@ impl<'a, T: Float> PiecewiseCubic<'a, T> {
     ///
     /// - [`value`](Self::value): the curve itself.
     /// - [`derivative`](Self::derivative): the inverse operation, up to a constant.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/cubic.md#piecewisecubicintegral`.
     pub fn integral(&self, a: T, b: T) -> Result<T, Error> {
         locate("a", self.x, a, self.extrapolate)?;
         locate("b", self.x, b, self.extrapolate)?;

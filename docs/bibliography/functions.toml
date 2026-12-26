@@ -1,0 +1,254 @@
+# One table for each public function of the modules of part 1. Form: docs/bibliography/README.md.
+
+["PiecewiseCubic::*"]
+kind = "definition"
+method = "docs/methods/cubic.md#piecewisecubic-accessors"
+
+["PiecewiseCubic::derivative"]
+kind = "derived"
+method = "docs/methods/cubic.md#piecewisecubicderivative"
+
+["PiecewiseCubic::eval"]
+kind = "derived"
+method = "docs/methods/cubic.md#piecewisecubiceval"
+
+["PiecewiseCubic::integral"]
+kind = "derived"
+method = "docs/methods/cubic.md#piecewisecubicintegral"
+
+["PiecewiseCubic::new"]
+kind = "definition"
+method = "docs/methods/cubic.md#piecewisecubicnew"
+
+["PiecewiseCubic::second_derivative"]
+kind = "derived"
+method = "docs/methods/cubic.md#piecewisecubicsecond_derivative"
+
+["PiecewiseCubic::value"]
+kind = "derived"
+method = "docs/methods/cubic.md#piecewisecubicvalue"
+
+["aaa_eval"]
+kind = "algorithm"
+method = "docs/methods/aaa.md#aaa_eval"
+note = "The spec cites Nakatsukasa, Sete and Trefethen (arXiv 1612.00337) with read via the task text; nobody read the work, so no ref is made."
+
+["aaa_fit"]
+kind = "algorithm"
+method = "docs/methods/aaa.md#aaa_fit"
+note = "The spec cites Nakatsukasa, Sete and Trefethen (arXiv 1612.00337) with read via the task text; nobody read the work, so no ref is made."
+
+["aaa_work_len"]
+kind = "definition"
+method = "docs/methods/aaa.md#aaa_work_len"
+
+["akima_slopes"]
+kind = "published"
+method = "docs/methods/akima.md#akima_slopes"
+refs = [
+  { work = "akima1970", locator = "missing", read = "none", role = "formula" },
+]
+
+["barycentric_rational_derivative"]
+kind = "published"
+method = "docs/methods/rational.md#barycentric_rational_derivative"
+refs = [
+  { work = "floater2007", locator = "missing", read = "none", role = "formula" },
+]
+note = "The spec says read via the task text; nobody read the work, so the register says none."
+
+["barycentric_rational_eval"]
+kind = "published"
+method = "docs/methods/rational.md#barycentric_rational_eval"
+refs = [
+  { work = "floater2007", locator = "missing", read = "none", role = "formula" },
+]
+note = "The spec says read via the task text; nobody read the work, so the register says none."
+
+["bicubic"]
+kind = "textbook"
+method = "docs/methods/bicubic.md#bicubic"
+note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+
+["bicubic_slopes"]
+kind = "textbook"
+method = "docs/methods/bicubic.md#bicubic_slopes"
+note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+
+["bilinear"]
+kind = "derived"
+method = "docs/methods/bilinear.md#bilinear"
+
+["bspline_basis"]
+kind = "textbook"
+method = "docs/methods/bspline.md#bspline_basis"
+note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+
+["bspline_basis_derivs"]
+kind = "textbook"
+method = "docs/methods/bspline.md#bspline_basis_derivs"
+note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+
+["bspline_derivative"]
+kind = "textbook"
+method = "docs/methods/bspline.md#bspline_derivative"
+note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+
+["bspline_insert_knot"]
+kind = "textbook"
+method = "docs/methods/bspline.md#bspline_insert_knot"
+note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+
+["bspline_integral"]
+kind = "textbook"
+method = "docs/methods/bspline.md#bspline_integral"
+note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+
+["bspline_interpolate"]
+kind = "textbook"
+method = "docs/methods/bspline.md#bspline_interpolate"
+note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+
+["bspline_interpolate_end"]
+kind = "textbook"
+method = "docs/methods/bspline.md#bspline_interpolate_end"
+note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+
+["bspline_interpolate_knots"]
+kind = "textbook"
+method = "docs/methods/bspline.md#bspline_interpolate_knots"
+note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+
+["bspline_least_squares"]
+kind = "textbook"
+method = "docs/methods/bspline.md#bspline_least_squares"
+note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+
+["bspline_value"]
+kind = "textbook"
+method = "docs/methods/bspline.md#bspline_value"
+note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+
+["bspline_work_len"]
+kind = "definition"
+method = "docs/methods/bspline.md#bspline_work_len"
+
+["check_grid"]
+kind = "definition"
+method = "docs/methods/grid.md#check_grid"
+
+["check_values"]
+kind = "definition"
+method = "docs/methods/grid.md#check_values"
+
+["cubic_values_sorted"]
+kind = "same-as"
+of = "PiecewiseCubic::value"
+
+["derivative_at"]
+kind = "derived"
+method = "docs/methods/fd_weights.md#derivative_at"
+
+["derivative_at_u"]
+kind = "derived"
+method = "docs/methods/fd_weights.md#derivative_at_u"
+
+["derivative_sampled"]
+kind = "derived"
+method = "docs/methods/fd_weights.md#derivative_sampled"
+
+["derivative_sampled_u"]
+kind = "derived"
+method = "docs/methods/fd_weights.md#derivative_sampled_u"
+
+["fd_stencil_uniform"]
+kind = "definition"
+method = "docs/methods/fd_weights.md#fd_stencil_uniform"
+
+["fd_weights"]
+kind = "derived"
+method = "docs/methods/fd_weights.md#fd_weights"
+refs = [
+  { work = "fornberg1988", locator = "missing", read = "none", role = "see-also" },
+]
+note = "The spec says Fornberg (1988) was not used and not read; the weights are derived from the Lagrange basis."
+
+["fd_weights_all_orders"]
+kind = "derived"
+method = "docs/methods/fd_weights.md#fd_weights_all_orders"
+
+["find_interval"]
+kind = "definition"
+method = "docs/methods/grid.md#find_interval"
+
+["floater_hormann"]
+kind = "published"
+method = "docs/methods/rational.md#floater_hormann"
+refs = [
+  { work = "floater2007", locator = "missing", read = "none", role = "formula" },
+]
+note = "The spec says read via the task text; nobody read the work, so the register says none."
+
+["floater_hormann_weights"]
+kind = "published"
+method = "docs/methods/rational.md#floater_hormann_weights"
+refs = [
+  { work = "floater2007", locator = "missing", read = "none", role = "formula" },
+]
+note = "The spec says read via the task text; nobody read the work, so the register says none."
+
+["linear3"]
+kind = "same-as"
+of = "linear_nd_grad"
+
+["linear_nd"]
+kind = "derived"
+method = "docs/methods/ndgrid.md#linear_nd"
+
+["linear_nd_grad"]
+kind = "derived"
+method = "docs/methods/ndgrid.md#linear_nd_grad"
+
+["linear_values_sorted"]
+kind = "same-as"
+of = "Linear::value"
+
+["makima_slopes"]
+kind = "published"
+method = "docs/methods/akima.md#makima_slopes"
+note = "The spec cites Moler (2019), a blog text, read none; no ref is made."
+
+["nearest_nd"]
+kind = "definition"
+method = "docs/methods/ndgrid.md#nearest_nd"
+
+["noise_gain"]
+kind = "definition"
+method = "docs/methods/fd_weights.md#noise_gain"
+
+["pchip_slopes"]
+kind = "published"
+method = "docs/methods/pchip.md#pchip_slopes"
+refs = [
+  { work = "fritsch1980", locator = "missing", read = "none", role = "formula" },
+  { work = "fritsch1984", locator = "missing", read = "none", role = "formula" },
+]
+
+["periodic_spline_slopes"]
+kind = "textbook"
+method = "docs/methods/periodic.md#periodic_spline_slopes"
+note = "The spec cites textbooks (de Boor; Moler), read none; no ref is made."
+
+["tricubic"]
+kind = "textbook"
+method = "docs/methods/ndgrid.md#tricubic"
+note = "The spec derives it from the bicubic method; de Boor was not read; no ref is made."
+
+["tricubic_slopes"]
+kind = "textbook"
+method = "docs/methods/ndgrid.md#tricubic_slopes"
+note = "The spec derives it from the bicubic method; de Boor was not read; no ref is made."
+
+["tricubic_slopes_len"]
+kind = "definition"
+method = "docs/methods/ndgrid.md#tricubic_slopes_len"
