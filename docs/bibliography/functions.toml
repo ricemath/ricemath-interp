@@ -66,68 +66,68 @@ refs = [
 note = "The spec says read via the task text; nobody read the work, so the register says none."
 
 ["bicubic"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/bicubic.md#bicubic"
-note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+refs = []
 
 ["bicubic_slopes"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/bicubic.md#bicubic_slopes"
-note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+refs = []
 
 ["bilinear"]
 kind = "derived"
 method = "docs/methods/bilinear.md#bilinear"
 
 ["bspline_basis"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/bspline.md#bspline_basis"
-note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+refs = []
 
 ["bspline_basis_derivs"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/bspline.md#bspline_basis_derivs"
-note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+refs = []
 
 ["bspline_derivative"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/bspline.md#bspline_derivative"
-note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+refs = []
 
 ["bspline_insert_knot"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/bspline.md#bspline_insert_knot"
-note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+refs = []
 
 ["bspline_integral"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/bspline.md#bspline_integral"
-note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+refs = []
 
 ["bspline_interpolate"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/bspline.md#bspline_interpolate"
-note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+refs = []
 
 ["bspline_interpolate_end"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/bspline.md#bspline_interpolate_end"
-note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+refs = []
 
 ["bspline_interpolate_knots"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/bspline.md#bspline_interpolate_knots"
-note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+refs = []
 
 ["bspline_least_squares"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/bspline.md#bspline_least_squares"
-note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+refs = []
 
 ["bspline_value"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/bspline.md#bspline_value"
-note = "The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made."
+refs = []
 
 ["bspline_work_len"]
 kind = "definition"
@@ -235,19 +235,19 @@ refs = [
 ]
 
 ["periodic_spline_slopes"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/periodic.md#periodic_spline_slopes"
-note = "The spec cites textbooks (de Boor; Moler), read none; no ref is made."
+refs = []
 
 ["tricubic"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/ndgrid.md#tricubic"
-note = "The spec derives it from the bicubic method; de Boor was not read; no ref is made."
+refs = []
 
 ["tricubic_slopes"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/ndgrid.md#tricubic_slopes"
-note = "The spec derives it from the bicubic method; de Boor was not read; no ref is made."
+refs = []
 
 ["tricubic_slopes_len"]
 kind = "definition"

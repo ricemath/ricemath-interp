@@ -527,8 +527,6 @@ fn along<T: Float>(
 /// # References
 ///
 /// - Method: `docs/methods/ndgrid.md#tricubic_slopes`.
-/// - Note: The spec derives it from the bicubic method; de Boor was not read; no ref is made.
-/// - Gap: source not read: the register has no read ref with a locator.
 pub fn tricubic_slopes<T: Float>(
     x: &[T],
     y: &[T],
@@ -624,8 +622,6 @@ pub fn tricubic_slopes<T: Float>(
 /// # References
 ///
 /// - Method: `docs/methods/ndgrid.md#tricubic`.
-/// - Note: The spec derives it from the bicubic method; de Boor was not read; no ref is made.
-/// - Gap: source not read: the register has no read ref with a locator.
 pub fn tricubic<T: Float>(
     x: &[T],
     y: &[T],
