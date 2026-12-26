@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ctypes
+import inspect
 from typing import TYPE_CHECKING
 
 from ._errors import check
@@ -16,6 +17,36 @@ if TYPE_CHECKING:
 _SIZE = ctypes.c_size_t
 _I32 = ctypes.c_int32
 _DETAIL = ctypes.POINTER(Detail)
+_EMPTY = inspect.Parameter.empty
+
+
+def _make_func(
+    name: str,
+    doc: str,
+    params: Sequence[tuple[str, object]],
+    impl: Callable[[dict], object],
+) -> Callable[..., object]:
+    signature = inspect.Signature(
+        [
+            inspect.Parameter(p, inspect.Parameter.POSITIONAL_OR_KEYWORD, default=default)
+            for p, default in params
+        ],
+    )
+
+    def function(*args: object, **kwargs: object) -> object:
+        bound = signature.bind(*args, **kwargs)
+        bound.apply_defaults()
+        return impl(bound.arguments)
+
+    metadata = (
+        ("__name__", name),
+        ("__qualname__", name),
+        ("__doc__", doc),
+        ("__signature__", signature),
+    )
+    for attr, value in metadata:
+        setattr(function, attr, value)
+    return function
 
 
 def _lens() -> None:
@@ -156,15 +187,8 @@ def _build_cubic(suffix: str) -> dict[str, Callable[..., object]]:
     slopes_c = _declare(suffix, "tricubic_slopes", "pzpzpzpzpzpz")
     cubic_c = _declare(suffix, "tricubic", "pzpzpzpzpzpip")
 
-    def linear3(
-        x: Sequence[float],
-        y: Sequence[float],
-        w: Sequence[float],
-        z: Sequence[float],
-        p: Sequence[float],
-        outside: int = Outside.ERROR,
-    ) -> list[float]:
-        """Return value, d/dx, d/dy and d/dw of the trilinear interpolant at `p`."""
+    def _linear3(a: dict) -> list[float]:
+        x, y, w, z, p = a["x"], a["y"], a["w"], a["z"], a["p"]
         out = arr(4)
         _run(
             lin3_c,
@@ -178,11 +202,25 @@ def _build_cubic(suffix: str) -> dict[str, Callable[..., object]]:
                 arr(z),
                 len(z),
                 arr(p),
-                int(outside),
+                int(a["outside"]),
                 out,
             ],
         )
         return list(out)
+
+    linear3 = _make_func(
+        "linear3",
+        "Return value, d/dx, d/dy and d/dw of the trilinear interpolant at `p`.",
+        (
+            ("x", _EMPTY),
+            ("y", _EMPTY),
+            ("w", _EMPTY),
+            ("z", _EMPTY),
+            ("p", _EMPTY),
+            ("outside", Outside.ERROR),
+        ),
+        _linear3,
+    )
 
     def tricubic_slopes(
         x: Sequence[float],
@@ -213,16 +251,8 @@ def _build_cubic(suffix: str) -> dict[str, Callable[..., object]]:
         )
         return list(out)
 
-    def tricubic(
-        x: Sequence[float],
-        y: Sequence[float],
-        w: Sequence[float],
-        z: Sequence[float],
-        slopes: Sequence[float],
-        p: Sequence[float],
-        outside: int = Outside.ERROR,
-    ) -> list[float]:
-        """Return value, d/dx, d/dy and d/dw of the tricubic interpolant at `p`."""
+    def _tricubic(a: dict) -> list[float]:
+        x, y, w, z, slopes, p = a["x"], a["y"], a["w"], a["z"], a["slopes"], a["p"]
         out = arr(4)
         _run(
             cubic_c,
@@ -238,11 +268,26 @@ def _build_cubic(suffix: str) -> dict[str, Callable[..., object]]:
                 arr(slopes),
                 len(slopes),
                 arr(p),
-                int(outside),
+                int(a["outside"]),
                 out,
             ],
         )
         return list(out)
+
+    tricubic = _make_func(
+        "tricubic",
+        "Return value, d/dx, d/dy and d/dw of the tricubic interpolant at `p`.",
+        (
+            ("x", _EMPTY),
+            ("y", _EMPTY),
+            ("w", _EMPTY),
+            ("z", _EMPTY),
+            ("slopes", _EMPTY),
+            ("p", _EMPTY),
+            ("outside", Outside.ERROR),
+        ),
+        _tricubic,
+    )
 
     funcs = (linear3, tricubic_slopes, tricubic)
     return _finish(funcs, suffix)
@@ -258,15 +303,8 @@ def _build_scattered(suffix: str) -> dict[str, Callable[..., object]]:
     val_c = _declare(suffix, "rbf_value", "izpzpzTpp")
     idw_c = _declare(suffix, "idw_value", "zppzupp")
 
-    def rbf_fit(
-        kernel: int,
-        dim: int,
-        pts: Sequence[float],
-        y: Sequence[float],
-        shape: float = 1.0,
-        smoothing: float = 0.0,
-    ) -> RbfFit:
-        """Fit a radial basis function surface; `pts` holds the points one after the other."""
+    def _rbf_fit(a: dict) -> RbfFit:
+        kernel, dim, pts, y = a["kernel"], a["dim"], a["pts"], a["y"]
         n = len(y)
         nc = int(LIB.rm_interp_rbf_coef_len(int(kernel), dim, n))
         nw = int(LIB.rm_interp_rbf_work_len(int(kernel), dim, n))
@@ -276,26 +314,60 @@ def _build_scattered(suffix: str) -> dict[str, Callable[..., object]]:
         coef, cond = arr(nc), arr(1)
         _run(
             fit_c,
-            [int(kernel), dim, arr(pts), arr(y), n, shape, smoothing, arr(nw), nw, coef, nc, cond],
+            [
+                int(kernel),
+                dim,
+                arr(pts),
+                arr(y),
+                n,
+                a["shape"],
+                a["smoothing"],
+                arr(nw),
+                nw,
+                coef,
+                nc,
+                cond,
+            ],
         )
         return RbfFit(list(coef), cond[0])
 
-    def rbf_value(
-        kernel: int,
-        dim: int,
-        pts: Sequence[float],
-        coef: Sequence[float],
-        shape: float,
-        p: Sequence[float],
-    ) -> float:
-        """Return the value of a fitted surface at `p`."""
+    rbf_fit = _make_func(
+        "rbf_fit",
+        "Fit a radial basis function surface; `pts` holds the points one after the other.",
+        (
+            ("kernel", _EMPTY),
+            ("dim", _EMPTY),
+            ("pts", _EMPTY),
+            ("y", _EMPTY),
+            ("shape", 1.0),
+            ("smoothing", 0.0),
+        ),
+        _rbf_fit,
+    )
+
+    def _rbf_value(a: dict) -> float:
+        kernel, dim, pts, coef = a["kernel"], a["dim"], a["pts"], a["coef"]
         out = arr(1)
         n = len(pts) // dim if dim > 0 else 0
         _run(
             val_c,
-            [int(kernel), dim, arr(pts), n, arr(coef), len(coef), shape, arr(p), out],
+            [int(kernel), dim, arr(pts), n, arr(coef), len(coef), a["shape"], arr(a["p"]), out],
         )
         return out[0]
+
+    rbf_value = _make_func(
+        "rbf_value",
+        "Return the value of a fitted surface at `p`.",
+        (
+            ("kernel", _EMPTY),
+            ("dim", _EMPTY),
+            ("pts", _EMPTY),
+            ("coef", _EMPTY),
+            ("shape", _EMPTY),
+            ("p", _EMPTY),
+        ),
+        _rbf_value,
+    )
 
     def idw_value(
         dim: int,

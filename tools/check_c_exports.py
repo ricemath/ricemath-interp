@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 PREFIX = "rm_"
 
@@ -97,13 +98,21 @@ def header_names(text: str) -> set[str]:
 
 def exported_names(library: str, *, darwin: bool) -> set[str] | None:
     """Return the PREFIX names the library exports, or None when nm fails."""
+    nm = shutil.which("nm")
+    if nm is None:
+        sys.stderr.write("check_c_exports: nm failed: nm not found\n")
+        return None
     try:
-        result = subprocess.run(
-            [shutil.which("nm") or "nm", "-g", "--defined-only", library],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
+        with tempfile.TemporaryDirectory(prefix="check-c-exports-") as tmp:
+            (pathlib.Path(tmp) / "lib.a").symlink_to(pathlib.Path(library).resolve())
+            result = subprocess.run(
+                ["/nm", "-g", "--defined-only", "lib.a"],
+                executable=nm,
+                cwd=tmp,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
     except (OSError, subprocess.CalledProcessError) as error:
         sys.stderr.write(f"check_c_exports: nm failed: {error}\n")
         return None
