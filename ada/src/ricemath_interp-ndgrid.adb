@@ -191,7 +191,7 @@ is
       Moved                       : Moved_Array := [others => False];
       Stride                      : array (0 .. Max_Axes - 1) of Natural :=
         [others => 0];
-      Buf, Work                   : Work_Array := [others => 0.0];
+      Buf                         : Work_Array := [others => 0.0];
       T                           : Real;
       Edge                        : Boolean;
       Acc                         : Natural := 1;
