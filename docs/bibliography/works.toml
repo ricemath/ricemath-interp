@@ -59,3 +59,36 @@ issue = "2"
 pages = "300-304"
 doi = "10.1137/0905021"
 checked = "Crossref register, 2026-12-25"
+
+[craven1979]
+kind = "paper"
+authors = ["Craven, P.", "Wahba, G."]
+title = "Smoothing noisy data with spline functions: Estimating the correct degree of smoothing by the method of generalized cross-validation"
+year = 1978
+container = "Numerische Mathematik"
+volume = "31"
+issue = "4"
+pages = "377-403"
+doi = "10.1007/bf01404567"
+checked = "Crossref register, 2026-12-25"
+
+[reinsch1967]
+kind = "paper"
+authors = ["Reinsch, C. H."]
+title = "Smoothing by spline functions"
+year = 1967
+container = "Numerische Mathematik"
+volume = "10"
+issue = "3"
+pages = "177-183"
+doi = "10.1007/bf02162161"
+checked = "Crossref register, 2026-12-25"
+
+[green1994]
+kind = "book"
+authors = ["Green, P. J.", "Silverman, B. W."]
+title = "Nonparametric Regression and Generalized Linear Models"
+year = 1994
+publisher = "Springer US"
+doi = "10.1007/978-1-4899-4473-3"
+checked = "Crossref register, 2026-12-25"

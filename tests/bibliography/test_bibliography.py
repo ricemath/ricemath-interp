@@ -132,6 +132,14 @@ class Check(unittest.TestCase):
             (root / path).write_text(text)
         self.assertEqual((root / "src/m.rs").read_text(), before)
 
+    def test_function_in_a_module_folder_is_found(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = sample(Path(d))
+            (root / "src/sub").mkdir()
+            (root / "src/sub/mod.rs").write_text("/// Doc.\npub fn h() {}\n")
+            self.assertEqual(b.discover(root)["h"][0], "sub/mod.rs")
+            self.has(b.problems(root), "h:", "no entry")
+
 
 if __name__ == "__main__":
     unittest.main()

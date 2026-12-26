@@ -150,7 +150,6 @@ pub fn cubic_values_sorted<T: Float>(
 /// # References
 ///
 /// - Same method as `Linear::value`.
-/// - Gap: same as a function of the next part.
 pub fn linear_values_sorted<T: Float>(
     line: &Linear<'_, T>,
     t: &[T],

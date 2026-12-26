@@ -91,6 +91,10 @@ impl<'a, T: Float> Linear<'a, T> {
     /// - [`eval`](Self::eval): value and derivative at a point.
     /// - [`PiecewiseCubic::new`](crate::PiecewiseCubic::new): a cubic curve with slopes.
     /// - [`bilinear`](crate::bilinear()): linear interpolation on a 2-D grid.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/linear.md#linearnew`.
     pub fn new(x: &'a [T], y: &'a [T], extrapolate: Extrapolate) -> Result<Self, Error> {
         check_grid("x", x, 2)?;
         check_values("y", y, x.len())?;
@@ -132,6 +136,10 @@ impl<'a, T: Float> Linear<'a, T> {
     ///
     /// - [`values`](Self::values): the values at these knots.
     /// - [`find_interval`]: the piece of a point on these knots.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/linear.md#linear-accessors`.
     #[must_use]
     pub fn knots(&self) -> &'a [T] {
         self.x
@@ -173,6 +181,10 @@ impl<'a, T: Float> Linear<'a, T> {
     ///
     /// - [`knots`](Self::knots): the positions of these values.
     /// - [`value`](Self::value): the interpolated value at any point.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/linear.md#linear-accessors`.
     #[must_use]
     pub fn values(&self) -> &'a [T] {
         self.y
@@ -214,6 +226,10 @@ impl<'a, T: Float> Linear<'a, T> {
     ///
     /// - [`new`](Self::new): where the rule is chosen.
     /// - [`eval`](Self::eval): applies the rule to a point.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/linear.md#linear-accessors`.
     #[must_use]
     pub fn extrapolate(&self) -> Extrapolate {
         self.extrapolate
@@ -266,6 +282,10 @@ impl<'a, T: Float> Linear<'a, T> {
     /// - [`value`](Self::value): the value only.
     /// - [`derivative`](Self::derivative): the derivative only.
     /// - [`linear_values_sorted`](crate::linear_values_sorted): values at many sorted points.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/linear.md#lineareval`.
     pub fn eval(&self, t: T) -> Result<[T; 2], Error> {
         let i = locate("t", self.x, t, self.extrapolate)?;
         let h = *get(self.x, i + 1)? - *get(self.x, i)?;
@@ -325,6 +345,10 @@ impl<'a, T: Float> Linear<'a, T> {
     /// - [`eval`](Self::eval): value and derivative together.
     /// - [`linear_values_sorted`](crate::linear_values_sorted): the batch form.
     /// - [`PiecewiseCubic::value`](crate::PiecewiseCubic::value): the value of a cubic curve.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/linear.md#linearvalue`.
     pub fn value(&self, t: T) -> Result<T, Error> {
         self.eval(t).map(|r| r[0])
     }
@@ -375,6 +399,10 @@ impl<'a, T: Float> Linear<'a, T> {
     ///
     /// - [`eval`](Self::eval): value and derivative together.
     /// - [`value`](Self::value): the value only.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/linear.md#linearderivative`.
     pub fn derivative(&self, t: T) -> Result<T, Error> {
         self.eval(t).map(|r| r[1])
     }
@@ -431,6 +459,10 @@ impl<'a, T: Float> Linear<'a, T> {
     ///
     /// - [`value`](Self::value): the integrand at a point.
     /// - [`PiecewiseCubic::integral`](crate::PiecewiseCubic::integral): of a cubic curve.
+    ///
+    /// # References
+    ///
+    /// - Method: `docs/methods/linear.md#linearintegral`.
     pub fn integral(&self, a: T, b: T) -> Result<T, Error> {
         locate("a", self.x, a, self.extrapolate)?;
         locate("b", self.x, b, self.extrapolate)?;

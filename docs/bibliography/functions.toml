@@ -1,4 +1,4 @@
-# One table for each public function of the modules of part 1. Form: docs/bibliography/README.md.
+# One table for each public function of the modules of parts 1 and 2. Form: docs/bibliography/README.md.
 
 ["PiecewiseCubic::*"]
 kind = "definition"
@@ -252,3 +252,152 @@ note = "The spec derives it from the bicubic method; de Boor was not read; no re
 ["tricubic_slopes_len"]
 kind = "definition"
 method = "docs/methods/ndgrid.md#tricubic_slopes_len"
+
+["Linear::*"]
+kind = "definition"
+method = "docs/methods/linear.md#linear-accessors"
+
+["Linear::new"]
+kind = "definition"
+method = "docs/methods/linear.md#linearnew"
+
+["Linear::eval"]
+kind = "derived"
+method = "docs/methods/linear.md#lineareval"
+
+["Linear::value"]
+kind = "derived"
+method = "docs/methods/linear.md#linearvalue"
+
+["Linear::derivative"]
+kind = "derived"
+method = "docs/methods/linear.md#linearderivative"
+
+["Linear::integral"]
+kind = "derived"
+method = "docs/methods/linear.md#linearintegral"
+
+["SmoothingFit::*"]
+kind = "definition"
+method = "docs/methods/smoothing.md#smoothingfit-accessors"
+
+["smoothing_spline_work_len"]
+kind = "definition"
+method = "docs/methods/smoothing.md#smoothing_spline_work_len"
+
+["smoothing_spline_lambda"]
+kind = "published"
+method = "docs/methods/smoothing.md#smoothing_spline_lambda"
+refs = [
+  { work = "reinsch1967", locator = "missing", read = "none", role = "formula" },
+  { work = "green1994", locator = "missing", read = "none", role = "formula" },
+]
+
+["smoothing_spline_sse"]
+kind = "published"
+method = "docs/methods/smoothing.md#smoothing_spline_sse"
+refs = [
+  { work = "reinsch1967", locator = "missing", read = "none", role = "formula" },
+  { work = "green1994", locator = "missing", read = "none", role = "formula" },
+]
+
+["smoothing_spline_gcv"]
+kind = "published"
+method = "docs/methods/smoothing.md#smoothing_spline_gcv"
+refs = [
+  { work = "craven1979", locator = "missing", read = "none", role = "formula" },
+]
+note = "The spec and the code say Craven and Wahba, 1979; Crossref gives the year 1978 (Numerische Mathematik 31(4), 377-403). The work key keeps the spec year and the data are those of Crossref."
+
+["cubic_spline_slopes"]
+kind = "derived"
+method = "docs/methods/spline.md#cubic_spline_slopes"
+
+["rbf_tail_len"]
+kind = "definition"
+method = "docs/methods/scattered.md#rbf_tail_len"
+
+["rbf_coef_len"]
+kind = "definition"
+method = "docs/methods/scattered.md#rbf_coef_len"
+
+["rbf_work_len"]
+kind = "definition"
+method = "docs/methods/scattered.md#rbf_work_len"
+
+["rbf_fit"]
+kind = "algorithm"
+method = "docs/methods/scattered.md#rbf_fit"
+note = "The system is the definition of the model; solvability for the kernels is a theorem of the literature that nobody read, and no work is registered for it."
+
+["rbf_value"]
+kind = "derived"
+method = "docs/methods/scattered.md#rbf_value"
+
+["idw_value"]
+kind = "derived"
+method = "docs/methods/scattered.md#idw_value"
+
+["force_scalar"]
+kind = "definition"
+method = "docs/methods/simd.md#force_scalar"
+
+["batch_kernel"]
+kind = "definition"
+method = "docs/methods/simd.md#batch_kernel"
+
+["influence_weights_linear"]
+kind = "derived"
+method = "docs/methods/uncertain.md#influence_weights_linear"
+
+["linear_u"]
+kind = "derived"
+method = "docs/methods/uncertain.md#linear_u"
+
+["linear_u_xq"]
+kind = "derived"
+method = "docs/methods/uncertain.md#linear_u_xq"
+
+["linear_u_cov"]
+kind = "derived"
+method = "docs/methods/uncertain.md#linear_u_cov"
+
+["covariance_between_linear"]
+kind = "derived"
+method = "docs/methods/uncertain.md#covariance_between_linear"
+
+["influence_weights_cubic"]
+kind = "derived"
+method = "docs/methods/uncertain.md#influence_weights_cubic"
+
+["cubic_u"]
+kind = "derived"
+method = "docs/methods/uncertain.md#cubic_u"
+
+["cubic_u_xq"]
+kind = "derived"
+method = "docs/methods/uncertain.md#cubic_u_xq"
+
+["cubic_u_cov"]
+kind = "derived"
+method = "docs/methods/uncertain.md#cubic_u_cov"
+
+["covariance_between_cubic"]
+kind = "derived"
+method = "docs/methods/uncertain.md#covariance_between_cubic"
+
+["pchip_u"]
+kind = "derived"
+method = "docs/methods/uncertain.md#pchip_u"
+
+["pchip_u_xq"]
+kind = "derived"
+method = "docs/methods/uncertain.md#pchip_u_xq"
+
+["akima_u"]
+kind = "derived"
+method = "docs/methods/uncertain.md#akima_u"
+
+["akima_u_xq"]
+kind = "derived"
+method = "docs/methods/uncertain.md#akima_u_xq"

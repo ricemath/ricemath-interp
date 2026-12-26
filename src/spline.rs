@@ -104,6 +104,10 @@ pub enum EndCondition<T> {
 /// - [`akima_slopes`](crate::akima_slopes): local slopes, only C1.
 /// - [`PiecewiseCubic::new`](crate::PiecewiseCubic::new): evaluates the curve from `d`.
 /// - [`bicubic_slopes`](crate::bicubic_slopes): the not-a-knot spline on a 2-D grid.
+///
+/// # References
+///
+/// - Method: `docs/methods/spline.md#cubic_spline_slopes`.
 pub fn cubic_spline_slopes<T: Float>(
     x: &[T],
     y: &[T],

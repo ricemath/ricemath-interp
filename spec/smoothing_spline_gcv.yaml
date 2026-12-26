@@ -10,6 +10,7 @@ fixture: "all"
 formulas: "V(lambda) = n sum w_i (y_i - g_i)^2 / (n - edf)^2 minimised by a scan of 2 points per decade and 30 interval halvings on the solve of smoothing_spline_lambda; edf by the band of the inverse of the system matrix."
 citations:
   - source: "Generalised cross-validation for smoothing splines (Craven and Wahba, 1979), the score as defined; the equations of the fit are derived from the definition"
+    work: "craven1979"
     locator: "missing"
     read: none
 validation:

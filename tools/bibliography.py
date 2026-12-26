@@ -4,7 +4,7 @@ python3 -I tools/bibliography.py --check [--root DIR]   fail when the register o
 python3 -I tools/bibliography.py --write [--root DIR]   write the generated files
 
 Reads docs/bibliography/works.toml, functions.toml, docs/missing-citations.txt,
-docs/bibliography/first-gaps.txt, docs/methods/*.md, src/*.rs and spec/*.yaml.
+docs/bibliography/first-gaps.txt, docs/methods/*.md, src/*.rs, src/*/mod.rs and spec/*.yaml.
 Writes docs/bibliography/works.bib, docs/pages/bibliography.md, the "# References" part of each
 rustdoc of a registered function, a "Sources" line of each section of docs/pages/functions.md and
 one README.md line. See docs/bibliography/README.md for the form.
@@ -29,7 +29,9 @@ REF_HEAD = "# References"
 def discover(root: Path) -> dict[str, tuple[str, int]]:
     """Map each public function name (`f` or `Type::m`) to (src file, 0-based line)."""
     found: dict[str, tuple[str, int]] = {}
-    for path in sorted((root / "src").glob("*.rs")):
+    paths = sorted((root / "src").glob("*.rs")) + sorted((root / "src").glob("*/mod.rs"))
+    for path in paths:
+        rel = path.relative_to(root / "src").as_posix()
         lines = path.read_text().splitlines()
         pub_types = {m.group(2) for ln in lines if (m := re.match(r"pub (struct|enum) (\w+)", ln))}
         cur = None
@@ -42,9 +44,9 @@ def discover(root: Path) -> dict[str, tuple[str, int]]:
             elif ln.startswith("}"):
                 cur = None
             if m := re.match(r"pub (?:const )?fn (\w+)", ln):
-                found[m.group(1)] = (path.name, i)
+                found[m.group(1)] = (rel, i)
             elif cur and (m := re.match(r"    pub (?:const )?fn (\w+)", ln)):
-                found[f"{cur}::{m.group(1)}"] = (path.name, i)
+                found[f"{cur}::{m.group(1)}"] = (rel, i)
     return found
 
 

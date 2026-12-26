@@ -186,7 +186,7 @@ These functions look at your numbers before you use them. They change nothing.
 
 **Method:** It checks the data and keeps it.
 
-**Sources:** not listed yet (next part).
+**Sources:** Method: `docs/methods/linear.md#linearnew`.
 
 ### Linear::eval
 
@@ -205,7 +205,7 @@ These functions look at your numbers before you use them. They change nothing.
 
 **Method:** It finds the piece, then uses the line of that piece.
 
-**Sources:** not listed yet (next part).
+**Sources:** Method: `docs/methods/linear.md#lineareval`.
 
 ### Linear::value
 
@@ -224,7 +224,7 @@ These functions look at your numbers before you use them. They change nothing.
 
 **Method:** It finds the piece, then adds the slope of the piece times the distance from its left knot.
 
-**Sources:** not listed yet (next part).
+**Sources:** Method: `docs/methods/linear.md#linearvalue`.
 
 ### Linear::derivative
 
@@ -243,7 +243,7 @@ These functions look at your numbers before you use them. They change nothing.
 
 **Method:** It divides the rise of the piece by its width.
 
-**Sources:** not listed yet (next part).
+**Sources:** Method: `docs/methods/linear.md#linearderivative`.
 
 ### Linear::integral
 
@@ -263,7 +263,7 @@ These functions look at your numbers before you use them. They change nothing.
 
 **Method:** It adds the exact area of each piece (a trapezoid) between the two points.
 
-**Sources:** not listed yet (next part).
+**Sources:** Method: `docs/methods/linear.md#linearintegral`.
 
 ## Smooth curves from points and slopes
 
@@ -412,7 +412,7 @@ These functions work out the slope at each knot, so that you can build a `Piecew
 
 **Method:** It solves a tridiagonal system of equations for the slopes (the Thomas method).
 
-**Sources:** not listed yet (next part).
+**Sources:** Method: `docs/methods/spline.md#cubic_spline_slopes`.
 
 ### periodic_spline_slopes
 
@@ -522,7 +522,7 @@ Use these when you have a long sorted list of points. One pass is faster than a 
 
 **Method:** It walks forward along the knots once, so it needs time in proportion to the knots plus the points.
 
-**Sources:** Same method as `Linear::value`. Gap: same as a function of the next part.
+**Sources:** Same method as `Linear::value`.
 
 ### cubic_values_sorted
 

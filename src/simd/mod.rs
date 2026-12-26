@@ -42,6 +42,10 @@ static FORCE_SCALAR: AtomicBool = AtomicBool::new(false);
 /// # See also
 ///
 /// - [`batch_kernel`]: the name of the kernel in use.
+///
+/// # References
+///
+/// - Method: `docs/methods/simd.md#force_scalar`.
 pub fn force_scalar(on: bool) {
     FORCE_SCALAR.store(on, Ordering::Relaxed);
 }
@@ -69,6 +73,10 @@ pub fn force_scalar(on: bool) {
 /// # See also
 ///
 /// - [`force_scalar`]: the test hook.
+///
+/// # References
+///
+/// - Method: `docs/methods/simd.md#batch_kernel`.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     if avx2() {

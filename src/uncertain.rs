@@ -209,6 +209,10 @@ fn finish<T: Float>(var: T) -> T {
 ///
 /// - [`influence_weights_cubic`]: the same for a cubic spline.
 /// - [`linear_u`]: the value and its uncertainty.
+///
+/// # References
+///
+/// - Method: `docs/methods/uncertain.md#influence_weights_linear`.
 pub fn influence_weights_linear<T: Float>(x: &[T], xq: T, out: &mut [T]) -> Result<(), Error> {
     weights_linear(x, xq, out)
 }
@@ -251,6 +255,10 @@ pub fn influence_weights_linear<T: Float>(x: &[T], xq: T, out: &mut [T]) -> Resu
 ///
 /// - [`influence_weights_linear`]: the same for linear interpolation.
 /// - [`cubic_u`]: the value and its uncertainty.
+///
+/// # References
+///
+/// - Method: `docs/methods/uncertain.md#influence_weights_cubic`.
 pub fn influence_weights_cubic<T: Float>(
     x: &[T],
     end: EndCondition<T>,
@@ -296,6 +304,10 @@ pub fn influence_weights_cubic<T: Float>(
 ///
 /// - [`linear_u_cov`]: correlated points.
 /// - [`linear_u_xq`]: an uncertain `xq`.
+///
+/// # References
+///
+/// - Method: `docs/methods/uncertain.md#linear_u`.
 pub fn linear_u<T: Float>(x: &[T], y: &[T], u_y: &[T], xq: T) -> Result<(T, T), Error> {
     linear_u_xq(x, y, u_y, xq, T::ZERO)
 }
@@ -333,6 +345,10 @@ pub fn linear_u<T: Float>(x: &[T], y: &[T], u_y: &[T], xq: T) -> Result<(T, T), 
 ///
 /// - [`linear_u`]: independent points.
 /// - [`cubic_u_cov`]: the cubic spline.
+///
+/// # References
+///
+/// - Method: `docs/methods/uncertain.md#linear_u_cov`.
 pub fn linear_u_cov<T: Float>(x: &[T], y: &[T], cov: &[T], xq: T) -> Result<(T, T), Error> {
     check_grid("x", x, 2)?;
     let n = x.len();
@@ -393,6 +409,10 @@ pub fn linear_u_cov<T: Float>(x: &[T], y: &[T], cov: &[T], xq: T) -> Result<(T, 
 ///
 /// - [`cubic_u_xq`]: the cubic spline.
 /// - [`linear_u`]: an exact query point.
+///
+/// # References
+///
+/// - Method: `docs/methods/uncertain.md#linear_u_xq`.
 pub fn linear_u_xq<T: Float>(x: &[T], y: &[T], u_y: &[T], xq: T, u_xq: T) -> Result<(T, T), Error> {
     check_grid("x", x, 2)?;
     let n = x.len();
@@ -443,6 +463,10 @@ pub fn linear_u_xq<T: Float>(x: &[T], y: &[T], u_y: &[T], xq: T, u_xq: T) -> Res
 ///
 /// - [`covariance_between_cubic`]: the cubic spline.
 /// - [`linear_u`]: the variance.
+///
+/// # References
+///
+/// - Method: `docs/methods/uncertain.md#covariance_between_linear`.
 pub fn covariance_between_linear<T: Float>(x: &[T], u_y: &[T], xq1: T, xq2: T) -> Result<T, Error> {
     check_grid("x", x, 2)?;
     let n = x.len();
@@ -518,6 +542,10 @@ pub fn covariance_between_linear<T: Float>(x: &[T], u_y: &[T], xq1: T, xq2: T) -
 ///
 /// - [`cubic_u_cov`]: correlated points.
 /// - [`cubic_u_xq`]: an uncertain `xq`.
+///
+/// # References
+///
+/// - Method: `docs/methods/uncertain.md#cubic_u`.
 pub fn cubic_u<T: Float>(
     x: &[T],
     y: &[T],
@@ -562,6 +590,10 @@ pub fn cubic_u<T: Float>(
 ///
 /// - [`cubic_u`]: independent points.
 /// - [`linear_u_cov`]: linear interpolation.
+///
+/// # References
+///
+/// - Method: `docs/methods/uncertain.md#cubic_u_cov`.
 pub fn cubic_u_cov<T: Float>(
     x: &[T],
     y: &[T],
@@ -630,6 +662,10 @@ fn cubic_value<T: Float>(
 ///
 /// - [`linear_u_xq`]: linear interpolation.
 /// - [`cubic_u`]: an exact query point.
+///
+/// # References
+///
+/// - Method: `docs/methods/uncertain.md#cubic_u_xq`.
 pub fn cubic_u_xq<T: Float>(
     x: &[T],
     y: &[T],
@@ -684,6 +720,10 @@ pub fn cubic_u_xq<T: Float>(
 ///
 /// - [`covariance_between_linear`]: linear interpolation.
 /// - [`cubic_u`]: the variance.
+///
+/// # References
+///
+/// - Method: `docs/methods/uncertain.md#covariance_between_cubic`.
 pub fn covariance_between_cubic<T: Float>(
     x: &[T],
     u_y: &[T],
@@ -826,6 +866,10 @@ fn rule_u<T: Float>(
 ///
 /// - [`pchip_u_xq`]: an uncertain `xq`.
 /// - [`akima_u`]: the Akima rule.
+///
+/// # References
+///
+/// - Method: `docs/methods/uncertain.md#pchip_u`.
 pub fn pchip_u<T: Float>(
     x: &[T],
     y: &[T],
@@ -866,6 +910,10 @@ pub fn pchip_u<T: Float>(
 ///
 /// - [`pchip_u`]: an exact query point.
 /// - [`akima_u_xq`]: the Akima rule.
+///
+/// # References
+///
+/// - Method: `docs/methods/uncertain.md#pchip_u_xq`.
 pub fn pchip_u_xq<T: Float>(
     x: &[T],
     y: &[T],
@@ -909,6 +957,10 @@ pub fn pchip_u_xq<T: Float>(
 ///
 /// - [`akima_u_xq`]: an uncertain `xq`.
 /// - [`pchip_u`]: the PCHIP rule.
+///
+/// # References
+///
+/// - Method: `docs/methods/uncertain.md#akima_u`.
 pub fn akima_u<T: Float>(
     x: &[T],
     y: &[T],
@@ -950,6 +1002,10 @@ pub fn akima_u<T: Float>(
 ///
 /// - [`akima_u`]: an exact query point.
 /// - [`pchip_u_xq`]: the PCHIP rule.
+///
+/// # References
+///
+/// - Method: `docs/methods/uncertain.md#akima_u_xq`.
 pub fn akima_u_xq<T: Float>(
     x: &[T],
     y: &[T],
