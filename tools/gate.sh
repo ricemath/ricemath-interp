@@ -222,6 +222,9 @@ with tarfile.open(crates[0]) as tar:
 PY_UNPACK
 PKG_DIR=$(printf '%s\n' "$PKG_TMP"/unpacked/ricemath-interp-*)
 PKG_REPO=$PWD
+# The tests bake in CARGO_MANIFEST_DIR at compile time and cargo keeps the old binaries when the
+# unpacked folder is a new one: start from an empty target folder, so each run builds its own.
+python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$PKG_REPO/target/package-test"
 set +e
 (cd "$PKG_DIR" && env -u RICEMATH_REPO_TESTS PATH="$PKG_BIN" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" \
   CARGO_TARGET_DIR="$PKG_REPO/target/package-test" cargo test --offline >"$PKG_TMP/test.out" 2>&1)
