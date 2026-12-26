@@ -195,6 +195,58 @@ if size > LIMIT:
 print(f"crates.io package: {len(paths)} files, archive {size} bytes")
 PY_PACKAGE
 
+step "crates.io package: tests run from the unpacked package (no python3, node or git)"
+cargo package --no-verify --allow-dirty --offline >/dev/null 2>target/package-step.err || { cat target/package-step.err >&2; fail "cargo package failed"; }
+PKG_TMP=$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="ricemath-pkg-"))')
+PKG_BIN="$PKG_TMP/bin"
+mkdir -p "$PKG_BIN" "$PKG_TMP/unpacked"
+for tool in cargo rustc cc gcc ld as ar; do
+  tool_path=$(command -v "$tool") || fail "package test: required tool $tool is not on PATH"
+  ln -s "$tool_path" "$PKG_BIN/$tool"
+done
+for tool in python3 node git; do
+  printf '#!/bin/sh\necho "%s is not available in the package test" >&2\nexit 127\n' "$tool" >"$PKG_BIN/$tool"
+  chmod +x "$PKG_BIN/$tool"
+done
+python3 -I - "$PKG_TMP/unpacked" <<'PY_UNPACK'
+import sys
+import tarfile
+from pathlib import Path
+
+crates = sorted(Path("target/package").glob("ricemath-interp-*.crate"))
+if len(crates) != 1:
+    raise SystemExit(f"package test: expected exactly one .crate file, found {len(crates)}")
+with tarfile.open(crates[0]) as tar:
+    tar.extractall(sys.argv[1], filter="data")
+PY_UNPACK
+PKG_DIR=$(printf '%s\n' "$PKG_TMP"/unpacked/ricemath-interp-*)
+PKG_REPO=$PWD
+set +e
+(cd "$PKG_DIR" && env -u RICEMATH_REPO_TESTS PATH="$PKG_BIN" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" \
+  CARGO_TARGET_DIR="$PKG_REPO/target/package-test" cargo test --offline >"$PKG_TMP/test.out" 2>&1)
+PKG_STATUS=$?
+set -e
+if [ "$PKG_STATUS" -ne 0 ]; then
+  cat "$PKG_TMP/test.out" >&2
+  python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$PKG_TMP"
+  fail "package test: cargo test failed in the unpacked package"
+fi
+PKG_COUNT=$(python3 -I - "$PKG_TMP/test.out" <<'PY_COUNT'
+import re
+import sys
+
+total = 0
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    match = re.match(r"test result: ok\. (\d+) passed", line)
+    if match:
+        total += int(match.group(1))
+print(total)
+PY_COUNT
+)
+python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$PKG_TMP"
+[ "$PKG_COUNT" -gt 0 ] || fail "package test: no test ran in the unpacked package"
+echo "package test: $PKG_COUNT tests passed in the unpacked package"
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
