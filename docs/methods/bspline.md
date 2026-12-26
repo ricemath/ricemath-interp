@@ -148,8 +148,19 @@ into the two terms of the old recurrence. Express the new basis terms by
 the recurrence with the inserted knot. On the affected indices the factor
 of the left new basis is `(x-t_j)/(t_(j+p)-t_j)` and the factor of the right
 one is `(t_(j+p+1)-x)/(t_(j+p+1)-t_(j+1))=1-a_(j+1,p)`.
-Outside those indices the knot sequences coincide, giving the constants
-1 and 0 above. Thus
+For an explicit coefficient check, write L,R for the two old recurrence
+weights at a variable evaluation point q and l,r for the new ones.
+Substitution on the left gives the three degree p-1 coefficients
+`L*a_(j,p-1)`, `L*(1-a_(j+1,p-1))+R*a_(j+1,p-1)`, and
+`R*(1-a_(j+2,p-1))`. Substitution on the proposed right side gives
+`a_(j,p)*l_j`, `a_(j,p)*r_j+(1-a_(j+1,p))*l_(j+1)`, and
+`(1-a_(j+1,p))*r_(j+1)`. Insert the linear fractions defining these
+weights and cancel their knot differences: the first and third agree
+by cancelling the common distance to the left and right end respectively;
+the middle agrees after grouping its q coefficient and its constant.
+At the two ends of the affected range the same cancellation uses a=1
+or a=0. Outside that range the knot sequences coincide. This proves the
+induction identity, including repeated knots by omitting zero supports:
 
 ```text
 B_(j,k) = a_(j,k) Q_(j,k) + (1-a_(j+1,k)) Q_(j+1,k),

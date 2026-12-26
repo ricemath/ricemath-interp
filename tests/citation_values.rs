@@ -90,7 +90,10 @@ fn given_repeated_knots_when_evaluated_then_recurrence_and_calculus_hold() {
         t.extend([0.3, 0.3, 0.7]);
         t.extend(vec![1.0; k + 1]);
         let c: Vec<f64> = (0..t.len() - k - 1)
-            .map(|j| f64::from(u32::try_from(j).unwrap()).sin())
+            .map(|j| {
+                let v = f64::from(u32::try_from(j).unwrap());
+                v * v / (1.0 + v)
+            })
             .collect();
         let x = 0.52;
         let mut out = vec![0.0; 2 * (k + 1)];
