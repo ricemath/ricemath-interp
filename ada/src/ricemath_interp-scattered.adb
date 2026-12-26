@@ -251,7 +251,9 @@ is
       end loop;
    end Eliminate;
 
-   procedure Back_Substitute (Work, Coef : in out Vector; NN : Natural) is
+   procedure Back_Substitute
+     (Work : Vector; Coef : in out Vector; NN : Natural)
+   is
       W : constant Natural := Work'First;
       C : constant Natural := Coef'First;
       S : Real;
