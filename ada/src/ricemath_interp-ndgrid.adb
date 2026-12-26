@@ -187,10 +187,8 @@ is
    is
       Dims                        : constant Natural := Counts'Length;
       N, Base, Corners, Size, Off : Natural;
-      S_K, H                      : array (0 .. Max_Axes - 1) of Real :=
-        [others => 0.0];
-      Moved                       : array (0 .. Max_Axes - 1) of Boolean :=
-        [others => False];
+      S_K, H                      : Real_Axis_Array := [others => 0.0];
+      Moved                       : Moved_Array := [others => False];
       Stride                      : array (0 .. Max_Axes - 1) of Natural :=
         [others => 0];
       Buf, Work                   : Work_Array := [others => 0.0];

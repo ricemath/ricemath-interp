@@ -107,7 +107,8 @@ is
              To_Text ("must be finite and greater than 0")))
        else (Ok => True));
 
-   function Idx (W, NN, I, J : Natural) return Natural is (W + I * NN + J);
+   function Idx (W, NN, I, J : Natural) return Natural
+   is (W + I * NN + J);
 
    --  Private helpers of RBF_Fit, in the same order of calculation.
    procedure Check_Fit_Inputs
@@ -204,10 +205,10 @@ is
       Big, Small : in out Real;
       Singular   : out Boolean)
    is
-      W                      : constant Natural := Work'First;
-      C                      : constant Natural := Coef'First;
-      Best_Abs, F, Pivot, S  : Real;
-      Best                   : Natural;
+      W                     : constant Natural := Work'First;
+      C                     : constant Natural := Coef'First;
+      Best_Abs, F, Pivot, S : Real;
+      Best                  : Natural;
    begin
       Singular := False;
       for Col in 0 .. NN - 1 loop
@@ -240,7 +241,8 @@ is
             F := Work (Idx (W, NN, R, Col)) / Pivot;
             for X in Col .. NN - 1 loop
                Work (Idx (W, NN, R, X)) :=
-                 Ops.Mul_Add (-F, Work (Idx (W, NN, Col, X)), Work (Idx (W, NN, R, X)));
+                 Ops.Mul_Add
+                   (-F, Work (Idx (W, NN, Col, X)), Work (Idx (W, NN, R, X)));
             end loop;
             Coef (C + R) := Ops.Mul_Add (-F, Coef (C + Col), Coef (C + R));
          end loop;
@@ -270,11 +272,10 @@ is
       Condition        : out Real;
       Result           : out Check_Result)
    is
-      N                                 : constant Natural := Y'Length;
-      NN                                : constant Natural :=
-        N + RBF_Tail_Len (K, Dim);
-      Big, Small, Ratio                 : Real;
-      Singular                          : Boolean;
+      N                 : constant Natural := Y'Length;
+      NN                : constant Natural := N + RBF_Tail_Len (K, Dim);
+      Big, Small, Ratio : Real;
+      Singular          : Boolean;
    begin
       Condition := 0.0;
       Check_Fit_Inputs (K, Dim, Pts, Y, Shape, Smoothing, Work, Coef, Result);
