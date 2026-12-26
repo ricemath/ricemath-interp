@@ -95,8 +95,8 @@ fn given_repeated_knots_when_evaluated_then_recurrence_and_calculus_hold() {
         let x = 0.52;
         let mut out = vec![0.0; 2 * (k + 1)];
         let span = bspline_basis(&t, k, x, &mut out).unwrap();
-        for m in 0..=k {
-            close(out[m], basis(&t, span - k + m, k, x), 1e-13);
+        for (m, &value) in out.iter().take(k + 1).enumerate() {
+            close(value, basis(&t, span - k + m, k, x), 1e-13);
         }
         let expected: f64 = c
             .iter()

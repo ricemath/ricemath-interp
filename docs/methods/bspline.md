@@ -49,11 +49,18 @@ Returns rows `out[r*(k+1)+m]`, for orders `0..order`, in units `X^-r`.
 
 Derivation: Differentiate the recurrence on an open span. For degree one,
 the degree-zero terms are constant, giving the identity below directly.
-For degree p, substitute the derivative identity at p-1 into the product
-rule. The coefficient of `B_(j,p-2)` is
-`(p-1)(x-t_j)/((t_(j+p)-t_j)(t_(j+p-1)-t_j))`; the corresponding
-rightmost term has the opposite sign. Regroup these and the middle terms
-using the degree p-1 recurrence. The resulting two groups are
+For degree p, put `A=t_(j+p)-t_j`, `C=t_(j+p+1)-t_(j+1)`,
+`L=x-t_j`, `R=t_(j+p+1)-x`, `U=x-t_(j+1)`, `V=t_(j+p)-x`.
+The product rule first gives `B_(j,p-1)/A-B_(j+1,p-1)/C`.
+Substituting the induction hypothesis into the remaining two derivatives
+gives p-1 times a combination of degree p-2 bases. Its outer coefficients
+are `L/(A*(t_(j+p-1)-t_j))` and
+`-R/(C*(t_(j+p+1)-t_(j+2)))`. Its middle coefficient is
+`(-L/A+R/C)/(t_(j+p)-t_(j+1))`.
+Expanding `B_(j,p-1)/A-B_(j+1,p-1)/C` by the recurrence gives the same
+outer coefficients; its middle numerator is `V/A-U/C`. These middle
+numerators agree because `(L+V)/A=(R+U)/C=1`. The derivative is therefore
+p times that lower-degree difference:
 
 ```text
 D B_(j,p) = p B_(j,p-1)/(t_(j+p)-t_j)
@@ -196,8 +203,8 @@ into the space before solving the interpolation equations. The linear
 system derivation is in `bspline_interpolate_knots`. For k=0 the midpoint
 knots select one constant per site; k=1 gives the piecewise line.
 
-Degree is 0 to 7; the site count must be at least k+1 (the shared grid
-check also requires at least two). Outputs need n coefficients and n+k+1
+Degree is 0 to 7; the site count must be at least k+1; for k=0 the nonempty
+knot-domain requirement additionally rules out a single site. Outputs need n coefficients and n+k+1
 knots; work needs `n*(3k+2)`. Finite, increasing-site, ordinate, length,
 work and solve checks apply. Knots have unit X and coefficients unit Y.
 

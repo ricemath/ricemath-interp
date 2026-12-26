@@ -83,8 +83,8 @@ give the stronger C2 tensor spline property proved there.
 Axes and z have the slope routine's validation; slopes must contain 7N
 finite entries and the query must be finite. Interior knots select the
 right cell; final knots select the last cell. `Outside::Error` rejects
-outside queries; `EndPiece` continues the boundary cell polynomial.
-`Clamp` evaluates at the nearest boundary coordinate and zeros the
+outside queries; `Outside::Extend` continues the boundary cell polynomial.
+`Outside::Edge` evaluates at the nearest boundary coordinate and zeros the
 partial derivative for each coordinate actually moved, as follows from
 the constant extension on that outside interval. A coordinate exactly
 on the boundary retains its interior derivative. Bad inputs or shapes
