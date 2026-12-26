@@ -7,15 +7,17 @@ fn workflow() -> String {
         "{}/../.github/workflows/release-ci.yml",
         env!("CARGO_MANIFEST_DIR")
     );
-    fs::read_to_string(&p).unwrap_or_else(|e| panic!("cannot read {p}: {e}"))
+    let text = fs::read_to_string(&p).unwrap_or_default();
+    assert!(!text.is_empty(), "cannot read {p}");
+    text
 }
 
 /// Returns the text of one job: from its header line to the next job header.
 fn job<'a>(text: &'a str, name: &str) -> &'a str {
     let header = format!("\n  {name}:\n");
-    let start = text
-        .find(&header)
-        .unwrap_or_else(|| panic!("no job {name}"));
+    let found = text.find(&header);
+    assert!(found.is_some(), "no job {name}");
+    let start = found.unwrap_or(0);
     let rest = &text[start + 1..];
     // The next job header is a line with exactly two spaces, a name and a colon.
     let mut offset = 0;
