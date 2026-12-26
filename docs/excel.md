@@ -44,7 +44,7 @@ HTTPS is an encrypted web connection. Use a certificate that your computer trust
    **Insert > Add-ins > Upload My Add-in**, select
    `target/excel/dist/excel/manifest.xml`, and check formulas and spills.
    Upload availability depends on the host and organization settings.
-5. Online `office-addin-manifest validate` is an owner check outside the gate:
+5. Online `office-addin-manifest validate` is a check that you can run:
 
    ```sh
    office-addin-manifest validate target/excel/dist/excel/manifest.xml
@@ -53,12 +53,6 @@ HTTPS is an encrypted web connection. Use a certificate that your computer trust
 ### XLL
 
 Build from the checkout with the Rust x86_64-pc-windows-gnu target and mingw-w64 compiler installed.
-The full gate also needs Wine and the repository lint tools:
-
-```sh
-nice -n 10 tools/gate.sh
-```
-
 Check that the XLL build ran; a SKIPPED message does not produce an add-in.
 The output is target/xll/ricemath_interp.xll.
 On Windows, copy it to a trusted folder. In file Properties, select Unblock if shown.
@@ -2431,7 +2425,7 @@ Include your application version, input data and error message.
 
 ## Technical notes
 
-Sideloading and online validation are owner steps.
+Sideloading and online validation are done by hand on your computer.
 The gate checks the local build and manifest; it launches no Excel or server.
 
 ### How it works

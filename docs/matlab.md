@@ -10,11 +10,11 @@ Build from this checkout. There is no MATLAB File Exchange or Octave Forge relea
 Octave 8.0.0 or later is required. The MEX file is compiled code loaded by MATLAB or Octave.
 It must match the host platform and application ABI (binary interface).
 The commands below target Linux. MATLAB uses its own mex compiler; Octave uses mkoctfile.
-No minimum MATLAB release is certified here. MATLAB is not run by the gate.
+No minimum MATLAB release is certified here.
 
 ### Build with Octave
 
-With Rust, Python 3, Octave and `mkoctfile` installed, run the gate's build commands from the repository root:
+With Rust, Python 3, Octave and `mkoctfile` installed, run these build commands from the repository root:
 
 ```sh
 nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-interp-capi
@@ -999,7 +999,7 @@ Include your application version, input data and error message.
 
 ## Technical notes
 
-The gate has no MATLAB licence; checkcode is an owner step (D54).
+The gate has no MATLAB licence; you can run checkcode by hand.
 The builder and %!test runner use Octave.
 
 `build_pkg(out_dir, mex_file)` stages the sources, generated wrappers, MEX file,

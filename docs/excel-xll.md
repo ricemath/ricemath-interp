@@ -3,12 +3,39 @@
 The [main Excel page](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel.md#functions) explains every function in plain words.
 Use this page to build and install the native Windows add-in.
 
-## Status
+## Install
 
 The native add-in supports **64-bit Excel for Windows only**. It uses double
 precision through the [C library](https://github.com/ricemath/ricemath-interp/blob/main/docs/c-api.md). It is not signed and not published.
-The XLL is never code-signed (owner decision D55); installation and validation
-inside Excel are owner steps.
+The XLL is never code-signed.
+
+### Build
+
+Run from the repository root with mingw-w64 (`x86_64-w64-mingw32-gcc`), the Rust
+`x86_64-pc-windows-gnu` target and Wine installed.
+Build the C static library with
+`cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-interp-capi`,
+then link the add-in with mingw-w64. The output is **`target/xll/ricemath_interp.xll`**.
+There is no signing step or certificate placeholder in the build.
+
+### Install and unblock
+
+Do these steps by hand on your computer, in Windows with 64-bit Excel:
+
+1. Copy `ricemath_interp.xll` to a trusted folder under your control.
+2. For a downloaded file, right-click the XLL, select **Properties**, tick
+   **Unblock**, and select **Apply**, then **OK**. Do this before adding it to
+   Excel. The Unblock checkbox appears only when Windows has marked the file
+   as downloaded.
+3. In Excel, select **File > Options > Add-ins**. At **Manage**, choose
+   **Excel Add-ins**, select **Go**, then **Browse**. Select the unblocked XLL
+   and enable its checkbox in the add-in list.
+4. Load only one `INTERP` route, then try the formulas in the example below.
+
+The add-in is **never signed**. Windows SmartScreen or Excel may warn
+about an unsigned add-in. Confirm the file's origin before enabling it. Local
+or organizational policy may prevent unsigned add-ins from loading; unblocking
+does not override such a policy. Do not add a signing step to this build.
 
 ## Which route
 
@@ -163,45 +190,6 @@ Malformed ranges, mismatched lengths and invalid selector/count values produce
 `#NUM!`. The XLL exposes the worksheet error code only; `name` in the two check
 functions is ignored, and the detailed C error struct is not returned.
 
-## Build
-
-Run from the repository root with mingw-w64 (`x86_64-w64-mingw32-gcc`), the Rust
-`x86_64-pc-windows-gnu` target, Wine, clang-tidy and cppcheck installed, alongside
-the other prerequisites of the repository gate:
-
-```sh
-nice -n 10 tools/gate.sh
-```
-
-The gate's four XLL steps build the C static library with
-`cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-interp-capi`,
-link the add-in and console harness with mingw-w64, run lint, and run the harness
-under Wine. The output is **`target/xll/ricemath_interp.xll`**;
-`target/xll/harness.exe` is the test host. The gate obtains the Rust native link
-libraries using `cargo rustc --print native-static-libs`. It ends with
-`GATE GREEN` on success. Check that the XLL steps actually run: missing cross
-compiler, target or Wine can cause those steps to print `SKIPPED`.
-There is no signing step or certificate placeholder in the build.
-
-## Install and unblock
-
-These are **owner steps**, performed in Windows with 64-bit Excel:
-
-1. Copy `ricemath_interp.xll` to a trusted folder under your control.
-2. For a downloaded file, right-click the XLL, select **Properties**, tick
-   **Unblock**, and select **Apply**, then **OK**. Do this before adding it to
-   Excel. The Unblock checkbox appears only when Windows has marked the file
-   as downloaded.
-3. In Excel, select **File > Options > Add-ins**. At **Manage**, choose
-   **Excel Add-ins**, select **Go**, then **Browse**. Select the unblocked XLL
-   and enable its checkbox in the add-in list.
-4. Load only one `INTERP` route, then try the formulas in the example below.
-
-The add-in is **never signed** (D55). Windows SmartScreen or Excel may warn
-about an unsigned add-in. Confirm the file's origin before enabling it. Local
-or organizational policy may prevent unsigned add-ins from loading; unblocking
-does not override such a policy. Do not add a signing step to this build.
-
 ## The declarations
 
 [The interface header](https://github.com/ricemath/ricemath-interp/blob/main/excel-xll/src/xll_abi.h) contains our own declarations
@@ -213,9 +201,43 @@ The header records its reference as “Excel C API public interface”,
 is claimed. Its compile-time size checks pin the supported layout:
 UTF-16 characters are 2 bytes, `XLOPER12` is 32 bytes and `xltype` is at byte 24.
 The harness checks registrations and exported calls without loading Excel;
-validation inside Excel remains an owner step.
+you can check it inside Excel by hand.
 
-## Lint and tests
+## Example
+
+The harness prints three results from different modules (Akima, PCHIP and
+bilinear) and one `#NUM!` case caused by duplicate knots. Each line contains an
+Excel formula followed by its result. Numbers use 12 significant digits
+(`%.12g`, omitting trailing zeroes); commas separate the horizontal spill cells.
+Excel locale settings can require different formula separators.
+
+<!-- expected output of the XLL harness example -->
+```text
+=INTERP.AKIMA_SLOPES({0,1,2},{0,1,4}) | 0, 2, 4
+=INTERP.PCHIP_SLOPES({0,1,2},{0,1,4}) | 0, 1.5, 4
+=INTERP.BILINEAR({0,1},{0,1},{0,2;1,3},{0.25,0.5},0) | 1.25, 1, 2
+=INTERP.PCHIP_SLOPES({0,0,2},{0,1,4}) | #NUM!
+```
+
+## Technical notes
+
+### Build checks
+
+The gate builds the XLL as part of its four XLL steps: it builds the C static
+library, links the add-in and console harness with mingw-w64, runs lint, and runs the harness
+under Wine. Clang-tidy and cppcheck must be installed, alongside
+the other prerequisites of the repository gate:
+
+```sh
+nice -n 10 tools/gate.sh
+```
+
+`target/xll/harness.exe` is the test host. The gate obtains the Rust native link
+libraries using `cargo rustc --print native-static-libs`. It ends with
+`GATE GREEN` on success. Check that the XLL steps actually run: missing cross
+compiler, target or Wine can cause those steps to print `SKIPPED`.
+
+### Lint and tests
 
 The gate compiles both the XLL and harness as C11 with `-O2`, `-static-libgcc`
 and these GCC diagnostic flags:
@@ -247,20 +269,4 @@ The Wine prefix is local to **`target/xll/wine`**. The gate uses
 ```sh
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" \
   wine target/xll/harness.exe target/xll/ricemath_interp.xll target/xll/fixture_results.tsv tests/fixtures
-```
-
-## Example
-
-The harness prints three results from different modules (Akima, PCHIP and
-bilinear) and one `#NUM!` case caused by duplicate knots. Each line contains an
-Excel formula followed by its result. Numbers use 12 significant digits
-(`%.12g`, omitting trailing zeroes); commas separate the horizontal spill cells.
-Excel locale settings can require different formula separators.
-
-<!-- expected output of the XLL harness example -->
-```text
-=INTERP.AKIMA_SLOPES({0,1,2},{0,1,4}) | 0, 2, 4
-=INTERP.PCHIP_SLOPES({0,1,2},{0,1,4}) | 0, 1.5, 4
-=INTERP.BILINEAR({0,1},{0,1},{0,2;1,3},{0.25,0.5},0) | 1.25, 1, 2
-=INTERP.PCHIP_SLOPES({0,0,2},{0,1,4}) | #NUM!
 ```
