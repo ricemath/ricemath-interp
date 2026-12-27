@@ -139,19 +139,17 @@ fn coverage_is_valid(w: &str, files: &[String]) -> bool {
         "CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\" cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}",
     );
     let exceptions = exception_lines(w);
-    files.iter().all(|file| {
-        let is_host_example = file == "page_examples.rs";
-        let has_exception = exceptions.iter().any(|line| {
-            line.split_once(':').is_some_and(|(name, reason)| {
-                name.ends_with(file.trim_end_matches(".rs")) && !reason.trim().is_empty()
-            })
-        });
-        if is_host_example {
-            has_exception
-        } else {
-            suite_runs || has_exception
-        }
-    })
+    suite_runs
+        && files.iter().all(|file| {
+            file != "page_examples.rs"
+                || exceptions.iter().any(|line| {
+                    line.split_once(':').is_some_and(|(name, reason)| {
+                        name.ends_with(
+                            "page_examples::every_c_example_prints_the_output_on_the_page",
+                        ) && !reason.trim().is_empty()
+                    })
+                })
+        })
 }
 
 #[test]
@@ -191,13 +189,12 @@ fn old_workflow_is_rejected_when_a_test_is_not_named() -> Result<(), String> {
 
 #[test]
 fn new_c_test_file_without_exception_is_rejected() {
-    // Given a complete workflow, when a new C test file has no exception, then coverage validation rejects it.
-    let w = workflow();
-    let files = vec![
-        "aaa.rs".to_string(),
-        "page_examples.rs".to_string(),
-        "new_case.rs".to_string(),
-    ];
+    // Given a workflow without full-suite commands, when a new C test file has no exception, then coverage validation rejects it.
+    let w = workflow().replace(
+        "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"",
+        "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\" --test aaa",
+    );
+    let files = vec!["aaa.rs".to_string(), "new_case.rs".to_string()];
     assert!(!coverage_is_valid(&w, &files));
 }
 
