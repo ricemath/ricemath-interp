@@ -1,1 +1,0 @@
-- gate fix: package test failed because tests/wheel_licences.rs reads .github (not packaged); added exclude in Cargo.toml; 5/5 tests pass locally
