@@ -1,2 +1,3 @@
 - Minute 1: fixing lint findings only (rustfmt, assert_is_empty -> assert_ne, ruff E501/D103 in check_wheel_licences.py). No config or noqa changes. Then run focused test and the two lint commands.
 - Lints fixed: fmt, clippy, check_lints, ruff all clean; wheel_licences test 5/5 pass. Committing.
+- Last line: lint-only fixes committed as 1bd2ec99; the task's staging script, workflow edits and check not yet written in this run (lint pass only). Stopping.
