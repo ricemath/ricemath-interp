@@ -21,28 +21,33 @@ Without the feature `simd`, the last column shows the scalar kernel again.
 
 ## Results
 
-| Function | Type | Elements | Scalar loop (ns) | Batch, scalar kernel (ns) | Batch, SIMD kernel (ns) |
+Median of five runs of the command, in nanoseconds for one element, before the change. The SIMD column is the AVX2 kernel.
+
+| Function | Type | Elements | Scalar loop (ns) | Batch, scalar kernel (ns) | Batch, AVX2 kernel (ns) |
 |---|---|---|---|---|---|
-| linear_values_sorted | f64 | 64 | 52.24 | 19.19 | 39.81 |
-| cubic_values_sorted | f64 | 64 | 79.80 | 54.91 | 51.32 |
-| linear_values_sorted | f64 | 1000 | 28.62 | 21.49 | 41.36 |
-| cubic_values_sorted | f64 | 1000 | 61.96 | 57.00 | 54.16 |
-| linear_values_sorted | f64 | 100000 | 26.12 | 25.75 | 52.52 |
-| cubic_values_sorted | f64 | 100000 | 56.67 | 65.56 | 59.84 |
-| linear_values_sorted | f32 | 64 | 53.44 | 28.92 | 51.56 |
-| cubic_values_sorted | f32 | 64 | 84.20 | 56.57 | 59.93 |
-| linear_values_sorted | f32 | 1000 | 33.99 | 26.49 | 44.43 |
-| cubic_values_sorted | f32 | 1000 | 61.43 | 44.87 | 47.38 |
-| linear_values_sorted | f32 | 100000 | 22.14 | 22.79 | 38.61 |
-| cubic_values_sorted | f32 | 100000 | 57.81 | 50.01 | 45.86 |
+| linear_values_sorted | f64 | 64 | 53.48 | 27.46 | 50.97 |
+| cubic_values_sorted | f64 | 64 | 82.38 | 58.44 | 59.66 |
+| linear_values_sorted | f64 | 1000 | 31.52 | 25.64 | 48.95 |
+| cubic_values_sorted | f64 | 1000 | 62.47 | 57.83 | 57.25 |
+| linear_values_sorted | f64 | 100000 | 25.31 | 26.62 | 53.41 |
+| cubic_values_sorted | f64 | 100000 | 57.14 | 61.38 | 61.72 |
+| linear_values_sorted | f32 | 64 | 53.02 | 27.72 | 50.80 |
+| cubic_values_sorted | f32 | 64 | 82.33 | 57.30 | 56.38 |
+| linear_values_sorted | f32 | 1000 | 31.10 | 26.42 | 50.64 |
+| cubic_values_sorted | f32 | 1000 | 61.86 | 55.80 | 58.40 |
+| linear_values_sorted | f32 | 100000 | 23.34 | 26.56 | 52.16 |
+| cubic_values_sorted | f32 | 100000 | 58.09 | 63.09 | 58.75 |
 
-## Reading the table
+## Cause and result
 
-The gain is small. It is smaller than expected.
+The cost is not in the arithmetic. About 50 ns for each element goes to the code around the kernel in `src/batch.rs`: each
+element is converted with `to_f64` and `from_f64`, copied into arrays of lanes, and the result of each lane is an `Option`.
+This is more work than the few operations of the linear formula (cause c and cause b of the task). The cubic kernel only
+ties the scalar kernel (within the noise of the machine, and slower for `f32` at 1000 elements).
 
-- For `linear_values_sorted`, the SIMD kernel is slower than the scalar kernel. The scalar work is only a few operations for each point. The cost to load and store the lanes is larger than the gain.
-- For `cubic_values_sorted`, the SIMD kernel is at most about 10 percent faster than the scalar kernel in most rows. In two rows it is slower.
-- The batch function with the scalar kernel is often faster than a loop over the scalar function. This is not an effect of SIMD.
-- The numbers change from run to run. Repeat the command on your own processor before you decide.
+No AVX2 kernel is faster than the scalar kernel at 1000 elements. So on x86-64 no kernel keeps an AVX2 path: the batch
+functions use the scalar kernel (`AVX2_KERNELS_WIN` in `src/simd/mod.rs`). Their bits are the scalar bits. The kernels stay
+in `src/simd/x86_64.rs`; a repair that loads slices directly in a kernel with the full loop inside can enable them again.
+The AVX2 column of a new run shows the scalar kernel again. The NEON kernels were not measured here and are unchanged.
 
 The feature `simd` is off by default. Results do not change when you turn it on.

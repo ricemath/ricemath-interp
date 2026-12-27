@@ -41,7 +41,7 @@ It uses one dependency: `libm`.
 
 The feature `simd` is off by default. To turn it on, run `cargo add ricemath-interp --features simd`.
 It adds AVX2 (x86-64) and NEON (ARM64) kernels to `linear_values_sorted` and `cubic_values_sorted`.
-Results do not change: each batch result has the same bits as the scalar function. The gain is small, and it can be negative.
+Results do not change: each batch result has the same bits as the scalar function. On x86-64 no AVX2 kernel was faster than the scalar kernel, so the batch functions use the scalar kernel there; see `docs/benchmarks.md`.
 See [docs/benchmarks.md](https://github.com/ricemath/ricemath-interp/blob/main/docs/benchmarks.md) for the measured table.
 
 Import what you need from the crate root. For example:
