@@ -190,10 +190,9 @@ fn old_workflow_is_rejected_when_a_test_is_not_named() -> Result<(), String> {
 #[test]
 fn new_c_test_file_without_exception_is_rejected() {
     // Given a workflow without full-suite commands, when a new C test file has no exception, then coverage validation rejects it.
-    let w = workflow().replace(
-        "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"",
-        "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\" --test aaa",
-    );
+    let w = workflow()
+        .replace("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"", "cargo test --lib")
+        .replace("CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\" cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}", "cross test --lib");
     let files = vec!["aaa.rs".to_string(), "new_case.rs".to_string()];
     assert!(!coverage_is_valid(&w, &files));
 }
