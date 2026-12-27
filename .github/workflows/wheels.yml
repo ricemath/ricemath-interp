@@ -60,7 +60,7 @@ jobs:
           export RUSTUP_TOOLCHAIN=stable
           export RUSTFLAGS="$IMAGE_RUSTFLAGS"
           "$py/python" -m pip install "maturin>=1.7,<2" pytest
-          cp LICENSE-MIT LICENSE-APACHE NOTICE python/
+          bash tools/python/stage_licences.sh
           cd python
           "$py/python" -m maturin build --release --locked --out ../wheelhouse
           cd ..
@@ -113,21 +113,7 @@ jobs:
       - name: Check wheel licence files
         shell: bash
         run: |
-          python - <<'PY'
-          import glob
-          import pathlib
-          import zipfile
-
-          wheels = glob.glob('wheelhouse/*.whl')
-          if len(wheels) != 1:
-              raise SystemExit(f'expected one wheel, got {wheels}')
-          with zipfile.ZipFile(wheels[0]) as wheel:
-              names = set(wheel.namelist())
-              for source in ('LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE'):
-                  matches = [name for name in names if name.endswith('.dist-info/licenses/' + source)]
-                  if len(matches) != 1 or wheel.read(matches[0]) != pathlib.Path(source).read_bytes():
-                      raise SystemExit(f'wheel {source} is absent or differs from root')
-          PY
+          python tools/python/check_wheel_licences.py wheelhouse
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-${{ matrix.name }}
@@ -187,7 +173,9 @@ jobs:
           RUSTUP_TOOLCHAIN: stable
         run: |
           python -m pip install "maturin>=1.7,<2" pytest
+          bash tools/python/stage_licences.sh
           (cd python && python -m maturin build --release --locked --no-default-features --features free-threaded -i python --out ../wheelhouse)
+          python tools/python/check_wheel_licences.py wheelhouse
           python -m pip install --no-deps --no-index --find-links wheelhouse "$LIB_PYTHON_PACKAGE"
           python -c "import sys, pyrmathinterp; assert not sys._is_gil_enabled()"
           cargo run --locked --quiet -p "$LIB_WASM_PACKAGE" --example "$LIB_REPLAY_EXAMPLE" > fixture_results.tsv
