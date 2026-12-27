@@ -37,7 +37,10 @@ fn workflow_problems(text: &str) -> Vec<String> {
         }
         let start = (0..i).rev().find(|&j| is_step_start(lines[j])).unwrap_or(0);
         if !lines[start..i].join("\n").contains(STAGE) {
-            problems.push(format!("line {}: maturin build with no stage call in its step", i + 1));
+            problems.push(format!(
+                "line {}: maturin build with no stage call in its step",
+                i + 1
+            ));
         }
     }
     let mut jobs: Vec<(usize, usize)> = Vec::new();
@@ -50,7 +53,10 @@ fn workflow_problems(text: &str) -> Vec<String> {
         let body = lines[from..to].join("\n");
         if let Some(build) = body.find("maturin build") {
             if !body[build..].contains(CHECK) {
-                problems.push(format!("job at line {}: wheel build with no check call after it", from + 1));
+                problems.push(format!(
+                    "job at line {}: wheel build with no check call after it",
+                    from + 1
+                ));
             }
         }
     }
@@ -69,7 +75,7 @@ fn given_workflow_when_a_build_step_loses_its_stage_call_then_refused() {
     let text = read_repo(WORKFLOW);
     let changed = text.replace(STAGE, "true");
     let problems = workflow_problems(&changed);
-    assert!(!problems.is_empty());
+    assert_ne!(problems, Vec::<String>::new());
     assert!(problems.iter().all(|p| p.contains("no stage call")));
 }
 
@@ -78,7 +84,7 @@ fn given_workflow_when_a_wheel_job_loses_its_check_then_refused() {
     let text = read_repo(WORKFLOW);
     let changed = text.replace(CHECK, "true");
     let problems = workflow_problems(&changed);
-    assert!(!problems.is_empty());
+    assert_ne!(problems, Vec::<String>::new());
     assert!(problems.iter().all(|p| p.contains("no check call")));
 }
 

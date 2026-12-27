@@ -1,0 +1,1 @@
+- Minute 1: fixing lint findings only (rustfmt, assert_is_empty -> assert_ne, ruff E501/D103 in check_wheel_licences.py). No config or noqa changes. Then run focused test and the two lint commands.
