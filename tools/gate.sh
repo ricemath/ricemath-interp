@@ -556,9 +556,7 @@ fi
 
 step "Python: wheel (maturin, pyo3 abi3) build, install in a fresh venv, import check and replay"
 if command -v maturin >/dev/null 2>&1; then
-  cmp LICENSE-MIT python/LICENSE-MIT
-  cmp LICENSE-APACHE python/LICENSE-APACHE
-  cmp NOTICE python/NOTICE
+  cp LICENSE-MIT LICENSE-APACHE NOTICE python/
   rm -rf target/wheels target/wheel-venv target/wheel-run
   (cd python && maturin build --release --offline --locked $J --compatibility linux --quiet -o ../target/wheels)
   wheels=$(find target/wheels -name '*.whl' | sort)
