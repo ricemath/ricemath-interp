@@ -73,6 +73,10 @@ test('build-npm.sh output is in wasm/js and git-ignored', () => {
     run('git', ['check-ignore', '-q', `wasm/js/${f}`], { cwd: root });
   }
   assert.deepEqual(readFileSync(join(js, 'NOTICE')), readFileSync(join(root, 'NOTICE')));
+  const installed = join(folder, 'install/node_modules/@ricemath/interp');
+  for (const f of ['LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE']) {
+    assert.deepEqual(readFileSync(join(installed, f)), readFileSync(join(root, f)), `packed ${f} matches root`);
+  }
 });
 
 test('the tarball holds the .wasm file and nothing outside "files"', () => {

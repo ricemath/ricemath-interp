@@ -1,2 +1,6 @@
 build/
 *.egg-info/
+# Copies of the root licence files, made by tools/gate.sh and the workflows before a build.
+/LICENSE-MIT
+/LICENSE-APACHE
+/NOTICE

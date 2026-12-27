@@ -71,6 +71,12 @@ step "workflow action pins: no unknown pypi pin, full 40-hex commit refs"
 python3 -I tools/check_action_pins.py --self-test
 python3 -I tools/check_action_pins.py .github/workflows
 
+step "third-party licence texts: NOTICE is current"
+python3 -I tools/third_party_notices.py --check
+
+step "licence files: npm package and C archive carry the root NOTICE and licences"
+python3 -I tools/check_licence_copies.py
+
 step "npm workflow: publish only from an npm-v tag in environment npm, a manual run is a dry run"
 python3 -I tools/check_npm_workflow.py --self-test
 python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
@@ -553,8 +559,7 @@ fi
 
 step "Python: wheel (maturin, pyo3 abi3) build, install in a fresh venv, import check and replay"
 if command -v maturin >/dev/null 2>&1; then
-  cmp LICENSE-MIT python/LICENSE-MIT
-  cmp LICENSE-APACHE python/LICENSE-APACHE
+  cp LICENSE-MIT LICENSE-APACHE NOTICE python/
   rm -rf target/wheels target/wheel-venv target/wheel-run
   (cd python && maturin build --release --offline --locked $J --compatibility linux --quiet -o ../target/wheels)
   wheels=$(find target/wheels -name '*.whl' | sort)
@@ -563,6 +568,18 @@ if command -v maturin >/dev/null 2>&1; then
     pyrmathinterp-0.1.2-cp311-abi3-*.whl) ;;
     *) echo "wheel: $wheels is not a pyrmathinterp cp311-abi3 wheel"; exit 1 ;;
   esac
+  python3 -I - "$wheels" <<'PY_WHEEL_NOTICES'
+import sys
+import zipfile
+from pathlib import Path
+
+with zipfile.ZipFile(sys.argv[1]) as wheel:
+    names = set(wheel.namelist())
+    for source in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+        matches = [name for name in names if name.endswith(".dist-info/licenses/" + source)]
+        if len(matches) != 1 or wheel.read(matches[0]) != Path(source).read_bytes():
+            raise SystemExit(f"wheel: {source} is absent or differs from the root file")
+PY_WHEEL_NOTICES
   python3 -m venv --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "$wheels"
   [ -f target/wasm/fixture_results.tsv ] || cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/wasm/fixture_results.tsv
@@ -582,6 +599,16 @@ python3 -I tools/gen_keep.py --check
 
 step "Python: source package holds the Rust sources and no built library, installs with no C library, replay"
 if command -v maturin >/dev/null 2>&1; then
+  python3 -I - <<'PY_SDIST_CLEANUP'
+from pathlib import Path
+
+for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+    copy = Path("python", name)
+    if copy.exists():
+        if copy.read_bytes() != Path(name).read_bytes():
+            raise SystemExit(f"sdist: python/{name} is not the generated root copy")
+        copy.unlink()
+PY_SDIST_CLEANUP
   mkdir -p target/wasm target/sdist-gate
   find target/sdist-gate -name '*.tar.gz' -delete
   (cd python && maturin sdist --out ../target/sdist-gate >/dev/null)

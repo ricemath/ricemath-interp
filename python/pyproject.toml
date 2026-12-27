@@ -9,6 +9,10 @@ description = "Find values between known points, with slopes and integrals. Same
 keywords = ["interpolation", "spline", "cubic-spline", "pchip", "akima", "makima", "bilinear", "bicubic", "numerical", "mathematics"]
 readme = "README.md"
 license = "MIT OR Apache-2.0"
+# No license-files field: maturin then puts LICENSE-MIT, LICENSE-APACHE and NOTICE of this folder into the
+# wheel (dist-info/licenses) and the sdist. With the field, the sdist adds LICENSE-MIT twice (from python/
+# and from the root crate it depends on) and maturin sdist fails. The copies in python/ are made by the
+# gate and the workflows; they are not in git (python/.gitignore).
 requires-python = ">=3.11"
 dependencies = []
 classifiers = [
