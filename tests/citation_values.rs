@@ -359,7 +359,7 @@ fn given_degree_one_nodes_when_weights_and_rational_evaluated_then_derivation_ho
 #[test]
 fn given_samples_when_aaa_fitted_then_linearised_error_equals_loewner_product() {
     use ricemath_interp::aaa::{aaa_eval, aaa_fit, aaa_work_len};
-    let z: Vec<f64> = (0..25).map(|i| -1.0 + i as f64 / 12.0).collect();
+    let z: Vec<f64> = (0..25).map(|i| -1.0 + f64::from(i) / 12.0).collect();
     let f: Vec<f64> = z.iter().map(|v| v * v / (1.0 + v * v) + 0.5 * v).collect();
     let mut out = [0.0; 18];
     let mut work = vec![0.0; aaa_work_len(25, 6)];
@@ -452,7 +452,8 @@ fn given_smoothing_fit_when_checked_then_stationarity_error_and_trace_formulas_h
     let x = [0.0, 0.7, 1.1, 2.0, 2.4, 3.5];
     let y = [1.0, 0.2, 0.9, -0.4, 0.5, 0.1];
     let w = [1.0, 2.0, 0.5, 1.5, 1.0, 3.0];
-    let (n, lambda) = (6, 0.3);
+    let (n, lambda) = (6_usize, 0.3);
+    let nf = 6.0_f64;
     let (mut g, mut s, mut work) = ([0.0; 6], [0.0; 6], vec![0.0; smoothing_spline_work_len(n)]);
     let fit = smoothing_spline_lambda(&x, &y, Some(&w), lambda, &mut g, &mut s, &mut work).unwrap();
     // Q (n x (n-2)) and R ((n-2) x (n-2)) of the derivation.
@@ -491,13 +492,13 @@ fn given_smoothing_fit_when_checked_then_stationarity_error_and_trace_formulas_h
     let sse: f64 = (0..n).map(|k| w[k] * (y[k] - g[k]).powi(2)).sum();
     close(fit.sse(), sse, 1e-12);
     let mut mm = r;
-    for a in 0..m {
-        for b in 0..m {
-            mm[a][b] += lambda * (0..n).map(|k| q(k, a) * q(k, b) / w[k]).sum::<f64>();
+    for (a, row) in mm.iter_mut().enumerate() {
+        for (b, v) in row.iter_mut().enumerate() {
+            *v += lambda * (0..n).map(|k| q(k, a) * q(k, b) / w[k]).sum::<f64>();
         }
     }
-    for a in 0..m {
-        let lhs: f64 = (0..m).map(|b| mm[a][b] * gamma[b]).sum();
+    for (a, row) in mm.iter().enumerate() {
+        let lhs: f64 = row.iter().zip(&gamma).map(|(p, g)| p * g).sum();
         let rhs: f64 = (0..n).map(|k| q(k, a) * y[k]).sum();
         close(lhs, rhs, 1e-10);
     }
@@ -509,15 +510,14 @@ fn given_smoothing_fit_when_checked_then_stationarity_error_and_trace_formulas_h
             .collect();
         tr += solve_dense(mm.clone(), col)[b];
     }
-    close(n as f64 - fit.edf(), lambda * tr, 1e-10);
+    close(nf - fit.edf(), lambda * tr, 1e-10);
     // The error target is reached, and the GCV score of the chosen fit is not above the score at 3 lambda.
     let target = 0.5 * sse;
     let t = smoothing_spline_sse(&x, &y, Some(&w), target, &mut g, &mut s, &mut work).unwrap();
     close(t.sse(), target, 1e-9);
     let b = smoothing_spline_gcv(&x, &y, Some(&w), &mut g, &mut s, &mut work).unwrap();
-    let score = |f: &ricemath_interp::smoothing::SmoothingFit<f64>| {
-        n as f64 * f.sse() / (n as f64 - f.edf()).powi(2)
-    };
+    let score =
+        |f: &ricemath_interp::smoothing::SmoothingFit<f64>| nf * f.sse() / (nf - f.edf()).powi(2);
     let other = smoothing_spline_lambda(
         &x,
         &y,
