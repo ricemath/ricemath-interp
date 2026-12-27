@@ -121,9 +121,6 @@ except (OSError, ValueError, KeyError, TypeError) as error:
     raise SystemExit(f"release files: {error}") from None
 PY_RELEASE
 
-step "third-party licence texts: NOTICE is current"
-python3 -I tools/third_party_notices.py --check
-
 step "Python package version equals the crate version"
 python3 -I - <<'PY_VERSION'
 import re

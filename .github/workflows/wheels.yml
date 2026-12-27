@@ -60,6 +60,9 @@ jobs:
           export RUSTUP_TOOLCHAIN=stable
           export RUSTFLAGS="$IMAGE_RUSTFLAGS"
           "$py/python" -m pip install "maturin>=1.7,<2" pytest
+          cmp ../LICENSE-MIT LICENSE-MIT
+          cmp ../LICENSE-APACHE LICENSE-APACHE
+          cmp ../NOTICE NOTICE
           cd python
           "$py/python" -m maturin build --release --locked --out ../wheelhouse
           cd ..
@@ -112,6 +115,24 @@ jobs:
         with:
           name: wheels-${{ matrix.name }}
           path: wheelhouse/*.whl
+      - name: Check wheel licence files
+        shell: bash
+        run: |
+          python - <<'PY'
+          import glob
+          import pathlib
+          import zipfile
+
+          wheels = glob.glob('wheelhouse/*.whl')
+          if len(wheels) != 1:
+              raise SystemExit(f'expected one wheel, got {wheels}')
+          with zipfile.ZipFile(wheels[0]) as wheel:
+              names = set(wheel.namelist())
+              for source in ('LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE'):
+                  matches = [name for name in names if name.endswith('.dist-info/' + source)]
+                  if len(matches) != 1 or wheel.read(matches[0]) != pathlib.Path(source).read_bytes():
+                      raise SystemExit(f'wheel {source} is absent or differs from root')
+          PY
 
   # Extra packages: their artifacts are named extra-*, so the publish job (wheels-* only) never sends them to PyPI.
   sdist:
