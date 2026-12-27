@@ -87,19 +87,42 @@ fn c_test_files() -> Vec<String> {
     files
 }
 
-/// Returns test files not covered by all three platform package test commands.
+fn exception_lines(w: &str) -> Vec<&str> {
+    w.split_once("LIB_CAPI_TEST_EXCEPTIONS: |")
+        .map(|(_, rest)| rest.split_once("\n  LIB_").map_or(rest, |(list, _)| list))
+        .unwrap_or("")
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect()
+}
+
+/// Checks that each C integration-test target is run or has a documented exception.
 fn uncovered_tests(w: &str, files: &[String]) -> Vec<String> {
-    let all_jobs_run_suite = job(w, "native")
-        .contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
-        && job(w, "musl").contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
-        && job(w, "emulated").contains(
-            "CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\" cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}",
-        );
-    if all_jobs_run_suite {
-        Vec::new()
-    } else {
-        files.to_vec()
+    let suite_commands = [
+        "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"",
+        "CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\" cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}",
+    ];
+    let full_suite = ["native", "musl"]
+        .iter()
+        .all(|name| job(w, name).contains(suite_commands[0]))
+        && job(w, "emulated").contains(suite_commands[1]);
+    let exceptions = exception_lines(w);
+    let mut uncovered = Vec::new();
+    for file in files {
+        let target = file.trim_end_matches(".rs");
+        if full_suite
+            || exceptions.iter().any(|line| {
+                line.split_once(':').is_some_and(|(name, reason)| {
+                    name.ends_with(target) && !reason.trim().is_empty()
+                })
+            })
+        {
+            continue;
+        }
+        uncovered.push(file.clone());
     }
+    uncovered
 }
 
 #[test]
@@ -139,13 +162,12 @@ fn old_workflow_is_rejected_when_a_test_is_not_named() {
 fn host_c_example_test_has_a_named_platform_exception() {
     // Given the workflow exception list, when the host C test is unavailable, then its name and reason are recorded.
     let w = workflow();
-    let exceptions = w
-        .split_once("LIB_CAPI_TEST_EXCEPTIONS: |")
-        .map(|(_, rest)| rest.split_once("\n  LIB_").map_or(rest, |(list, _)| list))
-        .expect("no C test exception list");
+    let exceptions = exception_lines(&w);
     assert!(
-        exceptions.contains("page_examples::every_c_example_prints_the_output_on_the_page:")
-            && exceptions.contains("native Unix C compiler and executable"),
+        exceptions.iter().any(|line| {
+            line.starts_with("page_examples::every_c_example_prints_the_output_on_the_page:")
+                && line.contains("native Unix C compiler and executable")
+        }),
         "host C test exception needs a name and reason"
     );
 }
