@@ -40,6 +40,8 @@ cc -std=c99 -I capi/include prog.c -L target/release -lricemath_interp_capi -lm 
 LD_LIBRARY_PATH=target/release ./prog
 ```
 
+The shared library has the short name `libricemath_interp_capi.so` (Linux) or `@rpath/libricemath_interp_capi.dylib` (macOS), so a program finds it by an rpath or in a standard folder, not in the build folder.
+
 ## Prebuilt archives
 
 Prebuilt archives are on the releases page: <https://github.com/ricemath/ricemath-interp/releases>.
