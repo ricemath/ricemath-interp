@@ -74,3 +74,54 @@ fn windows_path_goes_through_cygpath() {
     let w = workflow();
     assert!(job(&w, "native").contains("cygpath -u"));
 }
+
+fn c_test_files() -> Vec<String> {
+    let dir = format!("{}/tests", env!("CARGO_MANIFEST_DIR"));
+    let mut files: Vec<String> = fs::read_dir(&dir)
+        .unwrap_or_else(|error| panic!("cannot read {dir}: {error}"))
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.is_file() && path.extension().is_some_and(|ext| ext == "rs"))
+        .map(|path| path.file_name().unwrap().to_string_lossy().into_owned())
+        .collect();
+    files.sort();
+    files
+}
+
+/// Returns test files not covered by all three platform package test commands.
+fn uncovered_tests(w: &str, files: &[String]) -> Vec<String> {
+    let all_jobs_run_suite = job(w, "native").contains(
+        "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"",
+    ) && job(w, "musl").contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
+        && job(w, "emulated").contains(
+            "cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}",
+        );
+    if all_jobs_run_suite {
+        Vec::new()
+    } else {
+        files.to_vec()
+    }
+}
+
+#[test]
+fn every_c_test_file_runs_on_each_platform_job() {
+    // Given capi/tests and release-ci.yml, when test files are compared with the platform jobs, then none is uncovered.
+    let files = c_test_files();
+    assert!(files.contains(&"rational.rs".to_string()), "new test fixture missing");
+    let missing = uncovered_tests(&workflow(), &files);
+    assert!(missing.is_empty(), "C tests not run in every platform job: {missing:?}");
+}
+
+#[test]
+fn old_workflow_is_rejected_when_a_test_is_not_named() {
+    // Given the old named-target workflow, when test coverage is checked, then rational.rs is reported.
+    let old = workflow().replace(
+        "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"",
+        "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\" --test aaa --test derivs_uncertain --test grids --test replay --test splines --test threads",
+    ).replace(
+        "cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}",
+        "cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --test aaa --test derivs_uncertain --test grids --test replay --test splines --test threads --target ${{ matrix.target }}",
+    );
+    let files = c_test_files();
+    let missing = uncovered_tests(&old, &files);
+    assert!(missing.contains(&"rational.rs".to_string()), "old workflow accepted: {missing:?}");
+}
