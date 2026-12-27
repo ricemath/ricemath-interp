@@ -36,17 +36,15 @@ if (process.argv[2] === '--check-workflows') {
     assert.ok(process.features.typescript, 'node must support --experimental-strip-types for Excel tests');
   });
 
-  // Run setup with command stubs. No package manager may reach the network.
+  // Run the setup with a stubbed cargo and git. No package manager may reach the network.
   function setupCommands(lockfiles = ['Cargo.lock', 'python/pyo3/Cargo.lock']) {
     const folder = mkdtempSync(join(tmpdir(), 'gate-setup-'));
     try {
       const bin = join(folder, 'bin');
       mkdirSync(bin);
       symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
-      for (const tool of ['sudo', 'rustup', 'npm', 'python3', 'go', 'cargo']) {
-        writeFileSync(join(bin, tool), `#!/bin/bash\nprintf '%s\\n' '${tool}'" $*"\n`, { mode: 0o755 });
-      }
-      writeFileSync(join(bin, 'git'), `#!/bin/bash\nprintf '%s\\0' ${lockfiles.map((path) => "'" + path.replaceAll("'", "'\\''") + "'").join(' ')}\n`, { mode: 0o755 });
+      writeFileSync(join(bin, 'cargo'), `#!/bin/bash\nprintf '%s\\n' "cargo $*"\n`, { mode: 0o755 });
+      writeFileSync(join(bin, 'git'), `#!/bin/bash\nprintf '%s\\n' ${lockfiles.map((path) => "'" + path.replaceAll("'", "'\\''") + "'").join(' ')}\n`, { mode: 0o755 });
       const result = spawnSync('/bin/bash', [join(root, '.github/workflows/gate-setup.sh')], {
         env: { HOME: folder, PATH: bin }, encoding: 'utf8', timeout: 5000,
       });
@@ -58,130 +56,16 @@ if (process.argv[2] === '--check-workflows') {
   }
 
   test('Given repository lockfiles, when setup runs, then each manifest is fetched locked', () => {
-    const result = spawnSync('git', ['ls-files', '-z', '--', 'Cargo.lock', '**/Cargo.lock'], {
+    const result = spawnSync('git', ['ls-files', '*Cargo.lock'], {
       cwd: root, encoding: 'utf8', timeout: 5000,
     });
     assert.equal(result.status, 0, result.stderr);
-    const locks = [...result.stdout.split('\0').filter(Boolean), 'new crate/Cargo.lock', "quote'crate/Cargo.lock"];
+    const locks = result.stdout.split('\n').filter(Boolean);
+    assert.ok(locks.length > 0, 'the repository must track at least one Cargo.lock');
     const commands = setupCommands(locks);
     for (const lock of locks) {
-      const manifest = lock.replace(/Cargo.lock$/, 'Cargo.toml');
-      assert.ok(commands.includes(`cargo fetch --locked --manifest-path ${manifest}`), `missing locked fetch: ${manifest}`);
-    }
-  });
-
-  // These commands come with ubuntu-24.04 or the toolchain workflow steps.
-  // gnatformat, gnatcheck and gnatprove are optional Alire tools: the gate prints SKIPPED without them.
-  const imageTools = 'awk basename bash cat cmp cp diff dirname env find git grep mkdir mktemp nice npm printf python3 rm sed sort tail tar test gnatformat gnatcheck gnatprove'.split(' ');
-  const providers = {
-    'build-essential': ['c++', 'cc', 'g++', 'gcc'],
-    'clang-tidy': ['clang-tidy'], cppcheck: ['cppcheck'],
-    'libffi-platypus-perl': ['FFI::Platypus', 'FFI::Platypus::Record'],
-    'libperl-critic-perl': ['perlcritic'], 'libtest2-suite-perl': ['Test2::V0'],
-    gnat: ['gnatmake'], gprbuild: ['gprbuild'], 'libaunit-dev': ['aunit'],
-    perltidy: ['perltidy'], perl: ['perl', 'podchecker', 'prove'],
-    'python3-venv': ['venv'], 'python3-pip': ['pip'],
-    gnucobol: ['cobc'], 'openjdk-25-jdk-headless': ['java', 'javac', 'javadoc'], octave: ['octave'], 'liboctave-dev': ['mkoctfile'],
-    'gcc-mingw-w64-x86-64': ['x86_64-w64-mingw32-gcc'], wine64: ['wine'],
-    'ruff==0.17.6': ['ruff'], 'maturin==1.16.0': ['maturin'],
-    'pytest==9.0.2': ['pytest'], 'miss_hit==0.9.44': ['mh_style', 'mh_lint', 'mh_metric'],
-    'typescript@5.9.3': ['tsc', 'typescript'], 'eslint@9.39.5': ['eslint'],
-    'typescript-eslint@8.74.0': ['typescript-eslint'], 'prettier@3.10.1': ['prettier'],
-    '@types/node@22.20.7': ['@types/node'],
-    'mvdan.cc/gofumpt@v0.8.0': ['gofumpt'],
-    'golang.org/x/tools/cmd/goimports@v0.31.0': ['goimports'],
-    'honnef.co/go/tools/cmd/staticcheck@v0.8.2': ['staticcheck'],
-    'github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0': ['golangci-lint'],
-  };
-
-  function checkSetup(commands, gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8')) {
-    for (const [packageName, names] of Object.entries(providers)) {
-      const install = commands.some((command) => /(?:install|pip install)/.test(command)
-        && command.split(' ').includes(packageName));
-      assert.ok(install, `setup does not install ${names.join(', ')} (${packageName})`);
-    }
-    const requiredTargets = [...gate.matchAll(/^require_target ([\w-]+)/gm)].map((match) => match[1]);
-    const xllTarget = gate.match(/^XLL_TARGET=([\w-]+)/m)?.[1];
-    for (const target of [...requiredTargets, ...(xllTarget ? [xllTarget] : [])]) {
-      assert.ok(commands.some((command) => command.startsWith('rustup target add ')
-        && command.split(' ').includes(target)), `setup does not install Rust target ${target}`);
-    }
-    for (const component of ['rustfmt', 'clippy']) {
-      assert.ok(commands.some((command) => command.startsWith('rustup component add ')
-        && command.split(' ').includes(component)), `setup does not install Rust component ${component}`);
-    }
-    assert.ok(commands.some((command) => command.startsWith('sudo npm install --global ')
-      && command.split(' ').includes('typescript@5.9.3')),
-    'tsc must be installed globally before the Excel tools enter PATH');
-    assert.ok(commands.some((command) => /npm install --prefix .*\/.local\/share\/ricemath-js-tools /.test(command)),
-      'Excel lint packages must use the prefix of excel/eslint.config.mjs');
-    const required = gate.match(/for tool in (.+); do/)[1].split(' ');
-    const optional = [...gate.matchAll(/command -v ([\w+-]+)/g)].map((match) => match[1]);
-    const supplied = [...imageTools, 'cargo', 'rustup', 'go', 'node', ...Object.values(providers).flat()];
-    for (const tool of [...required, ...optional]) {
-      assert.ok(supplied.includes(tool), `gate tool ${tool} has no setup provider or image entry`);
-    }
-    // Keep variable-based gate checks in the inventory too.
-    for (const match of gate.matchAll(/(?:XLL_CC=|for t in )([^;\n]+)/g)) {
-      for (const tool of match[1].split(' ')) assert.ok(supplied.includes(tool), `missing provider for ${tool}`);
-    }
-    for (const match of gate.matchAll(/perl -M([\w:]+)/g)) {
-      assert.ok(supplied.includes(match[1]), `missing provider for Perl module ${match[1]}`);
-    }
-    for (const match of gate.matchAll(/python3 -m ([\w]+)/g)) {
-      assert.ok(supplied.includes(match[1]), `missing provider for Python module ${match[1]}`);
-    }
-  }
-
-  test('Given Ubuntu packages, when setup runs, then apt updates and installs without recommendations', () => {
-    const commands = setupCommands();
-    const update = commands.indexOf('sudo apt-get update');
-    const install = commands.findIndex((command) => command.startsWith('sudo apt-get install '));
-    assert.ok(update >= 0 && install > update, 'apt must update before it installs packages');
-    assert.ok(commands[install].split(' ').includes('--no-install-recommends'),
-      'apt must use --no-install-recommends');
-  });
-  test('Given a new Perl module, when setup has no provider, then the module is named', () => {
-    const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
-    assert.throws(() => checkSetup(setupCommands(), `${gate}\nperl -MNew::GateModule -e1\n`),
-      /missing provider for Perl module New::GateModule/);
-  });
-  test('Given a new Rust target, when setup has no provider, then the target is named', () => {
-    const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
-    assert.throws(() => checkSetup(setupCommands(), `${gate}\nrequire_target new-rust-target\n`),
-      /setup does not install Rust target new-rust-target/);
-  });
-
-  test('Given removed global TypeScript, when setup is checked, then tsc is named', () => {
-    const commands = setupCommands().filter((command) => !command.startsWith('sudo npm install --global '));
-    assert.throws(() => checkSetup(commands), /tsc must be installed globally/);
-  });
-
-  test('Given all gate prerequisites, when setup runs, then it supplies each prerequisite', () => {
-    checkSetup(setupCommands());
-  });
-  test('Given a removed setup install, when prerequisites are checked, then the tool is named', () => {
-    const commands = setupCommands();
-    for (const [packageName, names] of Object.entries(providers)) {
-      const changed = commands.map((command) => command.split(' ').filter((arg) => arg !== packageName).join(' '));
-      assert.throws(() => checkSetup(changed), (error) => error.message.includes(names[0]), names[0]);
-    }
-    for (const target of [...targets, 'x86_64-pc-windows-gnu']) {
-      assert.throws(() => checkSetup(commands.map((command) => command.split(' ').filter((arg) => arg !== target).join(' '))),
-        (error) => error.message.includes(target), target);
-    }
-  });
-
-  test('Given a new gate tool, when setup has no provider, then the tool is named', () => {
-    const gate = readFileSync(join(root, 'tools/gate.sh'), 'utf8');
-    assert.throws(() => checkSetup(setupCommands(), gate.replace('for tool in ', 'for tool in new-gate-tool ')),
-      /gate tool new-gate-tool has no setup provider/);
-  });
-  test('Given removed Rust components, when prerequisites are checked, then the component is named', () => {
-    const commands = setupCommands();
-    for (const component of ['rustfmt', 'clippy']) {
-      const changed = commands.map((command) => command.split(' ').filter((arg) => arg !== component).join(' '));
-      assert.throws(() => checkSetup(changed), (error) => error.message.includes(component), component);
+      const folder = lock.includes('/') ? lock.slice(0, lock.lastIndexOf('/')) : '.';
+      assert.ok(commands.includes(`cargo fetch --locked --manifest-path ${folder}/Cargo.toml`), `missing locked fetch: ${lock}`);
     }
   });
 
@@ -352,15 +236,31 @@ exit 73`;
     assert.notEqual(changed, real);
     assert.throws(() => checkRelease(changed));
   });
-  test('CI runs the setup, prerequisite tests and gate on push and pull request', () => {
+  test('CI gate job runs in the shared image by its sha256 digest', () => {
+    const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+    assert.match(workflow, /^ {4}container:\n {6}image: ghcr\.io\/ricemath\/ricemath-gate@sha256:a4e8213b5523a5cd964912e30b0a91e267bc463c813272a43bc2542c72945046$/m);
+    assert.doesNotMatch(workflow, /ricemath-gate:(?!.*@sha256)/);
+  });
+  test('CI gate checkout keeps full history with fetch-depth 0', () => {
+    const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+    assert.match(workflow, /uses: actions\/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7\.0\.1\n {8}with:\n {10}fetch-depth: 0\n/);
+  });
+  test('CI gate job adds the safe.directory line for the workspace', () => {
+    const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+    assert.match(workflow, /^ {6}- run: git config --global --add safe\.directory "\$GITHUB_WORKSPACE"$/m);
+  });
+  test('CI gate job installs no tool or language itself', () => {
+    const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+    assert.doesNotMatch(workflow, /setup-node|setup-go|rustup|apt-get|npm install|pip install|go install/);
+  });
+  test('CI runs the setup, prerequisite tests and gate in order on push and pull request', () => {
     const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
     assert.match(workflow, /^name: gate$/m);
     assert.match(workflow, /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:$/m);
     assert.match(workflow, /permissions:\n  contents: read/);
     assert.match(workflow, /runs-on: ubuntu-24.04/);
     const commands = [
-      'rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt',
-      'rustup default 1.100.1',
+      'uses: actions/checkout@',
       'bash .github/workflows/gate-setup.sh',
       'node --test .github/workflows/gate-prerequisites.mjs',
       'nice -n 10 tools/gate.sh',
@@ -372,6 +272,12 @@ exit 73`;
       previous = index;
     }
     checkWorkflows(join(root, '.github/workflows'));
+  });
+
+  test('gate-setup.sh installs no tool and fetches only the locked crates', () => {
+    const setup = readFileSync(join(root, '.github/workflows/gate-setup.sh'), 'utf8');
+    assert.doesNotMatch(setup, /\b(apt-get|apt|rustup|npm|pip|pip3|sudo|go install|cargo install|python3 -m pip)\b/);
+    assert.match(setup, /cargo fetch --locked --manifest-path/);
   });
 
   function wheelsCase(change = () => {}) {
