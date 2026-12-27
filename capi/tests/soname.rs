@@ -1,5 +1,5 @@
-//! Linux check: the shared C library has the SONAME libricemath_interp_capi.so, and a program linked
-//! with its full path records only the short name. Needs the cdylib: cargo build -p ricemath-interp-capi.
+//! Linux check: the shared C library has the SONAME `libricemath_interp_capi.so`, and a program linked
+//! with its full path records only the short name. Needs the cdylib: `cargo build -p ricemath-interp-capi`.
 #![cfg(target_os = "linux")]
 
 use std::path::{Path, PathBuf};
@@ -8,26 +8,29 @@ use std::process::Command;
 const SHORT_NAME: &str = "libricemath_interp_capi.so";
 
 /// The shared library in the target folder that holds this test binary (target/<profile>/).
-fn shared_library() -> PathBuf {
-    let exe = std::env::current_exe().expect("test binary path");
-    let so = exe
-        .ancestors()
+fn shared_library() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|e| format!("test binary path: {e}"))?;
+    exe.ancestors()
         .map(|dir| dir.join(SHORT_NAME))
         .find(|candidate| candidate.exists())
-        .unwrap_or_else(|| {
-            panic!("missing {SHORT_NAME} above {}: build the cdylib first with cargo build -p ricemath-interp-capi", exe.display())
-        });
-    so
+        .ok_or_else(|| {
+            format!(
+                "missing {SHORT_NAME} above {}: build the cdylib first with cargo build -p ricemath-interp-capi",
+                exe.display()
+            )
+        })
 }
 
-fn readelf_dynamic(file: &Path) -> String {
+fn readelf_dynamic(file: &Path) -> Result<String, String> {
     let out = Command::new("readelf")
         .arg("-d")
         .arg(file)
         .output()
-        .expect("run readelf -d");
-    assert!(out.status.success(), "readelf -d failed on {}", file.display());
-    String::from_utf8_lossy(&out.stdout).into_owned()
+        .map_err(|e| format!("run readelf -d: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("readelf -d failed on {}", file.display()));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
 /// The names in the NEEDED entries of a readelf -d listing.
@@ -42,22 +45,25 @@ fn needed(dynamic: &str) -> Vec<String> {
 }
 
 #[test]
-fn shared_library_has_short_soname() {
-    let so = shared_library();
-    let dynamic = readelf_dynamic(&so);
-    assert!(
-        dynamic.contains(&format!("Library soname: [{SHORT_NAME}]")),
-        "no SONAME {SHORT_NAME} in:\n{dynamic}"
-    );
+fn shared_library_has_short_soname() -> Result<(), String> {
+    let so = shared_library()?;
+    let dynamic = readelf_dynamic(&so)?;
+    let wanted = format!("Library soname: [{SHORT_NAME}]");
+    if dynamic.contains(&wanted) {
+        Ok(())
+    } else {
+        Err(format!("no SONAME {SHORT_NAME} in:\n{dynamic}"))
+    }
 }
 
 #[test]
-fn program_linked_by_full_path_needs_only_short_name() {
-    let so = shared_library();
+fn program_linked_by_full_path_needs_only_short_name() -> Result<(), String> {
+    let so = shared_library()?;
     let dir = std::env::temp_dir().join(format!("capi-soname-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).expect("make test folder");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("make test folder: {e}"))?;
     let src = dir.join("prog.c");
-    std::fs::write(&src, "int main(void) { return 0; }\n").expect("write prog.c");
+    std::fs::write(&src, "int main(void) { return 0; }\n")
+        .map_err(|e| format!("write prog.c: {e}"))?;
     let exe = dir.join("prog");
     let status = Command::new("cc")
         .arg("-o")
@@ -67,16 +73,17 @@ fn program_linked_by_full_path_needs_only_short_name() {
         .arg(&so)
         .arg("-lm")
         .status()
-        .expect("run cc");
-    assert!(status.success(), "cc failed");
-    let names = needed(&readelf_dynamic(&exe));
-    assert!(
-        names.iter().any(|n| n == SHORT_NAME),
-        "NEEDED lacks {SHORT_NAME}: {names:?}"
-    );
-    assert!(
-        names.iter().all(|n| !n.contains('/')),
-        "NEEDED keeps a path: {names:?}"
-    );
+        .map_err(|e| format!("run cc: {e}"))?;
+    if !status.success() {
+        return Err("cc failed".to_owned());
+    }
+    let names = needed(&readelf_dynamic(&exe)?);
     let _ = std::fs::remove_dir_all(&dir);
+    if !names.iter().any(|n| n == SHORT_NAME) {
+        return Err(format!("NEEDED lacks {SHORT_NAME}: {names:?}"));
+    }
+    if names.iter().any(|n| n.contains('/')) {
+        return Err(format!("NEEDED keeps a path: {names:?}"));
+    }
+    Ok(())
 }
