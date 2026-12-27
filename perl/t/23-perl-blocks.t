@@ -9,7 +9,7 @@ use Test2::V0;
 use Carp qw(croak);
 use File::Spec;
 use File::Temp qw(tempdir);
-use FindBin qw($Bin);
+use FindBin    qw($Bin);
 
 BEGIN {
     my $up = File::Spec->catdir( $Bin, File::Spec->updir, File::Spec->updir );
@@ -17,7 +17,7 @@ BEGIN {
         if !-e File::Spec->catfile( $up, '.git' );
 }
 
-my $root = File::Spec->catdir( $Bin, File::Spec->updir );
+my $root = File::Spec->catdir( $Bin,  File::Spec->updir );
 my $lib  = File::Spec->catdir( $root, 'lib' );
 my $doc  = File::Spec->catfile( $root, File::Spec->updir, 'docs', 'perl.md' );
 
@@ -36,7 +36,7 @@ sub slurp {
 # Returns a list of [ index, program text, expected output or undef ].
 sub perl_blocks {
     my ($text) = @_;
-    my @lines = split /\n/msx, $text;
+    my @lines  = split /\n/msx, $text;
     my @found;
     my $i = 0;
     while ( $i < @lines ) {
@@ -51,6 +51,7 @@ sub perl_blocks {
         my $j    = $end + 1;
         $j++ while $j < @lines && ( $lines[$j] =~ /\A\s*\z/msx || $lines[$j] =~ /\A<!--/msx );
         my $expected;
+
         if ( $j < @lines && $lines[$j] =~ /\A```text\z/msx ) {
             my $k = $j + 1;
             my @want;
@@ -68,8 +69,8 @@ sub perl_blocks {
 
 sub run_program {
     my ($code) = @_;
-    my $dir  = tempdir( CLEANUP => 1 );
-    my $file = File::Spec->catfile( $dir, 'example.pl' );
+    my $dir    = tempdir( CLEANUP => 1 );
+    my $file   = File::Spec->catfile( $dir, 'example.pl' );
     open my $fh, '>', $file or croak "$file: $!";
     print {$fh} $code, "\n" or croak "$file: $!";
     close $fh or croak "$file: $!";
