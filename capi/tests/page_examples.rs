@@ -2,7 +2,15 @@
 //! output is compared with the ```text block that follows it. A block without `main` is wrapped in a
 //! `main` function with `stdio.h` and the header. The page also keeps its parts in order.
 
-#[cfg(all(unix, not(target_env = "musl"), not(target_arch = "arm"), not(target_arch = "x86"), not(target_arch = "s390x"), not(target_arch = "riscv64"), not(target_arch = "powerpc64")))]
+#[cfg(all(
+    unix,
+    not(target_env = "musl"),
+    not(target_arch = "arm"),
+    not(target_arch = "x86"),
+    not(target_arch = "s390x"),
+    not(target_arch = "riscv64"),
+    not(target_arch = "powerpc64")
+))]
 mod tool_present;
 
 use std::fs;
@@ -89,7 +97,17 @@ fn root() -> PathBuf {
 
 /// The static library; builds it when the release build is missing.
 fn library() -> std::io::Result<PathBuf> {
-    let lib = root().join("target/release/libricemath_interp_capi.a");
+    let target = std::env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .map(|path| {
+            if path.is_absolute() {
+                path
+            } else {
+                root().join(path)
+            }
+        })
+        .unwrap_or_else(|| root().join("target"));
+    let lib = target.join("release/libricemath_interp_capi.a");
     if !lib.exists() {
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
         let ok = Command::new(cargo)
@@ -115,7 +133,15 @@ fn library() -> std::io::Result<PathBuf> {
     Ok(lib)
 }
 
-#[cfg(all(unix, not(target_env = "musl"), not(target_arch = "arm"), not(target_arch = "x86"), not(target_arch = "s390x"), not(target_arch = "riscv64"), not(target_arch = "powerpc64")))]
+#[cfg(all(
+    unix,
+    not(target_env = "musl"),
+    not(target_arch = "arm"),
+    not(target_arch = "x86"),
+    not(target_arch = "s390x"),
+    not(target_arch = "riscv64"),
+    not(target_arch = "powerpc64")
+))]
 #[test]
 fn every_c_example_prints_the_output_on_the_page() -> Result<(), Box<dyn core::error::Error>> {
     // Given the C page, when each example is compiled and run, then its output equals the block after it.

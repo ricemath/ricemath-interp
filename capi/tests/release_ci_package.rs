@@ -89,9 +89,9 @@ fn c_test_files() -> Vec<String> {
 
 /// Returns test files not covered by all three platform package test commands.
 fn uncovered_tests(w: &str, files: &[String]) -> Vec<String> {
-    let all_jobs_run_suite = job(w, "native").contains(
-        "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"",
-    ) && job(w, "musl").contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
+    let all_jobs_run_suite = job(w, "native")
+        .contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
+        && job(w, "musl").contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
         && job(w, "emulated").contains(
             "cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}",
         );
@@ -106,9 +106,15 @@ fn uncovered_tests(w: &str, files: &[String]) -> Vec<String> {
 fn every_c_test_file_runs_on_each_platform_job() {
     // Given capi/tests and release-ci.yml, when test files are compared with the platform jobs, then none is uncovered.
     let files = c_test_files();
-    assert!(files.contains(&"rational.rs".to_string()), "new test fixture missing");
+    assert!(
+        files.contains(&"rational.rs".to_string()),
+        "new test fixture missing"
+    );
     let missing = uncovered_tests(&workflow(), &files);
-    assert!(missing.is_empty(), "C tests not run in every platform job: {missing:?}");
+    assert!(
+        missing.is_empty(),
+        "C tests not run in every platform job: {missing:?}"
+    );
 }
 
 #[test]
@@ -123,5 +129,8 @@ fn old_workflow_is_rejected_when_a_test_is_not_named() {
     );
     let files = c_test_files();
     let missing = uncovered_tests(&old, &files);
-    assert!(missing.contains(&"rational.rs".to_string()), "old workflow accepted: {missing:?}");
+    assert!(
+        missing.contains(&"rational.rs".to_string()),
+        "old workflow accepted: {missing:?}"
+    );
 }
