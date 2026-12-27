@@ -5,3 +5,4 @@ I will record outcomes here as work proceeds because launcher requires durable r
 Baseline: generator and npm/C copy checks pass; Go licence test was not yet run from its module. Direct sdist build without ignored Python licence copies succeeds; inspect archive install behavior next.
 Review confirms gate wheel build creates ignored python/ licence copies before later sdist build; that sequence causes duplicate archive entries. Workflow sdist job also copies them. Next remove sdist copies and sync Go NOTICE.
 - 2026-12-27T06:22:35Z launcher: no commit for 60 s; 243 s elapsed. Files changed so far: .github/workflows/wheels.yml, docs/worker-notes/demand-072d6e56b6eb4e5ab0abedba781ce1fe.md, go/NOTICE, tools/gate.sh.
+- 2026-12-27T06:23:36Z launcher: no commit for 60 s; 304 s elapsed. Files changed so far: .github/workflows/wheels.yml, docs/worker-notes/demand-072d6e56b6eb4e5ab0abedba781ce1fe.md, go/NOTICE, tools/gate.sh.
