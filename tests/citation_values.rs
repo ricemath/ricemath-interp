@@ -321,7 +321,11 @@ fn given_degree_one_nodes_when_weights_and_rational_evaluated_then_derivation_ho
         7.0,
         1e-12,
     );
-    close(floater_hormann(&x, &y, 1, 3.0, e).unwrap(), 7.0, 1e-12);
+    close(
+        floater_hormann(&x, &y, 1, &mut [0.0; 4], 3.0, e).unwrap(),
+        7.0,
+        1e-12,
+    );
     close(
         barycentric_rational_eval(&x, &y, &w, 2.0, e).unwrap(),
         5.0,
@@ -530,7 +534,7 @@ fn given_smoothing_fit_when_checked_then_stationarity_error_and_trace_formulas_h
 #[test]
 fn given_cubic_kernel_when_rbf_fitted_then_conditions_of_the_system_hold() {
     use ricemath_interp::scattered::{Kernel, rbf_coef_len, rbf_fit, rbf_work_len};
-    let pts = [0.0, 0.0, 1.0, 0.1, 0.3, 1.2, 1.5, 1.4, 0.8, 0.6];
+    let pts: [f64; 10] = [0.0, 0.0, 1.0, 0.1, 0.3, 1.2, 1.5, 1.4, 0.8, 0.6];
     let y = [1.0, -0.5, 0.25, 2.0, 0.7];
     let (n, dim) = (5, 2);
     let mut work = vec![0.0; rbf_work_len(Kernel::Cubic, dim, n)];
