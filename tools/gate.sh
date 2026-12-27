@@ -559,7 +559,7 @@ fi
 
 step "Python: wheel (maturin, pyo3 abi3) build, install in a fresh venv, import check and replay"
 if command -v maturin >/dev/null 2>&1; then
-  cp LICENSE-MIT LICENSE-APACHE NOTICE python/
+  bash tools/python/stage_licences.sh
   rm -rf target/wheels target/wheel-venv target/wheel-run
   (cd python && maturin build --release --offline --locked $J --compatibility linux --quiet -o ../target/wheels)
   wheels=$(find target/wheels -name '*.whl' | sort)
@@ -568,18 +568,7 @@ if command -v maturin >/dev/null 2>&1; then
     pyrmathinterp-0.1.2-cp311-abi3-*.whl) ;;
     *) echo "wheel: $wheels is not a pyrmathinterp cp311-abi3 wheel"; exit 1 ;;
   esac
-  python3 -I - "$wheels" <<'PY_WHEEL_NOTICES'
-import sys
-import zipfile
-from pathlib import Path
-
-with zipfile.ZipFile(sys.argv[1]) as wheel:
-    names = set(wheel.namelist())
-    for source in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
-        matches = [name for name in names if name.endswith(".dist-info/licenses/" + source)]
-        if len(matches) != 1 or wheel.read(matches[0]) != Path(source).read_bytes():
-            raise SystemExit(f"wheel: {source} is absent or differs from the root file")
-PY_WHEEL_NOTICES
+  python3 -I tools/python/check_wheel_licences.py target/wheels
   python3 -m venv --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index "$wheels"
   [ -f target/wasm/fixture_results.tsv ] || cargo run --offline --locked $J --quiet -p ricemath-interp-wasm --example fixture_results > target/wasm/fixture_results.tsv

@@ -17,6 +17,7 @@ include = [
     "!/tests/oracle_density.rs", "!/tests/sverif.rs",
     "!/tests/benchmarks_doc.rs", "!/tests/cobol_coverage.rs", "!/tests/fortran_coverage.rs",
     "!/tests/matlab_coverage.rs", "!/tests/xll_coverage.rs", "!/tests/version_check.rs",
+    "!/tests/wheel_licences.rs",
 ]
 
 [features]
