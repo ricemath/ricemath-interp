@@ -75,22 +75,29 @@ fn windows_path_goes_through_cygpath() {
     assert!(job(&w, "native").contains("cygpath -u"));
 }
 
-fn c_test_files() -> Vec<String> {
+fn c_test_files() -> Result<Vec<String>, String> {
     let dir = format!("{}/tests", env!("CARGO_MANIFEST_DIR"));
-    let mut files: Vec<String> = fs::read_dir(&dir)
-        .unwrap_or_else(|error| panic!("cannot read {dir}: {error}"))
-        .map(|entry| entry.unwrap().path())
+    let entries = fs::read_dir(&dir).map_err(|error| format!("cannot read {dir}: {error}"))?;
+    let mut files: Vec<String> = entries
+        .map(|entry| entry.map(|entry| entry.path()))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| format!("cannot read entry under {dir}: {error}"))?
+        .into_iter()
         .filter(|path| path.is_file() && path.extension().is_some_and(|ext| ext == "rs"))
-        .map(|path| path.file_name().unwrap().to_string_lossy().into_owned())
+        .filter_map(|path| {
+            path.file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+        })
         .collect();
     files.sort();
-    files
+    Ok(files)
 }
 
 fn exception_lines(w: &str) -> Vec<&str> {
     w.split_once("LIB_CAPI_TEST_EXCEPTIONS: |")
-        .map(|(_, rest)| rest.split_once("\n  LIB_").map_or(rest, |(list, _)| list))
-        .unwrap_or("")
+        .map_or("", |(_, rest)| {
+            rest.split_once("\n  LIB_").map_or(rest, |(list, _)| list)
+        })
         .lines()
         .map(str::trim)
         .filter(|line| !line.is_empty())
@@ -126,9 +133,9 @@ fn uncovered_tests(w: &str, files: &[String]) -> Vec<String> {
 }
 
 #[test]
-fn every_c_test_file_runs_on_each_platform_job() {
+fn every_c_test_file_runs_on_each_platform_job() -> Result<(), String> {
     // Given capi/tests and release-ci.yml, when test files are compared with the platform jobs, then none is uncovered.
-    let files = c_test_files();
+    let files = c_test_files()?;
     assert!(
         files.contains(&"rational.rs".to_string()),
         "new test fixture missing"
@@ -138,10 +145,11 @@ fn every_c_test_file_runs_on_each_platform_job() {
         missing.is_empty(),
         "C tests not run in every platform job: {missing:?}"
     );
+    Ok(())
 }
 
 #[test]
-fn old_workflow_is_rejected_when_a_test_is_not_named() {
+fn old_workflow_is_rejected_when_a_test_is_not_named() -> Result<(), String> {
     // Given the old named-target workflow, when test coverage is checked, then rational.rs is reported.
     let old = workflow().replace(
         "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"",
@@ -150,12 +158,13 @@ fn old_workflow_is_rejected_when_a_test_is_not_named() {
         "CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\" cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}",
         "CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\" cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --test aaa --test derivs_uncertain --test grids --test replay --test splines --test threads --target ${{ matrix.target }}",
     );
-    let files = c_test_files();
+    let files = c_test_files()?;
     let missing = uncovered_tests(&old, &files);
     assert!(
         missing.contains(&"rational.rs".to_string()),
         "old workflow accepted: {missing:?}"
     );
+    Ok(())
 }
 
 #[test]
