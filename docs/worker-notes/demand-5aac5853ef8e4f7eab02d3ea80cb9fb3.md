@@ -1,0 +1,2 @@
+- Plan: fix bicubic use line in docs/perl.md; add perl/t test that runs each perl block; perltidy it.
+- Read AGENTS.md, perl layout, bicubic example first.

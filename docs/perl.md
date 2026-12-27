@@ -570,7 +570,7 @@ printf "[%s]\n", join q{ }, map { sprintf '%.4f', $_ } @slopes[ 0 .. 8 ];
 ```perl
 use strict;
 use warnings;
-use Math::RiceMath::Interp qw(bicubic);
+use Math::RiceMath::Interp qw(bicubic bicubic_slopes);
 
 my @x = ( 0, 1, 2 );
 my @y = ( 0, 1, 2 );
