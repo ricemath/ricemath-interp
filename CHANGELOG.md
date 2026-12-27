@@ -4,6 +4,7 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Unreleased
 
+- C: the shared library now records its short name (`libricemath_interp_capi.so` on Linux, `@rpath/libricemath_interp_capi.dylib` on macOS), not the folder of the build machine, so a program linked with it starts on another computer.
 - C: the smoke test helpers are named `all_finite` and `all_finite_f32`, so they no longer clash with `finite` from macOS math.h; the gate compiles the smoke program with `int finite(double);` declared (no change of result).
 - Ada: the gate now finds gnatcheck in `$HOME/.local/opt/gnatcheck/gate-bin`; `ada/gnatcheck.rules` uses the four rules with names that gnatcheck knows; two subprograms above complexity 20 are split into private helpers (no change of result).
 
