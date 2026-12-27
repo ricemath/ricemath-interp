@@ -575,7 +575,7 @@ from pathlib import Path
 with zipfile.ZipFile(sys.argv[1]) as wheel:
     names = set(wheel.namelist())
     for source in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
-        matches = [name for name in names if name.endswith(".dist-info/" + source)]
+        matches = [name for name in names if name.endswith(".dist-info/licenses/" + source)]
         if len(matches) != 1 or wheel.read(matches[0]) != Path(source).read_bytes():
             raise SystemExit(f"wheel: {source} is absent or differs from the root file")
 PY_WHEEL_NOTICES
