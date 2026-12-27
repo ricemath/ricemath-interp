@@ -1,0 +1,2 @@
+- Start: gate red on check_licence_copies (wheels.yml and gate.sh do not copy licence files). Plan: add tools/python/stage_licences.sh, check_wheel_licences.py, call them in workflows, add test under tests/.
+- Fixed check_licence_copies PY_COPY to the stage script call; check passes rc=0. Next: run tests/wheel_licences.rs.

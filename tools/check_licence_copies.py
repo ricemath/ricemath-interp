@@ -16,7 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 NPM_COPY = 'for f in LICENSE-MIT LICENSE-APACHE NOTICE; do cp "$root/$f" "$root/wasm/js/$f"; done'
 C_COPY = 'cp LICENSE-MIT LICENSE-APACHE NOTICE "$package/"'
 C_COMPARE = 'cmp NOTICE "$package/NOTICE"'
-PY_COPY = "cp LICENSE-MIT LICENSE-APACHE NOTICE python/"
+PY_COPY = "bash tools/python/stage_licences.sh"
 
 
 def text(path: str) -> str:
