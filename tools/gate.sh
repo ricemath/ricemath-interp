@@ -599,6 +599,16 @@ python3 -I tools/gen_keep.py --check
 
 step "Python: source package holds the Rust sources and no built library, installs with no C library, replay"
 if command -v maturin >/dev/null 2>&1; then
+  python3 -I - <<'PY_SDIST_CLEANUP'
+from pathlib import Path
+
+for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+    copy = Path("python", name)
+    if copy.exists():
+        if copy.read_bytes() != Path(name).read_bytes():
+            raise SystemExit(f"sdist: python/{name} is not the generated root copy")
+        copy.unlink()
+PY_SDIST_CLEANUP
   mkdir -p target/wasm target/sdist-gate
   find target/sdist-gate -name '*.tar.gz' -delete
   (cd python && maturin sdist --out ../target/sdist-gate >/dev/null)
