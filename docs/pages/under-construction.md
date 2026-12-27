@@ -1,30 +1,6 @@
 # Languages under construction
 
-These languages do not have a package yet. Use the language page that each section names.
-
-<a id="kotlin"></a>
-
-## Kotlin
-
-Under construction. The package for Kotlin will let you do the same work as the other languages: find values between known points, and get slopes and areas. Until then, use the [Python page](https://github.com/ricemath/ricemath-interp/blob/main/python/README.md).
-
-<a id="php"></a>
-
-## PHP
-
-Under construction. The package for PHP will let you do the same work as the other languages: find values between known points, and get slopes and areas. Until then, use the [Python page](https://github.com/ricemath/ricemath-interp/blob/main/python/README.md).
-
-<a id="swift"></a>
-
-## Swift
-
-Under construction. The package for Swift will let you do the same work as the other languages: find values between known points, and get slopes and areas. Until then, use the [C page](https://github.com/ricemath/ricemath-interp/blob/main/docs/c-api.md).
-
-<a id="vb"></a>
-
-## Visual Basic
-
-Under construction. The package for Visual Basic will let you do the same work as the other languages: find values between known points, and get slopes and areas. Until then, use the [Excel page](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel.md).
+Each language has its own page.
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-interp/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-interp/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-interp/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-interp/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-interp/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-interp/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-interp/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-interp/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-interp/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-interp/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-interp/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-interp/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-interp/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-interp/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-interp/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-interp/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-interp/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-interp/blob/main/vb/README.md)
 
