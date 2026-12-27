@@ -132,6 +132,28 @@ fn uncovered_tests(w: &str, files: &[String]) -> Vec<String> {
     uncovered
 }
 
+fn coverage_is_valid(w: &str, files: &[String]) -> bool {
+    let suite_runs = ["native", "musl"].iter().all(|name| {
+        job(w, name).contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
+    }) && job(w, "emulated").contains(
+        "CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\" cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}",
+    );
+    let exceptions = exception_lines(w);
+    files.iter().all(|file| {
+        let is_host_example = file == "page_examples.rs";
+        let has_exception = exceptions.iter().any(|line| {
+            line.split_once(':').is_some_and(|(name, reason)| {
+                name.ends_with(file.trim_end_matches(".rs")) && !reason.trim().is_empty()
+            })
+        });
+        if is_host_example {
+            has_exception
+        } else {
+            suite_runs || has_exception
+        }
+    })
+}
+
 #[test]
 fn every_c_test_file_runs_on_each_platform_job() -> Result<(), String> {
     // Given capi/tests and release-ci.yml, when test files are compared with the platform jobs, then none is uncovered.
@@ -165,6 +187,29 @@ fn old_workflow_is_rejected_when_a_test_is_not_named() -> Result<(), String> {
         "old workflow accepted: {missing:?}"
     );
     Ok(())
+}
+
+#[test]
+fn new_c_test_file_without_exception_is_rejected() {
+    // Given a complete workflow, when a new C test file has no exception, then coverage validation rejects it.
+    let w = workflow();
+    let files = vec![
+        "aaa.rs".to_string(),
+        "page_examples.rs".to_string(),
+        "new_case.rs".to_string(),
+    ];
+    assert!(!coverage_is_valid(&w, &files));
+}
+
+#[test]
+fn exception_without_reason_does_not_count() {
+    // Given an exception entry without a reason, when coverage is checked, then its test remains uncovered.
+    let w = workflow().replace(
+        "page_examples::every_c_example_prints_the_output_on_the_page: needs a native Unix C compiler and executable",
+        "page_examples::every_c_example_prints_the_output_on_the_page:",
+    );
+    let files = vec!["page_examples.rs".to_string()];
+    assert!(!coverage_is_valid(&w, &files));
 }
 
 #[test]
