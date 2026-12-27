@@ -13,33 +13,45 @@ import sys
 FILES = ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
+NPM_COPY = 'for f in LICENSE-MIT LICENSE-APACHE NOTICE; do cp "$root/$f" "$root/wasm/js/$f"; done'
+C_COPY = 'cp LICENSE-MIT LICENSE-APACHE NOTICE "$package/"'
+C_COMPARE = 'cmp NOTICE "$package/NOTICE"'
+PY_COPY = "cp LICENSE-MIT LICENSE-APACHE NOTICE python/"
 
-def text(path):
+
+def text(path: str) -> str:
+    """Return the text of a file under the repository root."""
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-def problems():
-    found = []
-    build_npm = text("wasm/build-npm.sh")
-    if 'for f in LICENSE-MIT LICENSE-APACHE NOTICE; do cp "$root/$f" "$root/wasm/js/$f"; done' not in build_npm:
-        found.append("wasm/build-npm.sh does not copy LICENSE-MIT, LICENSE-APACHE and NOTICE into wasm/js")
+def problems() -> list[str]:
+    """Return one message for each copy step or package entry that is missing."""
+    found: list[str] = []
+    if NPM_COPY not in text("wasm/build-npm.sh"):
+        found.append(
+            "wasm/build-npm.sh does not copy LICENSE-MIT, LICENSE-APACHE and NOTICE into wasm/js"
+        )
     package = json.loads(text("wasm/js/package.json"))
-    for name in FILES:
-        if name not in package.get("files", []):
-            found.append(f"wasm/js/package.json files does not list {name}")
+    found.extend(
+        f"wasm/js/package.json files does not list {name}"
+        for name in FILES
+        if name not in package.get("files", [])
+    )
     release = text(".github/workflows/c-release.yml")
-    if 'cp LICENSE-MIT LICENSE-APACHE NOTICE "$package/"' not in release:
+    if C_COPY not in release:
         found.append("c-release.yml does not copy the licence files into the C archive")
-    if 'cmp NOTICE "$package/NOTICE"' not in release:
+    if C_COMPARE not in release:
         found.append("c-release.yml does not compare NOTICE of the C archive with the root")
-    for workflow in (".github/workflows/wheels.yml", "tools/gate.sh"):
-        body = text(workflow)
-        if "cp LICENSE-MIT LICENSE-APACHE NOTICE python/" not in body:
-            found.append(f"{workflow} does not copy the licence files into python/")
+    found.extend(
+        f"{workflow} does not copy the licence files into python/"
+        for workflow in (".github/workflows/wheels.yml", "tools/gate.sh")
+        if PY_COPY not in text(workflow)
+    )
     return found
 
 
-def main():
+def main() -> int:
+    """Print each problem and return 1 when there is any."""
     found = problems()
     for line in found:
         print(f"check_licence_copies: {line}")
