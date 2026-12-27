@@ -21,9 +21,8 @@ def text(path):
 def problems():
     found = []
     build_npm = text("wasm/build-npm.sh")
-    for name in FILES:
-        if f'cp "$root/{name}" "$root/wasm/js/{name}"' not in build_npm:
-            found.append(f"wasm/build-npm.sh does not copy {name} into wasm/js")
+    if 'for f in LICENSE-MIT LICENSE-APACHE NOTICE; do cp "$root/$f" "$root/wasm/js/$f"; done' not in build_npm:
+        found.append("wasm/build-npm.sh does not copy LICENSE-MIT, LICENSE-APACHE and NOTICE into wasm/js")
     package = json.loads(text("wasm/js/package.json"))
     for name in FILES:
         if name not in package.get("files", []):
