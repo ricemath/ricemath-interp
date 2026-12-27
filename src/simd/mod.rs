@@ -144,7 +144,11 @@ pub(crate) fn width(single: bool) -> usize {
     if neon() {
         return if single { 4 } else { 2 };
     }
-    if AVX2_KERNELS_WIN { width_avx2(single) } else { 0 }
+    if AVX2_KERNELS_WIN {
+        width_avx2(single)
+    } else {
+        0
+    }
 }
 
 /// `true` when an AVX2 kernel is faster than the scalar kernel at 1000 elements.
