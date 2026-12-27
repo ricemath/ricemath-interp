@@ -9,4 +9,5 @@ cargo build --locked ${CARGO_FLAGS:-} --release --target wasm32-unknown-unknown 
   --manifest-path "$root/wasm/Cargo.toml" --target-dir "$target_dir"
 cp "$target_dir/wasm32-unknown-unknown/release/ricemath_interp_wasm.wasm" "$root/wasm/js/ricemath_interp_wasm.wasm"
 for f in LICENSE-MIT LICENSE-APACHE NOTICE; do cp "$root/$f" "$root/wasm/js/$f"; done
+for f in LICENSE-MIT LICENSE-APACHE NOTICE; do cmp "$root/$f" "$root/wasm/js/$f"; done
 echo "wasm/js: ricemath_interp_wasm.wasm LICENSE-MIT LICENSE-APACHE NOTICE"

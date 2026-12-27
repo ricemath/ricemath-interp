@@ -71,6 +71,9 @@ step "workflow action pins: no unknown pypi pin, full 40-hex commit refs"
 python3 -I tools/check_action_pins.py --self-test
 python3 -I tools/check_action_pins.py .github/workflows
 
+step "third-party licence texts: NOTICE is current"
+python3 -I tools/third_party_notices.py --check
+
 step "npm workflow: publish only from an npm-v tag in environment npm, a manual run is a dry run"
 python3 -I tools/check_npm_workflow.py --self-test
 python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml

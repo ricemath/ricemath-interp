@@ -133,6 +133,7 @@ jobs:
           python -m pip install "maturin>=1.7,<2" pytest
           cmp LICENSE-MIT python/LICENSE-MIT
           cmp LICENSE-APACHE python/LICENSE-APACHE
+          cmp NOTICE python/NOTICE
           (cd python && python -m maturin sdist --out ../sdist-out)
       - name: Install the source package with no built C library and replay
         shell: bash
