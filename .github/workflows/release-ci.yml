@@ -161,4 +161,4 @@ jobs:
           tar -xzf "${crates[0]}" -C "$pkg_dir"
           (cd "$pkg_dir"/${LIB_CRATE}-* && CROSS_CONFIG="$GITHUB_WORKSPACE/.github/cross.toml" CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/package-test" cross test --release --target ${{ matrix.target }})
       - name: Test all C library tests
-        run: cross test --release --locked -p "$LIB_CAPI_PACKAGE" --target ${{ matrix.target }}
+        run: CROSS_CONFIG="$GITHUB_WORKSPACE/.github/cross.toml" cross test --release --locked -p "$LIB_CAPI_PACKAGE" --target ${{ matrix.target }}

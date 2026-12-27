@@ -93,7 +93,7 @@ fn uncovered_tests(w: &str, files: &[String]) -> Vec<String> {
         .contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
         && job(w, "musl").contains("cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"")
         && job(w, "emulated").contains(
-            "cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}",
+            "CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\" cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}",
         );
     if all_jobs_run_suite {
         Vec::new()
@@ -124,8 +124,8 @@ fn old_workflow_is_rejected_when_a_test_is_not_named() {
         "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\"",
         "cargo test --release --locked -p \"$LIB_CAPI_PACKAGE\" --test aaa --test derivs_uncertain --test grids --test replay --test splines --test threads",
     ).replace(
-        "cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}",
-        "cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --test aaa --test derivs_uncertain --test grids --test replay --test splines --test threads --target ${{ matrix.target }}",
+        "CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\" cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --target ${{ matrix.target }}",
+        "CROSS_CONFIG=\"$GITHUB_WORKSPACE/.github/cross.toml\" cross test --release --locked -p \"$LIB_CAPI_PACKAGE\" --test aaa --test derivs_uncertain --test grids --test replay --test splines --test threads --target ${{ matrix.target }}",
     );
     let files = c_test_files();
     let missing = uncovered_tests(&old, &files);
