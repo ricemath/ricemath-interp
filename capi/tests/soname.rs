@@ -7,18 +7,39 @@ use std::process::Command;
 
 const SHORT_NAME: &str = "libricemath_interp_capi.so";
 
-/// The shared library in the target folder that holds this test binary (target/<profile>/).
+/// The shared library in a target folder: first above this test binary, then the workspace target/debug and
+/// target/release. When none exists yet, builds it once with cargo in the workspace.
 fn shared_library() -> Result<PathBuf, String> {
     let exe = std::env::current_exe().map_err(|e| format!("test binary path: {e}"))?;
-    exe.ancestors()
-        .map(|dir| dir.join(SHORT_NAME))
-        .find(|candidate| candidate.exists())
-        .ok_or_else(|| {
-            format!(
-                "missing {SHORT_NAME} above {}: build the cdylib first with cargo build -p ricemath-interp-capi",
-                exe.display()
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let find = || {
+        exe.ancestors()
+            .map(|dir| dir.join(SHORT_NAME))
+            .chain(
+                ["debug", "release"]
+                    .iter()
+                    .map(|p| workspace.join("target").join(p).join(SHORT_NAME)),
             )
-        })
+            .find(|candidate| candidate.exists())
+    };
+    if let Some(found) = find() {
+        return Ok(found);
+    }
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
+    let status = Command::new(cargo)
+        .args(["build", "--offline", "-p", "ricemath-interp-capi"])
+        .current_dir(&workspace)
+        .status()
+        .map_err(|e| format!("run cargo build: {e}"))?;
+    if !status.success() {
+        return Err("cargo build -p ricemath-interp-capi failed".to_owned());
+    }
+    find().ok_or_else(|| {
+        format!(
+            "missing {SHORT_NAME} after cargo build in {}",
+            workspace.display()
+        )
+    })
 }
 
 fn readelf_dynamic(file: &Path) -> Result<String, String> {
