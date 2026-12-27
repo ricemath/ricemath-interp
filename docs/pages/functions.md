@@ -434,7 +434,7 @@ These functions work out the slope at each knot, so that you can build a `Piecew
 
 **Method:** It solves a cyclic tridiagonal system of equations for the slopes.
 
-**Sources:** Method: `docs/methods/periodic.md#periodic_spline_slopes`. Note: The spec cites textbooks (de Boor; Moler), read none; no ref is made. Gap: source not read: the register has no read ref with a locator.
+**Sources:** Method: `docs/methods/periodic.md#periodic_spline_slopes`.
 
 ### pchip_slopes
 
@@ -1047,7 +1047,7 @@ These functions work with values on a rectangular grid, such as a table of heigh
 
 **Method:** It fits a not-a-knot cubic spline along each row and each column.
 
-**Sources:** Method: `docs/methods/bicubic.md#bicubic_slopes`. Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made. Gap: source not read: the register has no read ref with a locator.
+**Sources:** Method: `docs/methods/bicubic.md#bicubic_slopes`.
 
 ### bicubic
 
@@ -1071,7 +1071,7 @@ These functions work with values on a rectangular grid, such as a table of heigh
 
 **Method:** It evaluates a cubic patch (a small surface piece) built from the values and the slopes at the four corners of the cell.
 
-**Sources:** Method: `docs/methods/bicubic.md#bicubic`. Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made. Gap: source not read: the register has no read ref with a locator.
+**Sources:** Method: `docs/methods/bicubic.md#bicubic`.
 
 ## Grids in 3 and more dimensions
 

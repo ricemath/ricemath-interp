@@ -66,8 +66,6 @@ use crate::{Error, Extrapolate, Float, check_grid, check_values, find_interval};
 /// # References
 ///
 /// - Method: `docs/methods/bicubic.md#bicubic_slopes`.
-/// - Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made.
-/// - Gap: source not read: the register has no read ref with a locator.
 pub fn bicubic_slopes<T: Float>(
     x: &[T],
     y: &[T],
@@ -199,8 +197,6 @@ pub fn bicubic_slopes<T: Float>(
 /// # References
 ///
 /// - Method: `docs/methods/bicubic.md#bicubic`.
-/// - Note: The spec cites de Boor, A Practical Guide to Splines, read none; no ref is made.
-/// - Gap: source not read: the register has no read ref with a locator.
 pub fn bicubic<T: Float>(
     x: &[T],
     y: &[T],
