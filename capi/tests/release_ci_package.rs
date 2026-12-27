@@ -134,3 +134,18 @@ fn old_workflow_is_rejected_when_a_test_is_not_named() {
         "old workflow accepted: {missing:?}"
     );
 }
+
+#[test]
+fn host_c_example_test_has_a_named_platform_exception() {
+    // Given the workflow exception list, when the host C test is unavailable, then its name and reason are recorded.
+    let w = workflow();
+    let exceptions = w
+        .split_once("LIB_CAPI_TEST_EXCEPTIONS: |")
+        .map(|(_, rest)| rest.split_once("\n  LIB_").map_or(rest, |(list, _)| list))
+        .expect("no C test exception list");
+    assert!(
+        exceptions.contains("page_examples::every_c_example_prints_the_output_on_the_page:")
+            && exceptions.contains("native Unix C compiler and executable"),
+        "host C test exception needs a name and reason"
+    );
+}

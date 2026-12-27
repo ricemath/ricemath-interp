@@ -15,6 +15,9 @@ env:
   LIB_CRATE: ricemath-interp
   LIB_CAPI_PACKAGE: ricemath-interp-capi
   LIB_CAPI_FILE: ricemath_interp_capi
+  # This test compiles and executes host C programs, so its cfg enables it only on supported native Unix targets.
+  LIB_CAPI_TEST_EXCEPTIONS: |
+    page_examples::every_c_example_prints_the_output_on_the_page: needs a native Unix C compiler and executable
   LIB_WASM_PACKAGE: ricemath-interp-wasm
   LIB_PYTHON_PACKAGE: pyrmathinterp
   LIB_REPLAY_EXAMPLE: fixture_results
