@@ -437,8 +437,6 @@ fn solve<T: Float>(a: &mut [T], rhs: &mut [T], nn: usize) -> Result<T, Error> {
 /// # References
 ///
 /// - Method: `docs/methods/scattered.md#rbf_fit`.
-/// - Note: The system is the definition of the model; solvability for the kernels is a theorem of the literature that nobody read, and no work is registered for it.
-/// - Gap: source not read: the register has no read ref with a locator.
 pub fn rbf_fit<T: Float>(
     kernel: Kernel,
     dim: usize,

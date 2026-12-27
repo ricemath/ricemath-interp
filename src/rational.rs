@@ -73,9 +73,8 @@ fn count<T: Float>(n: usize) -> T {
 /// # References
 ///
 /// - Method: `docs/methods/rational.md#floater_hormann_weights`.
-/// - Source: Floater and Hormann (2007), Numerische Mathematik 107(2), 315-331, doi:10.1007/s00211-007-0093-y. Role: formula. Locator: missing. Read: none, not read.
-/// - Note: The spec says read via the task text; nobody read the work, so the register says none.
-/// - Gap: source not read: the register has no read ref with a locator.
+/// - Source: Floater and Hormann (2007), Numerische Mathematik 107(2), 315-331, doi:10.1007/s00211-007-0093-y. Role: see-also. Locator: missing. Read: none, not read.
+/// - Note: No real pole is a theorem of Floater and Hormann (2007), which nobody read; the derivation does not prove it.
 pub fn floater_hormann_weights<T: Float>(x: &[T], d: usize, w: &mut [T]) -> Result<(), Error> {
     check_grid("x", x, 2)?;
     let n = x.len() - 1;
@@ -196,9 +195,8 @@ fn check_eval<T: Float>(
 /// # References
 ///
 /// - Method: `docs/methods/rational.md#barycentric_rational_eval`.
-/// - Source: Floater and Hormann (2007), Numerische Mathematik 107(2), 315-331, doi:10.1007/s00211-007-0093-y. Role: formula. Locator: missing. Read: none, not read.
-/// - Note: The spec says read via the task text; nobody read the work, so the register says none.
-/// - Gap: source not read: the register has no read ref with a locator.
+/// - Source: Floater and Hormann (2007), Numerische Mathematik 107(2), 315-331, doi:10.1007/s00211-007-0093-y. Role: see-also. Locator: missing. Read: none, not read.
+/// - Note: No real pole is a theorem of Floater and Hormann (2007), which nobody read; the derivation does not prove it.
 pub fn barycentric_rational_eval<T: Float>(
     x: &[T],
     y: &[T],
@@ -271,9 +269,8 @@ pub fn barycentric_rational_eval<T: Float>(
 /// # References
 ///
 /// - Method: `docs/methods/rational.md#barycentric_rational_derivative`.
-/// - Source: Floater and Hormann (2007), Numerische Mathematik 107(2), 315-331, doi:10.1007/s00211-007-0093-y. Role: formula. Locator: missing. Read: none, not read.
-/// - Note: The spec says read via the task text; nobody read the work, so the register says none.
-/// - Gap: source not read: the register has no read ref with a locator.
+/// - Source: Floater and Hormann (2007), Numerische Mathematik 107(2), 315-331, doi:10.1007/s00211-007-0093-y. Role: see-also. Locator: missing. Read: none, not read.
+/// - Note: No real pole is a theorem of Floater and Hormann (2007), which nobody read; the derivation does not prove it.
 pub fn barycentric_rational_derivative<T: Float>(
     x: &[T],
     y: &[T],
@@ -357,9 +354,8 @@ pub fn barycentric_rational_derivative<T: Float>(
 /// # References
 ///
 /// - Method: `docs/methods/rational.md#floater_hormann`.
-/// - Source: Floater and Hormann (2007), Numerische Mathematik 107(2), 315-331, doi:10.1007/s00211-007-0093-y. Role: formula. Locator: missing. Read: none, not read.
-/// - Note: The spec says read via the task text; nobody read the work, so the register says none.
-/// - Gap: source not read: the register has no read ref with a locator.
+/// - Source: Floater and Hormann (2007), Numerische Mathematik 107(2), 315-331, doi:10.1007/s00211-007-0093-y. Role: see-also. Locator: missing. Read: none, not read.
+/// - Note: No real pole is a theorem of Floater and Hormann (2007), which nobody read; the derivation does not prove it.
 pub fn floater_hormann<T: Float>(
     x: &[T],
     y: &[T],

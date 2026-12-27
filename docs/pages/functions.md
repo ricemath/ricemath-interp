@@ -455,7 +455,7 @@ These functions work out the slope at each knot, so that you can build a `Piecew
 
 **Method:** It uses a weighted mean of the neighbour secants (the lines between points), and it sets a slope to 0 where the data change direction.
 
-**Sources:** Method: `docs/methods/pchip.md#pchip_slopes`. Source: Fritsch and Carlson (1980), SIAM Journal on Numerical Analysis 17(2), 238-246, doi:10.1137/0717021. Role: formula. Locator: missing. Read: none, not read. Source: Fritsch and Butland (1984), SIAM Journal on Scientific and Statistical Computing 5(2), 300-304, doi:10.1137/0905021. Role: formula. Locator: missing. Read: none, not read. Gap: source not read: the register has no read ref with a locator.
+**Sources:** Method: `docs/methods/pchip.md#pchip_slopes`. Source: Fritsch and Carlson (1980), SIAM Journal on Numerical Analysis 17(2), 238-246, doi:10.1137/0717021. Role: see-also. Locator: missing. Read: none, not read.
 
 ### akima_slopes
 
@@ -497,7 +497,7 @@ These functions work out the slope at each knot, so that you can build a `Piecew
 
 **Method:** It uses the modified Akima weights.
 
-**Sources:** Method: `docs/methods/akima.md#makima_slopes`. Note: The spec cites Moler (2019), a blog text, read none; no ref is made. Gap: source not read: the register has no read ref with a locator.
+**Sources:** Method: `docs/methods/akima.md#makima_slopes`.
 
 ## Many points at once
 

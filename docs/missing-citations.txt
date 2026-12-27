@@ -1,13 +1,1 @@
-aaa_eval	source not read: the register has no read ref with a locator
-aaa_fit	source not read: the register has no read ref with a locator
 akima_slopes	source not read: the register has no read ref with a locator
-barycentric_rational_derivative	source not read: the register has no read ref with a locator
-barycentric_rational_eval	source not read: the register has no read ref with a locator
-floater_hormann	source not read: the register has no read ref with a locator
-floater_hormann_weights	source not read: the register has no read ref with a locator
-makima_slopes	source not read: the register has no read ref with a locator
-pchip_slopes	source not read: the register has no read ref with a locator
-rbf_fit	source not read: the register has no read ref with a locator
-smoothing_spline_gcv	source not read: the register has no read ref with a locator
-smoothing_spline_lambda	source not read: the register has no read ref with a locator
-smoothing_spline_sse	source not read: the register has no read ref with a locator

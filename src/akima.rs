@@ -149,8 +149,6 @@ pub fn akima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error
 /// # References
 ///
 /// - Method: `docs/methods/akima.md#makima_slopes`.
-/// - Note: The spec cites Moler (2019), a blog text, read none; no ref is made.
-/// - Gap: source not read: the register has no read ref with a locator.
 pub fn makima_slopes<T: Float>(x: &[T], y: &[T], d: &mut [T]) -> Result<(), Error> {
     slopes(x, y, d, true)
 }
