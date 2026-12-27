@@ -1,4 +1,0 @@
-- Plan: fix bicubic use line in docs/perl.md; add perl/t test that runs each perl block; perltidy it.
-- Read AGENTS.md, perl layout, bicubic example first.
-- perltidy done. Stray perl/t/23-perl-blocks.t.bak left: rm is forbidden by project rules; reported to owner. Committing.
-- Last: new test runs here but all 33 program checks fail (FFI::Platypus missing, no built C lib). Stopping; gate not run.
