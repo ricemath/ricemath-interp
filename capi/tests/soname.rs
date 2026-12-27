@@ -7,19 +7,16 @@ use std::process::Command;
 
 const SHORT_NAME: &str = "libricemath_interp_capi.so";
 
-/// The shared library in the profile folder of this test binary (target/<profile>/).
+/// The shared library in the target folder that holds this test binary (target/<profile>/).
 fn shared_library() -> PathBuf {
     let exe = std::env::current_exe().expect("test binary path");
-    let profile = exe
-        .parent()
-        .and_then(Path::parent)
-        .expect("profile folder of the test binary");
-    let so = profile.join(SHORT_NAME);
-    assert!(
-        so.exists(),
-        "missing {}: build the cdylib first with cargo build -p ricemath-interp-capi",
-        so.display()
-    );
+    let so = exe
+        .ancestors()
+        .map(|dir| dir.join(SHORT_NAME))
+        .find(|candidate| candidate.exists())
+        .unwrap_or_else(|| {
+            panic!("missing {SHORT_NAME} above {}: build the cdylib first with cargo build -p ricemath-interp-capi", exe.display())
+        });
     so
 }
 
