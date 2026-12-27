@@ -29,14 +29,12 @@ kind = "derived"
 method = "docs/methods/cubic.md#piecewisecubicvalue"
 
 ["aaa_eval"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/aaa.md#aaa_eval"
-note = "The spec cites Nakatsukasa, Sete and Trefethen (arXiv 1612.00337) with read via the task text; nobody read the work, so no ref is made."
 
 ["aaa_fit"]
-kind = "algorithm"
+kind = "definition"
 method = "docs/methods/aaa.md#aaa_fit"
-note = "The spec cites Nakatsukasa, Sete and Trefethen (arXiv 1612.00337) with read via the task text; nobody read the work, so no ref is made."
 
 ["aaa_work_len"]
 kind = "definition"
@@ -50,20 +48,20 @@ refs = [
 ]
 
 ["barycentric_rational_derivative"]
-kind = "published"
+kind = "derived"
 method = "docs/methods/rational.md#barycentric_rational_derivative"
 refs = [
-  { work = "floater2007", locator = "missing", read = "none", role = "formula" },
+  { work = "floater2007", locator = "missing", read = "none", role = "see-also" },
 ]
-note = "The spec says read via the task text; nobody read the work, so the register says none."
+note = "No real pole is a theorem of Floater and Hormann (2007), which nobody read; the derivation does not prove it."
 
 ["barycentric_rational_eval"]
-kind = "published"
+kind = "derived"
 method = "docs/methods/rational.md#barycentric_rational_eval"
 refs = [
-  { work = "floater2007", locator = "missing", read = "none", role = "formula" },
+  { work = "floater2007", locator = "missing", read = "none", role = "see-also" },
 ]
-note = "The spec says read via the task text; nobody read the work, so the register says none."
+note = "No real pole is a theorem of Floater and Hormann (2007), which nobody read; the derivation does not prove it."
 
 ["bicubic"]
 kind = "derived"
@@ -182,20 +180,20 @@ kind = "definition"
 method = "docs/methods/grid.md#find_interval"
 
 ["floater_hormann"]
-kind = "published"
+kind = "derived"
 method = "docs/methods/rational.md#floater_hormann"
 refs = [
-  { work = "floater2007", locator = "missing", read = "none", role = "formula" },
+  { work = "floater2007", locator = "missing", read = "none", role = "see-also" },
 ]
-note = "The spec says read via the task text; nobody read the work, so the register says none."
+note = "No real pole is a theorem of Floater and Hormann (2007), which nobody read; the derivation does not prove it."
 
 ["floater_hormann_weights"]
-kind = "published"
+kind = "derived"
 method = "docs/methods/rational.md#floater_hormann_weights"
 refs = [
-  { work = "floater2007", locator = "missing", read = "none", role = "formula" },
+  { work = "floater2007", locator = "missing", read = "none", role = "see-also" },
 ]
-note = "The spec says read via the task text; nobody read the work, so the register says none."
+note = "No real pole is a theorem of Floater and Hormann (2007), which nobody read; the derivation does not prove it."
 
 ["linear3"]
 kind = "same-as"
@@ -214,9 +212,8 @@ kind = "same-as"
 of = "Linear::value"
 
 ["makima_slopes"]
-kind = "published"
+kind = "definition"
 method = "docs/methods/akima.md#makima_slopes"
-note = "The spec cites Moler (2019), a blog text, read none; no ref is made."
 
 ["nearest_nd"]
 kind = "definition"
@@ -227,11 +224,10 @@ kind = "definition"
 method = "docs/methods/fd_weights.md#noise_gain"
 
 ["pchip_slopes"]
-kind = "published"
+kind = "derived"
 method = "docs/methods/pchip.md#pchip_slopes"
 refs = [
-  { work = "fritsch1980", locator = "missing", read = "none", role = "formula" },
-  { work = "fritsch1984", locator = "missing", read = "none", role = "formula" },
+  { work = "fritsch1980", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["periodic_spline_slopes"]
@@ -286,28 +282,16 @@ kind = "definition"
 method = "docs/methods/smoothing.md#smoothing_spline_work_len"
 
 ["smoothing_spline_lambda"]
-kind = "published"
+kind = "derived"
 method = "docs/methods/smoothing.md#smoothing_spline_lambda"
-refs = [
-  { work = "reinsch1967", locator = "missing", read = "none", role = "formula" },
-  { work = "green1994", locator = "missing", read = "none", role = "formula" },
-]
 
 ["smoothing_spline_sse"]
-kind = "published"
+kind = "derived"
 method = "docs/methods/smoothing.md#smoothing_spline_sse"
-refs = [
-  { work = "reinsch1967", locator = "missing", read = "none", role = "formula" },
-  { work = "green1994", locator = "missing", read = "none", role = "formula" },
-]
 
 ["smoothing_spline_gcv"]
-kind = "published"
+kind = "derived"
 method = "docs/methods/smoothing.md#smoothing_spline_gcv"
-refs = [
-  { work = "craven1979", locator = "missing", read = "none", role = "formula" },
-]
-note = "The spec and the code say Craven and Wahba, 1979; Crossref gives the year 1978 (Numerische Mathematik 31(4), 377-403). The work key keeps the spec year and the data are those of Crossref."
 
 ["cubic_spline_slopes"]
 kind = "derived"
@@ -326,9 +310,8 @@ kind = "definition"
 method = "docs/methods/scattered.md#rbf_work_len"
 
 ["rbf_fit"]
-kind = "algorithm"
+kind = "derived"
 method = "docs/methods/scattered.md#rbf_fit"
-note = "The system is the definition of the model; solvability for the kernels is a theorem of the literature that nobody read, and no work is registered for it."
 
 ["rbf_value"]
 kind = "derived"
