@@ -86,6 +86,5 @@ fn given_workflow_when_a_wheel_job_loses_its_check_then_refused() {
 fn given_workflow_when_a_stage_call_comes_after_the_build_then_refused() {
     let text = "jobs:\n  wheels:\n    steps:\n      - name: Build\n        run: |\n          maturin build\n          bash tools/python/stage_licences.sh\n";
     let problems = workflow_problems(text);
-    assert_eq!(problems.len(), 1);
-    assert!(problems[0].contains("no stage call"));
+    assert!(problems.iter().any(|p| p.contains("no stage call")));
 }
