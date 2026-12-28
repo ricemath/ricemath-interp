@@ -19,11 +19,11 @@ cargo bench --bench batch --features simd
 The program has no new dependency. It uses `force_scalar` to time the scalar kernel in the same run.
 Without the feature `simd`, the last column shows the scalar kernel again.
 
-## Results
+## Results before the change
 
 Median of five runs of the command, in nanoseconds for one element, before the change. The SIMD column is the AVX2 kernel.
 
-| Function | Type | Elements | Scalar loop (ns) | Batch, scalar kernel (ns) | Batch, AVX2 kernel (ns) |
+| Function | Type | Elements | Scalar loop (ns) | Batch, scalar kernel (ns) | Batch, SIMD kernel (ns) |
 |---|---|---|---|---|---|
 | linear_values_sorted | f64 | 64 | 53.48 | 27.46 | 50.97 |
 | cubic_values_sorted | f64 | 64 | 82.38 | 58.44 | 59.66 |
