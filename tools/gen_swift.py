@@ -311,7 +311,7 @@ class Builder:
             tname, names = tb.FIELDS[key]
             args = ", ".join(f"{n}: v_{name}[{i}]" for i, n in enumerate(names))
             self.post.append(f"let v_{name} = {read}")
-            self.rets.append(("result", f"{tname}<@T@>", f"{tname}({args})"))
+            self.rets.append(("info" if prm.name == "info" else "result", f"{tname}<@T@>", f"{tname}({args})"))
             self.structs[tname] = [(n, "@T@") for n in names]
             return
         self.rets.append((tb.RENAME_ARRAY.get(prm.name, tb.RENAME.get(prm.name, name)), "[@T@]", read))

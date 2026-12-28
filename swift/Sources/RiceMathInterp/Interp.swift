@@ -826,7 +826,7 @@ public func smoothingSplineLambda(x: [Double], y: [Double], w: [Double] = [], la
     let code = rm_interp_smoothing_spline_lambda(ptr_x, ptr_y, ptr_w, n, lambda, ptr_fit, ptr_slopes, ptr_work, nwork, ptr_info, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_info = readArray(ptr_info, 3)
-    return SmoothingSplineLambdaResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), result: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
+    return SmoothingSplineLambdaResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), info: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
 }
 
 /// target: the weighted squared error to reach.
@@ -849,7 +849,7 @@ public func smoothingSplineSse(x: [Double], y: [Double], w: [Double] = [], targe
     let code = rm_interp_smoothing_spline_sse(ptr_x, ptr_y, ptr_w, n, target, ptr_fit, ptr_slopes, ptr_work, nwork, ptr_info, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_info = readArray(ptr_info, 3)
-    return SmoothingSplineSseResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), result: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
+    return SmoothingSplineSseResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), info: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
 }
 
 /// The argument ignored is unused: lambda is chosen by generalized cross-validation.
@@ -872,7 +872,7 @@ public func smoothingSplineGcv(x: [Double], y: [Double], w: [Double] = [], ignor
     let code = rm_interp_smoothing_spline_gcv(ptr_x, ptr_y, ptr_w, n, ignored, ptr_fit, ptr_slopes, ptr_work, nwork, ptr_info, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_info = readArray(ptr_info, 3)
-    return SmoothingSplineGcvResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), result: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
+    return SmoothingSplineGcvResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), info: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
 }
 
 /// B-splines (float): every array has its own length. Status 0 writes the outputs. out: nout >= k+1; *span gets the span index.
@@ -1089,7 +1089,7 @@ public func smoothingSplineLambda(x: [Float], y: [Float], w: [Float] = [], lambd
     let code = rm_interp_smoothing_spline_lambda_f32(ptr_x, ptr_y, ptr_w, n, lambda, ptr_fit, ptr_slopes, ptr_work, nwork, ptr_info, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_info = readArray(ptr_info, 3)
-    return SmoothingSplineLambdaResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), result: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
+    return SmoothingSplineLambdaResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), info: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
 }
 
 /// target: the weighted squared error to reach.
@@ -1112,7 +1112,7 @@ public func smoothingSplineSse(x: [Float], y: [Float], w: [Float] = [], target: 
     let code = rm_interp_smoothing_spline_sse_f32(ptr_x, ptr_y, ptr_w, n, target, ptr_fit, ptr_slopes, ptr_work, nwork, ptr_info, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_info = readArray(ptr_info, 3)
-    return SmoothingSplineSseResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), result: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
+    return SmoothingSplineSseResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), info: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
 }
 
 /// The argument ignored is unused: lambda is chosen by generalized cross-validation.
@@ -1135,7 +1135,7 @@ public func smoothingSplineGcv(x: [Float], y: [Float], w: [Float] = [], ignored:
     let code = rm_interp_smoothing_spline_gcv_f32(ptr_x, ptr_y, ptr_w, n, ignored, ptr_fit, ptr_slopes, ptr_work, nwork, ptr_info, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_info = readArray(ptr_info, 3)
-    return SmoothingSplineGcvResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), result: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
+    return SmoothingSplineGcvResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), info: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
 }
 
 /// AAA rational approximation. z/f: n real samples (z all different); out: nout >= 3*max_degree (1 to 60); work: nwork >= rm_interp_aaa_work_len(n, max_degree); *m gets the support point count. out[0..3m] holds the support points, their values and the weights; pass it with nfit = 3*m to the eval function.
