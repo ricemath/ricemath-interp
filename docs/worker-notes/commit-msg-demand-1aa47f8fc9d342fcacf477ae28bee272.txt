@@ -1,0 +1,8 @@
+interp: the floater_hormann example has code, then output, then text on four pages
+
+Java, Python, Fortran and R pages: the output block (6.25 or 6.250000) now
+follows the code block, and the sentence about errors is plain text after it.
+tools/check_pages.py: fails on a number line before a code block and on a text
+block holding "The tests are in"; docs/perl.md is a known fault until its own task.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
