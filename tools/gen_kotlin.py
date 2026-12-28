@@ -246,14 +246,44 @@ def plain_words(functions_text: str) -> dict[str, str]:
     return out
 
 
+def doc_param(method: Method, name: str) -> str:
+    """Return the Javadoc text of one parameter."""
+    m = re.search(rf"@param {name} (.*?)(?=\n\s*\*\s*@|\Z)", method.doc, re.DOTALL)
+    return " ".join(re.sub(r"\n\s*\*", " ", m.group(1)).split()) if m else ""
+
+
+def unit_of(method: Method, name: str) -> str:
+    """Return the words and unit of one input."""
+    names = {p.name for p in method.params}
+    if method.name.startswith("bspline") and "t" in names:
+        special = {"t": "knots of the B-spline, unit of x", "c": "coefficients, unit of y"}
+        if "y" not in names:
+            special["x"] = "point, unit of x"
+        if name in special:
+            return special[name]
+    return UNITS.get(name) or doc_param(method, name).rstrip(".") + ", no unit given"
+
+
+def result_unit(method: Method) -> str:
+    """Return the unit of the result."""
+    rules = [
+        ("Slopes", "unit of y per unit of x"),
+        ("Integral", "unit of y times unit of x"),
+        ("Derivative", "unit of y per unit of x"),
+    ]
+    for key, unit in rules:
+        if key in method.name:
+            return unit
+    return "unit of y" if method.kret in RESULTS else "see the fields of the type"
+
+
 def table_row(method: Method, forms: str) -> str:
     """Write one line of the function table."""
-    inputs = "; ".join(
-        f"`{p.name}` ({UNITS.get(p.name, 'see the C header')})" for p in method.params
-    )
-    result = RESULTS.get(method.kret, f"`{method.kret}`")
-    unit = "unit of y" if method.kret in RESULTS else "see the type"
-    return f"| `{method.name}` | {forms} | {inputs or 'none'} | {result} ({unit}) |"
+    inputs = "; ".join(f"`{p.name}` ({unit_of(method, p.name)})" for p in method.params)
+    ret = re.search(r"@return (.*?)(?=\n\s*\*\s*@|\Z)", method.doc, re.DOTALL)
+    words = " ".join(re.sub(r"\n\s*\*", " ", ret.group(1)).split()) if ret else ""
+    result = f"`{method.kret}`: {words}" if words else f"`{method.kret}`"
+    return f"| `{method.name}` | {forms} | {inputs or 'none'} | {result} ({result_unit(method)}) |"
 
 
 def page_block(methods: list[Method], functions_text: str) -> str:
@@ -267,9 +297,9 @@ def page_block(methods: list[Method], functions_text: str) -> str:
             continue
         seen.add(m.name)
         kinds = [o for o in methods if o.name == m.name]
-        forms = "`Double`" + (", `Float`" if len(kinds) > 1 else "")
+        forms = "`Double` and `Float`" if len(kinds) > 1 else "`Double`"
         if m.name.endswith(("U", "UCov", "UXq")) or m.ret == "UncertainValue":
-            forms += " with uncertainty"
+            forms += ", with uncertainty"
         if "Sorted" in m.name:
             forms += ", bulk"
         lines.append(table_row(m, forms))
