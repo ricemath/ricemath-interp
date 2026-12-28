@@ -8,3 +8,4 @@ gen_swift.py + tables + text written and runs; next Package.swift, compile, test
 Pkg compiles clean. Writing tests (Coverage, Replay, Errors, Calls, Threads), gate.sh, page next
 Replay/coverage/error tests compile. Writing CallTests+ThreadTests, gate.sh, page
 CallTests/ThreadTests written; next compile+run, gate.sh, page
+tests pass; next gate.sh, page, ruff
