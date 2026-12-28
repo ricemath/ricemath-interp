@@ -17,7 +17,8 @@ function fail(string $text): never
 function header_names(string $header): array
 {
     $pattern = '/^(?:int32_t|size_t|const char \*)\s*(rm_interp_[A-Za-z0-9_]+)\s*\(/m';
-    if (preg_match_all($pattern, $header, $found) !== 1 && $found[1] === []) {
+    $count = preg_match_all($pattern, $header, $found);
+    if (!is_int($count) || $count < 1) {
         return [];
     }
 
