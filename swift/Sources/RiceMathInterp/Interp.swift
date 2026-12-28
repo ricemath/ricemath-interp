@@ -6,7 +6,7 @@ import CRiceMathInterp
 public func cubicSplineSlopes(x: [Double], y: [Double], end: End = .notAKnot) throws -> [Double] {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     let ptr_x = try arena.input(x)
@@ -23,7 +23,7 @@ public func cubicSplineSlopes(x: [Double], y: [Double], end: End = .notAKnot) th
 public func periodicSplineSlopes(x: [Double], y: [Double]) throws -> [Double] {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     let ptr_x = try arena.input(x)
@@ -40,7 +40,7 @@ public func periodicSplineSlopes(x: [Double], y: [Double]) throws -> [Double] {
 public func pchipSlopes(x: [Double], y: [Double]) throws -> [Double] {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     let ptr_x = try arena.input(x)
@@ -56,7 +56,7 @@ public func pchipSlopes(x: [Double], y: [Double]) throws -> [Double] {
 public func akimaSlopes(x: [Double], y: [Double]) throws -> [Double] {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     let ptr_x = try arena.input(x)
@@ -72,7 +72,7 @@ public func akimaSlopes(x: [Double], y: [Double]) throws -> [Double] {
 public func makimaSlopes(x: [Double], y: [Double]) throws -> [Double] {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     let ptr_x = try arena.input(x)
@@ -88,7 +88,7 @@ public func makimaSlopes(x: [Double], y: [Double]) throws -> [Double] {
 public func cubicSplineSlopes(x: [Float], y: [Float], end: End = .notAKnot) throws -> [Float] {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     let ptr_x = try arena.input(x)
@@ -105,7 +105,7 @@ public func cubicSplineSlopes(x: [Float], y: [Float], end: End = .notAKnot) thro
 public func periodicSplineSlopes(x: [Float], y: [Float]) throws -> [Float] {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     let ptr_x = try arena.input(x)
@@ -122,7 +122,7 @@ public func periodicSplineSlopes(x: [Float], y: [Float]) throws -> [Float] {
 public func pchipSlopes(x: [Float], y: [Float]) throws -> [Float] {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     let ptr_x = try arena.input(x)
@@ -138,7 +138,7 @@ public func pchipSlopes(x: [Float], y: [Float]) throws -> [Float] {
 public func akimaSlopes(x: [Float], y: [Float]) throws -> [Float] {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     let ptr_x = try arena.input(x)
@@ -154,7 +154,7 @@ public func akimaSlopes(x: [Float], y: [Float]) throws -> [Float] {
 public func makimaSlopes(x: [Float], y: [Float]) throws -> [Float] {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     let ptr_x = try arena.input(x)
@@ -720,7 +720,7 @@ public func bsplineInterpolateKnots(t: [Double], x: [Double], y: [Double], k: In
     let arena = Arena()
     defer { arena.release() }
     let nt = t.count
-    let n = y.count
+    let n = x.count
     let nc = max(nt &- k &- 1, 0)
     let nwork = Int(rm_interp_bspline_work_len(nc, k))
     guard t.count == nt else { throw InterpError(kind: .lengthMismatch, field: "t") }
@@ -741,7 +741,7 @@ public func bsplineInterpolateKnots(t: [Double], x: [Double], y: [Double], k: In
 public func bsplineInterpolate(x: [Double], y: [Double], k: Int) throws -> BsplineInterpolateResult<Double> {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     let nt = n &+ k &+ 1
     let nc = n
     let nwork = Int(rm_interp_bspline_work_len(n, k))
@@ -762,8 +762,8 @@ public func bsplineInterpolate(x: [Double], y: [Double], k: Int) throws -> Bspli
 public func bsplineInterpolateEnd(x: [Double], y: [Double], k: Int, end: BsplineEnd = .notAKnot, left: [Double] = [], right: [Double] = []) throws -> BsplineInterpolateEndResult<Double> {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
-    let nend = right.count
+    let n = x.count
+    let nend = left.count
     let nt = end == .notAKnot ? n &+ k &+ 1 : n &+ 2 &* k
     let nc = end == .notAKnot ? n : n &+ k &- 1
     let nwork = Int(rm_interp_bspline_work_len(nc, k))
@@ -789,7 +789,7 @@ public func bsplineLeastSquares(t: [Double], x: [Double], y: [Double], k: Int) t
     let arena = Arena()
     defer { arena.release() }
     let nt = t.count
-    let n = y.count
+    let n = x.count
     let nc = max(nt &- k &- 1, 0)
     let nwork = Int(rm_interp_bspline_work_len(nc, k))
     guard t.count == nt else { throw InterpError(kind: .lengthMismatch, field: "t") }
@@ -810,7 +810,7 @@ public func bsplineLeastSquares(t: [Double], x: [Double], y: [Double], k: Int) t
 public func smoothingSplineLambda(x: [Double], y: [Double], w: [Double] = [], lambda: Double) throws -> SmoothingSplineLambdaResult<Double> {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     let nwork = Int(rm_interp_smoothing_spline_work_len(n))
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
@@ -833,7 +833,7 @@ public func smoothingSplineLambda(x: [Double], y: [Double], w: [Double] = [], la
 public func smoothingSplineSse(x: [Double], y: [Double], w: [Double] = [], target: Double) throws -> SmoothingSplineSseResult<Double> {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     let nwork = Int(rm_interp_smoothing_spline_work_len(n))
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
@@ -856,7 +856,7 @@ public func smoothingSplineSse(x: [Double], y: [Double], w: [Double] = [], targe
 public func smoothingSplineGcv(x: [Double], y: [Double], w: [Double] = [], ignored: Double) throws -> SmoothingSplineGcvResult<Double> {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     let nwork = Int(rm_interp_smoothing_spline_work_len(n))
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
@@ -983,7 +983,7 @@ public func bsplineInterpolateKnots(t: [Float], x: [Float], y: [Float], k: Int) 
     let arena = Arena()
     defer { arena.release() }
     let nt = t.count
-    let n = y.count
+    let n = x.count
     let nc = max(nt &- k &- 1, 0)
     let nwork = Int(rm_interp_bspline_work_len(nc, k))
     guard t.count == nt else { throw InterpError(kind: .lengthMismatch, field: "t") }
@@ -1004,7 +1004,7 @@ public func bsplineInterpolateKnots(t: [Float], x: [Float], y: [Float], k: Int) 
 public func bsplineInterpolate(x: [Float], y: [Float], k: Int) throws -> BsplineInterpolateResult<Float> {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     let nt = n &+ k &+ 1
     let nc = n
     let nwork = Int(rm_interp_bspline_work_len(n, k))
@@ -1025,8 +1025,8 @@ public func bsplineInterpolate(x: [Float], y: [Float], k: Int) throws -> Bspline
 public func bsplineInterpolateEnd(x: [Float], y: [Float], k: Int, end: BsplineEnd = .notAKnot, left: [Float] = [], right: [Float] = []) throws -> BsplineInterpolateEndResult<Float> {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
-    let nend = right.count
+    let n = x.count
+    let nend = left.count
     let nt = end == .notAKnot ? n &+ k &+ 1 : n &+ 2 &* k
     let nc = end == .notAKnot ? n : n &+ k &- 1
     let nwork = Int(rm_interp_bspline_work_len(nc, k))
@@ -1052,7 +1052,7 @@ public func bsplineLeastSquares(t: [Float], x: [Float], y: [Float], k: Int) thro
     let arena = Arena()
     defer { arena.release() }
     let nt = t.count
-    let n = y.count
+    let n = x.count
     let nc = max(nt &- k &- 1, 0)
     let nwork = Int(rm_interp_bspline_work_len(nc, k))
     guard t.count == nt else { throw InterpError(kind: .lengthMismatch, field: "t") }
@@ -1073,7 +1073,7 @@ public func bsplineLeastSquares(t: [Float], x: [Float], y: [Float], k: Int) thro
 public func smoothingSplineLambda(x: [Float], y: [Float], w: [Float] = [], lambda: Float) throws -> SmoothingSplineLambdaResult<Float> {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     let nwork = Int(rm_interp_smoothing_spline_work_len(n))
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
@@ -1096,7 +1096,7 @@ public func smoothingSplineLambda(x: [Float], y: [Float], w: [Float] = [], lambd
 public func smoothingSplineSse(x: [Float], y: [Float], w: [Float] = [], target: Float) throws -> SmoothingSplineSseResult<Float> {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     let nwork = Int(rm_interp_smoothing_spline_work_len(n))
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
@@ -1119,7 +1119,7 @@ public func smoothingSplineSse(x: [Float], y: [Float], w: [Float] = [], target: 
 public func smoothingSplineGcv(x: [Float], y: [Float], w: [Float] = [], ignored: Float) throws -> SmoothingSplineGcvResult<Float> {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     let nwork = Int(rm_interp_smoothing_spline_work_len(n))
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
@@ -1148,7 +1148,7 @@ public func aaaWorkLen(n: Int, maxDegree: Int) -> Int? {
 public func aaaFit(z: [Double], f: [Double], tolerance: Double, maxDegree: Int) throws -> AaaFitResult<Double> {
     let arena = Arena()
     defer { arena.release() }
-    let n = f.count
+    let n = z.count
     let nout = 3 &* maxDegree
     let nwork = Int(rm_interp_aaa_work_len(n, maxDegree))
     guard z.count == n else { throw InterpError(kind: .lengthMismatch, field: "z") }
@@ -1182,7 +1182,7 @@ public func aaaEval(fit: [Double], x: Double) throws -> Double {
 public func aaaFit(z: [Float], f: [Float], tolerance: Float, maxDegree: Int) throws -> AaaFitResult<Float> {
     let arena = Arena()
     defer { arena.release() }
-    let n = f.count
+    let n = z.count
     let nout = 3 &* maxDegree
     let nwork = Int(rm_interp_aaa_work_len(n, maxDegree))
     guard z.count == n else { throw InterpError(kind: .lengthMismatch, field: "z") }
@@ -2098,7 +2098,7 @@ public func floaterHormannWeights(x: [Double], d: Int) throws -> [Double] {
 public func barycentricRationalEval(x: [Double], y: [Double], w: [Double], t: Double, extrapolate: Extrapolate = .error) throws -> Double {
     let arena = Arena()
     defer { arena.release() }
-    let n = w.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     guard w.count == n else { throw InterpError(kind: .lengthMismatch, field: "w") }
@@ -2116,7 +2116,7 @@ public func barycentricRationalEval(x: [Double], y: [Double], w: [Double], t: Do
 public func barycentricRationalDerivative(x: [Double], y: [Double], w: [Double], t: Double, extrapolate: Extrapolate = .error) throws -> Double {
     let arena = Arena()
     defer { arena.release() }
-    let n = w.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     guard w.count == n else { throw InterpError(kind: .lengthMismatch, field: "w") }
@@ -2134,7 +2134,7 @@ public func barycentricRationalDerivative(x: [Double], y: [Double], w: [Double],
 public func floaterHormann(x: [Double], y: [Double], d: Int, t: Double, extrapolate: Extrapolate = .error) throws -> Double {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     let ptr_x = try arena.input(x)
@@ -2165,7 +2165,7 @@ public func floaterHormannWeights(x: [Float], d: Int) throws -> [Float] {
 public func barycentricRationalEval(x: [Float], y: [Float], w: [Float], t: Float, extrapolate: Extrapolate = .error) throws -> Float {
     let arena = Arena()
     defer { arena.release() }
-    let n = w.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     guard w.count == n else { throw InterpError(kind: .lengthMismatch, field: "w") }
@@ -2183,7 +2183,7 @@ public func barycentricRationalEval(x: [Float], y: [Float], w: [Float], t: Float
 public func barycentricRationalDerivative(x: [Float], y: [Float], w: [Float], t: Float, extrapolate: Extrapolate = .error) throws -> Float {
     let arena = Arena()
     defer { arena.release() }
-    let n = w.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     guard w.count == n else { throw InterpError(kind: .lengthMismatch, field: "w") }
@@ -2201,7 +2201,7 @@ public func barycentricRationalDerivative(x: [Float], y: [Float], w: [Float], t:
 public func floaterHormann(x: [Float], y: [Float], d: Int, t: Float, extrapolate: Extrapolate = .error) throws -> Float {
     let arena = Arena()
     defer { arena.release() }
-    let n = y.count
+    let n = x.count
     guard x.count == n else { throw InterpError(kind: .lengthMismatch, field: "x") }
     guard y.count == n else { throw InterpError(kind: .lengthMismatch, field: "y") }
     let ptr_x = try arena.input(x)

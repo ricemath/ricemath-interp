@@ -124,6 +124,11 @@ EXPECT: dict[tuple[str, str], str] = {
 }
 SIZE_EXPR: dict[tuple[str, str], str] = {
     ("rbf_value", "n"): "dim > 0 ? pts.count / dim : 0",
+    ("rbf_fit", "n"): "y.count",
+    ("idw_value", "n"): "y.count",
+    ("linear_nd", "ndim"): "axisLen.count",
+    ("linear_nd_grad", "ndim"): "axisLen.count",
+    ("nearest_nd", "ndim"): "axisLen.count",
 }
 
 # Swift types of integer arguments that are choices.

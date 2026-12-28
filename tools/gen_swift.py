@@ -236,7 +236,7 @@ class Builder:
         name = camel(prm.name)
         key = (self.p.base, prm.name)
         solid = [a for a in self.pending if not a[1]] or self.pending
-        source = tb.SIZE_EXPR.get(key, f"{solid[-1][0]}.count")
+        source = tb.SIZE_EXPR.get(key, f"{solid[0][0]}.count")
         self.locals.append(f"let {name} = {source}")
         for arr, opt in self.pending:
             expect = tb.EXPECT.get((self.p.base, self.cname_of(arr)), name)
