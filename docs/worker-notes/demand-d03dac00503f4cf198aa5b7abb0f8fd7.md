@@ -1,1 +1,0 @@
-- restored package.sh to use NativeDir (csproj no longer globs runtimes/); gate line already present, workflow test already updated. Not running full gate.
