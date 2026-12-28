@@ -444,8 +444,8 @@ step "C#: dotnet build (no package source), dotnet format, tests, example of csh
 require_tool dotnet
 bash csharp/tests/run.sh
 
-step "C#: dotnet pack with the C library, replay from the package of target/nuget (no other source, no library variable)"
-bash csharp/tests/package.sh
+step "C#: csharp/pack.sh: pack with the C library, check the package, replay from the package (no other source, no library variable)"
+bash csharp/pack.sh
 
 step "Java: replay from the platform jar without a library override; shutdown removes extraction"
 mkdir -p target/java/resources/META-INF target/java/tmp
