@@ -696,21 +696,23 @@ public func bsplineIntegral(t: [Double], c: [Double], k: Int, a: Double, b: Doub
 }
 
 /// t_out: nt+1; c_out: nc+1.
-public func bsplineInsertKnot(t: [Double], c: [Double], k: Int, x: Double, ntOut: Int, ncOut: Int) throws -> BsplineInsertKnotResult<Double> {
+public func bsplineInsertKnot(t: [Double], c: [Double], k: Int, x: Double) throws -> BsplineInsertKnotResult<Double> {
     let arena = Arena()
     defer { arena.release() }
     let nt = t.count
     let nc = c.count
+    let ntOut = nt &+ 1
+    let ncOut = nc &+ 1
     guard t.count == nt else { throw InterpError(kind: .lengthMismatch, field: "t") }
     guard c.count == nc else { throw InterpError(kind: .lengthMismatch, field: "c") }
     let ptr_t = try arena.input(t)
     let ptr_c = try arena.input(c)
-    let ptr_tOut: UnsafeMutablePointer<Double> = try arena.output(nt &+ 1)
-    let ptr_cOut: UnsafeMutablePointer<Double> = try arena.output(nc &+ 1)
+    let ptr_tOut: UnsafeMutablePointer<Double> = try arena.output(ntOut)
+    let ptr_cOut: UnsafeMutablePointer<Double> = try arena.output(ncOut)
     var detail = rm_interp_error_detail()
     let code = rm_interp_bspline_insert_knot(ptr_t, nt, ptr_c, nc, k, x, ptr_tOut, ntOut, ptr_cOut, ncOut, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
-    return BsplineInsertKnotResult(tOut: readArray(ptr_tOut, nt &+ 1), cOut: readArray(ptr_cOut, nc &+ 1))
+    return BsplineInsertKnotResult(tOut: readArray(ptr_tOut, ntOut), cOut: readArray(ptr_cOut, ncOut))
 }
 
 /// x/y: n; c: nc = nt-k-1; work: nwork >= rm_interp_bspline_work_len(nc, k).
@@ -957,21 +959,23 @@ public func bsplineIntegral(t: [Float], c: [Float], k: Int, a: Float, b: Float) 
 }
 
 /// t_out: nt+1; c_out: nc+1.
-public func bsplineInsertKnot(t: [Float], c: [Float], k: Int, x: Float, ntOut: Int, ncOut: Int) throws -> BsplineInsertKnotResult<Float> {
+public func bsplineInsertKnot(t: [Float], c: [Float], k: Int, x: Float) throws -> BsplineInsertKnotResult<Float> {
     let arena = Arena()
     defer { arena.release() }
     let nt = t.count
     let nc = c.count
+    let ntOut = nt &+ 1
+    let ncOut = nc &+ 1
     guard t.count == nt else { throw InterpError(kind: .lengthMismatch, field: "t") }
     guard c.count == nc else { throw InterpError(kind: .lengthMismatch, field: "c") }
     let ptr_t = try arena.input(t)
     let ptr_c = try arena.input(c)
-    let ptr_tOut: UnsafeMutablePointer<Float> = try arena.output(nt &+ 1)
-    let ptr_cOut: UnsafeMutablePointer<Float> = try arena.output(nc &+ 1)
+    let ptr_tOut: UnsafeMutablePointer<Float> = try arena.output(ntOut)
+    let ptr_cOut: UnsafeMutablePointer<Float> = try arena.output(ncOut)
     var detail = rm_interp_error_detail()
     let code = rm_interp_bspline_insert_knot_f32(ptr_t, nt, ptr_c, nc, k, x, ptr_tOut, ntOut, ptr_cOut, ncOut, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
-    return BsplineInsertKnotResult(tOut: readArray(ptr_tOut, nt &+ 1), cOut: readArray(ptr_cOut, nc &+ 1))
+    return BsplineInsertKnotResult(tOut: readArray(ptr_tOut, ntOut), cOut: readArray(ptr_cOut, ncOut))
 }
 
 /// x/y: n; c: nc = nt-k-1; work: nwork >= rm_interp_bspline_work_len(nc, k).
