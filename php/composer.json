@@ -1,0 +1,13 @@
+{
+  "name": "ricemath/interp",
+  "description": "Interpolation for PHP through the ricemath-interp C library.",
+  "type": "library",
+  "license": ["MIT", "Apache-2.0"],
+  "require": {
+    "php": ">=8.2",
+    "ext-ffi": "*"
+  },
+  "autoload": {
+    "files": ["src/Interp.php"]
+  }
+}
