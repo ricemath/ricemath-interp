@@ -203,7 +203,9 @@ def run(root: str) -> list[str]:
             faults = fence_faults(text)
             if f in KNOWN_FAULT_PAGES:
                 if not faults:
-                    errs.append(f"{f}: listed in KNOWN_FAULT_PAGES but has no fence fault; remove it")
+                    errs.append(
+                        f"{f}: listed in KNOWN_FAULT_PAGES but has no fence fault; remove it"
+                    )
             else:
                 errs += [f"{f}: {x}" for x in faults]
     return errs
