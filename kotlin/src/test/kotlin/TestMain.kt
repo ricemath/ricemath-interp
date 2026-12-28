@@ -39,7 +39,7 @@ fun coverage(header: String, tsv: String) {
     }
     val wrapper = Class.forName("com.ricemath.interp.kotlin.InterpKt")
     val methods = wrapper.methods.filter { !it.name.contains('$') }.groupBy { it.name }
-    val names = Regex("(?m)^(?:int32_t|const char \\*) rm_interp_(\\w+)\\(").findAll(File(header).readText())
+    val names = Regex("(?m)^[A-Za-z_][\\w ]*[ *]rm_interp_(\\w+)\\(").findAll(File(header).readText())
         .map { it.groupValues[1] }.toList()
     check(names.isNotEmpty(), "no function found in $header")
     val missing = mutableListOf<String>()
