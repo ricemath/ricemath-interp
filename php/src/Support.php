@@ -300,10 +300,17 @@ final class Library
         }
         foreach (self::NAMES as $name) {
             $tried[] = 'system search ' . $name;
+            set_error_handler(static function (int $severity, string $message) use (&$tried, $name): bool {
+                $tried[] = 'system search failed for ' . $name . ': ' . $message;
+
+                return true;
+            });
             try {
                 return \FFI::cdef($decl, $name);
             } catch (\Throwable $error) {
                 $tried[] = 'system search failed for ' . $name . ': ' . $error->getMessage();
+            } finally {
+                restore_error_handler();
             }
         }
         $text = 'Could not load the ricemath-interp C library. Tried: ' . implode('; ', $tried);
@@ -379,6 +386,12 @@ final class Mem
     /** @param list<float> $x @param list<float> $y @param list<float>|null $d */
     public function curve(bool $wide, array $x, array $y, ?array $d, int $extrapolate): \FFI\CData
     {
+        if (count($y) !== count($x)) {
+            throw InterpException::make(ErrorKind::LENGTH_MISMATCH, 'y', 'the length does not match');
+        }
+        if ($d !== null && count($d) !== count($x)) {
+            throw InterpException::make(ErrorKind::LENGTH_MISMATCH, 'd', 'the length does not match');
+        }
         $num = $wide ? 'float' : 'double';
         $type = $wide ? 'rm_interp_curve_f32' : 'rm_interp_curve';
         $cptr = $wide ? 'const float*' : 'const double*';
