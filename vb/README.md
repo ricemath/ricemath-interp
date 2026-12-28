@@ -99,8 +99,8 @@ Each function is a static method of the class `Interp`, with the same name and t
 | `LinearEval` | Gives you the value and the steepness of the line at one point, in one call. |
 | `LinearIntegral` | Tells you the area under the line between two points. Use it for a total, such as the distance when you know the speed. |
 | `LinearValuesSorted` | Gives you the values of a `Linear` curve at many points that are already in order. |
-| `PiecewiseCubicEval` | Gives you the value, the slope and the bend of the curve at one point, in one call. |
-| `PiecewiseCubicIntegral` | Tells you the area under the curve between two points. |
+| `CubicEval` | Gives you the value, the slope and the bend of the curve at one point, in one call. |
+| `CubicIntegral` | Tells you the area under the curve between two points. |
 | `CubicValuesSorted` | Gives you the values of a `PiecewiseCubic` curve at many points that are already in order. |
 | `CubicSplineSlopes` | Makes the slopes of the smoothest curve through your points (a cubic spline: the curve bends without a jump in its slope or its bend). Use it for smooth data without noise. |
 | `PeriodicSplineSlopes` | Makes the slopes for data that repeat, such as the hour of the day or an angle. The curve joins smoothly where the data wrap around. |
