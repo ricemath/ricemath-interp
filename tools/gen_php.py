@@ -508,16 +508,19 @@ def return_shape(  # noqa: C901, PLR0911, PLR0912
         )
         return "Smoothing", [f"$info = $mem->read({info}, 3);", text]
     if stem == "rbf_fit":
-        return "RbfModel", [
+        coef = by["coef"]
+        text = (
             "return new RbfModel("
-            f"$mem->read({by['coef'].var}, (int) {by['coef'].length}), "
+            f"$mem->read({coef.var}, (int) {coef.length}), "
             f"(float) {by['cond'].var}[0]);"
-        ]
+        )
+        return "RbfModel", [text]
     if stem == "linear_nd_grad":
-        return "Gradient", [
+        text = (
             "return new Gradient((float) "
             f"{by['out'].var}[0], $mem->read({by['grad'].var}, (int) {by['grad'].length}));"
-        ]
+        )
+        return "Gradient", [text]
     if stem == "fd_stencil_uniform":
         return "array", [
             f"$count = (int) {by['count'].var}[0];",
@@ -599,8 +602,10 @@ def emit_grid(fn: Fn, stem: str, method: str, *, wide: bool) -> str:
     prep = [
         "$mem = new Mem(Library::ffi());",
         "if (count($z) !== count($x) * count($y)) {",
-        "    throw InterpException::make(ErrorKind::LENGTH_MISMATCH, 'z', "
-        "'the length does not match');",
+        (
+            "    throw InterpException::make(ErrorKind::LENGTH_MISMATCH, 'z', "
+            "'the length does not match');"
+        ),
         "}",
         f"$grid = $mem->grid({flag}, $x, $y, $z);",
         "$detail = $mem->detail();",
@@ -743,7 +748,7 @@ def emit_generic(fn: Fn) -> str:  # noqa: C901, PLR0912, PLR0915
             if index < len(params) and params[index].name == "ndim":
                 index += 1
             continue
-        if param.name in ("extrapolate",) and not param.ptr:
+        if param.name == "extrapolate" and not param.ptr:
             php_params.append("Extrapolate $extrapolate")
             args.append("$extrapolate->value")
             index += 1
@@ -804,7 +809,7 @@ def emit_generic(fn: Fn) -> str:  # noqa: C901, PLR0912, PLR0915
             continue
         if not param.ptr and param.base in NUMS:
             var = "$" + php_var(param.name)
-            php_type = "int" if param.base != "double" and param.base != "float" else "float"
+            php_type = "int" if param.base not in {"double", "float"} else "float"
             php_params.append(f"{php_type} {var}")
             args.append(var)
             index += 1
