@@ -8,10 +8,12 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NoReturn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import gen_swift_tables as tb
+from gen_kotlin import plain_words
 from gen_swift_text import TYPES_SWIFT
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,7 +32,7 @@ PARAM = re.compile(r"^(?P<const>const )?(?P<type>\w+)(?P<ptr> \*)?\s*(?P<name>\w
 SCALARS = {"double": "Double", "float": "Float"}
 
 
-def fail(text: str) -> None:
+def fail(text: str) -> NoReturn:
     """Print the text and stop with exit code 1."""
     print(f"gen_swift: {text}", file=sys.stderr)
     sys.exit(1)
@@ -275,23 +277,24 @@ class Builder:
         prm = self.p.params[index]
         name = camel(prm.name)
         nxt = self.p.params[index + 1] if index + 1 < len(self.p.params) else None
-        sized = nxt is not None and nxt.ctype == "size_t" and not nxt.ptr
-        sized = sized and bool(LENGTH_NAME.match(nxt.name))
+        sized_by = nxt if nxt is not None and nxt.ctype == "size_t" and not nxt.ptr else None
+        if sized_by is not None and not LENGTH_NAME.match(sized_by.name):
+            sized_by = None
         key = (self.p.base, prm.name)
         expr = tb.OUT.get(key)
         elem = {"size_t": "Int", "int32_t": "Int32"}.get(prm.ctype, self.t)
-        if sized and expr is None:
-            fail(f"{self.p.name}: no length for {prm.name}")
         count = expr
-        if sized:
-            count = camel(nxt.name)
+        if sized_by is not None:
+            if expr is None:
+                fail(f"{self.p.name}: no length for {prm.name}")
+            count = camel(sized_by.name)
             self.locals.append(f"let {count} = {expr}")
             self.skip = index + 1
         self.ptrs.append(
             f"let ptr_{name}: UnsafeMutablePointer<{elem}> = try arena.output({count or 1})"
         )
         self.cargs.append(f"ptr_{name}")
-        if sized:
+        if sized_by is not None and count is not None:
             self.cargs.append(count)
         if prm.name == "work" or key in tb.HIDDEN:
             return
@@ -392,8 +395,10 @@ class Builder:
         body += self.ptrs
         if detail:
             body.append("var detail = rm_interp_error_detail()")
-        body.append(f"let code = rm_interp_{self.p.name}({', '.join(self.cargs)})")
-        body.append("guard code == 0 else { throw InterpError(code: code, detail: detail) }")
+        body.extend((
+            f"let code = rm_interp_{self.p.name}({', '.join(self.cargs)})",
+            "guard code == 0 else { throw InterpError(code: code, detail: detail) }",
+        ))
         body += self.post
         if ret:
             body.append(ret)
@@ -516,19 +521,6 @@ def table_row(bf: Built, base: str, forms: str) -> str:
     )
 
 
-def plain_words(functions_text: str) -> dict[str, str]:
-    """Map each snake_case ### header of functions.md to its In plain words text."""
-    out = {}
-    parts = re.split(r"^### +(.+?) *$", functions_text, flags=re.MULTILINE)
-    for i in range(1, len(parts) - 1, 2):
-        m = re.search(r"\*\*In plain words:\*\*[ \t]*(.+(?:\n(?!\n).+)*)", parts[i + 1])
-        if m and re.fullmatch(r"[a-z_0-9]+", parts[i]):
-            out[parts[i]] = m.group(0)
-        elif m:
-            out[parts[i]] = ""
-    return out
-
-
 def page_block(built: list[Built], functions_text: str) -> str:
     """Write the generated part of the page."""
     lines = [BEGIN, "", "| Function | Forms | Inputs, with units | Result, with unit |"]
@@ -557,11 +549,10 @@ def page_block(built: list[Built], functions_text: str) -> str:
 
 def replace_block(page: str, block: str) -> str:
     """Put the block between the two marker comments of the page."""
-    if BEGIN not in page or END not in page:
+    head, found, rest = page.partition(BEGIN)
+    if not found or END not in rest:
         fail("the page has no marker comments")
-    head = page.split(BEGIN, maxsplit=1)[0]
-    tail = page.split(END, 1)[1]
-    return head + block + tail
+    return head + block + rest.split(END, 1)[1]
 
 
 def outputs() -> dict[Path, str]:
@@ -585,8 +576,7 @@ def main(argv: list[str]) -> None:
     check = "--check" in argv
     bad = []
     for path, text in outputs().items():
-        old = path.read_text() if path.exists() else None
-        if old == text:
+        if path.exists() and path.read_text() == text:
             continue
         bad.append(str(path.relative_to(ROOT)))
         if not check:
