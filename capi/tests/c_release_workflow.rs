@@ -112,17 +112,18 @@ fn docs_have_prebuilt_section() -> Result<(), String> {
 }
 
 #[test]
-fn nuget_workflow_publishes_only_on_a_version_tag_with_pinned_actions() -> Result<(), String> {
+fn nuget_workflow_builds_only_with_pinned_actions() -> Result<(), String> {
     let w = root_file(".github/workflows/nuget.yml")?;
     for needle in [
         "tags: ['v*']",
         "workflow_dispatch:",
-        "environment: nuget",
-        "startsWith(github.ref_name, 'v')",
-        "NUGET_API_KEY is not set",
-        "--skip-duplicate",
+        "name: nuget-package",
+        "bash csharp/pack.sh target/csharp/native",
     ] {
         assert!(w.contains(needle), "nuget.yml lacks {needle}");
+    }
+    for banned in ["environment: nuget", "NUGET_API_KEY", "nuget push", "dotnet nuget push"] {
+        assert!(!w.contains(banned), "nuget.yml publishes: {banned}");
     }
     for rid in [
         "linux-x64",
