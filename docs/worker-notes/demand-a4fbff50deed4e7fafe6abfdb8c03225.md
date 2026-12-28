@@ -9,3 +9,5 @@ Pkg compiles clean. Writing tests (Coverage, Replay, Errors, Calls, Threads), ga
 Replay/coverage/error tests compile. Writing CallTests+ThreadTests, gate.sh, page
 CallTests/ThreadTests written; next compile+run, gate.sh, page
 tests pass; next gate.sh, page, ruff
+gate.sh+page done, swift gate green; running lints
+Done: swift/gate.sh green (25 tests, example), check_pages ok, check_lints ok, ruff clean. Whole tools/gate.sh not run.
