@@ -35,7 +35,7 @@ CURVE_STEMS = frozenset(
 GRID_STEMS = frozenset({"bilinear", "bicubic_slopes", "bicubic"})
 TOKEN = re.compile(r"rm_interp_[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*|\d+|.")
 PROTO = re.compile(
-    r"((?:const\s+char\s*\*|size_t|int32_t)\s+rm_interp_\w+\s*\([^;]*\);)",
+    r"((?:const\s+char\s*\*|size_t|int32_t)\s*rm_interp_\w+\s*\([^;]*\);)",
     re.DOTALL,
 )
 PARAM_RE = re.compile(
@@ -156,6 +156,16 @@ def preceding_comment(text: str, start: int) -> str:
     return " ".join(line for line in lines if line)
 
 
+def split_head(head: str) -> tuple[str, str]:
+    """Split a return type and a function name."""
+    match = re.search(r"(rm_interp_\w+)\s*$", head)
+    if match is None:
+        text = f"bad function head: {head}"
+        die(text)
+    name = match.group(1)
+    return head[: match.start()].strip(), name
+
+
 def parse_header(text: str) -> tuple[list[str], list[Fn]]:
     """Read struct typedefs and function prototypes from the C header."""
     bare = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
@@ -166,7 +176,8 @@ def parse_header(text: str) -> tuple[list[str], list[Fn]]:
     ]
     structs: list[str] = []
     seen: set[str] = set()
-    for block in re.findall(r"typedef struct \w+ \{.*?\};", "\n".join(kept), flags=re.DOTALL):
+    struct_re = r"typedef struct \w+ \{.*?\}\s*(?:\w+\s*)?;"
+    for block in re.findall(struct_re, "\n".join(kept), flags=re.DOTALL):
         name = re.search(r"typedef struct (\w+)", block)
         if name is None or name.group(1) in seen:
             continue
@@ -177,7 +188,7 @@ def parse_header(text: str) -> tuple[list[str], list[Fn]]:
         proto = " ".join(match.group(1).split())
         head, params_src = proto.split("(", 1)
         params_src = params_src.removesuffix(";").removesuffix(")").strip()
-        ret, name = head.rsplit(None, 1)
+        ret, name = split_head(head)
         functions.append(
             Fn(
                 name=name,
@@ -403,7 +414,7 @@ def call_lines(fn: Fn, args: list[str], has_detail: bool) -> list[str]:
     if not has_detail and fn.ret == "size_t":
         return [f"return (int) {call};"]
     if not has_detail and fn.ret.startswith("const char"):
-        return [f"return (string) {call};"]
+        return [f"return \\FFI::string({call});"]
     if fn.name == "rm_interp_error_kind":
         return [f"return ErrorKind::fromCode((int) {call});"]
     if len(call) <= 92:
@@ -947,7 +958,8 @@ def splice(text: str, tag: str, body: str) -> str:
     finish = text.find(end)
     if begin < 0 or finish < 0 or finish < begin:
         die(f"page marker {tag} is missing")
-    return text[: begin + len(start)] + "\n" + body.rstrip() + "\n" + text[finish:]
+    # A blank line keeps the end marker out of the last plain-words paragraph.
+    return text[: begin + len(start)] + "\n" + body.rstrip() + "\n\n" + text[finish:]
 
 
 def updated_page(functions: list[Fn]) -> str:
