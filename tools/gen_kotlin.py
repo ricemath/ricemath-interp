@@ -144,8 +144,9 @@ def parse_methods(source: str) -> list[Method]:
 def kdoc_text(text: str) -> str:
     """Change Javadoc markup into KDoc markup."""
     text = re.sub(r"\{@code ([^}]*)\}", r"`\1`", text)
-    link = re.sub(r"\{@link ([^}]*)\}", lambda m: "[" + m.group(1).replace("#", ".") + "]", text)
-    return link.replace("*/", "* /")
+    return re.sub(
+        r"\{@link ([^}]*)\}", lambda m: "[" + m.group(1).replace("#", ".") + "]", text
+    ).replace("*/", "* /")
 
 
 def kdoc(doc: str) -> str:
