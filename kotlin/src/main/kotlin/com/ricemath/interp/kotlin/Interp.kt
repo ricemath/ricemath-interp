@@ -651,7 +651,7 @@ fun bsplineInterpolateEnd(
     x: DoubleArray,
     y: DoubleArray,
     k: Int,
-    end: BsplineEnd = End.notAKnot(),
+    end: BsplineEnd = BsplineEnd.NOT_A_KNOT,
     left: DoubleArray,
     right: DoubleArray,
 ): Knots =
@@ -833,7 +833,7 @@ fun bsplineInterpolateEnd(
     x: FloatArray,
     y: FloatArray,
     k: Int,
-    end: BsplineEnd = End.notAKnot(),
+    end: BsplineEnd = BsplineEnd.NOT_A_KNOT,
     left: FloatArray,
     right: FloatArray,
 ): KnotsF32 =

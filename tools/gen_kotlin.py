@@ -21,9 +21,10 @@ HEADER = "// DO NOT EDIT: written by tools/gen_kotlin.py from the Java sources.\
 JAVA_PKG = "com.ricemath.interp"
 KEYWORDS = {"in", "is", "as", "fun", "val", "var", "when", "object", "typeof", "out"}
 DEFAULTS = {
-    "ext": "Extrapolate.ERROR",
-    "outside": "Outside.ERROR",
-    "end": "End.notAKnot()",
+    "Extrapolate": "Extrapolate.ERROR",
+    "Outside": "Outside.ERROR",
+    "End": "End.notAKnot()",
+    "BsplineEnd": "BsplineEnd.NOT_A_KNOT",
 }
 TYPES = {
     "double[]": "DoubleArray",
@@ -173,7 +174,7 @@ def drop_shorter(methods: list[Method]) -> list[Method]:
                 continue
             same = [p.jtype for p in o.params[: len(m.params)]] == [p.jtype for p in m.params]
             extra = o.params[len(m.params) :]
-            if same and all(p.name in DEFAULTS for p in extra):
+            if same and all(p.jtype in DEFAULTS for p in extra):
                 shorter = True
         if not shorter:
             keep.append(m)
@@ -184,7 +185,7 @@ def wrapper(method: Method) -> str:
     """Write the Kotlin function of one method."""
     args = []
     for p in method.params:
-        default = f" = {DEFAULTS[p.name]}" if p.name in DEFAULTS else ""
+        default = f" = {DEFAULTS[p.jtype]}" if p.jtype in DEFAULTS else ""
         args.append(f"{p.kname}: {p.ktype}{default}")
     call = ", ".join(p.kname for p in method.params)
     head = f"fun {method.name}({', '.join(args)}): {method.kret}"
