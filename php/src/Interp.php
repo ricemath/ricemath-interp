@@ -794,7 +794,7 @@ final class Interp
         $mem = new Mem(Library::ffi());
         $bT = $mem->numbers('double', $t);
         $nt = count($t);
-        $nout = (int) ($nout >=);
+        $nout = (int) (($order + 1) * ($k + 1));
         $bOut = $mem->buffer('double', $nout);
         $bSpan = $mem->scalar('size_t');
         $detail = $mem->detail();
@@ -1240,7 +1240,7 @@ final class Interp
         $mem = new Mem(Library::ffi());
         $bT = $mem->numbers('float', $t);
         $nt = count($t);
-        $nout = (int) ($nout >=);
+        $nout = (int) (($order + 1) * ($k + 1));
         $bOut = $mem->buffer('float', $nout);
         $bSpan = $mem->scalar('size_t');
         $detail = $mem->detail();
@@ -3517,7 +3517,7 @@ final class Interp
         $np = count($p);
         $out = (int) (1);
         $bOut = $mem->buffer('double', $out);
-        $ngrad = (int) ($ngrad = $ndim $partial $derivatives);
+        $ngrad = (int) ($ndim);
         $bGrad = $mem->buffer('double', $ngrad);
         $detail = $mem->detail();
         $code = $mem->ffi->rm_interp_linear_nd_grad(
@@ -3869,7 +3869,7 @@ final class Interp
         $np = count($p);
         $out = (int) (1);
         $bOut = $mem->buffer('float', $out);
-        $ngrad = (int) ($ngrad = $ndim $partial $derivatives);
+        $ngrad = (int) ($ndim);
         $bGrad = $mem->buffer('float', $ngrad);
         $detail = $mem->detail();
         $code = $mem->ffi->rm_interp_linear_nd_grad_f32(

@@ -283,6 +283,8 @@ def special_length(stem: str, name: str) -> str | None:
     table = {
         ("fd_weights", "work"): "$nNodes",
         ("fd_stencil_uniform", "out"): "$derivativeOrder + $accuracyOrder + 2",
+        ("bspline_basis_derivs", "out"): "($order + 1) * ($k + 1)",
+        ("linear_nd_grad", "grad"): "$ndim",
         ("pchip_u_xq", "work"): "3 * $nX",
         ("akima_u_xq", "work"): "3 * $nX",
         ("tricubic_slopes", "work"): "3 * max($nx, $ny, $nw)",
