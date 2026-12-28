@@ -1,0 +1,5 @@
+module CRiceMathInterp [system] {
+    header "../../../capi/include/ricemath_interp.h"
+    link "ricemath_interp_capi"
+    export *
+}
