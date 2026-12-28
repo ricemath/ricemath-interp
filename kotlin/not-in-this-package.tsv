@@ -1,0 +1,8 @@
+fd_stencil_uniform_f32	The Java package has the double form only: the function takes no input array, so a float form has the same arguments.
+bspline_work_len	The Java package makes the work arrays itself, so it has no call that gives their length.
+smoothing_spline_work_len	The Java package makes the work arrays itself, so it has no call that gives their length.
+aaa_work_len	The Java package makes the work arrays itself, so it has no call that gives their length.
+tricubic_slopes_len	The Java package makes the work arrays itself, so it has no call that gives their length.
+rbf_tail_len	The Java package makes the work arrays itself, so it has no call that gives their length.
+rbf_coef_len	The Java package makes the work arrays itself, so it has no call that gives their length.
+rbf_work_len	The Java package makes the work arrays itself, so it has no call that gives their length.
