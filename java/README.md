@@ -433,18 +433,19 @@ The output is `0.25`.
 | `double barycentricRationalDerivative(double[] x, double[] y, double[] w, double t, Extrapolate ext)` | the first derivative at `t` |
 | `double floaterHormann(double[] x, double[] y, int d, double t, Extrapolate ext)` | the value at `t`, weights made inside |
 
-6.250000
+Each call has an overload for `float[]` (single precision). `ext` is `Extrapolate.ERROR` or `Extrapolate.END_PIECE`.
+
+**Example:**
+
 ```java
 System.out.printf("%.6f%n", Interp.floaterHormann(new double[]{0, 1, 2, 3, 4}, new double[]{0, 1, 4, 9, 16}, 4, 2.5, Extrapolate.ERROR));
 ```
 
-**Example:**
-
-Each call has an overload for `float[]` (single precision). `ext` is `Extrapolate.ERROR` or `Extrapolate.END_PIECE`.
-
 ```text
-Errors throw `InterpException`, as the other calls do. The tests are in `java/src/test/java/RationalTest.java`.
+6.250000
 ```
+
+Errors throw `InterpException`, as the other calls do. The tests are in `java/src/test/java/RationalTest.java`.
 
 ### Grids in 3 and more dimensions
 
