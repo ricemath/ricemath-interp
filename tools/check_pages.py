@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 
 BASE = "https://github.com/ricemath/ricemath-interp/blob/main/"
-UC = "docs/pages/under-construction.md#"
 _LANGS = [
     ("Rust", "README.md"),
     ("Go", "go/README.md"),
@@ -19,15 +18,15 @@ _LANGS = [
     ("Perl", "docs/perl.md"),
     ("Java", "java/README.md"),
     ("Ada", "docs/ada.md"),
-    ("Kotlin (under construction)", UC + "kotlin"),
+    ("Kotlin", "kotlin/README.md"),
     ("Fortran", "fortran/README.md"),
     ("COBOL", "cobol/README.md"),
     ("MATLAB and Octave", "docs/matlab.md"),
     ("C# and .NET", "csharp/README.md"),
     ("Excel", "docs/excel.md"),
-    ("PHP (under construction)", UC + "php"),
-    ("Swift (under construction)", UC + "swift"),
-    ("Visual Basic (under construction)", UC + "vb"),
+    ("PHP", "php/README.md"),
+    ("Swift", "swift/README.md"),
+    ("Visual Basic", "vb/README.md"),
 ]
 LANGUAGES_LINE = "**Languages:** " + " | ".join(f"[{n}]({BASE}{p})" for n, p in _LANGS)
 FOOTER = (
@@ -61,7 +60,12 @@ PAGES = [
     "csharp/README.md",
     "fortran/README.md",
     "cobol/README.md",
+    "kotlin/README.md",
+    "php/README.md",
+    "swift/README.md",
+    "vb/README.md",
 ]
+PREP = "<!-- package: in preparation -->"
 # Pages that must have a section, or a "Not in this language" name, for each function that
 # functions.md documents under a #### header too.
 DEEP_PAGES = (
@@ -142,7 +146,7 @@ def check_page(
     if base not in NO_NOTES and not re.search(r"^## Release notes\s*$", text, re.MULTILINE):
         errs.append(f"{path}: ## Release notes is missing")
     errs += [f"{path}: banned text '{w}'" for w in BANNED if w in outside_notes(text)]
-    if base in NO_NOTES:
+    if base in NO_NOTES or PREP in text:
         return errs
     if deep is not None and path in DEEP_PAGES:
         return errs + check_plain(path, text, deep, deep=True)
@@ -227,6 +231,10 @@ def self_test() -> None:
     cpage = good.replace("### FooBar", "### Zed")
     assert check_page("cobol/README.md", cpage, fs, ds), "cobol page misses a deep function"
     assert "cobol/README.md" in DEEP_PAGES
+    prep = good.replace("### FooBar", "### Zed").replace("# T\n", f"# T\n\n{PREP}\n", 1)
+    assert not check_page("kotlin/README.md", prep, fs), "in-preparation page has no fault"
+    assert check_page("kotlin/README.md", prep.replace(PREP, ""), fs), "no line, no function text"
+    assert check_page("kotlin/README.md", prep.replace("## Release notes", "## N"), fs)
     print("self-test ok")
 
 
