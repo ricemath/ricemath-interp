@@ -6,3 +6,4 @@ Design: arena-based mechanical wrappers, tables for out lengths; fixtures replay
 wrote tools/gen_swift_tables.py; now gen_swift.py
 gen_swift.py + tables + text written and runs; next Package.swift, compile, tests, gate, page
 Pkg compiles clean. Writing tests (Coverage, Replay, Errors, Calls, Threads), gate.sh, page next
+Replay/coverage/error tests compile. Writing CallTests+ThreadTests, gate.sh, page

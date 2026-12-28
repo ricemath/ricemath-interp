@@ -121,7 +121,7 @@ public struct InterpError: Error, Sendable, CustomStringConvertible {
         self.index = detail.set & 4 != 0 ? detail.index : nil
     }
 
-    init(kind: ErrorKind, field: String) {
+    public init(kind: ErrorKind, field: String) {
         self.kind = kind
         self.code = 0
         self.position = nil
