@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 // DO NOT EDIT. tools/gen_php.py writes this file.
-require_once __DIR__ . '/Support.php';
-
 namespace RiceMath\Interp;
+
+require_once __DIR__ . '/Support.php';
 
 /** Static calls of the C library. */
 final class Interp

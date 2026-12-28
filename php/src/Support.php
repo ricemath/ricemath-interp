@@ -203,7 +203,7 @@ final class InterpException extends \RuntimeException
 {
     public function __construct(
         public readonly ErrorKind $kind,
-        public readonly int $code,
+        int $code,
         public readonly int $position,
         public readonly int $set,
         public readonly int $expected,
@@ -221,7 +221,7 @@ final class InterpException extends \RuntimeException
         if ($reason !== '') {
             $text .= ': ' . $reason;
         }
-        parent::__construct($text);
+        parent::__construct($text, $code);
     }
 
     public static function fromDetail(\FFI $ffi, int $code, \FFI\CData $detail): self
