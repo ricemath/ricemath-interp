@@ -122,7 +122,12 @@ fn nuget_workflow_builds_only_with_pinned_actions() -> Result<(), String> {
     ] {
         assert!(w.contains(needle), "nuget.yml lacks {needle}");
     }
-    for banned in ["environment: nuget", "NUGET_API_KEY", "nuget push", "dotnet nuget push"] {
+    for banned in [
+        "environment: nuget",
+        "NUGET_API_KEY",
+        "nuget push",
+        "dotnet nuget push",
+    ] {
         assert!(!w.contains(banned), "nuget.yml publishes: {banned}");
     }
     for rid in [
