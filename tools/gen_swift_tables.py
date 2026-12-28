@@ -74,6 +74,7 @@ OUT: dict[tuple[str, str], str] = {
     ("tricubic_slopes", "work"): "3 &* max(nx, ny, nw)",
     ("tricubic_slopes", "slopes"): "Int(rm_interp_tricubic_slopes_len(nx, ny, nw))",
     ("tricubic", "out"): "4",
+    ("linear3", "out"): "4",
     ("rbf_fit", "work"): "Int(rm_interp_rbf_work_len(kernel.rawValue, dim, n))",
     ("rbf_fit", "coef"): "Int(rm_interp_rbf_coef_len(kernel.rawValue, dim, n))",
 }
@@ -93,6 +94,7 @@ FIELDS: dict[tuple[str, str], tuple[str, list[str]]] = {
     ("bilinear", "out"): ("Surface", ["value", "dx", "dy"]),
     ("bicubic", "out"): ("Surface", ["value", "dx", "dy"]),
     ("tricubic", "out"): ("Surface3", ["value", "dx", "dy", "dw"]),
+    ("linear3", "out"): ("Surface3", ["value", "dx", "dy", "dw"]),
     ("derivative_at_u", "out"): ("UncertainValue", ["value", "uncertainty"]),
 }
 for _name in ("linear_u", "linear_u_cov", "linear_u_xq", "cubic_u", "cubic_u_cov", "cubic_u_xq"):

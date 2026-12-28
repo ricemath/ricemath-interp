@@ -2285,7 +2285,7 @@ public func linearNdGrad(axes: [Double], axisLen: [Int], z: [Double], p: [Double
 }
 
 /// p: 3 values; out: 4 values (value, d/dx, d/dy, d/dw). z[(i*ny + j)*nw + k].
-public func linear3(x: [Double], y: [Double], w: [Double], z: [Double], p: [Double], outside: Outside = .error) throws -> Double {
+public func linear3(x: [Double], y: [Double], w: [Double], z: [Double], p: [Double], outside: Outside = .error) throws -> Surface3<Double> {
     let arena = Arena()
     defer { arena.release() }
     let nx = x.count
@@ -2302,11 +2302,12 @@ public func linear3(x: [Double], y: [Double], w: [Double], z: [Double], p: [Doub
     let ptr_w = try arena.input(w)
     let ptr_z = try arena.input(z)
     let ptr_p = try arena.input(p)
-    let ptr_out: UnsafeMutablePointer<Double> = try arena.output(1)
+    let ptr_out: UnsafeMutablePointer<Double> = try arena.output(4)
     var detail = rm_interp_error_detail()
     let code = rm_interp_linear3(ptr_x, nx, ptr_y, ny, ptr_w, nw, ptr_z, nz, ptr_p, outside.rawValue, ptr_out, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
-    return ptr_out.pointee
+    let v_out = readArray(ptr_out, 4)
+    return Surface3(value: v_out[0], dx: v_out[1], dy: v_out[2], dw: v_out[3])
 }
 
 /// Value of the nearest knot; out: 1.
@@ -2490,7 +2491,7 @@ public func linearNdGrad(axes: [Float], axisLen: [Int], z: [Float], p: [Float], 
 }
 
 /// p: 3 values; out: 4 values (value, d/dx, d/dy, d/dw). z[(i*ny + j)*nw + k].
-public func linear3(x: [Float], y: [Float], w: [Float], z: [Float], p: [Float], outside: Outside = .error) throws -> Float {
+public func linear3(x: [Float], y: [Float], w: [Float], z: [Float], p: [Float], outside: Outside = .error) throws -> Surface3<Float> {
     let arena = Arena()
     defer { arena.release() }
     let nx = x.count
@@ -2507,11 +2508,12 @@ public func linear3(x: [Float], y: [Float], w: [Float], z: [Float], p: [Float], 
     let ptr_w = try arena.input(w)
     let ptr_z = try arena.input(z)
     let ptr_p = try arena.input(p)
-    let ptr_out: UnsafeMutablePointer<Float> = try arena.output(1)
+    let ptr_out: UnsafeMutablePointer<Float> = try arena.output(4)
     var detail = rm_interp_error_detail()
     let code = rm_interp_linear3_f32(ptr_x, nx, ptr_y, ny, ptr_w, nw, ptr_z, nz, ptr_p, outside.rawValue, ptr_out, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
-    return ptr_out.pointee
+    let v_out = readArray(ptr_out, 4)
+    return Surface3(value: v_out[0], dx: v_out[1], dy: v_out[2], dw: v_out[3])
 }
 
 /// Value of the nearest knot; out: 1.

@@ -128,7 +128,7 @@ final class CallTests: XCTestCase {
         let a = [0.0, 1.0, 2.0]
         var cube: [Double] = []
         for i in 0..<3 { for j in 0..<3 { for k in 0..<3 { cube.append(Double(i + j + k)) } } }
-        assertNear(try linear3(x: a, y: a, w: a, z: cube, p: [0.5, 0.5, 0.5]), 1.5, 1e-12, "linear3")
+        assertNear(try linear3(x: a, y: a, w: a, z: cube, p: [0.5, 0.5, 0.5]).value, 1.5, 1e-12, "linear3")
         let sl = try tricubicSlopes(x: a, y: a, w: a, z: cube)
         XCTAssertEqual(Optional(sl.count), tricubicSlopesLen(nx: 3, ny: 3, nw: 3))
         let t = try tricubic(x: a, y: a, w: a, z: cube, slopes: sl, p: [0.5, 0.5, 0.5])
