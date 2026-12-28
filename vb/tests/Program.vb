@@ -37,10 +37,10 @@ Module Program
     End Function
 
     ' Reads a table of the fixture folder: one dictionary for each row.
-    Private Function Read(file As String) As List(Of Dictionary(Of String, String))
+    Private Function Read(tsvPath As String) As List(Of Dictionary(Of String, String))
         Dim rows As New List(Of Dictionary(Of String, String))
         Dim header As String() = Nothing
-        For Each line As String In File.ReadAllLines(file)
+        For Each line As String In File.ReadAllLines(tsvPath)
             If line.StartsWith("#", StringComparison.Ordinal) OrElse line.Trim().Length = 0 Then Continue For
             Dim cells As String() = line.Split(vbTab(0))
             If header Is Nothing Then
