@@ -304,20 +304,20 @@ def special_length(stem: str, name: str) -> str | None:
 def length_of(stem: str, name: str, lengths: dict[str, str]) -> str:
     """Return the PHP length of one buffer."""
     chosen = special_length(stem, name)
-    if chosen is not None:
-        return chosen
-    if name in lengths:
+    if chosen is None and name in lengths:
         try:
-            return compile_expr(lengths[name])
+            chosen = compile_expr(lengths[name])
         except re.error:
-            return "MISSING"
-    if stem.startswith("smoothing_spline_") and name in ("fit", "slopes"):
-        return "$n"
-    if name == "info":
-        return "3"
-    if name == "out":
-        return "1"
-    return "MISSING"
+            chosen = "MISSING"
+    if chosen is None and stem.startswith("smoothing_spline_") and name in {"fit", "slopes"}:
+        chosen = "$n"
+    if chosen is None and name == "info":
+        chosen = "3"
+    if chosen is None and name == "out":
+        chosen = "1"
+    if chosen is None:
+        chosen = "MISSING"
+    return chosen
 
 
 def is_work(name: str, phrase: str) -> bool:
@@ -407,7 +407,7 @@ def signature(method: str, php_params: list[str], ret: str) -> list[str]:
     return lines
 
 
-def call_lines(fn: Fn, args: list[str], has_detail: bool) -> list[str]:
+def call_lines(fn: Fn, args: list[str], *, has_detail: bool) -> list[str]:
     """Return the lines that call the C function."""
     packed = ", ".join(args)
     call = f"$mem->ffi->{fn.name}({packed})"
@@ -428,7 +428,9 @@ def call_lines(fn: Fn, args: list[str], has_detail: bool) -> list[str]:
     return lines
 
 
-def return_shape(stem: str, outs: list[Out], fn: Fn) -> tuple[str, list[str]]:
+def return_shape(  # noqa: C901, PLR0911, PLR0912
+    stem: str, outs: list[Out], fn: Fn
+) -> tuple[str, list[str]]:
     """Return the PHP type and the lines that build the result."""
     names = {out.name for out in outs}
     by = {out.name: out for out in outs}
@@ -531,7 +533,7 @@ def return_shape(stem: str, outs: list[Out], fn: Fn) -> tuple[str, list[str]]:
     return "Parts", [f"return new Parts([{parts}]);"]
 
 
-def emit_curve(fn: Fn, stem: str, method: str, wide: bool) -> str:
+def emit_curve(fn: Fn, stem: str, method: str, *, wide: bool) -> str:
     """Build a PHP method for a curve call."""
     num = "float" if wide else "double"
     flag = "true" if wide else "false"
@@ -575,13 +577,13 @@ def emit_curve(fn: Fn, stem: str, method: str, wide: bool) -> str:
     _ret, tail = return_shape(stem, outs, fn)
     lines = [doc_line(fn), *signature(method, params, ret), "    {"]
     lines.extend(f"        {line}" for line in prep)
-    lines.extend(f"        {line}" for line in call_lines(fn, args, True))
+    lines.extend(f"        {line}" for line in call_lines(fn, args, has_detail=True))
     lines.extend(f"        {line}" for line in tail)
     lines.append("    }")
     return "\n".join(lines)
 
 
-def emit_grid(fn: Fn, stem: str, method: str, wide: bool) -> str:
+def emit_grid(fn: Fn, stem: str, method: str, *, wide: bool) -> str:
     """Build a PHP method for a 2-D grid call."""
     num = "float" if wide else "double"
     flag = "true" if wide else "false"
@@ -637,7 +639,7 @@ def emit_grid(fn: Fn, stem: str, method: str, wide: bool) -> str:
         tail = ["return new Surface((float) $bOut[0], (float) $bOut[1], (float) $bOut[2]);"]
     lines = [doc_line(fn), *signature(method, params, ret), "    {"]
     lines.extend(f"        {line}" for line in prep)
-    lines.extend(f"        {line}" for line in call_lines(fn, args, True))
+    lines.extend(f"        {line}" for line in call_lines(fn, args, has_detail=True))
     lines.extend(f"        {line}" for line in tail)
     lines.append("    }")
     return "\n".join(lines)
@@ -682,7 +684,7 @@ def emit_input_group(
     args.append(size_var)
 
 
-def emit_generic(fn: Fn) -> str:
+def emit_generic(fn: Fn) -> str:  # noqa: C901, PLR0912, PLR0915
     """Build a PHP method from the C parameter list."""
     stem, method, _wide = method_of(fn.name)
     lengths = comment_lengths(fn.comment)
@@ -803,7 +805,7 @@ def emit_generic(fn: Fn) -> str:
     ret, tail = return_shape(stem, outs, fn)
     lines = [doc_line(fn), *signature(method, php_params, ret), "    {"]
     lines.extend(f"        {line}" for line in body)
-    lines.extend(f"        {line}" for line in call_lines(fn, args, has_detail))
+    lines.extend(f"        {line}" for line in call_lines(fn, args, has_detail=has_detail))
     lines.extend(f"        {line}" for line in tail)
     lines.append("    }")
     text = "\n".join(lines)
@@ -816,9 +818,9 @@ def emit_method(fn: Fn) -> str:
     """Build the PHP method of one C function."""
     stem, method, wide = method_of(fn.name)
     if stem in CURVE_STEMS:
-        return emit_curve(fn, stem, method, wide)
+        return emit_curve(fn, stem, method, wide=wide)
     if stem in GRID_STEMS:
-        return emit_grid(fn, stem, method, wide)
+        return emit_grid(fn, stem, method, wide=wide)
     return emit_generic(fn)
 
 
@@ -979,10 +981,14 @@ def plan(functions: list[Fn]) -> None:
     print(f"count {len(functions)}")
 
 
-def write_or_check(files: dict[Path, str], check: bool) -> None:
+def write_or_check(files: dict[Path, str], *, check: bool) -> None:
     """Write the generated files, or fail when they differ."""
     if check:
-        bad = [str(path.relative_to(ROOT)) for path, text in files.items() if path.read_text() != text]
+        bad = [
+            str(path.relative_to(ROOT))
+            for path, text in files.items()
+            if path.read_text() != text
+        ]
         if bad:
             die("generated files differ: " + ", ".join(bad))
         print(f"php generator check ok ({len(files)} files)")
@@ -997,7 +1003,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     """Read the command line."""
     parser = argparse.ArgumentParser(description="Generate the PHP package sources.")
     parser.add_argument("--check", action="store_true", help="Fail when a generated file differs.")
-    parser.add_argument("--plan", action="store_true", help="Print the function list and do not write.")
+    parser.add_argument(
+        "--plan",
+        action="store_true",
+        help="Print the function list and do not write.",
+    )
     return parser.parse_args(argv)
 
 
@@ -1013,7 +1023,7 @@ def main(argv: list[str] | None = None) -> None:
         INTERP: interp_php(functions),
         PAGE: updated_page(functions),
     }
-    write_or_check(files, args.check)
+    write_or_check(files, check=args.check)
 
 
 if __name__ == "__main__":
