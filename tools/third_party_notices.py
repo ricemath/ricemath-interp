@@ -19,7 +19,10 @@ The permission notice is the MIT text of LICENSE-MIT."""
 def tree(folder: Path) -> str:
     """Return one line for each crate the workspace in folder links."""
     return subprocess.run(
-        ["/usr/bin/env", "cargo", "tree", "--workspace", "--edges=normal,no-proc-macro", "--prefix=none", "--locked", "--offline"],
+        [
+            "/usr/bin/env", "cargo", "tree", "--workspace", "--edges=normal,no-proc-macro",
+            "--prefix=none", "--locked", "--offline",
+        ],
         cwd=folder, capture_output=True, text=True, check=True,
     ).stdout
 
@@ -45,7 +48,9 @@ def compiled_crates() -> dict[tuple[str, str], tuple[str, Path]]:
             key = (package["name"], package["version"])
             own = package["source"] is None or package["name"].startswith("ricemath")
             if not own and (key[0], "v" + key[1]) in used:
-                found[key] = (package["license"] or "see the text", Path(package["manifest_path"]).parent)
+                found[key] = (
+                    package["license"] or "see the text", Path(package["manifest_path"]).parent,
+                )
     return found
 
 
@@ -54,7 +59,8 @@ def licence_text(folder: Path) -> str:
     names = ("LICEN", "COPY", "NOTICE")
     files = sorted(p for p in folder.iterdir() if p.is_file() and p.name.upper().startswith(names))
     if not files:
-        raise SystemExit(f"third_party_notices: {folder.name} has no licence file; add its text by hand")
+        msg = f"third_party_notices: {folder.name} has no licence file; add its text by hand"
+        raise SystemExit(msg)
     chosen = [p for p in files if "MIT" in p.name.upper()] or files
     return "\n\n".join(p.read_text(encoding="utf-8").strip() for p in chosen)
 
@@ -62,7 +68,12 @@ def licence_text(folder: Path) -> str:
 def notice() -> str:
     """Return NOTICE with a new last section."""
     head = (ROOT / "NOTICE").read_text(encoding="utf-8").split(MARK)[0].rstrip()
-    head = head.replace("libm (Rust crate), the only dependency, MIT OR Apache-2.0 (its own licence files ship with\n   the crate).", "libm (Rust crate), the only dependency, MIT (see the licence text in the final section).")
+    head = head.replace(
+        "libm (Rust crate), the only dependency, MIT OR Apache-2.0 "
+        "(its own licence files ship with\n"
+        "   the crate).",
+        "libm (Rust crate), the only dependency, MIT (see the licence text in the final section).",
+    )
     parts = [MARK, STD]
     for (name, version), (licence, folder) in sorted(compiled_crates().items()):
         parts.append(f"---- {name} {version} ({licence}) ----\n\n{licence_text(folder)}")
