@@ -76,6 +76,10 @@ DEEP_PAGES = (
     "cobol/README.md",
 )
 NO_NOTES = ("functions.md", "under-construction.md")
+# Pages that still have a fence fault on the base; remove a page from this list once it is repaired.
+KNOWN_FAULT_PAGES = ("docs/perl.md",)
+FENCE = re.compile(r"^```(\w*)[^\n]*\n(.*?)^```", re.MULTILINE | re.DOTALL)
+NUMBER_LINE = re.compile(r"[-+]?\d[\d.,eE+-]*")
 
 
 def norm(name: str) -> str:
@@ -153,6 +157,18 @@ def check_page(
     return errs + check_plain(path, text, fsecs)
 
 
+def fence_faults(text: str) -> list[str]:
+    """Find a number line directly before a code block, and a text block with 'The tests are in'."""
+    errs = []
+    for m in FENCE.finditer(text):
+        before = text[: m.start()].split("\n")
+        if len(before) >= 2 and NUMBER_LINE.fullmatch(before[-2].strip()):
+            errs.append(f"number line before a code block: {before[-2].strip()!r}")
+        if m.group(1) == "text" and "The tests are in" in m.group(2):
+            errs.append("text block holds 'The tests are in'")
+    return errs
+
+
 def check_plain(path: str, text: str, fsecs: dict[str, str], *, deep: bool = False) -> list[str]:
     """Check that the page keeps the In plain words text of each function it documents."""
     errs = []
@@ -182,7 +198,16 @@ def run(root: str) -> list[str]:
     )
     for f in dict.fromkeys(files):
         if (top / f).is_file():
-            errs += check_page(f, (top / f).read_text(), fsecs, deep)
+            text = (top / f).read_text()
+            errs += check_page(f, text, fsecs, deep)
+            faults = fence_faults(text)
+            if f in KNOWN_FAULT_PAGES:
+                if not faults:
+                    errs.append(
+                        f"{f}: listed in KNOWN_FAULT_PAGES but has no fence fault; remove it"
+                    )
+            else:
+                errs += [f"{f}: {x}" for x in faults]
     return errs
 
 
@@ -235,6 +260,13 @@ def self_test() -> None:
     assert not check_page("kotlin/README.md", prep, fs), "in-preparation page has no fault"
     assert check_page("kotlin/README.md", prep.replace(PREP, ""), fs), "no line, no function text"
     assert check_page("kotlin/README.md", prep.replace("## Release notes", "## N"), fs)
+    fence_good = "Output:\n\n```text\n6.25\n```\n\nThe tests are in the folder.\n"
+    assert not fence_faults(fence_good), fence_faults(fence_good)
+    num_bad = "**Example:**\n\n6.25\n```python\nprint(1)\n```\n"
+    assert fence_faults(num_bad), "number line before code block is not found"
+    tests_bad = "```text\nThe tests are in `x.py`.\n```\n"
+    assert fence_faults(tests_bad), "'The tests are in' in a text block is not found"
+    assert not fence_faults("```python\n42\n```\n"), "a number inside a code block is a fault"
     print("self-test ok")
 
 

@@ -256,19 +256,20 @@ The routines `rm_linear_eval` and `rm_cubic_eval` give the value and the slopes 
 | `rm_barycentric_rational_derivative(x, y, w, t, v, extrapolate)` | status; `v` is the first derivative |
 | `rm_floater_hormann(x, y, d, t, v, extrapolate)` | status; `v` is the value, weights made inside |
 
-6.250000
+Each function has an `_f32` version for `real(c_float)`. `extrapolate` is an optional `logical`; the default is `.false.`.
+
+**Example:**
+
 ```fortran
 status = rm_floater_hormann([0d0, 1d0, 2d0, 3d0, 4d0], [0d0, 1d0, 4d0, 9d0, 16d0], 4, 2.5d0, v)
 print '(f0.6)', v
 ```
 
-**Example:**
-
-Each function has an `_f32` version for `real(c_float)`. `extrapolate` is an optional `logical`; the default is `.false.`.
-
 ```text
-A function returns 0 when it works. Compare `iand(status, 255)` with `rm_outside_grid` or `rm_invalid_input`. The tests are in `fortran/test/rational.f90`.
+6.250000
 ```
+
+A function returns 0 when it works. Compare `iand(status, 255)` with `rm_outside_grid` or `rm_invalid_input`. The tests are in `fortran/test/rational.f90`.
 
 ## More functions
 
