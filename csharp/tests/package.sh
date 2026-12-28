@@ -23,11 +23,10 @@ if [ -z "${PACKAGE_ONLY:-}" ]; then
     *) echo "FAIL: platform $(uname -s)-$(uname -m) has no package runtime" >&2; exit 1 ;;
   esac
   test -f "target/release/$file" || { echo "FAIL: target/release/$file is not built" >&2; exit 1; }
-  rm -rf csharp/src/runtimes "$NUGET"
-  mkdir -p "csharp/src/runtimes/$rid/native"
-  cp "target/release/$file" "csharp/src/runtimes/$rid/native/$file"
-  dotnet pack csharp/src -c Release --nologo -v q -o "$NUGET" --artifacts-path "$OUT/pack"
-  rm -rf csharp/src/runtimes
+  rm -rf "$NUGET" "$OUT/native"
+  mkdir -p "$OUT/native/$rid/native"
+  cp "target/release/$file" "$OUT/native/$rid/native/$file"
+  dotnet pack csharp/src -c Release --nologo -v q -o "$NUGET" --artifacts-path "$OUT/pack" -p:NativeDir="$PWD/$OUT/native"
 fi
 
 package="$NUGET/RiceMath.Interp.$version.nupkg"
