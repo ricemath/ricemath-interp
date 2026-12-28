@@ -207,6 +207,7 @@ Each C function has a static method of the class `Interp`. A float method uses t
 ### bicubic
 
 **In plain words:** Tells you the height of a smooth surface at one point when you know the heights on a grid. Use it when a surface with creases is not good enough.
+
 <!-- /gen:plain -->
 
 ## Function table
@@ -229,6 +230,9 @@ Each function has one row. The float form and the uncertain forms share that row
 | `rm_interp_cubic_eval`, `rm_interp_cubic_eval_f32` | the arguments of the C call | the value that the C library returns |
 | `rm_interp_cubic_integral`, `rm_interp_cubic_integral_f32` | the arguments of the C call | the value that the C library returns |
 | `rm_interp_error_kind` | the arguments of the C call | the value that the C library returns |
+| `rm_interp_error_kind_name` | the arguments of the C call | the value that the C library returns |
+| `rm_interp_status_name` | the arguments of the C call | the value that the C library returns |
+| `rm_interp_version` | the arguments of the C call | the value that the C library returns |
 | `rm_interp_linear_values_sorted`, `rm_interp_linear_values_sorted_f32` | - `line`: the `Linear` object. - `t`: the points, finite and in order from small to large; same unit as the knots. - `out`: the output buffer, with the same length as `t`. | Nothing (`Ok`); the values are in `out`. |
 | `rm_interp_cubic_values_sorted`, `rm_interp_cubic_values_sorted_f32` | - `c`: the `PiecewiseCubic` object. - `t`: the points, finite and in order from small to large; same unit as the knots. - `out`: the output buffer, with the same length as `t`. | Nothing (`Ok`); the values are in `out`. |
 | `rm_interp_bilinear`, `rm_interp_bilinear_f32` | - `x`: the knots in the first direction, at least 2, finite, increasing. - `y`: the knots in the second direction, at least 2, finite, increasing. - `z`: the values, `x.len() * y.len()` numbers, all finite. - `p`: the point, a pair `[x, y]`, finite. - `extrapolate`: what to do for a point outside the knots, `Extrapolate::Error` (give an error) or `Extrapolate::EndPiece` (continue the end piece). | Three numbers: the value, the slope in the `x` direction, the slope in the `y` direction. |
@@ -283,6 +287,7 @@ Each function has one row. The float form and the uncertain forms share that row
 | `rm_interp_rbf_fit`, `rm_interp_rbf_fit_f32` | - `kernel`: the kernel. - `dim`: 1, 2 or 3. - `pts`: the coordinates, `n * dim` numbers, one point after the other. - `y`: the `n` values. - `shape`: for `Gaussian` and `Multiquadric`, a number above 0 (1 / length). The other kernels ignore it. - `smoothing`: 0 or more. 0 makes the surface pass through every point; a larger number smooths it. - `work`: scratch memory of `rbf_work_len` numbers. - `coef`: the output, `rbf_coef_len` numbers. | An estimate of the condition number. A large number means the result is less exact. |
 | `rm_interp_rbf_value`, `rm_interp_rbf_value_f32` | - `kernel`, `dim`, `pts`, `shape`: the same as for `rbf_fit`. - `coef`: the numbers that `rbf_fit` made. - `p`: the point, `dim` numbers. | One number, in the unit of `y`. Outside the points the surface is extended and can be far from the truth. |
 | `rm_interp_idw_value`, `rm_interp_idw_value_f32` | - `dim`: 1, 2 or 3. - `pts`, `y`: the points and values. - `power`: a whole number of 1 or more; 2 is usual. - `p`: the point. | One number between the smallest and the largest `y`. At a data point it is that value. |
+
 <!-- /gen:table -->
 
 ## Release notes

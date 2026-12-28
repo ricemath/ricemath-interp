@@ -1,6 +1,13 @@
 /* DO NOT EDIT. tools/gen_php.py writes this file. */
 /* Declarations for FFI. Each type is here one time. */
 
+typedef struct rm_interp_error_detail { int32_t code; uint32_t set; uint64_t expected; uint64_t found; uint64_t index; double expected_value; double found_value; char field[32]; char reason[128]; } rm_interp_error_detail;
+typedef struct rm_interp_curve { const double *x; const double *y; const double *d; size_t n; int32_t extrapolate; } rm_interp_curve;
+typedef struct rm_interp_end { int32_t kind; double left; double right; } rm_interp_end;
+typedef struct rm_interp_grid2 { const double *x; size_t nx; const double *y; size_t ny; const double *z; } rm_interp_grid2;
+typedef struct rm_interp_curve_f32 { const float *x; const float *y; const float *d; size_t n; int32_t extrapolate; } rm_interp_curve_f32;
+typedef struct rm_interp_end_f32 { int32_t kind; float left; float right; } rm_interp_end_f32;
+typedef struct rm_interp_grid2_f32 { const float *x; size_t nx; const float *y; size_t ny; const float *z; } rm_interp_grid2_f32;
 
 int32_t rm_interp_cubic_spline_slopes(const double *x, const double *y, size_t n, rm_interp_end end, double *work, double *d, rm_interp_error_detail *detail);
 int32_t rm_interp_periodic_spline_slopes(const double *x, const double *y, size_t n, double *work, double *d, rm_interp_error_detail *detail);
@@ -27,6 +34,9 @@ int32_t rm_interp_linear_integral_f32(const rm_interp_curve_f32 *curve, float a,
 int32_t rm_interp_cubic_eval_f32(const rm_interp_curve_f32 *curve, float t, float *out, rm_interp_error_detail *detail);
 int32_t rm_interp_cubic_integral_f32(const rm_interp_curve_f32 *curve, float a, float b, float *out, rm_interp_error_detail *detail);
 int32_t rm_interp_error_kind(int32_t code);
+const char *rm_interp_error_kind_name(int32_t code);
+const char *rm_interp_status_name(int32_t status);
+const char *rm_interp_version(void);
 int32_t rm_interp_linear_values_sorted(const rm_interp_curve *curve, const double *t, size_t m, double *out, rm_interp_error_detail *detail);
 int32_t rm_interp_cubic_values_sorted(const rm_interp_curve *curve, const double *t, size_t m, double *out, rm_interp_error_detail *detail);
 int32_t rm_interp_bilinear(const rm_interp_grid2 *grid, double px, double py, int32_t extrapolate, double *out, rm_interp_error_detail *detail);

@@ -456,6 +456,27 @@ final class Interp
         return ErrorKind::fromCode((int) $mem->ffi->rm_interp_error_kind($code));
     }
 
+    /** Call rm_interp_error_kind_name. */
+    public static function errorKindName(int $code): string
+    {
+        $mem = new Mem(Library::ffi());
+        return \FFI::string($mem->ffi->rm_interp_error_kind_name($code));
+    }
+
+    /** Call rm_interp_status_name. */
+    public static function statusName(int $status): string
+    {
+        $mem = new Mem(Library::ffi());
+        return \FFI::string($mem->ffi->rm_interp_status_name($status));
+    }
+
+    /** Call rm_interp_version. */
+    public static function version(): string
+    {
+        $mem = new Mem(Library::ffi());
+        return \FFI::string($mem->ffi->rm_interp_version());
+    }
+
     /** curve. */
     public static function linearValuesSorted(array $x, array $y, Extrapolate $ext, array $t): array
     {
