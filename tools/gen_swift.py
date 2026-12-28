@@ -11,8 +11,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import gen_swift_tables as tb  # noqa: E402
-from gen_swift_text import TYPES_SWIFT  # noqa: E402
+import gen_swift_tables as tb
+from gen_swift_text import TYPES_SWIFT
 
 ROOT = Path(__file__).resolve().parent.parent
 HEADER_FILE = ROOT / "capi/include/ricemath_interp.h"
@@ -22,7 +22,9 @@ FUNCTIONS_PAGE = ROOT / "docs/pages/functions.md"
 BEGIN = "<!-- swift-functions:begin (written by tools/gen_swift.py) -->"
 END = "<!-- swift-functions:end -->"
 DONT = "// DO NOT EDIT: written by tools/gen_swift.py from capi/include/ricemath_interp.h.\n"
-LENGTH_NAME = re.compile(r"^(n|nx|ny|nw|nz|nt|np|nc|m|ndim|nend|nfit|nslopes|ncoef|ngrad|nwork|nout|nt_out|nc_out|n_\w+)$")
+LENGTH_NAME = re.compile(
+    r"^(n|nx|ny|nw|nz|nt|np|nc|m|ndim|nend|nfit|nslopes|ncoef|ngrad|nwork|nout|nt_out|nc_out|n_\w+)$"
+)
 PROTO = re.compile(r"^(?P<ret>[\w ]+?\*?) ?rm_interp_(?P<name>\w+)\((?P<args>[^)]*)\);$")
 PARAM = re.compile(r"^(?P<const>const )?(?P<type>\w+)(?P<ptr> \*)?\s*(?P<name>\w+)$")
 SCALARS = {"double": "Double", "float": "Float"}
@@ -159,7 +161,7 @@ class Builder:
             expect = tb.EXPECT.get((self.p.base, self.cname_of(name)))
             if expect is None:
                 fail(f"{self.p.name}: no expected length for {name}")
-            self.checks.append(self.guard(name, expect, opt))
+            self.checks.append(self.guard(name, expect, opt=opt))
         self.pending = []
 
     def cname_of(self, swift_name: str) -> str:
@@ -169,7 +171,7 @@ class Builder:
                 return prm.name
         return swift_name
 
-    def guard(self, name: str, expect: str, opt: bool) -> str:
+    def guard(self, name: str, expect: str, *, opt: bool) -> str:
         """Write the length check of one array."""
         cond = f"{name}.count == {expect}"
         if opt:
@@ -240,7 +242,7 @@ class Builder:
         self.locals.append(f"let {name} = {source}")
         for arr, opt in self.pending:
             expect = tb.EXPECT.get((self.p.base, self.cname_of(arr)), name)
-            self.checks.append(self.guard(arr, expect, opt))
+            self.checks.append(self.guard(arr, expect, opt=opt))
         self.pending = []
         self.cargs.append(name)
 
@@ -300,7 +302,8 @@ class Builder:
         key = (self.p.base, prm.name)
         if count is None:
             if elem == "Int32":
-                self.rets.append((tb.RENAME.get(prm.name, name), "Bool", f"ptr_{name}.pointee != 0"))
+                field_name = tb.RENAME.get(prm.name, name)
+                self.rets.append((field_name, "Bool", f"ptr_{name}.pointee != 0"))
                 return
             kind = "Int" if elem == "Int" else "@T@"
             field_name = tb.RENAME.get(prm.name, name) if elem != "Int" else name
@@ -311,10 +314,12 @@ class Builder:
             tname, names = tb.FIELDS[key]
             args = ", ".join(f"{n}: v_{name}[{i}]" for i, n in enumerate(names))
             self.post.append(f"let v_{name} = {read}")
-            self.rets.append(("info" if prm.name == "info" else "result", f"{tname}<@T@>", f"{tname}({args})"))
+            label = "info" if prm.name == "info" else "result"
+            self.rets.append((label, f"{tname}<@T@>", f"{tname}({args})"))
             self.structs[tname] = [(n, "@T@") for n in names]
             return
-        self.rets.append((tb.RENAME_ARRAY.get(prm.name, tb.RENAME.get(prm.name, name)), "[@T@]", read))
+        label = tb.RENAME_ARRAY.get(prm.name, tb.RENAME.get(prm.name, name))
+        self.rets.append((label, "[@T@]", read))
 
     # The wrapper ---------------------------------------------------------------------------
 

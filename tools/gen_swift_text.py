@@ -1,6 +1,6 @@
 """Fixed Swift text that tools/gen_swift.py writes as Types.swift."""
 
-TYPES_SWIFT = r'''// DO NOT EDIT: written by tools/gen_swift.py from capi/include/ricemath_interp.h.
+TYPES_SWIFT = r"""// DO NOT EDIT: written by tools/gen_swift.py from capi/include/ricemath_interp.h.
 import CRiceMathInterp
 
 /// The kind of an error. The values are the status codes of the C library.
@@ -190,4 +190,4 @@ final class Arena {
         blocks = []
     }
 }
-'''
+"""
