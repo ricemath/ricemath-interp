@@ -671,51 +671,6 @@ def emit_input_group(
     args.append(size_var)
 
 
-def emit_buffer(
-    fn: Fn,
-    param: Param,
-    lengths: dict[str, str],
-    body: list[str],
-    args: list[str],
-    outs: list[Out],
-    phrases: dict[str, str],
-) -> int:
-    """Emit one writable buffer. Return how many C parameters it consumed."""
-    stem, _, _ = method_of(fn.name)
-    nxt = None
-    consumed = 1
-    # The caller passes the following size when there is one.
-    length = length_of(stem, param.name, lengths)
-    size_name = ""
-    if param.base in ("size_t", "int32_t"):
-        kind = "size" if param.base == "size_t" else "i32"
-        var = bvar(param.name)
-        body.append(f"{var} = $mem->scalar('{param.base}');")
-        args.append(var)
-        outs.append(Out(param.name, var, "", kind))
-        return consumed
-    if length == "MISSING":
-        die(f"{fn.name}: no length for {param.name}")
-    var = bvar(param.name)
-    size_var = lenvar(size_name or param.name)
-    # Prefer the following size parameter's name when the caller set it.
-    body.append(f"{size_var} = (int) ({length});")
-    body.append(f"{var} = $mem->buffer('{param.base}', {size_var});")
-    args.append(var)
-    phrase = phrases.get(param.name, "")
-    if not is_work(param.name, phrase):
-        outs.append(Out(param.name, var, size_var, "array"))
-    return consumed
-
-
-def add_output_size(param: Param, args: list[str], body: list[str], length: str) -> str:
-    """Assign the size that follows a writable buffer and pass it."""
-    size_var = lenvar(param.name)
-    # The buffer emitter stored the length under the buffer name. Reuse it.
-    args.append(size_var)
-    return size_var
-
-
 def emit_generic(fn: Fn) -> str:
     """Build a PHP method from the C parameter list."""
     stem, method, _wide = method_of(fn.name)
@@ -789,7 +744,7 @@ def emit_generic(fn: Fn) -> str:
                 group.append(params[nxt])
                 nxt += 1
             if nxt < len(params) and not params[nxt].ptr and params[nxt].base == "size_t":
-                emit_input_group(group, params[nxt], body, args, php_params, fn.comment)
+                emit_input_group(group, params[nxt], (body, args, php_params), fn.comment)
                 index = nxt + 1
                 continue
             var = "$" + php_var(param.name)
@@ -803,7 +758,11 @@ def emit_generic(fn: Fn) -> str:
             following = index + 1 < len(params) and not params[index + 1].ptr
             following = following and params[index + 1].base == "size_t"
             if param.base in ("size_t", "int32_t"):
-                emit_buffer(fn, param, lengths, body, args, outs, phrases)
+                var = bvar(param.name)
+                body.append(f"{var} = $mem->scalar('{param.base}');")
+                args.append(var)
+                kind = "size" if param.base == "size_t" else "i32"
+                outs.append(Out(param.name, var, "", kind))
                 index += 1
                 continue
             length = length_of(stem, param.name, lengths)
@@ -1035,7 +994,6 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> None:
     """Generate or check the PHP sources."""
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    _structs, functions = parse_header(HEADER.read_text())
     structs, functions = parse_header(HEADER.read_text())
     if args.plan:
         plan(functions)
