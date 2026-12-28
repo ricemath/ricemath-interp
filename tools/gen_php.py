@@ -431,31 +431,57 @@ def call_lines(fn: Fn, args: list[str], *, has_detail: bool) -> list[str]:
     return lines
 
 
-def return_shape(  # noqa: C901, PLR0911, PLR0912
-    stem: str, outs: list[Out], fn: Fn
-) -> tuple[str, list[str]]:
-    """Return the PHP type and the lines that build the result."""
-    names = {out.name for out in outs}
-    by = {out.name: out for out in outs}
+def shape_fixed(fn: Fn, outs: list[Out]) -> tuple[str, list[str]] | None:
+    """Return the PHP shape of a call that has no output buffer."""
     if fn.ret == "size_t" and not outs:
         return "int", []
     if fn.ret.startswith("const char"):
         return "string", []
     if fn.name.endswith("error_kind") and not outs:
         return "ErrorKind", []
+    return None
+
+
+def shape_surface(stem: str, by: dict[str, Out]) -> tuple[str, list[str]] | None:
+    """Return the PHP shape of an evaluation that fills one small buffer."""
     if stem == "linear_eval":
-        return "Eval2", [
-            f"return new Eval2((float) {by['out'].var}[0], (float) {by['out'].var}[1]);"
-        ]
+        var = by["out"].var
+        text = f"return new Eval2((float) {var}[0], (float) {var}[1]);"
+        return "Eval2", [text]
     if stem == "cubic_eval":
         var = by["out"].var
         text = f"return new Eval3((float) {var}[0], (float) {var}[1], (float) {var}[2]);"
         return "Eval3", [text]
     if stem in ("bilinear", "bicubic"):
         var = by["out"].var
-        return "Surface", [
-            f"return new Surface((float) {var}[0], (float) {var}[1], (float) {var}[2]);"
-        ]
+        text = f"return new Surface((float) {var}[0], (float) {var}[1], (float) {var}[2]);"
+        return "Surface", [text]
+    return None
+
+
+def uncertain_lines(by: dict[str, Out], names: set[str]) -> list[str]:
+    """Return the lines that build an Uncertain value."""
+    var = by["out"].var
+    if "rule_switch" not in names:
+        text = (
+            "return new Uncertain((float) "
+            f"{var}[0], (float) {var}[1], 'This result has no slope-rule note.');"
+        )
+        return [text]
+    flag = by["rule_switch"].var
+    return [
+        f"$flag = (int) {flag}[0];",
+        "$note = $flag === 0",
+        "    ? 'The slope rule does not switch.'",
+        "    : 'The slope rule switches.';",
+        f"return new Uncertain((float) {var}[0], (float) {var}[1], $note);",
+    ]
+
+
+def shape_series(
+    stem: str, by: dict[str, Out], names: set[str]
+) -> tuple[str, list[str]] | None:
+    """Return the PHP shape of a series or an uncertain value."""
     if stem == "derivative_sampled_u":
         out = by["out"]
         other = by["out_u"]
@@ -465,22 +491,14 @@ def return_shape(  # noqa: C901, PLR0911, PLR0912
             f"$mem->read({other.var}, (int) {other.length}));"
         )
         return "Series", [text]
-    if stem.endswith(("_u", "_u_xq", "_u_cov")) or stem == "derivative_at_u":
-        var = by["out"].var
-        if "rule_switch" in names:
-            flag = by["rule_switch"].var
-            return "Uncertain", [
-                f"$flag = (int) {flag}[0];",
-                "$note = $flag === 0",
-                "    ? 'The slope rule does not switch.'",
-                "    : 'The slope rule switches.';",
-                f"return new Uncertain((float) {var}[0], (float) {var}[1], $note);",
-            ]
-        text = (
-            "return new Uncertain((float) "
-            f"{var}[0], (float) {var}[1], 'This result has no slope-rule note.');"
-        )
-        return "Uncertain", [text]
+    uncertain = stem.endswith(("_u", "_u_xq", "_u_cov")) or stem == "derivative_at_u"
+    if uncertain:
+        return "Uncertain", uncertain_lines(by, names)
+    return None
+
+
+def shape_spline(stem: str, by: dict[str, Out], names: set[str]) -> tuple[str, list[str]] | None:
+    """Return the PHP shape of a B-spline or smoothing result."""
     if stem in {"bspline_basis", "bspline_basis_derivs"}:
         out = by["out"]
         span = by["span"].var
@@ -510,6 +528,11 @@ def return_shape(  # noqa: C901, PLR0911, PLR0912
             "$info[0], $info[1], $info[2]);"
         )
         return "Smoothing", [f"$info = $mem->read({info}, 3);", text]
+    return None
+
+
+def shape_fit(stem: str, by: dict[str, Out]) -> tuple[str, list[str]] | None:
+    """Return the PHP shape of a fit, a gradient or a counted buffer."""
     if stem == "rbf_fit":
         coef = by["coef"]
         text = (
@@ -534,17 +557,40 @@ def return_shape(  # noqa: C901, PLR0911, PLR0912
             f"$got = (int) {by['m'].var}[0];",
             f"return $mem->read({by['out'].var}, 3 * $got);",
         ]
+    return None
+
+
+def shape_outs(outs: list[Out]) -> tuple[str, list[str]]:
+    """Return the PHP shape of the remaining output buffers."""
     if not outs:
         return "void", []
     if len(outs) == 1 and outs[0].kind == "size":
         return "int", [f"return (int) {outs[0].var}[0];"]
-    if len(outs) == 1 and outs[0].length in ("1", "(1)"):
+    if len(outs) == 1 and outs[0].length in {"1", "(1)"}:
         return "float", [f"return (float) {outs[0].var}[0];"]
     if len(outs) == 1:
         out = outs[0]
         return "array", [f"return $mem->read({out.var}, (int) {out.length});"]
     parts = ", ".join(f"'{out.name}' => $mem->read({out.var}, (int) {out.length})" for out in outs)
     return "Parts", [f"return new Parts([{parts}]);"]
+
+
+def return_shape(stem: str, outs: list[Out], fn: Fn) -> tuple[str, list[str]]:
+    """Return the PHP type and the lines that build the result."""
+    by = {out.name: out for out in outs}
+    names = set(by)
+    found = shape_fixed(fn, outs)
+    if found is None:
+        found = shape_surface(stem, by)
+    if found is None:
+        found = shape_series(stem, by, names)
+    if found is None:
+        found = shape_spline(stem, by, names)
+    if found is None:
+        found = shape_fit(stem, by)
+    if found is None:
+        return shape_outs(outs)
+    return found
 
 
 def emit_curve(fn: Fn, stem: str, method: str, *, wide: bool) -> str:
