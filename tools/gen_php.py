@@ -875,8 +875,7 @@ def page_docs(text: str) -> list[dict[str, str]]:
 def family_key(c_name: str) -> str:
     """Group a float form and an uncertain form with the base name."""
     stem = c_name.removeprefix("rm_interp_")
-    if stem.endswith("_f32"):
-        stem = stem[:-4]
+    stem = stem.removesuffix("_f32")
     for suffix in ("_u_xq", "_u_cov", "_u"):
         if stem.endswith(suffix):
             return stem[: -len(suffix)]
@@ -902,8 +901,7 @@ def lookup_doc(names: list[str], by_key: dict[str, dict[str, str]]) -> dict[str,
     """Find the functions.md section for one table row."""
     for name in names:
         stem = name.removeprefix("rm_interp_")
-        if stem.endswith("_f32"):
-            stem = stem[:-4]
+        stem = stem.removesuffix("_f32")
         found = by_key.get(norm(stem))
         if found:
             return found
