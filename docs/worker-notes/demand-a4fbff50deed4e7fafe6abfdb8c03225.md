@@ -1,1 +1,0 @@
-- fix post-check: NoReturn fail, narrowed sized_by, reuse gen_kotlin.plain_words, extend; gen check, ruff, pyright green
