@@ -274,7 +274,11 @@ def result_unit(method: Method) -> str:
     for key, unit in rules:
         if key in method.name:
             return unit
-    return "unit of y" if method.kret in RESULTS else "see the fields of the type"
+    if method.kret in RESULTS:
+        return "unit of y"
+    if method.kret in TYPES.values():
+        return "no unit"
+    return "units: see the fields of the type"
 
 
 def table_row(method: Method, forms: str) -> str:
