@@ -119,3 +119,7 @@
 - Validate and compute, write any successful output, then write detail and return the code.
 - The code names the C argument; `field` preserves the core field or result name before aliasing.
 - Use one disjoint struct per call in progress; no stored error or mutable library state.
+
+## Language folders
+
+- `kotlin/`, `php/`, `swift/` and `vb/` each have a package, tests, a page and their own `gate.sh`. A task of one language changes only its folder and its generator in `tools/`.

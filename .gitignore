@@ -29,3 +29,7 @@ r/src/*.so
 fortran/build/
 /excel/node_modules/
 .git-msg/
+swift/.build/
+kotlin/build/
+vb/**/bin/
+vb/**/obj/
