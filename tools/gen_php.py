@@ -746,134 +746,228 @@ def emit_input_group(
     args.append(size_var)
 
 
-def emit_generic(fn: Fn) -> str:  # noqa: C901, PLR0912, PLR0915
+def const_number_ptr(param: Param) -> bool:
+    """Say whether the parameter is a const array of numbers."""
+    return param.const and param.ptr and param.base in NUMS
+
+
+class GenericBuild:
+    """The PHP pieces of one generic C function."""
+
+    def __init__(self, fn: Fn) -> None:
+        """Store the function and the empty PHP lists."""
+        self.fn = fn
+        self.stem, self.method, _wide = method_of(fn.name)
+        self.lengths = comment_lengths(fn.comment)
+        self.phrases = dict(self.lengths)
+        self.php_params: list[str] = []
+        self.body: list[str] = ["$mem = new Mem(Library::ffi());"]
+        self.args: list[str] = []
+        self.outs: list[Out] = []
+        self.index = 0
+
+    def current(self) -> Param:
+        """Return the parameter at the cursor."""
+        return self.fn.params[self.index]
+
+    def skip_named(self, name: str) -> None:
+        """Move past a parameter that the previous step already used."""
+        if self.index < len(self.fn.params) and self.fn.params[self.index].name == name:
+            self.index += 1
+
+    def take_detail(self) -> bool:
+        """Take an error-detail pointer."""
+        if self.current().name != "detail":
+            return False
+        self.body.append("$detail = $mem->detail();")
+        self.args.append("\\FFI::addr($detail)")
+        self.index += 1
+        return True
+
+    def take_end(self) -> bool:
+        """Take an end-condition struct."""
+        param = self.current()
+        if param.base not in ENDS or param.ptr:
+            return False
+        self.php_params.append("End $end")
+        wide = "true" if "f32" in param.base else "false"
+        self.body.append(f"$endC = $mem->end({wide}, $end);")
+        self.args.append("$endC")
+        self.index += 1
+        return True
+
+    def take_axes(self) -> bool:
+        """Take the flattened axes of an n-dimensional grid."""
+        param = self.current()
+        if param.name != "axes" or not param.ptr:
+            return False
+        self.php_params.append("array $axes")
+        ctype = param.base
+        self.body.extend(
+            [
+                "$flat = [];",
+                "$lens = [];",
+                "foreach ($axes as $axis) {",
+                "    foreach ($axis as $value) {",
+                "        $flat[] = $value;",
+                "    }",
+                "    $lens[] = count($axis);",
+                "}",
+                f"$bAxes = $mem->numbers('{ctype}', $flat);",
+                "$bAxisLen = $mem->numbers('size_t', $lens);",
+                "$ndim = count($axes);",
+            ]
+        )
+        self.args.extend(["$bAxes", "$bAxisLen", "$ndim"])
+        self.index += 1
+        self.skip_named("axis_len")
+        self.skip_named("ndim")
+        return True
+
+    def take_mode(self, name: str, php_type: str) -> bool:
+        """Take one integer mode argument."""
+        param = self.current()
+        if param.name != name or param.ptr:
+            return False
+        var = "$" + name
+        self.php_params.append(f"{php_type} {var}")
+        self.args.append(f"{var}->value")
+        self.index += 1
+        return True
+
+    def const_group(self) -> tuple[list[Param], int]:
+        """Collect consecutive const number arrays and the index after them."""
+        params = self.fn.params
+        group = [params[self.index]]
+        nxt = self.index + 1
+        while nxt < len(params) and const_number_ptr(params[nxt]):
+            group.append(params[nxt])
+            nxt += 1
+        return group, nxt
+
+    def take_const_arrays(self) -> bool:
+        """Take const number arrays, with their shared size when it is present."""
+        if not const_number_ptr(self.current()):
+            return False
+        group, nxt = self.const_group()
+        params = self.fn.params
+        sized = nxt < len(params) and not params[nxt].ptr and params[nxt].base == "size_t"
+        if sized:
+            sink = (self.body, self.args, self.php_params)
+            emit_input_group(group, params[nxt], sink, self.fn.comment)
+            self.index = nxt + 1
+            return True
+        param = self.current()
+        var = "$" + php_var(param.name)
+        self.php_params.append(f"array {var}")
+        buf = bvar(param.name)
+        self.body.append(f"{buf} = $mem->numbers('{param.base}', {var});")
+        self.args.append(buf)
+        self.index += 1
+        return True
+
+    def following_size(self) -> bool:
+        """Say whether the next parameter is a size_t length."""
+        nxt = self.index + 1
+        if nxt >= len(self.fn.params):
+            return False
+        param = self.fn.params[nxt]
+        return (not param.ptr) and param.base == "size_t"
+
+    def take_scalar_out(self, param: Param) -> None:
+        """Take a writable size or int32 that the library fills."""
+        var = bvar(param.name)
+        self.body.append(f"{var} = $mem->scalar('{param.base}');")
+        self.args.append(var)
+        kind = "size" if param.base == "size_t" else "i32"
+        self.outs.append(Out(param.name, var, "", kind))
+        self.index += 1
+
+    def take_buffer(self, param: Param) -> None:
+        """Take a writable number buffer and its length."""
+        following = self.following_size()
+        length = length_of(self.stem, param.name, self.lengths)
+        if length == "MISSING":
+            die(f"{self.fn.name}: no length for {param.name}")
+        size_param = self.fn.params[self.index + 1] if following else param
+        size_name = size_param.name if following else param.name
+        size_var = lenvar(size_name)
+        var = bvar(param.name)
+        self.body.append(f"{size_var} = (int) ({length});")
+        self.body.append(f"{var} = $mem->buffer('{param.base}', {size_var});")
+        self.args.append(var)
+        if following:
+            self.args.append(size_var)
+        phrase = self.phrases.get(param.name, "")
+        if not is_work(param.name, phrase):
+            self.outs.append(Out(param.name, var, size_var, "array"))
+        self.index += 2 if following else 1
+
+    def take_writable(self) -> bool:
+        """Take a writable number pointer."""
+        param = self.current()
+        if not param.ptr or param.base not in NUMS:
+            return False
+        if param.base in {"size_t", "int32_t"}:
+            self.take_scalar_out(param)
+            return True
+        self.take_buffer(param)
+        return True
+
+    def take_number(self) -> bool:
+        """Take one number that is passed by value."""
+        param = self.current()
+        if param.ptr or param.base not in NUMS:
+            return False
+        var = "$" + php_var(param.name)
+        php_type = "int" if param.base not in {"double", "float"} else "float"
+        self.php_params.append(f"{php_type} {var}")
+        self.args.append(var)
+        self.index += 1
+        return True
+
+    def step(self) -> None:
+        """Consume one parameter, or a group that shares a size."""
+        handlers = (
+            self.take_detail,
+            self.take_end,
+            self.take_axes,
+            self.take_const_arrays,
+            self.take_writable,
+        )
+        for handler in handlers:
+            if handler():
+                return
+        if self.take_mode("extrapolate", "Extrapolate"):
+            return
+        if self.take_mode("outside", "Outside"):
+            return
+        if self.take_number():
+            return
+        die(f"{self.fn.name}: unsupported parameter {self.current().name}")
+
+    def finish(self) -> str:
+        """Join the PHP method."""
+        has_detail = any(param.name == "detail" for param in self.fn.params)
+        ret, tail = return_shape(self.stem, self.outs, self.fn)
+        lines = [doc_line(self.fn), *signature(self.method, self.php_params, ret), "    {"]
+        lines.extend(f"        {line}" for line in self.body)
+        called = call_lines(self.fn, self.args, has_detail=has_detail)
+        lines.extend(f"        {line}" for line in called)
+        lines.extend(f"        {line}" for line in tail)
+        lines.append("    }")
+        text = "\n".join(lines)
+        if "MISSING" in text:
+            die(f"{self.fn.name}: generated text still has MISSING")
+        return text
+
+
+def emit_generic(fn: Fn) -> str:
     """Build a PHP method from the C parameter list."""
-    stem, method, _wide = method_of(fn.name)
-    lengths = comment_lengths(fn.comment)
-    phrases = dict(lengths)
-    php_params: list[str] = []
-    body: list[str] = ["$mem = new Mem(Library::ffi());"]
-    args: list[str] = []
-    outs: list[Out] = []
-    has_detail = any(param.name == "detail" for param in fn.params)
-    index = 0
-    params = fn.params
-    while index < len(params):
-        param = params[index]
-        if param.name == "detail":
-            body.append("$detail = $mem->detail();")
-            args.append("\\FFI::addr($detail)")
-            index += 1
-            continue
-        if param.base in ENDS and not param.ptr:
-            php_params.append("End $end")
-            wide = "true" if "f32" in param.base else "false"
-            body.append(f"$endC = $mem->end({wide}, $end);")
-            args.append("$endC")
-            index += 1
-            continue
-        if param.name == "axes" and param.ptr:
-            php_params.append("array $axes")
-            ctype = param.base
-            body.extend(
-                [
-                    "$flat = [];",
-                    "$lens = [];",
-                    "foreach ($axes as $axis) {",
-                    "    foreach ($axis as $value) {",
-                    "        $flat[] = $value;",
-                    "    }",
-                    "    $lens[] = count($axis);",
-                    "}",
-                    f"$bAxes = $mem->numbers('{ctype}', $flat);",
-                    "$bAxisLen = $mem->numbers('size_t', $lens);",
-                    "$ndim = count($axes);",
-                ]
-            )
-            args.extend(["$bAxes", "$bAxisLen", "$ndim"])
-            index += 1
-            if index < len(params) and params[index].name == "axis_len":
-                index += 1
-            if index < len(params) and params[index].name == "ndim":
-                index += 1
-            continue
-        if param.name == "extrapolate" and not param.ptr:
-            php_params.append("Extrapolate $extrapolate")
-            args.append("$extrapolate->value")
-            index += 1
-            continue
-        if param.name == "outside" and not param.ptr:
-            php_params.append("Outside $outside")
-            args.append("$outside->value")
-            index += 1
-            continue
-        if param.const and param.ptr and param.base in NUMS:
-            group = [param]
-            nxt = index + 1
-            while (
-                nxt < len(params)
-                and params[nxt].const
-                and params[nxt].ptr
-                and params[nxt].base in NUMS
-            ):
-                group.append(params[nxt])
-                nxt += 1
-            if nxt < len(params) and not params[nxt].ptr and params[nxt].base == "size_t":
-                emit_input_group(group, params[nxt], (body, args, php_params), fn.comment)
-                index = nxt + 1
-                continue
-            var = "$" + php_var(param.name)
-            php_params.append(f"array {var}")
-            buf = bvar(param.name)
-            body.append(f"{buf} = $mem->numbers('{param.base}', {var});")
-            args.append(buf)
-            index += 1
-            continue
-        if param.ptr and param.base in NUMS:
-            following = index + 1 < len(params) and not params[index + 1].ptr
-            following = following and params[index + 1].base == "size_t"
-            if param.base in ("size_t", "int32_t"):
-                var = bvar(param.name)
-                body.append(f"{var} = $mem->scalar('{param.base}');")
-                args.append(var)
-                kind = "size" if param.base == "size_t" else "i32"
-                outs.append(Out(param.name, var, "", kind))
-                index += 1
-                continue
-            length = length_of(stem, param.name, lengths)
-            if length == "MISSING":
-                die(f"{fn.name}: no length for {param.name}")
-            size_param = params[index + 1] if following else param
-            size_var = lenvar(size_param.name if following else param.name)
-            var = bvar(param.name)
-            body.append(f"{size_var} = (int) ({length});")
-            body.append(f"{var} = $mem->buffer('{param.base}', {size_var});")
-            args.append(var)
-            if following:
-                args.append(size_var)
-            phrase = phrases.get(param.name, "")
-            if not is_work(param.name, phrase):
-                outs.append(Out(param.name, var, size_var, "array"))
-            index += 2 if following else 1
-            continue
-        if not param.ptr and param.base in NUMS:
-            var = "$" + php_var(param.name)
-            php_type = "int" if param.base not in {"double", "float"} else "float"
-            php_params.append(f"{php_type} {var}")
-            args.append(var)
-            index += 1
-            continue
-        die(f"{fn.name}: unsupported parameter {param.name}")
-    ret, tail = return_shape(stem, outs, fn)
-    lines = [doc_line(fn), *signature(method, php_params, ret), "    {"]
-    lines.extend(f"        {line}" for line in body)
-    lines.extend(f"        {line}" for line in call_lines(fn, args, has_detail=has_detail))
-    lines.extend(f"        {line}" for line in tail)
-    lines.append("    }")
-    text = "\n".join(lines)
-    if "MISSING" in text:
-        die(f"{fn.name}: generated text still has MISSING")
-    return text
+    build = GenericBuild(fn)
+    while build.index < len(build.fn.params):
+        build.step()
+    return build.finish()
 
 
 def emit_method(fn: Fn) -> str:
