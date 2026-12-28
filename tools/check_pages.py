@@ -77,7 +77,7 @@ DEEP_PAGES = (
 )
 NO_NOTES = ("functions.md", "under-construction.md")
 # Pages that still have a fence fault on the base; remove a page from this list once it is repaired.
-KNOWN_FAULT_PAGES = ("docs/perl.md",)
+KNOWN_FAULT_PAGES = ()
 FENCE = re.compile(r"^```(\w*)[^\n]*\n(.*?)^```", re.MULTILINE | re.DOTALL)
 NUMBER_LINE = re.compile(r"[-+]?\d[\d.,eE+-]*")
 
