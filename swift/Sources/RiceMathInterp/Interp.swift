@@ -824,7 +824,7 @@ public func smoothingSplineLambda(x: [Double], y: [Double], w: [Double] = [], la
     let code = rm_interp_smoothing_spline_lambda(ptr_x, ptr_y, ptr_w, n, lambda, ptr_fit, ptr_slopes, ptr_work, nwork, ptr_info, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_info = readArray(ptr_info, 3)
-    return SmoothingSplineLambdaResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), info: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
+    return SmoothingSplineLambdaResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), result: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
 }
 
 /// target: the weighted squared error to reach.
@@ -847,7 +847,7 @@ public func smoothingSplineSse(x: [Double], y: [Double], w: [Double] = [], targe
     let code = rm_interp_smoothing_spline_sse(ptr_x, ptr_y, ptr_w, n, target, ptr_fit, ptr_slopes, ptr_work, nwork, ptr_info, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_info = readArray(ptr_info, 3)
-    return SmoothingSplineSseResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), info: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
+    return SmoothingSplineSseResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), result: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
 }
 
 /// The argument ignored is unused: lambda is chosen by generalized cross-validation.
@@ -870,7 +870,7 @@ public func smoothingSplineGcv(x: [Double], y: [Double], w: [Double] = [], ignor
     let code = rm_interp_smoothing_spline_gcv(ptr_x, ptr_y, ptr_w, n, ignored, ptr_fit, ptr_slopes, ptr_work, nwork, ptr_info, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_info = readArray(ptr_info, 3)
-    return SmoothingSplineGcvResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), info: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
+    return SmoothingSplineGcvResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), result: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
 }
 
 /// B-splines (float): every array has its own length. Status 0 writes the outputs. out: nout >= k+1; *span gets the span index.
@@ -1085,7 +1085,7 @@ public func smoothingSplineLambda(x: [Float], y: [Float], w: [Float] = [], lambd
     let code = rm_interp_smoothing_spline_lambda_f32(ptr_x, ptr_y, ptr_w, n, lambda, ptr_fit, ptr_slopes, ptr_work, nwork, ptr_info, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_info = readArray(ptr_info, 3)
-    return SmoothingSplineLambdaResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), info: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
+    return SmoothingSplineLambdaResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), result: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
 }
 
 /// target: the weighted squared error to reach.
@@ -1108,7 +1108,7 @@ public func smoothingSplineSse(x: [Float], y: [Float], w: [Float] = [], target: 
     let code = rm_interp_smoothing_spline_sse_f32(ptr_x, ptr_y, ptr_w, n, target, ptr_fit, ptr_slopes, ptr_work, nwork, ptr_info, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_info = readArray(ptr_info, 3)
-    return SmoothingSplineSseResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), info: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
+    return SmoothingSplineSseResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), result: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
 }
 
 /// The argument ignored is unused: lambda is chosen by generalized cross-validation.
@@ -1131,7 +1131,7 @@ public func smoothingSplineGcv(x: [Float], y: [Float], w: [Float] = [], ignored:
     let code = rm_interp_smoothing_spline_gcv_f32(ptr_x, ptr_y, ptr_w, n, ignored, ptr_fit, ptr_slopes, ptr_work, nwork, ptr_info, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_info = readArray(ptr_info, 3)
-    return SmoothingSplineGcvResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), info: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
+    return SmoothingSplineGcvResult(fit: readArray(ptr_fit, n), slopes: readArray(ptr_slopes, n), result: SmoothingInfo(lambda: v_info[0], edf: v_info[1], sse: v_info[2]))
 }
 
 /// AAA rational approximation. z/f: n real samples (z all different); out: nout >= 3*max_degree (1 to 60); work: nwork >= rm_interp_aaa_work_len(n, max_degree); *m gets the support point count. out[0..3m] holds the support points, their values and the weights; pass it with nfit = 3*m to the eval function.
@@ -1567,7 +1567,7 @@ public func pchipU(x: [Double], y: [Double], uY: [Double], xq: Double) throws ->
     let code = rm_interp_pchip_u(ptr_x, nX, ptr_y, nY, ptr_uY, nUY, xq, ptr_work, nWork, ptr_out, ptr_ruleSwitch, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_out = readArray(ptr_out, 2)
-    return PchipUResult(out: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
+    return PchipUResult(result: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
 }
 
 /// PCHIP value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for pchip_u.
@@ -1591,7 +1591,7 @@ public func pchipUXq(x: [Double], y: [Double], uY: [Double], xq: Double, uXq: Do
     let code = rm_interp_pchip_u_xq(ptr_x, nX, ptr_y, nY, ptr_uY, nUY, xq, uXq, ptr_work, nWork, ptr_out, ptr_ruleSwitch, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_out = readArray(ptr_out, 2)
-    return PchipUXqResult(out: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
+    return PchipUXqResult(result: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
 }
 
 /// Akima value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
@@ -1615,7 +1615,7 @@ public func akimaU(x: [Double], y: [Double], uY: [Double], xq: Double) throws ->
     let code = rm_interp_akima_u(ptr_x, nX, ptr_y, nY, ptr_uY, nUY, xq, ptr_work, nWork, ptr_out, ptr_ruleSwitch, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_out = readArray(ptr_out, 2)
-    return AkimaUResult(out: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
+    return AkimaUResult(result: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
 }
 
 /// Akima value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for akima_u.
@@ -1639,7 +1639,7 @@ public func akimaUXq(x: [Double], y: [Double], uY: [Double], xq: Double, uXq: Do
     let code = rm_interp_akima_u_xq(ptr_x, nX, ptr_y, nY, ptr_uY, nUY, xq, uXq, ptr_work, nWork, ptr_out, ptr_ruleSwitch, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_out = readArray(ptr_out, 2)
-    return AkimaUXqResult(out: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
+    return AkimaUXqResult(result: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
 }
 
 /// Derivatives and values with uncertainty (float). Every array has its own length n_<name>; the core checks the length rules. Status 0 writes the outputs. Weights of the derivative of order derivative_order at x0 for the nodes: out has n_nodes values.
@@ -2001,7 +2001,7 @@ public func pchipU(x: [Float], y: [Float], uY: [Float], xq: Float) throws -> Pch
     let code = rm_interp_pchip_u_f32(ptr_x, nX, ptr_y, nY, ptr_uY, nUY, xq, ptr_work, nWork, ptr_out, ptr_ruleSwitch, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_out = readArray(ptr_out, 2)
-    return PchipUResult(out: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
+    return PchipUResult(result: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
 }
 
 /// PCHIP value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for pchip_u.
@@ -2025,7 +2025,7 @@ public func pchipUXq(x: [Float], y: [Float], uY: [Float], xq: Float, uXq: Float)
     let code = rm_interp_pchip_u_xq_f32(ptr_x, nX, ptr_y, nY, ptr_uY, nUY, xq, uXq, ptr_work, nWork, ptr_out, ptr_ruleSwitch, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_out = readArray(ptr_out, 2)
-    return PchipUXqResult(out: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
+    return PchipUXqResult(result: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
 }
 
 /// Akima value with uncertainty; work needs 3*n_x; out: 2 values; *rule_switch is 1 when the slope rule switches.
@@ -2049,7 +2049,7 @@ public func akimaU(x: [Float], y: [Float], uY: [Float], xq: Float) throws -> Aki
     let code = rm_interp_akima_u_f32(ptr_x, nX, ptr_y, nY, ptr_uY, nUY, xq, ptr_work, nWork, ptr_out, ptr_ruleSwitch, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_out = readArray(ptr_out, 2)
-    return AkimaUResult(out: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
+    return AkimaUResult(result: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
 }
 
 /// Akima value with uncertainty of the table and of xq; out: 2 values; *rule_switch as for akima_u.
@@ -2073,7 +2073,7 @@ public func akimaUXq(x: [Float], y: [Float], uY: [Float], xq: Float, uXq: Float)
     let code = rm_interp_akima_u_xq_f32(ptr_x, nX, ptr_y, nY, ptr_uY, nUY, xq, uXq, ptr_work, nWork, ptr_out, ptr_ruleSwitch, &detail)
     guard code == 0 else { throw InterpError(code: code, detail: detail) }
     let v_out = readArray(ptr_out, 2)
-    return AkimaUXqResult(out: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
+    return AkimaUXqResult(result: UncertainValue(value: v_out[0], uncertainty: v_out[1]), ruleSwitch: ptr_ruleSwitch.pointee != 0)
 }
 
 /// Floater-Hormann rational interpolation (double): x/y/w: n each; no poles for any real t. extrapolate: 0 error, 1 formula past the ends. x: n; w: n (output); d: blending degree, d <= n-1.

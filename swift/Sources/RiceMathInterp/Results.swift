@@ -10,13 +10,13 @@ public struct AaaFitResult<Value: Sendable>: Sendable {
 
 /// The result `AkimaUResult`.
 public struct AkimaUResult<Value: Sendable>: Sendable {
-    public let out: UncertainValue<Value>
+    public let result: UncertainValue<Value>
     public let ruleSwitch: Bool
 }
 
 /// The result `AkimaUXqResult`.
 public struct AkimaUXqResult<Value: Sendable>: Sendable {
-    public let out: UncertainValue<Value>
+    public let result: UncertainValue<Value>
     public let ruleSwitch: Bool
 }
 
@@ -83,13 +83,13 @@ public struct LinearNdGradResult<Value: Sendable>: Sendable {
 
 /// The result `PchipUResult`.
 public struct PchipUResult<Value: Sendable>: Sendable {
-    public let out: UncertainValue<Value>
+    public let result: UncertainValue<Value>
     public let ruleSwitch: Bool
 }
 
 /// The result `PchipUXqResult`.
 public struct PchipUXqResult<Value: Sendable>: Sendable {
-    public let out: UncertainValue<Value>
+    public let result: UncertainValue<Value>
     public let ruleSwitch: Bool
 }
 
@@ -110,21 +110,21 @@ public struct SmoothingInfo<Value: Sendable>: Sendable {
 public struct SmoothingSplineGcvResult<Value: Sendable>: Sendable {
     public let fit: [Value]
     public let slopes: [Value]
-    public let info: SmoothingInfo<Value>
+    public let result: SmoothingInfo<Value>
 }
 
 /// The result `SmoothingSplineLambdaResult`.
 public struct SmoothingSplineLambdaResult<Value: Sendable>: Sendable {
     public let fit: [Value]
     public let slopes: [Value]
-    public let info: SmoothingInfo<Value>
+    public let result: SmoothingInfo<Value>
 }
 
 /// The result `SmoothingSplineSseResult`.
 public struct SmoothingSplineSseResult<Value: Sendable>: Sendable {
     public let fit: [Value]
     public let slopes: [Value]
-    public let info: SmoothingInfo<Value>
+    public let result: SmoothingInfo<Value>
 }
 
 /// The result `Surface`.
