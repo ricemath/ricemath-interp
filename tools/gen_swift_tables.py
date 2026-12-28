@@ -175,4 +175,7 @@ UNITS = {
     "shape": "shape, unit of the axes",
     "smoothing": "smoothing, no unit",
     "slopes": "slopes, unit of y per unit of x",
+    "v": "values, no unit given",
+    "ignored": "not used, give 0",
+    "n_nodes": "whole number",
 }

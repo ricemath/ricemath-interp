@@ -474,8 +474,8 @@ def unit_of(cname: str, stype: str) -> str:
     if stype in {"Int", "UInt32", "Int32"}:
         return "whole number"
     if stype.startswith("[") or stype in {"Double", "Float"}:
-        return "see the C name, unit of y"
-    return "choice"
+        return "numbers, no unit given"
+    return "choice, see the type"
 
 
 def result_unit(base: str, rets: list[tuple[str, str]]) -> str:
@@ -504,6 +504,9 @@ def table_row(bf: Built, base: str, forms: str) -> str:
     if bf.rets:
         names = ", ".join(n for n, _ in bf.rets)
         rtype = bf.rets[0][1] if len(bf.rets) == 1 else f"{upper_camel(base)}Result"
+        shape = bf.structs.get(rtype.split("<", 1)[0])
+        if len(bf.rets) == 1 and shape:
+            names = ", ".join(n for n, _ in shape)
         result = f"`{rtype}`: {names}"
     else:
         result = "nothing"
@@ -521,6 +524,8 @@ def plain_words(functions_text: str) -> dict[str, str]:
         m = re.search(r"\*\*In plain words:\*\*[ \t]*(.+(?:\n(?!\n).+)*)", parts[i + 1])
         if m and re.fullmatch(r"[a-z_0-9]+", parts[i]):
             out[parts[i]] = m.group(0)
+        elif m:
+            out[parts[i]] = ""
     return out
 
 
