@@ -682,19 +682,20 @@ printf "[%s]\n", join q{ }, map { sprintf '%.4f', $_ } @{$v};
 | `barycentric_rational_derivative($x, $y, $w, $t, $ext)` | the first derivative at `$t` |
 | `floater_hormann($x, $y, $d, $t, $ext)` | the value at `$t`, weights made inside |
 
-6.250000
+Each name has a `_f32` version. `$ext` is 0 (error outside the knots) or 1 (continue the formula). The functions are in `Math::RiceMath::Interp::Splines`.
+
+**Example:**
+
 ```perl
 use Math::RiceMath::Interp::Splines qw(floater_hormann);
 printf "%.6f\n", floater_hormann( [ 0 .. 4 ], [ 0, 1, 4, 9, 16 ], 4, 2.5, 0 );
 ```
 
-**Example:**
-
-Each name has a `_f32` version. `$ext` is 0 (error outside the knots) or 1 (continue the formula). The functions are in `Math::RiceMath::Interp::Splines`.
-
 ```text
-Errors die with an exception of the error kind. The tests are in `perl/t/31-rational.t`.
+6.250000
 ```
+
+Errors die with an exception of the error kind. The tests are in `perl/t/31-rational.t`.
 
 ## Errors
 

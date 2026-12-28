@@ -8,6 +8,8 @@ use warnings;
 use Test2::V0;
 use Carp qw(croak);
 use File::Spec;
+use IPC::Open3 qw(open3);
+use Symbol     qw(gensym);
 use File::Temp qw(tempdir);
 use FindBin    qw($Bin);
 
@@ -74,8 +76,15 @@ sub run_program {
     open my $fh, '>', $file or croak "$file: $!";
     print {$fh} $code, "\n" or croak "$file: $!";
     close $fh or croak "$file: $!";
-    my $out = qx{"$^X" -I "$lib" "$file" 2>&1};
-    return ( $out, $? >> 8 );
+    my $err = gensym();
+    my $pid = open3( my $in, my $out_fh, $err, $^X, '-I', $lib, $file );
+    close $in or croak "$file: $!";
+    my $out = do { local $/ = undef; <$out_fh> }
+        // q{};
+    my $msg = do { local $/ = undef; <$err> }
+        // q{};
+    waitpid $pid, 0;
+    return ( $out . $msg, $? >> 8 );
 }
 
 my $text   = slurp($doc);
