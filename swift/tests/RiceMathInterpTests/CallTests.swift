@@ -81,7 +81,7 @@ final class CallTests: XCTestCase {
 
     func testDerivatives() throws {
         assertNear(try fdWeights(x0: 0, nodes: [-1, 0, 1], derivativeOrder: 1)[2], 0.5, 1e-12, "weights")
-        XCTAssertEqual(try fdWeightsAllOrders(x0: 0, nodes: [-1, 0, 1], maxOrder: 2).count, 9)
+        XCTAssertEqual(try fdWeightsAllOrders(x0: 0.0, nodes: [-1.0, 0.0, 1.0], maxOrder: 2).count, 9)
         let st = try fdStencilUniform(derivativeOrder: 1, accuracyOrder: 2, kind: .central) as FdStencilUniformResult<Double>
         XCTAssertEqual(st.count, 3)
         assertNear(try derivativeAt(x: x, y: square, xq: 1.5, derivativeOrder: 1, points: 3), 3, 1e-9, "derivative")
@@ -153,10 +153,10 @@ final class CallTests: XCTestCase {
 
     func testWrongLengthsAreErrorsAndNeverCrash() {
         XCTAssertThrowsError(try cubicEval(x: x, y: x, d: [1.0], t: 1))
-        XCTAssertThrowsError(try bilinear(x: [0, 1], y: [0, 1], z: [1, 2, 3], px: 0, py: 0))
-        XCTAssertThrowsError(try linearNd(axes: [0, 1], axisLen: [2, 2], z: [0, 1], p: [0, 0]))
-        XCTAssertThrowsError(try rbfValue(kernel: .cubic, dim: 1, pts: [0, 1], coef: [1], shape: 1, p: []))
-        XCTAssertThrowsError(try rbfValue(kernel: .cubic, dim: 0, pts: [0, 1], coef: [1], shape: 1, p: [0]))
-        XCTAssertThrowsError(try linear3(x: [0, 1], y: [0, 1], w: [0, 1], z: [Double](repeating: 0, count: 8), p: [0]))
+        XCTAssertThrowsError(try bilinear(x: [0.0, 1.0], y: [0.0, 1.0], z: [1.0, 2.0, 3.0], px: 0.0, py: 0.0))
+        XCTAssertThrowsError(try linearNd(axes: [0.0, 1.0], axisLen: [2, 2], z: [0.0, 1.0], p: [0.0, 0.0]))
+        XCTAssertThrowsError(try rbfValue(kernel: .cubic, dim: 1, pts: [0.0, 1.0], coef: [1.0], shape: 1.0, p: []))
+        XCTAssertThrowsError(try rbfValue(kernel: .cubic, dim: 0, pts: [0.0, 1.0], coef: [1.0], shape: 1.0, p: [0.0]))
+        XCTAssertThrowsError(try linear3(x: [0.0, 1.0], y: [0.0, 1.0], w: [0.0, 1.0], z: [Double](repeating: 0, count: 8), p: [0.0]))
     }
 }
