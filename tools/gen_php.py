@@ -440,27 +440,28 @@ def return_shape(  # noqa: C901, PLR0911, PLR0912
         return "string", []
     if fn.name.endswith("error_kind") and not outs:
         return "ErrorKind", []
-    if stem in ("linear_eval",):
+    if stem == "linear_eval":
         return "Eval2", [
             f"return new Eval2((float) {by['out'].var}[0], (float) {by['out'].var}[1]);"
         ]
-    if stem in ("cubic_eval",):
+    if stem == "cubic_eval":
         var = by["out"].var
-        return "Eval3", [
-            "return new Eval3("
-            f"(float) {var}[0], (float) {var}[1], (float) {var}[2]);"
-        ]
+        text = f"return new Eval3((float) {var}[0], (float) {var}[1], (float) {var}[2]);"
+        return "Eval3", [text]
     if stem in ("bilinear", "bicubic"):
         var = by["out"].var
         return "Surface", [
             f"return new Surface((float) {var}[0], (float) {var}[1], (float) {var}[2]);"
         ]
     if stem == "derivative_sampled_u":
-        return "Series", [
+        out = by["out"]
+        other = by["out_u"]
+        text = (
             "return new Series("
-            f"$mem->read({by['out'].var}, (int) {by['out'].length}), "
-            f"$mem->read({by['out_u'].var}, (int) {by['out_u'].length}));"
-        ]
+            f"$mem->read({out.var}, (int) {out.length}), "
+            f"$mem->read({other.var}, (int) {other.length}));"
+        )
+        return "Series", [text]
     if stem.endswith(("_u", "_u_xq", "_u_cov")) or stem == "derivative_at_u":
         var = by["out"].var
         if "rule_switch" in names:
@@ -472,33 +473,40 @@ def return_shape(  # noqa: C901, PLR0911, PLR0912
                 "    : 'The slope rule switches.';",
                 f"return new Uncertain((float) {var}[0], (float) {var}[1], $note);",
             ]
-        return "Uncertain", [
+        text = (
             "return new Uncertain((float) "
             f"{var}[0], (float) {var}[1], 'This result has no slope-rule note.');"
-        ]
-    if stem in ("bspline_basis", "bspline_basis_derivs"):
-        return "Basis", [
+        )
+        return "Uncertain", [text]
+    if stem in {"bspline_basis", "bspline_basis_derivs"}:
+        out = by["out"]
+        span = by["span"].var
+        text = (
             "return new Basis("
-            f"$mem->read({by['out'].var}, (int) {by['out'].length}), "
-            f"(int) {by['span'].var}[0]);"
-        ]
+            f"$mem->read({out.var}, (int) {out.length}), "
+            f"(int) {span}[0]);"
+        )
+        return "Basis", [text]
     if stem in ("bspline_insert_knot", "bspline_interpolate", "bspline_interpolate_end"):
         knot = "t_out" if "t_out" in names else "t"
         coef = "c_out" if "c_out" in names else "c"
-        return "Knots", [
+        text = (
             "return new Knots("
             f"$mem->read({by[knot].var}, (int) {by[knot].length}), "
             f"$mem->read({by[coef].var}, (int) {by[coef].length}));"
-        ]
+        )
+        return "Knots", [text]
     if stem.startswith("smoothing_spline_"):
         info = by["info"].var
-        return "Smoothing", [
-            f"$info = $mem->read({info}, 3);",
+        fit = by["fit"]
+        slopes = by["slopes"]
+        text = (
             "return new Smoothing("
-            f"$mem->read({by['fit'].var}, (int) {by['fit'].length}), "
-            f"$mem->read({by['slopes'].var}, (int) {by['slopes'].length}), "
-            "$info[0], $info[1], $info[2]);",
-        ]
+            f"$mem->read({fit.var}, (int) {fit.length}), "
+            f"$mem->read({slopes.var}, (int) {slopes.length}), "
+            "$info[0], $info[1], $info[2]);"
+        )
+        return "Smoothing", [f"$info = $mem->read({info}, 3);", text]
     if stem == "rbf_fit":
         return "RbfModel", [
             "return new RbfModel("
