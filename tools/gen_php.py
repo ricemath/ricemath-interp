@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -72,14 +72,6 @@ class Out:
     var: str
     length: str
     kind: str
-
-
-@dataclass
-class Built:
-    """PHP text of one method, plus the outputs used to shape the return."""
-
-    text: str
-    outs: list[Out] = field(default_factory=list)
 
 
 def die(text: str) -> None:
@@ -303,12 +295,18 @@ def length_of(stem: str, name: str, lengths: dict[str, str]) -> str:
     chosen = special_length(stem, name)
     if chosen is not None:
         return chosen
-    if name not in lengths:
-        return "MISSING"
-    try:
-        return compile_expr(lengths[name])
-    except re.error:
-        return "MISSING"
+    if name in lengths:
+        try:
+            return compile_expr(lengths[name])
+        except re.error:
+            return "MISSING"
+    if stem.startswith("smoothing_spline_") and name in ("fit", "slopes"):
+        return "$n"
+    if name == "info":
+        return "3"
+    if name == "out":
+        return "1"
+    return "MISSING"
 
 
 def is_work(name: str, phrase: str) -> bool:
@@ -343,12 +341,16 @@ def count_source(size_name: str, pending: list[Param]) -> str:
         "nz": "z",
         "nw": "w",
     }
-    if size_name in named:
+    names = {param.name for param in pending}
+    if size_name in named and named[size_name] in names:
         return named[size_name]
-    if size_name.startswith("n_") and any(p.name == size_name[2:] for p in pending):
+    if size_name.startswith("n_") and size_name[2:] in names:
         return size_name[2:]
+    for name in ("x", "y", "z", "nodes", "t", "v", "f"):
+        if name in names:
+            return name
     for param in reversed(pending):
-        if param.name != "pts":
+        if param.name not in ("pts", "w"):
             return param.name
     return pending[0].name
 
@@ -633,28 +635,26 @@ def emit_grid(fn: Fn, stem: str, method: str, wide: bool) -> str:
 def emit_input_group(
     pending: list[Param],
     size: Param,
-    body: list[str],
-    args: list[str],
-    php_params: list[str],
+    sink: tuple[list[str], list[str], list[str]],
     comment: str,
 ) -> None:
     """Emit PHP for const arrays that share one size argument."""
+    body, args, php_params = sink
     source = count_source(size.name, pending)
     source_var = "$" + php_var(source)
     size_var = lenvar(size.name)
-    nullable = "NULL" in comment
+    # Smoothing weights may be null. A grid axis named w is a real array.
+    allow_null = "NULL" in comment or (size.name == "n")
     for param in pending:
         var = "$" + php_var(param.name)
-        php_type = "array"
-        if nullable and param.name == "w":
-            php_type = "?array"
+        is_null = allow_null and param.name == "w"
+        php_type = "?array" if is_null else "array"
         php_params.append(f"{php_type} {var}")
         buf = bvar(param.name)
-        ctype = param.base
-        if nullable and param.name == "w":
-            body.append(f"{buf} = {var} === null ? null : $mem->numbers('{ctype}', {var});")
+        if is_null:
+            body.append(f"{buf} = {var} === null ? null : $mem->numbers('{param.base}', {var});")
         else:
-            body.append(f"{buf} = $mem->numbers('{ctype}', {var});")
+            body.append(f"{buf} = $mem->numbers('{param.base}', {var});")
         args.append(buf)
     body.append(f"{size_var} = count({source_var});")
     for param in pending:
@@ -664,7 +664,7 @@ def emit_input_group(
         if param.name == "pts":
             body.extend(mismatch("pts", f"count({var}) !== {size_var} * $dim"))
             continue
-        if nullable and param.name == "w":
+        if allow_null and param.name == "w":
             body.extend(mismatch("w", f"{var} !== null && count({var}) !== {size_var}"))
             continue
         body.extend(mismatch(param.name, f"count({var}) !== {size_var}"))
