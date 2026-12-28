@@ -910,19 +910,20 @@ Gradient(value=1.0, dx=1.0, dy=1.0)
 | `barycentric_rational_derivative(x, y, w, t, extrapolate=0)` | the first derivative at `t` |
 | `floater_hormann(x, y, d, t, extrapolate=0)` | the value at `t`, weights made inside |
 
-6.25
+Each name has a `_f32` version for single precision. `extrapolate` is 0 (error outside the knots) or 1 (continue the formula).
+
+**Example:**
+
 ```python
 import pyrmathinterp as rm
 print(round(rm.floater_hormann([0, 1, 2, 3, 4], [0, 1, 4, 9, 16], 4, 2.5), 9))
 ```
 
-**Example:**
-
-Each name has a `_f32` version for single precision. `extrapolate` is 0 (error outside the knots) or 1 (continue the formula).
-
 ```text
-Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/test_rational.py`: an exact cubic (value 1e-11, derivative 1e-9), single precision and two invalid inputs.
+6.25
 ```
+
+Errors: `OutsideGridError`, `InvalidInputError`. The tests are in `python/tests/test_rational.py`: an exact cubic (value 1e-11, derivative 1e-9), single precision and two invalid inputs.
 
 ### `bspline_interpolate`
 

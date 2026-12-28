@@ -681,19 +681,20 @@ R has no curve object and no function that returns a value with its slopes. Use 
 | `barycentric_rational_derivative(x, y, w, t, extrapolate = "error")` | the first derivative at `t` |
 | `floater_hormann(x, y, d, t, extrapolate = "error")` | the value at `t`, weights made inside |
 
-[1] 6.25
+`extrapolate` is `"error"` or `"end_piece"` as in the other R functions. Doubles only; a single-precision call is not offered in R, which has no single type.
+
+**Example:**
+
 ```r
 library(ricemathinterp)
 print(round(floater_hormann(0:4, c(0, 1, 4, 9, 16), 4, 2.5), 9))
 ```
 
-**Example:**
-
-`extrapolate` is `"error"` or `"end_piece"` as in the other R functions. Doubles only; a single-precision call is not offered in R, which has no single type.
-
 ```text
-Errors are R conditions of the classes `ricemath_interp_outside_grid` and `ricemath_interp_error`. The tests are in `r/tests/testthat/test-rational.R`.
+[1] 6.25
 ```
+
+Errors are R conditions of the classes `ricemath_interp_outside_grid` and `ricemath_interp_error`. The tests are in `r/tests/testthat/test-rational.R`.
 
 ## More functions in plain words
 
