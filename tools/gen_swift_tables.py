@@ -83,8 +83,8 @@ for _name in ("smoothing_spline_lambda", "smoothing_spline_sse", "smoothing_spli
     OUT[(_name, "info")] = "3"
     OUT[(_name, "work")] = "Int(rm_interp_smoothing_spline_work_len(n))"
 
-# Arrays that the wrapper makes and does not give back.
-HIDDEN = {"work", ("floater_hormann", "w")}
+# Arrays that the wrapper makes and does not give back (every `work` array is hidden too).
+HIDDEN = {("floater_hormann", "w")}
 
 # Output arrays that return a small struct: (function, C name) -> (type name, field names).
 FIELDS: dict[tuple[str, str], tuple[str, list[str]]] = {
