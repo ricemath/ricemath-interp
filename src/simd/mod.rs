@@ -139,9 +139,23 @@ pub(crate) type Done = ([f64; 8], u8);
 
 /// Number of lanes of one vector for the number type (4 of `f64`, 8 of `f32`), 0 for scalar.
 pub(crate) fn width(single: bool) -> usize {
+    // On x86-64 no AVX2 kernel beat the scalar kernel at 1000 elements (docs/benchmarks.md),
+    // so the batch functions use the scalar kernel there. NEON is unchanged.
     if neon() {
         return if single { 4 } else { 2 };
     }
+    if AVX2_KERNELS_WIN {
+        width_avx2(single)
+    } else {
+        0
+    }
+}
+
+/// `true` when an AVX2 kernel is faster than the scalar kernel at 1000 elements.
+/// The median of five runs on the benchmark machine says no for all four kernels.
+const AVX2_KERNELS_WIN: bool = false;
+
+fn width_avx2(single: bool) -> usize {
     if !avx2() {
         0
     } else if single {
@@ -157,7 +171,7 @@ pub(crate) fn run(cubic: bool, single: bool, l: &Lanes) -> Option<Done> {
     if neon() {
         return Some(native::run(cubic, single, l));
     }
-    if !avx2() {
+    if !AVX2_KERNELS_WIN || !avx2() {
         return None;
     }
     #[cfg(all(feature = "simd", target_arch = "x86_64"))]
