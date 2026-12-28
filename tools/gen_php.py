@@ -416,7 +416,8 @@ def call_lines(fn: Fn, args: list[str], *, has_detail: bool) -> list[str]:
     if not has_detail and fn.ret == "size_t":
         return [f"return (int) {call};"]
     if not has_detail and fn.ret.startswith("const char"):
-        return [f"return \\FFI::string({call});"]
+        # PHP FFI already returns a const char * as a string.
+        return [f"return {call};"]
     if fn.name == "rm_interp_error_kind":
         return [f"return ErrorKind::fromCode((int) {call});"]
     if len(call) <= 92:
