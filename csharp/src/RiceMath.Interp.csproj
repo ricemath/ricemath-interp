@@ -23,6 +23,6 @@
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
     <!-- NativeDir holds <rid>/native/<file> for each platform; pack.sh and nuget.yml set it. -->
-    <None Include="$(NativeDir)/**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" Visible="false" Condition="'$(NativeDir)' != ''" />
+    <None Include="$(NativeDir)/**/*" Pack="true" PackagePath="runtimes" Visible="false" Condition="'$(NativeDir)' != ''" />
   </ItemGroup>
 </Project>
