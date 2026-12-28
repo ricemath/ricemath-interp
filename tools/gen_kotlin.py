@@ -198,7 +198,7 @@ def interp_file(methods: list[Method]) -> str:
     """Write Interp.kt."""
     parts = [
         HEADER,
-        "@file:JvmName(\"InterpKt\")\n",
+        '@file:JvmName("InterpKt")\n',
         "package com.ricemath.interp.kotlin\n",
         f"import {JAVA_PKG}.Interp as JavaInterp\n",
     ]
@@ -288,7 +288,7 @@ def replace_block(page: str, block: str) -> str:
     """Put the block between the two marker comments of the page."""
     if BEGIN not in page or END not in page:
         fail("the page has no marker comments")
-    head = page.split(BEGIN)[0]
+    head = page.split(BEGIN, maxsplit=1)[0]
     tail = page.split(END, 1)[1]
     return head + block + tail
 

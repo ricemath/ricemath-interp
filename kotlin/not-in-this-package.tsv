@@ -1,0 +1,1 @@
+fd_stencil_uniform_f32	The Java package has the double form only: the function takes no input array, so a float form has the same arguments.
