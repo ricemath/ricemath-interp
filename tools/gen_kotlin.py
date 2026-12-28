@@ -144,8 +144,8 @@ def parse_methods(source: str) -> list[Method]:
 def kdoc_text(text: str) -> str:
     """Change Javadoc markup into KDoc markup."""
     text = re.sub(r"\{@code ([^}]*)\}", r"`\1`", text)
-    text = re.sub(r"\{@link ([^}]*)\}", lambda m: "[" + m.group(1).replace("#", ".") + "]", text)
-    return text.replace("*/", "* /")
+    link = re.sub(r"\{@link ([^}]*)\}", lambda m: "[" + m.group(1).replace("#", ".") + "]", text)
+    return link.replace("*/", "* /")
 
 
 def kdoc(doc: str) -> str:
@@ -156,12 +156,6 @@ def kdoc(doc: str) -> str:
         lines.pop()
     body = ["/**"] + [f" * {ln}".rstrip() for ln in lines] + [" */"]
     return "\n".join(body)
-
-
-def signature_key(method: Method) -> tuple[str, str]:
-    """Return the name and the type of the first parameter, to find the overload groups."""
-    first = method.params[0].jtype if method.params else ""
-    return method.name, first.replace("float", "double")
 
 
 def drop_shorter(methods: list[Method]) -> list[Method]:
@@ -211,8 +205,12 @@ def types_file(names: list[str]) -> str:
     """Write Types.kt: one type alias for each public Java type of the package."""
     lines = [HEADER, "package com.ricemath.interp.kotlin\n"]
     for n in names:
-        lines.append(f"/** The type `{n}` of the Java package. */")
-        lines.append(f"typealias {n} = {JAVA_PKG}.{n}\n")
+        lines.extend(
+            (
+                f"/** The type `{n}` of the Java package. */",
+                f"typealias {n} = {JAVA_PKG}.{n}\n",
+            )
+        )
     return "\n".join(lines)
 
 
