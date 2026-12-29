@@ -6,3 +6,5 @@ Read the guide inputs and Python API; CodeGraph has no indexed source symbols.
 Added failing Node acceptance tests, then notebook source, generator and checker.
 Initial execution caught the grid point tuple signature; corrected it and integrated the notebook gate step.
 All three acceptance tests passed; added edge cases for optional plotting, expression capture, tolerance and malformed outputs.
+Seven notebook tests pass, including numeric tolerance, output capture and both plotting branches. Page checks, Ruff and shell syntax pass.
+README tests: four pass; two also fail with the base README (stale section list and public-function count). No unrelated change made.
