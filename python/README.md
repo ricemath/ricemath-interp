@@ -34,6 +34,8 @@ import pyrmathinterp as rm
 
 More help: the [install guide](https://github.com/ricemath/ricemath-interp/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-interp/blob/main/docs/python-wheels.md) and the [notes for Python users](https://github.com/ricemath/ricemath-interp/blob/main/docs/python-notes.md). The [Python documentation](https://github.com/ricemath/ricemath-interp/blob/main/docs/python.md) holds the details of how the package works.
 
+Try it in a notebook: [first steps](https://colab.research.google.com/github/ricemath/ricemath-interp/blob/main/notebooks/first_steps.ipynb).
+
 ## Quick start
 
 This program gets a value, a slope and an integral from four known points.

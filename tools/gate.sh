@@ -640,6 +640,15 @@ test -f python/pyo3/target/debug/lib_native_pyo3.so
 PYRMATHINTERP_PYO3_LIB="$PWD/python/pyo3/target/debug/lib_native_pyo3.so" \
   python3 -m pytest -q -p no:cacheprovider python/tests/test_pyo3_package.py
 
+step "Notebook: deterministic generation, stored output replay and regression tests"
+(
+  export PYTHONPATH="$PWD/python${PYTHONPATH:+:$PYTHONPATH}"
+  export RICEMATH_INTERP_LIB="$PWD/target/release/libricemath_interp_capi.so"
+  python3 tools/gen_notebook.py --check
+  python3 tools/check_notebook.py
+  node --test tests/notebook.mjs
+)
+
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath RICEMATH_REPO_TESTS=1
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
