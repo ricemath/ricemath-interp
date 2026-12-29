@@ -72,7 +72,7 @@ def execute(source: str, namespace: dict, count: int, cell_id: str) -> list[dict
     value = None
     with contextlib.redirect_stdout(stream):
         FunctionType(compile(tree, f"cell {cell_id}", "exec"), namespace)()
-        if tail is not None:
+        if isinstance(tail, ast.Expr):
             value = FunctionType(
                 compile(ast.Expression(tail.value), f"cell {cell_id}", "eval"),
                 namespace,
