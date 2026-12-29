@@ -2,3 +2,4 @@ Implement the first-steps notebook from the existing guide examples.
 Add deterministic standard-library generation, output validation, and regression tests.
 Run the changed gate steps only; the full gate is reserved for the factory.
 Read the guide inputs and Python API; CodeGraph has no indexed source symbols.
+- 2026-12-29T17:04:38Z launcher: no commit for 60 s; 152 s elapsed. Files changed so far: docs/worker-notes/demand-677ea66efcab4b85ac26674c621ff6ae.md, tests/notebook.mjs.
