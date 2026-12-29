@@ -8,3 +8,5 @@ Initial execution caught the grid point tuple signature; corrected it and integr
 All three acceptance tests passed; added edge cases for optional plotting, expression capture, tolerance and malformed outputs.
 Seven notebook tests pass, including numeric tolerance, output capture and both plotting branches. Page checks, Ruff and shell syntax pass.
 README tests: four pass; two also fail with the base README (stale section list and public-function count). No unrelated change made.
+Final: notebook generation/replay and all seven Node tests pass; ten guide values checked. Ruff, user pages, user text, shell syntax and diff checks pass.
+The two README test failures reproduce with the base README. The Colab link was not opened. Full gate deferred to the factory as instructed; implementation is complete.
