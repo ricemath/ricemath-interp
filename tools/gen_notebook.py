@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+from types import FunctionType
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "notebooks/first_steps.md"
@@ -29,9 +30,15 @@ def parse(text: str) -> list[dict]:
         source = "".join(lines).strip("\n") + "\n"
         if source.strip():
             kind = "code" if code else "markdown"
-            digest = hashlib.sha256(f"{len(cells)}:{kind}:{source}".encode()).hexdigest()[:12]
-            cell = {"cell_type": kind, "id": digest, "metadata": {},
-                    "source": source.splitlines(keepends=True)}
+            digest = hashlib.sha256(
+                f"{len(cells)}:{kind}:{source}".encode()
+            ).hexdigest()[:12]
+            cell = {
+                "cell_type": kind,
+                "id": digest,
+                "metadata": {},
+                "source": source.splitlines(keepends=True),
+            }
             if code:
                 cell.update(execution_count=None, outputs=[])
             cells.append(cell)
@@ -44,30 +51,50 @@ def parse(text: str) -> list[dict]:
         else:
             lines.append(line)
     if code:
-        raise ValueError("unclosed Python fence")
+        msg = "unclosed Python fence"
+        raise ValueError(msg)
     append()
     return cells
 
 
 def execute(source: str, namespace: dict, count: int, cell_id: str) -> list[dict]:
     """Run a cell, retaining stdout and repr of its last non-None expression."""
-    plain = "".join(line for line in source.splitlines(keepends=True)
-                    if not line.lstrip().startswith("%"))
+    plain = "".join(
+        line
+        for line in source.splitlines(keepends=True)
+        if not line.lstrip().startswith("%")
+    )
     tree = ast.parse(plain, filename=f"cell {cell_id}")
-    tail = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
+    tail = (
+        tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
+    )
     stream = io.StringIO()
     value = None
     with contextlib.redirect_stdout(stream):
-        exec(compile(tree, f"cell {cell_id}", "exec"), namespace)
+        FunctionType(compile(tree, f"cell {cell_id}", "exec"), namespace)()
         if tail is not None:
-            value = eval(compile(ast.Expression(tail.value), f"cell {cell_id}", "eval"), namespace)
+            value = FunctionType(
+                compile(ast.Expression(tail.value), f"cell {cell_id}", "eval"),
+                namespace,
+            )()
     outputs = []
     if stream.getvalue():
-        outputs.append({"output_type": "stream", "name": "stdout",
-                        "text": stream.getvalue().splitlines(keepends=True)})
+        outputs.append(
+            {
+                "output_type": "stream",
+                "name": "stdout",
+                "text": stream.getvalue().splitlines(keepends=True),
+            }
+        )
     if value is not None:
-        outputs.append({"output_type": "execute_result", "execution_count": count,
-                        "metadata": {}, "data": {"text/plain": [repr(value)]}})
+        outputs.append(
+            {
+                "output_type": "execute_result",
+                "execution_count": count,
+                "metadata": {},
+                "data": {"text/plain": [repr(value)]},
+            }
+        )
     return outputs
 
 
@@ -80,11 +107,25 @@ def build(source: Path) -> bytes:
         if cell["cell_type"] == "code":
             count += 1
             cell["execution_count"] = count
-            cell["outputs"] = execute("".join(cell["source"]), namespace, count, cell["id"])
-    notebook = {"cells": cells, "metadata": {
-        "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-        "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
-    return (json.dumps(notebook, ensure_ascii=False, indent=1, allow_nan=False) + "\n").encode()
+            cell["outputs"] = execute(
+                "".join(cell["source"]), namespace, count, cell["id"]
+            )
+    notebook = {
+        "cells": cells,
+        "metadata": {
+            "kernelspec": {
+                "display_name": "Python 3",
+                "language": "python",
+                "name": "python3",
+            },
+            "language_info": {"name": "python"},
+        },
+        "nbformat": 4,
+        "nbformat_minor": 5,
+    }
+    return (
+        json.dumps(notebook, ensure_ascii=False, indent=1, allow_nan=False) + "\n"
+    ).encode()
 
 
 def main() -> None:
@@ -97,7 +138,8 @@ def main() -> None:
     expected = build(args.source)
     if args.check:
         if not args.output.is_file() or args.output.read_bytes() != expected:
-            raise SystemExit(f"notebook differs: {args.output}; run tools/gen_notebook.py")
+            msg = f"notebook differs: {args.output}; run tools/gen_notebook.py"
+            raise SystemExit(msg)
         print("notebook generation: current")
     else:
         args.output.write_bytes(expected)

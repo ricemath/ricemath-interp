@@ -54,9 +54,9 @@ example uses a plane, so bilinear and bicubic results agree.
 x_m = [0.0, 1.0]
 y_m = [0.0, 2.0]
 temperature_k = [2.0, 8.0, 1.0, 7.0]
-grid_linear = rm.bilinear(x_m, y_m, temperature_k, 0.5, 1.0)
+grid_linear = rm.bilinear(x_m, y_m, temperature_k, (0.5, 1.0))
 grid_slopes = rm.bicubic_slopes(x_m, y_m, temperature_k)
-grid_cubic = rm.bicubic(x_m, y_m, temperature_k, grid_slopes, 0.5, 1.0)
+grid_cubic = rm.bicubic(x_m, y_m, temperature_k, grid_slopes, (0.5, 1.0))
 print("bilinear (K, K/m, K/m):", (grid_linear.value, grid_linear.dx, grid_linear.dy))
 print("bicubic (K, K/m, K/m):", (grid_cubic.value, grid_cubic.dx, grid_cubic.dy))
 ```
