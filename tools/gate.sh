@@ -46,9 +46,6 @@ perl -MFFI::Platypus::Record -e1 >/dev/null 2>&1 || fail "required Perl module F
 # a copy without git walks its own files with bash alone and leaves out .git/ and build output
 # (target/, obj/, __pycache__/), which git ignores and which a source copy does not carry.
 scratch_pattern='(^|/)(\.scratch[^/]*/|obj/|python/build/|perl/blib/|perl/pm_to_blib$|perl/MYMETA\.[^/]*$)|\.(orig|tmp|o|so|a|dll|exe|class|pyc)$|(^|/)\.grok-write-[^/]*$'
-python3 -I tools/parts.py --write
-python3 -I tools/parts.py --check
-python3 -I tools/bibliography.py --write
 step "no scratch or build files tracked"
 scratch_hits=()
 scratch_list=()
@@ -74,6 +71,10 @@ fi
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
 cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is not installed"
 cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is not installed"
+
+python3 -I tools/parts.py --write
+python3 -I tools/parts.py --check
+python3 -I tools/bibliography.py --write
 
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
