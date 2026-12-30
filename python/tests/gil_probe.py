@@ -16,7 +16,7 @@ def gil_enabled() -> bool:
     return True if probe is None else bool(probe())
 
 
-def compare(before: bool, after: bool, free_threaded: bool) -> str:
+def compare(*, before: bool, after: bool, free_threaded: bool) -> str:
     """Return an empty text when the pair is right, else the reason that it is wrong."""
     if before != after:
         return f"the import changed the lock: before {before}, after {after}"

@@ -24,7 +24,7 @@ def test_fresh_process_keeps_the_lock_state() -> None:
     )
     assert done.returncode == 0, done.stderr
     before, after = (word == "True" for word in done.stdout.split())
-    assert compare(before, after, FREE) == ""
+    assert compare(before=before, after=after, free_threaded=FREE) == ""
     if FREE:
         assert before is False
         assert after is False
@@ -32,8 +32,8 @@ def test_fresh_process_keeps_the_lock_state() -> None:
 
 def test_compare_finds_a_wrong_pair() -> None:
     """Check that a changed lock and a free-threaded lock are found."""
-    assert compare(False, True, False) != ""
-    assert compare(True, False, False) != ""
-    assert compare(True, True, True) != ""
-    assert compare(True, True, False) == ""
-    assert compare(False, False, True) == ""
+    assert compare(before=False, after=True, free_threaded=False) != ""
+    assert compare(before=True, after=False, free_threaded=False) != ""
+    assert compare(before=True, after=True, free_threaded=True) != ""
+    assert compare(before=True, after=True, free_threaded=False) == ""
+    assert compare(before=False, after=False, free_threaded=True) == ""
