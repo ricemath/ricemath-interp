@@ -4,12 +4,18 @@ mod common;
 #[test]
 fn given_spline_register_when_read_then_derivations_are_complete() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let path = root.join("docs/bibliography/functions.toml");
     // The published crate omits the repository bibliography.
-    if !path.exists() {
+    if !root.join("docs/bibliography/functions.d/_frame.toml").exists() {
         return;
     }
-    let register = std::fs::read_to_string(path).unwrap();
+    // The register is a joined file: it is read at run time, not from a file that may be absent.
+    let shown = std::process::Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", "docs/bibliography/functions.toml"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(shown.status.success(), "tools/parts.py --show failed");
+    let register = String::from_utf8(shown.stdout).unwrap();
     for (module, names) in [
         (
             "bspline",
