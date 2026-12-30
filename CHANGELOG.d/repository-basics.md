@@ -1,0 +1,1 @@
+- Gate: `tools/check_basics.py` checks the small rules of the repository (files, one version, workflows, links, words, package); the C archives and the crate file get a parts list (SBOM) and a build proof, and the C archive gets a pkg-config file.

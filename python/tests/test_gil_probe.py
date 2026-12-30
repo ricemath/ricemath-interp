@@ -18,9 +18,9 @@ FREE = bool(sysconfig.get_config_var("Py_GIL_DISABLED"))
 def test_fresh_process_keeps_the_lock_state() -> None:
     """Check the two values of a fresh process."""
     folder = str(Path(pyrmathinterp.__file__).resolve().parent.parent)
-    env = {**os.environ, "PYTHONPATH": folder}
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join([folder, str(PROBE.parent)])}
     done = subprocess.run(
-        [sys.executable, str(PROBE)], capture_output=True, text=True, env=env, check=False
+        [sys.executable, "-m", "gil_probe"], capture_output=True, text=True, env=env, check=False
     )
     assert done.returncode == 0, done.stderr
     before, after = (word == "True" for word in done.stdout.split())
