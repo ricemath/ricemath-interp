@@ -212,7 +212,7 @@ exit 73`;
     assert.match(publish, /^ {4}if: startsWith\(github\.ref, 'refs\/tags\/v'\)$/m);
     assert.match(publish, /needs: check/);
     assert.match(publish, /environment: crates-io/);
-    assert.match(publish, /permissions:\n {6}contents: read\n {6}id-token: write\n {4}steps:/);
+    assert.match(publish, /permissions:\n {6}contents: read\n {6}id-token: write\n {6}attestations: write\n {4}steps:/);
     assert.match(publish, /id: exists/);
     assert.match(publish, /uses: rust-lang\/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1\.0\.6/);
     assert.match(publish, /- run: cargo publish --locked\n {8}if: steps\.exists\.outputs\.found == 'false'\n {8}env:\n {10}CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}\n?$/);

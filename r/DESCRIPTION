@@ -1,7 +1,7 @@
 Package: ricemathinterp
 Type: Package
 Title: Interpolation of Tabulated Data Through the ricemath-interp C Library
-Version: 0.1.1
+Version: 0.1.2
 Author: Kevin J. Rice
 Maintainer: Kevin J. Rice <noreply@ricemath.com>
 Description: Linear and cubic interpolation, cubic spline, pchip, Akima and
