@@ -8,12 +8,8 @@ fn run() -> Result<String, ricemath_interp::Error> {
     let resistance_ohm = [100.0, 103.9, 107.8];
     let std_dev_ohm = [0.1, 0.1, 0.1];
     let plain = Linear::new(&temperature_c, &resistance_ohm, Extrapolate::Error)?.value(15.0)?;
-    let (value, std_dev) = ricemath_interp::uncertain::linear_u(
-        &temperature_c,
-        &resistance_ohm,
-        &std_dev_ohm,
-        15.0,
-    )?;
+    let (value, std_dev) =
+        ricemath_interp::uncertain::linear_u(&temperature_c, &resistance_ohm, &std_dev_ohm, 15.0)?;
     Ok(format!(
         "plain: {plain} ohm\nuncertain: {value} ohm, std_dev {std_dev} ohm\n"
     ))
