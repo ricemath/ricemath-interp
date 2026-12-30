@@ -143,11 +143,17 @@ class Check(unittest.TestCase):
     def test_written_file_that_differs_fails(self) -> None:
         """Verify that drift in generated markdown or rustdoc files is reported."""
         root = self.broken()
-        (root / "docs/pages/bibliography.md").write_text("changed\n")
-        self.has(b.problems(root), "bibliography.md", "differs")
         src = root / "src/m.rs"
         src.write_text(src.read_text().replace("Method:", "Methodx:"))
         self.has(b.problems(root), "src/m.rs", "differs")
+
+    def test_made_files_are_written_and_not_compared(self) -> None:
+        """Verify that --check writes works.bib and bibliography.md and does not compare them."""
+        root = self.broken()
+        page = root / "docs/pages/bibliography.md"
+        page.write_text("changed\n")
+        assert not b.problems(root)
+        assert page.read_text() != "changed\n"
 
     def test_spec_read_stronger_than_register_fails(self) -> None:
         """Verify that a spec claiming a stronger read state than the register fails."""

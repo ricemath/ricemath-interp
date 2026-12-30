@@ -6,8 +6,9 @@ python3 -I tools/bibliography.py --write [--root DIR]   write the generated file
 Reads docs/bibliography/works.toml, functions.toml, docs/missing-citations.txt,
 docs/bibliography/first-gaps.txt, docs/methods/*.md, src/*.rs, src/*/mod.rs and spec/*.yaml.
 Writes docs/bibliography/works.bib, docs/pages/bibliography.md, the "# References" part of each
-rustdoc of a registered function, a "Sources" line of each section of docs/pages/functions.md and
-one README.md line. See docs/bibliography/README.md for the form.
+rustdoc of a registered function, and a "Sources" line of each section of docs/pages/functions.md.
+See docs/bibliography/README.md for the form. --check writes the two files that only a release has
+in git and does not compare them.
 """
 
 from __future__ import annotations
@@ -26,8 +27,8 @@ KINDS = {"published", "textbook", "derived", "definition", "algorithm", "constan
 READS = ("none", "via", "direct")
 ROLES = {"formula", "algorithm", "constants", "range", "see-also"}
 BIB_TYPE = {"paper": "article", "book": "book", "report": "techreport"}
-README_MARK = "<!-- bibliography -->"
 REF_HEAD = "# References"
+MADE_FILES = ("docs/bibliography/works.bib", "docs/pages/bibliography.md")
 
 
 def discover(root: Path) -> dict[str, tuple[str, int]]:
@@ -242,6 +243,11 @@ def problems(root: Path) -> list[str]:
         return errs
     for path, text in sorted(generate(root, works, funcs, gaps, found).items()):
         f = root / path
+        if path in MADE_FILES:
+            # Only a release has these two in git: --check writes them and does not compare them.
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text)
+            continue
         if not f.exists() or f.read_text() != text:
             errs.append(
                 f"{path}: differs from what --write gives; "
@@ -412,27 +418,6 @@ def _rustdoc(root: Path, works: dict, funcs: dict, gaps: dict, found: dict) -> d
     return out
 
 
-def _readme(rd: Path, n_complete: int, total: int) -> str:
-    """Update the README with the one counts line."""
-    line = (
-        f"Sources and methods: {n_complete} of {total} public functions have a complete source "
-        "entry; the others are listed with a reason. "
-        f"See [docs/pages/bibliography.md](docs/pages/bibliography.md). {README_MARK}"
-    )
-    lines = rd.read_text().splitlines()
-    hit = next((i for i, x in enumerate(lines) if README_MARK in x), None)
-    if hit is not None:
-        lines[hit] = line
-        return "\n".join(lines) + "\n"
-    at = next((i for i, x in enumerate(lines) if x.startswith("# ")), -1) + 1
-    while at < len(lines) and not lines[at].strip():
-        at += 1
-    while at < len(lines) and lines[at].strip():
-        at += 1
-    lines[at:at] = ["", line]
-    return "\n".join(lines) + "\n"
-
-
 def generate(root: Path, works: dict, funcs: dict, gaps: dict, found: dict) -> dict[str, str]:
     """Return every generated file as path -> text."""
     used: dict[str, list[str]] = {}
@@ -450,9 +435,6 @@ def generate(root: Path, works: dict, funcs: dict, gaps: dict, found: dict) -> d
     fm = root / "docs/pages/functions.md"
     if fm.exists():
         out["docs/pages/functions.md"] = functions_page(fm.read_text(), works, funcs, gaps, found)
-    rd = root / "README.md"
-    if rd.exists():
-        out["README.md"] = _readme(rd, n_complete, total)
     return out
 
 
