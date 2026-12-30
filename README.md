@@ -162,6 +162,7 @@ Words to know:
 The guides show how to choose a function:
 
 - The [guide index and the “Which function do I need?” map](https://github.com/ricemath/ricemath-interp/blob/main/docs/guide/index.md).
+- [Numbers with an uncertainty](https://github.com/ricemath/ricemath-interp/blob/main/docs/guide/numbers-with-an-uncertainty.md): a standard deviation for each table value, and the interpolated value with its standard deviation.
 
 Each example below is the body of a function that returns `Result<(), ricemath_interp::Error>`. Each text block shows the printed output of the example before it.
 

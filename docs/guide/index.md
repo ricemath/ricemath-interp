@@ -12,6 +12,7 @@ These task groups follow the [README](../../README.md).
 - [Interpolate with Akima and makima](interpolate-with-akima-and-makima.md): Compute local slopes with Akima's method or Moler's modified Akima weights.
 - [Evaluate interpolation at sorted points](evaluate-interpolation-at-sorted-points.md): Evaluate linear or cubic values for a nondecreasing batch of queries, including repeats.
 - [Interpolate a rectilinear grid](interpolate-a-rectilinear-grid.md): Compute bilinear or tensor-product bicubic values and first partial derivatives on two-dimensional grids.
+- [Numbers with an uncertainty](numbers-with-an-uncertainty.md): Give a standard deviation for each table value and get the interpolated value with its standard deviation.
 
 ## Which function do I need?
 
@@ -27,6 +28,7 @@ These task groups follow the [README](../../README.md).
 | How do I evaluate many sorted points, a batch, or repeated coordinates? | `linear_values_sorted`, `cubic_values_sorted` | [Sorted queries](evaluate-interpolation-at-sorted-points.md) |
 | How do I interpolate a 2-D lookup table or rectilinear grid and get partial derivatives? | `bilinear` | [Rectilinear grids](interpolate-a-rectilinear-grid.md) |
 | How do I use a smooth tensor-product bicubic spline surface? | `bicubic_slopes`, `bicubic` | [Rectilinear grids](interpolate-a-rectilinear-grid.md) |
+| How do I get the uncertainty of an interpolated value? std_dev, error bars, covariance? | `linear_u`, `cubic_u`, `pchip_u`, `akima_u` | [Numbers with an uncertainty](numbers-with-an-uncertainty.md) |
 | How do I extrapolate outside the table? | `Extrapolate::Error`, `Extrapolate::EndPiece` | [Curve rules](interpolate-values-derivatives-and-integrals.md), [grid rules](interpolate-a-rectilinear-grid.md) |
 
 Queries for periodic splines do not wrap automatically. Extrapolation extends an end polynomial when enabled. Use consistent units: coordinate U and value V in one dimension; axes X, Y and value Z in two dimensions. The API does not convert units.
