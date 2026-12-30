@@ -265,7 +265,7 @@ func CovarianceBetweenLinear[T Float](x, uY []T, xq1, xq2 T) (T, error) {
 func uCubicValue[T Float](x, y []T, end EndCondition[T], xq T, scratch []T) (value, slope T, err error) {
 	n := len(x)
 	d, scr := scratch[:n], scratch[n:2*n]
-	if err = CubicSplineSlopes(x, y, end, scr, d); err != nil {
+	if err := CubicSplineSlopes(x, y, end, scr, d); err != nil {
 		return 0, 0, err
 	}
 	c, err := NewPiecewiseCubic(x, y, d, ExtrapolateError)
