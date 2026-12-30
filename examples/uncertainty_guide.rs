@@ -2,7 +2,7 @@
 use ricemath_interp::{Extrapolate, Linear};
 use std::io::Write;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
     let temperature_c = [0.0_f64, 10.0, 20.0];
     let resistance_ohm = [100.0, 103.9, 107.8];
     let std_dev_ohm = [0.1, 0.1, 0.1];
