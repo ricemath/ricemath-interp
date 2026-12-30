@@ -4,7 +4,7 @@ This file lists what is new in each release for a user of `ricemath-interp`.
 
 ## Unreleased
 
-- Review gate: with `SKYBUILD_REVIEW_BASE` set to the base commit, `tools/gate.sh` runs only the steps of the languages that the change touches (`tools/gate_scope.py`); the merge gate runs every step as before.
+<!-- parts -->
 - With the feature `simd` on x86-64, the batch functions use the scalar kernel, because no AVX2 kernel was faster at 1000 elements. Results are unchanged. See `docs/benchmarks.md`.
 - Pages: Kotlin, PHP, Swift and Visual Basic have a page that says the package is in preparation; the Languages line links to them.
 - C: the shared library now records its short name (`libricemath_interp_capi.so` on Linux, `@rpath/libricemath_interp_capi.dylib` on macOS), not the folder of the build machine, so a program linked with it starts on another computer.

@@ -11,6 +11,7 @@ Sources an agent may read for this repository. Add a row here first, after a lic
 | Textbook numerical analysis of piecewise polynomial interpolation (for example de Boor, A Practical Guide to Splines; Moler, Numerical Computing with MATLAB) | as published | not code | text | the cubic Hermite form, the cubic spline conditions and end conditions, the Thomas algorithm, the Sherman-Morrison formula, bilinear interpolation, tensor product splines; not read for the seed (`read: none`, no locator) |
 | Fritsch and Carlson (1980), Fritsch and Butland (1984) | as published | not code | text | PCHIP; not read for the seed (`read: none`) |
 | Akima (1970); Moler (2019, makima) | as published | not code | text | Akima and makima slopes; not read for the seed (`read: none`) |
+<!-- parts -->
 
 The seed methods were written from general knowledge of the mathematics and proved by route O (exact rational
 arithmetic of the defining equations) and route S (a second calculation at 60 digits); route X (scipy) agreed
