@@ -51,6 +51,8 @@ assert_eq!(line.eval(20.0)?, [25.0, -0.5]); // the value and the slope together
 
 The drawing shows another small set of points: a broken line through `(0, 1)`, `(1, 3)` and `(3, 2)`. The value at 0.5 is 2. The area under the first piece is 2. The slope at 2 is -0.5. With `Extrapolate::EndPiece` the last piece continues to 4, where the value is 1.5.
 
+For values with an uncertainty, see the [guide: numbers with an uncertainty](https://github.com/ricemath/ricemath-interp/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+
 ## Words to know
 
 Move the mouse over a dotted word to see its short meaning.
