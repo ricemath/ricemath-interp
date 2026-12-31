@@ -76,7 +76,9 @@ const excelEnd = gate.indexOf("\nXLL_CC=", excelStart);
 assert.ok(excelStart >= 0 && excelEnd > excelStart, "Excel gate section must exist");
 const excelGate = gate.slice(excelStart, excelEnd);
 const tools = await readFile(new URL("../../tools/gate_tools.sh", import.meta.url), "utf8");
-const preflight = gate.match(/gate_check_all_tools\(\) \{[\s\S]*?\n\}/)?.[0];
+const prerequisites = /GATE_TOOLS=\(([\s\S]*?)\)\n/.exec(gate)?.[1];
+assert.ok(prerequisites, "gate prerequisite list must exist");
+const preflight = /gate_check_all_tools\(\) \{[\s\S]*?\n\}/.exec(gate)?.[0];
 assert.ok(preflight, "gate prerequisite function must exist");
 await test("Excel prerequisites fail together before any step when PATH lacks tools", (): void => {
   const result = spawnSync(
@@ -88,6 +90,7 @@ await test("Excel prerequisites fail together before any step when PATH lacks to
     fail() { printf '%s\\n' "$*" >&2; exit 1; }
     ${tools}
     ${preflight}
+    export PATH=/nonexistent
     gate_check_all_tools tsc eslint prettier
     printf 'unexpected gate step\\n'
   `,
@@ -97,12 +100,12 @@ await test("Excel prerequisites fail together before any step when PATH lacks to
   assert.equal(result.status, 1, result.stderr);
   for (const tool of ["tsc", "eslint", "prettier"]) {
     assert.match(result.stderr, new RegExp(`MISSING TOOL: ${tool}`));
-    assert.match(gate, new RegExp(`\\b${tool}\\b`));
+    assert.match(prerequisites, new RegExp(`\\b${tool}\\b`));
   }
   assert.equal(result.stdout, "");
+  const preflightCall = gate.indexOf('gate_check_all_tools "${GATE_TOOLS[@]}"');
   assert.ok(
-    gate.indexOf('gate_check_all_tools "${GATE_TOOLS[@]}"') <
-      gate.indexOf('step "no scratch or build files tracked"'),
+    preflightCall >= 0 && preflightCall < gate.indexOf('step "no scratch or build files tracked"'),
     "prerequisites must be checked before the first step",
   );
 });
