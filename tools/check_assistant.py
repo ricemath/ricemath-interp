@@ -78,7 +78,7 @@ def simple(value: object) -> object:
         return {k: simple(v) for k, v in asdict(value).items()}
     as_record = getattr(value, "_asdict", None)
     if callable(as_record):
-        fields = typing.cast(dict[str, object], as_record())
+        fields = typing.cast("dict[str, object]", as_record())
         return {k: simple(v) for k, v in fields.items()}
     if isinstance(value, list | tuple):
         return [simple(x) for x in value]
