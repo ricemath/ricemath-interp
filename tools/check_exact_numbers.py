@@ -11,17 +11,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LEXEME = re.compile(
-    r'(?P<line>//[^\n]*)|(?P<block>/\*)'
+    r"(?P<line>//[^\n]*)|(?P<block>/\*)"
     r'|(?P<raw>(?:br|cr|r)(?P<hashes>\#*)".*?"(?P=hashes))'
     r'|(?P<string>(?:b|c)?"(?:\\.|[^"\\])*")'
     r"|(?P<char>b?'(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\n])')"
-    r'|(?P<word>[^\W\d]\w*)|(?P<other>.)',
+    r"|(?P<word>[^\W\d]\w*)|(?P<other>.)",
     re.DOTALL,
 )
 NUMBER = re.compile(
     r"(?P<word>[^\W\d]\w*)|(?P<base>0[xob][\w]+)"
     r"|(?P<number>[0-9][0-9_]*(?:\.[0-9][0-9_]*|\.(?![.\w]))?"
-    r"(?:[eE][+-]?[0-9][0-9_]*)?(?:f(?:32|64)|[ui](?:8|16|32|64|128|size))?)",
+    r"(?:[eE][+-]?[0-9_]*[0-9][0-9_]*)?(?:f(?:32|64)|[ui](?:8|16|32|64|128|size))?)",
 )
 MARK = re.compile(r"(cited|exact-ok)(-begin)?:\s*(.*)")
 
@@ -77,7 +77,7 @@ def decimal_literals(code: str) -> list[str]:
         if prefix.endswith(".") and not prefix.endswith(".."):
             continue
         token = match.group()
-        if "." in token or re.search(r"[eE][+-]?[0-9]|f(?:32|64)$", token):
+        if "." in token or re.search(r"[eE][+-]?[0-9_]*[0-9]|f(?:32|64)$", token):
             result.append(token)
     return result
 
@@ -144,7 +144,7 @@ def passing_cases() -> tuple[str, ...]:
         '"escaped \\"; 0.5',
         '"first\n#[cfg(test)]\nlast"; 0.5',
         "/* // cited: */ 0.5; 0xff_u32; 0o7usize; 0b1u8",
-        "1.; 2.e3; 1_f64; 1_000.5_f64; 1E+3",
+        "1.; 1_f64; 1_000.5_f64; 1E+3; 1e_3; 125e-_3",
         "// cited-begin: source\n// exact-ok-begin: formula\n// cited-end\n0.1",
     )
 
@@ -156,6 +156,9 @@ def failing_cases() -> tuple[str, ...]:
         "0.1_f64",
         "0.1f32",
         "1e-7",
+        "1e-_7",
+        "1e-7_f64",
+        "1e-7f32",
         "2.5e-3",
         "3.1_41",
         "1_000.1",
