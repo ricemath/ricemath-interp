@@ -19,10 +19,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build the C library
         run: cargo build --locked --release -p ricemath-interp-capi
+      - name: Install cpanm
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Install the Perl dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y cpanminus
           cpanm --notest FFI::Platypus Test2::V0
       - name: Build the tarball
         working-directory: perl
@@ -69,14 +72,15 @@ jobs:
           ver="${tag#perl-}"
           ver="${ver#v}"
           files=(dist/Math-RiceMath-Interp-*.tar.gz)
-          file="${files[0]}"
+          file="$(basename "${files[0]}")"
           tar_ver="$(basename "$file" .tar.gz)"
           tar_ver="${tar_ver#Math-RiceMath-Interp-}"
-          if [ "$ver" != "$tar_ver" ]; then
-            echo "tag version $ver does not match tarball version $tar_ver" >&2
+          tar_plain="${tar_ver#v}"
+          if [ "$ver" != "$tar_plain" ]; then
+            echo "tag version $ver does not match tarball version $tar_plain" >&2
             exit 1
           fi
-          echo "VERSION=$ver" >> "$GITHUB_ENV"
+          echo "VERSION=$tar_ver" >> "$GITHUB_ENV"
       - name: Check MetaCPAN for this release
         run: |
           code="$(curl -s -o /dev/null -w '%{http_code}' "https://fastapi.metacpan.org/v1/release/Math-RiceMath-Interp-${VERSION}")"
@@ -86,11 +90,15 @@ jobs:
           fi
           echo "MetaCPAN answered $code; the release is not on CPAN yet."
           echo "UPLOAD=yes" >> "$GITHUB_ENV"
+      - name: Install cpanm
+        if: env.UPLOAD == 'yes'
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Install CPAN::Uploader
         if: env.UPLOAD == 'yes'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y cpanminus
           cpanm --notest CPAN::Uploader
       - name: Upload to CPAN
         if: env.UPLOAD == 'yes'

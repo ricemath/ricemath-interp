@@ -83,13 +83,10 @@ jobs:
           pattern: java-native-*
           merge-multiple: true
           path: java/src/main/resources/native
-      - name: Select the runner JDK 25
-        run: |
-          jdk_var="JAVA_HOME_25_${RUNNER_ARCH}"
-          jdk="${!jdk_var:-}"
-          test -n "$jdk" || { echo "ERROR: runner JDK 25 is missing ($jdk_var)" >&2; exit 1; }
-          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
-          echo "$jdk/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Validate the complete native set, version and tag
         run: |
           python3 - <<'PY'
@@ -136,13 +133,10 @@ jobs:
         with:
           name: java-jars
           path: java/target
-      - name: Select the runner JDK 25
-        run: |
-          jdk_var="JAVA_HOME_25_${RUNNER_ARCH}"
-          jdk="${!jdk_var:-}"
-          test -n "$jdk" || { echo "ERROR: runner JDK 25 is missing ($jdk_var)" >&2; exit 1; }
-          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
-          echo "$jdk/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Replay from the jar with no installed C library
         env:
           CP_SEPARATOR: ${{ runner.os == 'Windows' && ';' || ':' }}
