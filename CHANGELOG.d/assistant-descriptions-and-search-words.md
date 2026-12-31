@@ -1,0 +1,1 @@
+- Add descriptions, units, examples and search words for all plain Python functions, with a question search check and the same catalog installed as `pyrmathinterp/assistant.json`.
