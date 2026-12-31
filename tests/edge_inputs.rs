@@ -421,6 +421,7 @@ const WHOLE: [usize; 4] = [0, 1, usize::MAX - 1, usize::MAX];
 
 /// A call with whole numbers: it must not panic.
 fn quiet<R>(name: &str, a: &[usize], call: impl FnOnce() -> R) {
+    eprintln!("QUIET {name}{a:?}");
     assert!(
         catch_unwind(AssertUnwindSafe(call)).is_ok(),
         "panic in {name}{a:?}"
