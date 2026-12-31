@@ -1,1 +1,2 @@
 - Check the language packages against the C headers, record absent functions in a shrinking gap report, document naming differences, and compare the shared library exports with the headers in the gate.
+- One file for each language of the list of functions that are not written yet (tools/language_gaps/LANGUAGE.txt); the old tools/language_gaps.txt is an error.

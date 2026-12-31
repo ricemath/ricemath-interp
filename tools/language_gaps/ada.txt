@@ -1,0 +1,13 @@
+# Functions of the C header that this language does not have yet. Write them; add no line.
+akima_u
+akima_u_f32
+cubic_u
+cubic_u_f32
+linear_eval
+linear_eval_f32
+linear_integral
+linear_integral_f32
+linear_u
+linear_u_f32
+pchip_u
+pchip_u_f32
