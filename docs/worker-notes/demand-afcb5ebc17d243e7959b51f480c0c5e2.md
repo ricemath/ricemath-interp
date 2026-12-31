@@ -3,3 +3,4 @@ I will complete the descriptions, question search, package resource check, and f
 I will use repository documentation for facts and run only focused checks; the factory runs the full gate.
 The catalog is absent. I found both Python wrappers and compiled public callables; discovery must cover both. Building the C library for example checks.
 The new Node criteria tests fail before implementation as expected. The supplied checker is written, with compiled-callable discovery and dataclass result conversion; its ruff check passes.
+- 2026-12-31T17:28:38Z launcher: no commit for 60 s; 213 s elapsed. Files changed so far: csharp/README.md, docs/worker-notes/demand-afcb5ebc17d243e7959b51f480c0c5e2.md, java/README.md, python/README.md, tests/assistant.mjs, tools/check_assistant.py, tools/check_pages.py, vb/README.md.
