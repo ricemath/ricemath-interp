@@ -669,8 +669,13 @@ pub fn idw_value<T: Float>(
     for (x, &v) in pts.chunks_exact(dim).zip(y) {
         let ratio = dmin / dist2(p, x).sqrt();
         let mut w = T::ONE;
-        for _ in 0..power {
-            w = w * ratio;
+        if ratio < T::ONE {
+            for _ in 0..power {
+                w = w * ratio;
+                if w == T::ZERO {
+                    break;
+                }
+            }
         }
         num = w.mul_add(v, num);
         den += w;

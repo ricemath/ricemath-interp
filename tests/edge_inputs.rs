@@ -63,7 +63,8 @@ fn run<R: Debug, E: Debug>(
         return Some(format!("{name}{a:?}: NaN was accepted"));
     }
     let text = format!("{value:?}");
-    text.contains("NaN").then(|| format!("{name}{a:?} gave {text}"))
+    text.contains("NaN")
+        .then(|| format!("{name}{a:?} gave {text}"))
 }
 
 /// The same as `run` for a function whose documentation permits NaN: NaN in, NaN out is not a fault.
@@ -421,7 +422,6 @@ const WHOLE: [usize; 4] = [0, 1, usize::MAX - 1, usize::MAX];
 
 /// A call with whole numbers: it must not panic.
 fn quiet<R>(name: &str, a: &[usize], call: impl FnOnce() -> R) {
-    eprintln!("QUIET {name}{a:?}");
     assert!(
         catch_unwind(AssertUnwindSafe(call)).is_ok(),
         "panic in {name}{a:?}"
@@ -436,34 +436,77 @@ fn whole_numbers_never_panic() {
         for &q in &WHOLE {
             quiet("aaa_work_len", &[p, q], || aaa_work_len(p, q));
             quiet("bspline_work_len", &[p, q], || bspline_work_len(p, q));
-            quiet("tricubic_slopes_len", &[p, q, 3], || tricubic_slopes_len(p, q, 3));
-            quiet("tricubic_slopes_len", &[3, p, q], || tricubic_slopes_len(3, p, q));
-            quiet("smoothing_spline_work_len", &[p], || smoothing_spline_work_len(p));
-            for kernel in [Kernel::ThinPlate, Kernel::Cubic, Kernel::Gaussian, Kernel::Multiquadric] {
+            quiet("tricubic_slopes_len", &[p, q, 3], || {
+                tricubic_slopes_len(p, q, 3)
+            });
+            quiet("tricubic_slopes_len", &[3, p, q], || {
+                tricubic_slopes_len(3, p, q)
+            });
+            quiet("smoothing_spline_work_len", &[p], || {
+                smoothing_spline_work_len(p)
+            });
+            for kernel in [
+                Kernel::ThinPlate,
+                Kernel::Cubic,
+                Kernel::Gaussian,
+                Kernel::Multiquadric,
+            ] {
                 quiet("rbf_tail_len", &[p], || rbf_tail_len(kernel, p));
                 quiet("rbf_coef_len", &[p, q], || rbf_coef_len(kernel, p, q));
                 quiet("rbf_work_len", &[p, q], || rbf_work_len(kernel, p, q));
                 let mut out = [0.0; 4];
                 quiet("rbf_fit", &[p, q], || {
-                    rbf_fit(kernel, p, &[0.0, 1.0], &[0.5, 1.0], 1.0, 0.0, &mut [0.0; 16], &mut out)
+                    rbf_fit(
+                        kernel,
+                        p,
+                        &[0.0, 1.0],
+                        &[0.5, 1.0],
+                        1.0,
+                        0.0,
+                        &mut [0.0; 16],
+                        &mut out,
+                    )
                 });
-                quiet("rbf_value", &[p], || rbf_value(kernel, p, &[0.0, 1.0], &[0.5, 1.0], 1.0, &[0.5]));
+                quiet("rbf_value", &[p], || {
+                    rbf_value(kernel, p, &[0.0, 1.0], &[0.5, 1.0], 1.0, &[0.5])
+                });
             }
-            quiet("bspline_basis", &[p], || bspline_basis(&t, p, 2.5, &mut [0.0; 8]));
+            quiet("bspline_basis", &[p], || {
+                bspline_basis(&t, p, 2.5, &mut [0.0; 8])
+            });
             quiet("bspline_basis_derivs", &[p, q], || {
                 bspline_basis_derivs(&t, 3, 2.5, q, &mut [0.0; 32])
             });
-            quiet("bspline_basis_derivs", &[p], || bspline_basis_derivs(&t, p, 2.5, 1, &mut [0.0; 32]));
+            quiet("bspline_basis_derivs", &[p], || {
+                bspline_basis_derivs(&t, p, 2.5, 1, &mut [0.0; 32])
+            });
             quiet("bspline_value", &[p], || bspline_value(&t, &c, p, 2.5));
             quiet("bspline_derivative", &[p, q], || {
                 bspline_derivative(&t, &c, 3, 2.5, q, Extrapolate::Error)
             });
-            quiet("bspline_integral", &[p], || bspline_integral(&t, &c, p, 0.5, 2.5));
+            quiet("bspline_integral", &[p], || {
+                bspline_integral(&t, &c, p, 0.5, 2.5)
+            });
             quiet("bspline_interpolate", &[p], || {
-                bspline_interpolate(&xs(1.0), &c, p, &mut [0.0; 12], &mut [0.0; 8], &mut [0.0; 256])
+                bspline_interpolate(
+                    &xs(1.0),
+                    &c,
+                    p,
+                    &mut [0.0; 12],
+                    &mut [0.0; 8],
+                    &mut [0.0; 256],
+                )
             });
             quiet("bspline_interpolate_end", &[p], || {
-                bspline_interpolate_end(&xs(1.0), &c, p, BsplineEnd::NotAKnot, &mut [0.0; 12], &mut [0.0; 8], &mut [0.0; 256])
+                bspline_interpolate_end(
+                    &xs(1.0),
+                    &c,
+                    p,
+                    BsplineEnd::NotAKnot,
+                    &mut [0.0; 12],
+                    &mut [0.0; 8],
+                    &mut [0.0; 256],
+                )
             });
             quiet("fd_weights", &[p], || {
                 fd_weights(1.5, &xs(1.0), p, &mut [0.0; 8], &mut [0.0; 64])
@@ -480,7 +523,9 @@ fn whole_numbers_never_panic() {
             quiet("derivative_sampled_u", &[p, q], || {
                 derivative_sampled_u(&xs(1.0), &c, &ys(0.1), p, q, &mut [0.0; 6], &mut [0.0; 6])
             });
-            quiet("derivative_at", &[p, q], || derivative_at(&xs(1.0), &c, 2.5, p, q));
+            quiet("derivative_at", &[p, q], || {
+                derivative_at(&xs(1.0), &c, 2.5, p, q)
+            });
             quiet("derivative_at_u", &[p, q], || {
                 derivative_at_u(&xs(1.0), &c, &ys(0.1), 2.5, p, q)
             });
@@ -490,9 +535,17 @@ fn whole_numbers_never_panic() {
             quiet("floater_hormann", &[p], || {
                 floater_hormann(&xs(1.0), &c, p, &mut [0.0; 6], 2.5, Extrapolate::Error)
             });
-            quiet("aaa_fit", &[p], || aaa_fit(&xs(1.0), &c, 1.0e-9, p, &mut [0.0; 64], &mut [0.0; 512]));
+            quiet("aaa_fit", &[p], || {
+                aaa_fit(&xs(1.0), &c, 1.0e-9, p, &mut [0.0; 64], &mut [0.0; 512])
+            });
             quiet("idw_value", &[p], || {
-                idw_value(p, &[0.0, 1.0], &[0.5, 1.0], u32::try_from(q).unwrap_or(u32::MAX), &[0.5])
+                idw_value(
+                    p,
+                    &[0.0, 1.0],
+                    &[0.5, 1.0],
+                    u32::try_from(q).unwrap_or(u32::MAX),
+                    &[0.5],
+                )
             });
             quiet("check_grid", &[p], || check_grid("x", &xs(1.0), p));
             quiet("check_values", &[p], || check_values("y", &c, p));
@@ -508,49 +561,123 @@ fn empty_lists_and_lists_of_a_wrong_length() {
         for m in lists {
             let name = "lists";
             let a = [l.len(), m.len()];
-            quiet(name, &a, || Linear::new(l, m, Extrapolate::Error).map(|k| k.eval(1.0)));
-            quiet(name, &a, || PiecewiseCubic::new(l, m, &y, Extrapolate::Error).map(|k| k.eval(1.0)));
+            quiet(name, &a, || {
+                Linear::new(l, m, Extrapolate::Error).map(|k| k.eval(1.0))
+            });
+            quiet(name, &a, || {
+                PiecewiseCubic::new(l, m, &y, Extrapolate::Error).map(|k| k.eval(1.0))
+            });
             quiet(name, &a, || pchip_slopes(l, m, &mut [0.0; 6]));
             quiet(name, &a, || akima_slopes(l, m, &mut [0.0; 6]));
             quiet(name, &a, || makima_slopes(l, m, &mut [0.0; 6]));
-            quiet(name, &a, || cubic_spline_slopes(l, m, NAK, &mut [0.0; 64], &mut [0.0; 6]));
-            quiet(name, &a, || periodic_spline_slopes(l, m, &mut [0.0; 64], &mut [0.0; 6]));
-            quiet(name, &a, || bilinear(l, m, &Z9, [0.5, 0.5], Extrapolate::Error));
-            quiet(name, &a, || bicubic_slopes(l, m, &Z9, &mut [0.0; 256], &mut [0.0; 27]));
-            quiet(name, &a, || bicubic(l, m, &Z9, &[0.0; 27], [0.5, 0.5], Extrapolate::Error));
-            quiet(name, &a, || linear3(l, m, l, &Z27, [0.5; 3], Outside::Error));
-            quiet(name, &a, || tricubic(l, m, l, &Z27, &[0.0; 216], [0.5; 3], Outside::Error));
-            quiet(name, &a, || linear_nd(&[l, m], &Z9, &[0.5, 0.5], Outside::Error));
-            quiet(name, &a, || nearest_nd(&[l, m], &Z9, &[0.5, 0.5], Outside::Error));
-            quiet(name, &a, || linear_nd_grad(&[l, m], &Z9, &[0.5, 0.5], Outside::Error, &mut [0.0; 2]));
+            quiet(name, &a, || {
+                cubic_spline_slopes(l, m, NAK, &mut [0.0; 64], &mut [0.0; 6])
+            });
+            quiet(name, &a, || {
+                periodic_spline_slopes(l, m, &mut [0.0; 64], &mut [0.0; 6])
+            });
+            quiet(name, &a, || {
+                bilinear(l, m, &Z9, [0.5, 0.5], Extrapolate::Error)
+            });
+            quiet(name, &a, || {
+                bicubic_slopes(l, m, &Z9, &mut [0.0; 256], &mut [0.0; 27])
+            });
+            quiet(name, &a, || {
+                bicubic(l, m, &Z9, &[0.0; 27], [0.5, 0.5], Extrapolate::Error)
+            });
+            quiet(name, &a, || {
+                linear3(l, m, l, &Z27, [0.5; 3], Outside::Error)
+            });
+            quiet(name, &a, || {
+                tricubic(l, m, l, &Z27, &[0.0; 216], [0.5; 3], Outside::Error)
+            });
+            quiet(name, &a, || {
+                linear_nd(&[l, m], &Z9, &[0.5, 0.5], Outside::Error)
+            });
+            quiet(name, &a, || {
+                nearest_nd(&[l, m], &Z9, &[0.5, 0.5], Outside::Error)
+            });
+            quiet(name, &a, || {
+                linear_nd_grad(&[l, m], &Z9, &[0.5, 0.5], Outside::Error, &mut [0.0; 2])
+            });
             quiet(name, &a, || bspline_value(l, m, 3, 2.5));
-            quiet(name, &a, || bspline_interpolate_knots(l, &x, m, 3, &mut [0.0; 6], &mut [0.0; 256]));
-            quiet(name, &a, || bspline_least_squares(l, &x, m, 3, &mut [0.0; 6], &mut [0.0; 256]));
-            quiet(name, &a, || fd_weights(1.5, l, 1, &mut [0.0; 6], &mut [0.0; 64]));
+            quiet(name, &a, || {
+                bspline_interpolate_knots(l, &x, m, 3, &mut [0.0; 6], &mut [0.0; 256])
+            });
+            quiet(name, &a, || {
+                bspline_least_squares(l, &x, m, 3, &mut [0.0; 6], &mut [0.0; 256])
+            });
+            quiet(name, &a, || {
+                fd_weights(1.5, l, 1, &mut [0.0; 6], &mut [0.0; 64])
+            });
             quiet(name, &a, || derivative_at(l, m, 1.5, 1, 3));
             quiet(name, &a, || floater_hormann_weights(l, 2, &mut [0.0; 6]));
-            quiet(name, &a, || barycentric_rational_eval(l, m, &y, 1.5, Extrapolate::Error));
-            quiet(name, &a, || barycentric_rational_derivative(l, m, &y, 1.5, Extrapolate::Error));
-            quiet(name, &a, || aaa_fit(l, m, 1.0e-9, 4, &mut [0.0; 64], &mut [0.0; 512]));
+            quiet(name, &a, || {
+                barycentric_rational_eval(l, m, &y, 1.5, Extrapolate::Error)
+            });
+            quiet(name, &a, || {
+                barycentric_rational_derivative(l, m, &y, 1.5, Extrapolate::Error)
+            });
+            quiet(name, &a, || {
+                aaa_fit(l, m, 1.0e-9, 4, &mut [0.0; 64], &mut [0.0; 512])
+            });
             quiet(name, &a, || aaa_eval(l, 1.5));
-            quiet(name, &a, || rbf_fit(Kernel::Cubic, 2, l, m, 1.0, 0.0, &mut [0.0; 256], &mut [0.0; 8]));
-            quiet(name, &a, || rbf_value(Kernel::Cubic, 2, l, m, 1.0, &[0.5, 0.5]));
+            quiet(name, &a, || {
+                rbf_fit(
+                    Kernel::Cubic,
+                    2,
+                    l,
+                    m,
+                    1.0,
+                    0.0,
+                    &mut [0.0; 256],
+                    &mut [0.0; 8],
+                )
+            });
+            quiet(name, &a, || {
+                rbf_value(Kernel::Cubic, 2, l, m, 1.0, &[0.5, 0.5])
+            });
             quiet(name, &a, || idw_value(2, l, m, 2, &[0.5, 0.5]));
-            quiet(name, &a, || smoothing_spline_gcv(l, m, Some(&x), &mut [0.0; 6], &mut [0.0; 6], &mut [0.0; 256]));
+            quiet(name, &a, || {
+                smoothing_spline_gcv(
+                    l,
+                    m,
+                    Some(&x),
+                    &mut [0.0; 6],
+                    &mut [0.0; 6],
+                    &mut [0.0; 256],
+                )
+            });
             quiet(name, &a, || influence_weights_linear(l, 1.5, &mut [0.0; 6]));
-            quiet(name, &a, || influence_weights_cubic(l, NAK, 1.5, &mut [0.0; 6], &mut [0.0; 256]));
+            quiet(name, &a, || {
+                influence_weights_cubic(l, NAK, 1.5, &mut [0.0; 6], &mut [0.0; 256])
+            });
             quiet(name, &a, || linear_u(l, m, &y, 1.5));
             quiet(name, &a, || linear_u_cov(l, m, &[0.0; 36], 1.5));
             quiet(name, &a, || cubic_u(l, m, &y, NAK, 1.5, &mut [0.0; 512]));
             quiet(name, &a, || pchip_u(l, m, &y, 1.5, &mut [0.0; 512]));
             quiet(name, &a, || akima_u(l, m, &y, 1.5, &mut [0.0; 512]));
             quiet(name, &a, || covariance_between_linear(l, m, 1.5, 2.5));
-            quiet(name, &a, || covariance_between_cubic(l, m, NAK, 1.5, 2.5, &mut [0.0; 512]));
+            quiet(name, &a, || {
+                covariance_between_cubic(l, m, NAK, 1.5, 2.5, &mut [0.0; 512])
+            });
             quiet(name, &a, || noise_gain(l));
             quiet(name, &a, || find_interval(l, 1.5));
         }
     }
     // Buffers that are too short.
-    quiet("short", &[0], || cubic_values_sorted(&PiecewiseCubic::new(&x, &y, &y, Extrapolate::Error).unwrap(), &[1.0, 2.0], &mut [0.0; 1]));
-    quiet("short", &[0], || linear_values_sorted(&Linear::new(&x, &y, Extrapolate::Error).unwrap(), &[1.0, 2.0], &mut []));
+    quiet("short", &[0], || {
+        cubic_values_sorted(
+            &PiecewiseCubic::new(&x, &y, &y, Extrapolate::Error).unwrap(),
+            &[1.0, 2.0],
+            &mut [0.0; 1],
+        )
+    });
+    quiet("short", &[0], || {
+        linear_values_sorted(
+            &Linear::new(&x, &y, Extrapolate::Error).unwrap(),
+            &[1.0, 2.0],
+            &mut [],
+        )
+    });
 }
