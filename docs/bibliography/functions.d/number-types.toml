@@ -1,0 +1,11 @@
+["ExactNumber::*"]
+kind = "definition"
+method = "docs/methods/number.md#exactnumber"
+
+["ExactNumber::to_f64"]
+kind = "definition"
+method = "docs/methods/number.md#exactnumber"
+
+["ExactNumber::to_fraction"]
+kind = "definition"
+method = "docs/methods/number.md#exactnumber"
