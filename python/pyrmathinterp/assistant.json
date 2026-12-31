@@ -394,7 +394,7 @@
   "whole_task": true,
   "inputs": [{"name": "x", "unit": "U", "meaning": "Strictly increasing sample coordinates."}, {"name": "y", "unit": "V", "meaning": "Known sample values, one per coordinate."}, {"name": "xq", "unit": "U", "meaning": "Query coordinate inside the grid."}, {"name": "derivative_order", "unit": "1", "meaning": "Order of the requested derivative."}, {"name": "points", "unit": "1", "meaning": "Number of nearby samples used in each derivative window."}],
   "outputs": [{"name": "derivatives", "unit": "V/U^derivative_order", "meaning": "Requested derivative at the query coordinate."}],
-  "forms": ["derivative_at_f32", "derivative_at_u"],
+  "forms": ["derivative_at_f32", "derivative_at_u", "derivative_at_u_f32"],
   "example": {"arguments": {"x": [0.0, 1.0, 2.0, 3.0], "y": [1.0, 3.0, 5.0, 7.0], "xq": 0.5, "derivative_order": 1, "points": 3}, "result": 2.0},
   "source": "derivation"
  },
@@ -406,7 +406,7 @@
   "whole_task": true,
   "inputs": [{"name": "x", "unit": "U", "meaning": "Strictly increasing sample coordinates."}, {"name": "y", "unit": "V", "meaning": "Known sample values, one per coordinate."}, {"name": "derivative_order", "unit": "1", "meaning": "Order of the requested derivative."}, {"name": "points", "unit": "1", "meaning": "Number of nearby samples used in each derivative window."}],
   "outputs": [{"name": "derivatives", "unit": "V/U^derivative_order", "meaning": "Requested derivative at each sample."}],
-  "forms": ["derivative_sampled_f32", "derivative_sampled_u"],
+  "forms": ["derivative_sampled_f32", "derivative_sampled_u", "derivative_sampled_u_f32"],
   "example": {"arguments": {"x": [0.0, 1.0, 2.0, 3.0], "y": [1.0, 3.0, 5.0, 7.0], "derivative_order": 1, "points": 3}, "result": [2.0, 2.0, 2.0, 2.0]},
   "source": "derivation"
  },
