@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as folder:
 test('exceptions reject deferred work and obsolete reasons', () => {
   python(`
 lost = {('go', 'linear_value_f32')}
-assert m.check(lost, [('go', '*_f32', 'the name is LinearValueFloat32')], []) == []
+assert m.check(lost, [('go', '*_f32', 'the name is LinearValueFloat32')], set()) == []
 assert any('this is no reason' in e for e in m.check(lost, [('go', '*', 'later')], set()))
 assert any('not necessary' in e for e in m.check(set(), [('go', '*', 'the name is Value')], set()))
 `);
