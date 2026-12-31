@@ -12,7 +12,7 @@ import math
 import re
 import sys
 import typing
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
 from types import ModuleType
@@ -95,7 +95,9 @@ def same(a: object, b: object) -> bool:
 
 def run(function: Function, entry: Entry) -> object:
     """Call the function with the arguments of the example."""
-    kinds = {} if inspect.isbuiltin(function) else typing.get_type_hints(function)
+    kinds = {} if inspect.isbuiltin(function) else typing.get_type_hints(
+        function, globalns={**function.__globals__, "Sequence": Sequence}
+    )
     arguments = entry["example"]["arguments"]
     return simple(function(**{k: build(kinds.get(k), v) for k, v in arguments.items()}))
 
@@ -196,7 +198,17 @@ def main() -> None:
     if mode == "--write":
         for entry in data["functions"]:
             entry["example"]["result"] = run(functions[entry["function"]], entry)
-        text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+        # Keep fields readable while bounding the two catalog copies to the task line limit.
+        entries = [
+            " {\n" + ",\n".join(
+                f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in entry.items()
+            ) + "\n }" for entry in data["functions"]
+        ]
+        text = (
+            '{\n "library": ' + json.dumps(data["library"])
+            + ',\n "groups": ' + json.dumps(data["groups"], ensure_ascii=False)
+            + ',\n "functions": [\n' + ",\n".join(entries) + "\n ]\n}\n"
+        )
         source.write_text(text, encoding="utf-8")
         target.write_text(text, encoding="utf-8")
     errors = (self_test if mode == "--self-test" else check)(data, questions, functions)
