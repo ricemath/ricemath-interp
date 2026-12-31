@@ -3,3 +3,4 @@ I will examine generated gaps and document verified naming differences or techni
 I will add focused regression tests and gate steps, then run the affected checks without the full gate, as requested.
 Added regression tests first; all failed because the checker did not exist. Added the supplied checker and generated the initial gap report; now reviewing gaps and strict lint output.
 Initial report includes Ada package-qualified names and float32 APIs selected by namespaces or overloads. Verifying these before documenting exceptions; C shared-library build is running.
+Verified Ada package-qualified routines and generic float precision, Java overload dispatch, MATLAB macro-based precision, and wasm f32 namespace. Retaining genuinely absent helper APIs in the gap report rather than treating automatic allocation as equivalent coverage.
