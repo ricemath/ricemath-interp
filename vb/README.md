@@ -8,7 +8,11 @@ This page is for Visual Basic (VB.NET) on .NET 10 or newer. A Visual Basic progr
 
 ## Install
 
-The package is not on NuGet. To use the library today, build it from the source:
+```text
+dotnet add package RiceMath.Interp --version 0.1.2
+```
+
+If the registry does not have this version, build it from the source:
 
 ```text
 git clone https://github.com/ricemath/ricemath-interp
