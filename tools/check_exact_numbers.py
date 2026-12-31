@@ -19,9 +19,9 @@ LEXEME = re.compile(
     re.DOTALL,
 )
 NUMBER = re.compile(
-    r'(?P<word>[^\W\d]\w*)|(?P<base>0[xob][\w]+)'
-    r'|(?P<number>[0-9][0-9_]*(?:\.[0-9][0-9_]*|\.(?![.\w]))?'
-    r'(?:[eE][+-]?[0-9][0-9_]*)?(?:f(?:32|64)|[ui](?:8|16|32|64|128|size))?)',
+    r"(?P<word>[^\W\d]\w*)|(?P<base>0[xob][\w]+)"
+    r"|(?P<number>[0-9][0-9_]*(?:\.[0-9][0-9_]*|\.(?![.\w]))?"
+    r"(?:[eE][+-]?[0-9][0-9_]*)?(?:f(?:32|64)|[ui](?:8|16|32|64|128|size))?)",
 )
 MARK = re.compile(r"(cited|exact-ok)(-begin)?:\s*(.*)")
 
@@ -77,7 +77,7 @@ def decimal_literals(code: str) -> list[str]:
         if prefix.endswith(".") and not prefix.endswith(".."):
             continue
         token = match.group()
-        if "." in token or re.search(r"[eE]|f(?:32|64)$", token):
+        if "." in token or re.search(r"[eE][+-]?[0-9]|f(?:32|64)$", token):
             result.append(token)
     return result
 
@@ -115,11 +115,11 @@ def check_text(text: str, path: str) -> list[str]:
         marked, error = update_marks(comments.get(line, ""), active)
         if error:
             errors.append(f"{path}:{line}: {error}")
-        for literal in decimal_literals(content):
-            if not marked and not is_exact(literal):
-                errors.append(
-                    f"{path}:{line}: literal {literal} is not exact; use a fraction or mark",
-                )
+        errors.extend(
+            f"{path}:{line}: literal {literal} is not exact; use a fraction or mark"
+            for literal in decimal_literals(content)
+            if not marked and not is_exact(literal)
+        )
     return errors
 
 
@@ -132,7 +132,7 @@ def passing_cases() -> tuple[str, ...]:
         "// cited-begin: Smith 1990\n0.1\n0.2\n// cited-end",
         "1e-18; // exact-ok: stop limit",
         "// exact-ok-begin: formula 4/405\n0.3\n// exact-ok-end",
-        "7; 0xFF; 0b1; 0o7; 1_000",
+        "7; 0xFF; 0b1; 0o7; 1_000; 1usize; 2isize; 3_u128",
         "pair.0 + pair.1.0; 1..2; 1.max(2); 3u8",
         '"0.1"; // 0.1',
         '/* 0.1 /* nested 0.1 */ 0.1 */ r#"0.3"#',
@@ -169,7 +169,7 @@ def failing_cases() -> tuple[str, ...]:
         "// exact-ok-begin: formula\n0.1\n// exact-ok-end\n0.1",
         "0.1; // cited:   ",
         '"// cited: source"; 0.1',
-        '/* #[cfg(test)] */\n0.1',
+        "/* #[cfg(test)] */\n0.1",
         '"#[cfg(test)]";\n0.1',
         "fn f<'a>() { 0.1; }",
         "1..0.1",
