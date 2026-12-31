@@ -137,13 +137,9 @@ fn each_function_has_a_pin_an_edge_test_and_a_place_in_the_report() {
 fn a_function_that_is_absent_is_named() {
     let all = BTreeSet::from(["alpha".to_owned(), "beta".to_owned()]);
     // Given two public functions, removing either report item identifies exactly that function.
-    for name in &all {
-        let report = all
-            .iter()
-            .filter(|other| *other != name)
-            .map(|other| format!("{{\"item\":\"{other}\"}}\n"))
-            .collect::<String>();
-        assert_eq!(missing_report(&all, &report, ""), [name.clone()]);
+    for (name, other) in [("alpha", "beta"), ("beta", "alpha")] {
+        let report = format!("{{\"item\":\"{other}\"}}");
+        assert_eq!(missing_report(&all, &report, ""), [name]);
     }
 }
 
@@ -159,8 +155,14 @@ fn report_coverage_requires_a_written_reason() {
     ] {
         assert_eq!(missing_report(&all, "", gaps), ["alpha"]);
     }
-    assert!(missing_report(&all, "", "alpha\tno oracle method").is_empty());
-    assert!(missing_report(&all, "{\"item\":\"alpha\"}", "").is_empty());
+    assert_eq!(
+        missing_report(&all, "", "alpha\tno oracle method"),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        missing_report(&all, "{\"item\":\"alpha\"}", ""),
+        Vec::<String>::new()
+    );
     assert_eq!(
         missing_report(&all, "{\"item\":\"other\",\"note\":\"alpha\"}", ""),
         ["alpha"]

@@ -3,3 +3,4 @@ I will correct the report coverage or its written exclusions within the authoriz
 I will run focused Rust tests, package checks, formatting, clippy and relevant page checks.
 The full gate is reserved for review as required by the task packet.
 The two base tests passed in the checkout and unpacked crate; a new regression failed because empty reasons counted as coverage. I tightened report matching and repository reads, and made the package skip explicit.
+All four focused tests pass, including the shared oracle replay. Page checks and report regeneration/comparison pass; formatting was corrected. Clippy and final packaged-crate verification are running next.
