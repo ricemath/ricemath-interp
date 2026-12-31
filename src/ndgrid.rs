@@ -440,7 +440,7 @@ pub fn nearest_nd<T: Float>(axes: &[&[T]], z: &[T], p: &[T], outside: Outside) -
 /// - Method: `docs/methods/ndgrid.md#tricubic_slopes_len`.
 #[must_use]
 pub fn tricubic_slopes_len(nx: usize, ny: usize, nw: usize) -> usize {
-    7 * nx * ny * nw
+    nx.saturating_mul(ny).saturating_mul(nw).saturating_mul(7)
 }
 
 // Slopes along axis `axis` (0, 1 or 2) of the 3-D array `src` into `dst`.

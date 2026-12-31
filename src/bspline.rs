@@ -248,7 +248,7 @@ fn deriv_local<T: Float>(
 /// - Method: `docs/methods/bspline.md#bspline_work_len`.
 #[must_use]
 pub fn bspline_work_len(n_coef: usize, k: usize) -> usize {
-    n_coef * (3 * k + 2)
+    n_coef.saturating_mul(k.saturating_mul(3).saturating_add(2))
 }
 
 /// Computes the `k + 1` basis functions of degree `k` that are not 0 at `x`.

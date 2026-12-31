@@ -131,7 +131,7 @@ fn check_dim(dim: usize) -> Result<(), Error> {
 #[must_use]
 pub fn rbf_tail_len(kernel: Kernel, dim: usize) -> usize {
     match kernel {
-        Kernel::ThinPlate | Kernel::Cubic => dim + 1,
+        Kernel::ThinPlate | Kernel::Cubic => dim.saturating_add(1),
         Kernel::Multiquadric => 1,
         Kernel::Gaussian => 0,
     }
