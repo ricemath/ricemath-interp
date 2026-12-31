@@ -665,7 +665,7 @@
  {
   "function": "pchip_slopes",
   "summary": "Curve slopes that preserve rising or falling data without overshoot",
-  "other_names": ["monotone cubic interpolation", "shape preserving tangents", "INTERP.PCHIP_SLOPES"],
+  "other_names": ["monotone cubic interpolation", "shape preserving tangents", "INTERP.PCHIP_SLOPES", "rising data without overshooting"],
   "group": "slopes",
   "whole_task": false,
   "inputs": [{"name": "x", "unit": "U", "meaning": "Strictly increasing sample coordinates."}, {"name": "y", "unit": "V", "meaning": "Known sample values, one per coordinate."}],
@@ -776,7 +776,7 @@
   "other_names": ["three dimensional cubic lookup", "smooth volume interpolation", "INTERP.TRICUBIC"],
   "group": "grids",
   "whole_task": true,
-  "inputs": [{"name": "x", "unit": "X", "meaning": "Increasing first axis."}, {"name": "y", "unit": "Y", "meaning": "Increasing second axis."}, {"name": "w", "unit": "W", "meaning": "Increasing third axis."}, {"name": "z", "unit": "Z", "meaning": "Grid values with the last coordinate changing fastest."}, {"name": "slopes", "unit": "mixed derivative units", "meaning": "Seven blocks: x, y, w, xy, xw, yw, xyw derivatives in Z divided by those coordinate units."}, {"name": "p", "unit": "mixed: X,Y,W", "meaning": "Three query coordinates."}, {"name": "outside", "unit": "1", "meaning": "Outside rule: 0 rejects, 1 clamps to edge, 2 extends."}],
+  "inputs": [{"name": "x", "unit": "X", "meaning": "Increasing first axis."}, {"name": "y", "unit": "Y", "meaning": "Increasing second axis."}, {"name": "w", "unit": "W", "meaning": "Increasing third axis."}, {"name": "z", "unit": "Z", "meaning": "Grid values with the last coordinate changing fastest."}, {"name": "slopes", "unit": "mixed derivative units", "meaning": "Seven derivative blocks in order x, y, xy, w, xw, yw, xyw; units Z divided by the indicated coordinate units."}, {"name": "p", "unit": "mixed: X,Y,W", "meaning": "Three query coordinates."}, {"name": "outside", "unit": "1", "meaning": "Outside rule: 0 rejects, 1 clamps to edge, 2 extends."}],
   "outputs": [{"name": "value", "unit": "Z", "meaning": "Volume value."}, {"name": "dx", "unit": "Z/X", "meaning": "First axis slope."}, {"name": "dy", "unit": "Z/Y", "meaning": "Second axis slope."}, {"name": "dw", "unit": "Z/W", "meaning": "Third axis slope."}],
   "forms": ["tricubic_f32"],
   "example": {"arguments": {"x": [0.0, 1.0], "y": [0.0, 1.0], "w": [0.0, 1.0], "z": [0, 1, 2, 3, 4, 5, 6, 7], "slopes": [4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "p": [0.5, 0.5, 0.5], "outside": 0}, "result": [3.5, 4.0, 2.0, 1.0]},
@@ -789,7 +789,7 @@
   "group": "grids",
   "whole_task": false,
   "inputs": [{"name": "x", "unit": "X", "meaning": "Increasing first axis."}, {"name": "y", "unit": "Y", "meaning": "Increasing second axis."}, {"name": "w", "unit": "W", "meaning": "Increasing third axis."}, {"name": "z", "unit": "Z", "meaning": "Grid values with the last coordinate changing fastest."}],
-  "outputs": [{"name": "slopes", "unit": "mixed derivative units", "meaning": "Seven blocks: x, y, w, xy, xw, yw, xyw derivatives in Z divided by those coordinate units."}],
+  "outputs": [{"name": "slopes", "unit": "mixed derivative units", "meaning": "Seven derivative blocks in order x, y, xy, w, xw, yw, xyw; units Z divided by the indicated coordinate units."}],
   "forms": ["tricubic_slopes_f32"],
   "example": {"arguments": {"x": [0.0, 1.0], "y": [0.0, 1.0], "w": [0.0, 1.0], "z": [0, 1, 2, 3, 4, 5, 6, 7]}, "result": [4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]},
   "source": "derivation"

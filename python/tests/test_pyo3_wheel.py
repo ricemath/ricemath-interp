@@ -7,6 +7,7 @@ PYRMATHINTERP_WHEEL naming the wheel file.
 from __future__ import annotations
 
 import importlib
+import importlib.resources
 import inspect
 import os
 import zipfile
@@ -42,6 +43,11 @@ def test_wheel_contents() -> None:
     assert "-cp311-abi3-" in name, name
     with zipfile.ZipFile(WHEEL) as wheel:
         files = set(wheel.namelist())
+        catalog = wheel.read("pyrmathinterp/assistant.json")
+    documented = Path(__file__).resolve().parents[2] / "docs/assistant/functions.json"
+    assert catalog == documented.read_bytes()
+    resource = importlib.resources.files("pyrmathinterp").joinpath("assistant.json")
+    assert resource.read_bytes() == catalog
     native = [f for f in files if f.startswith("pyrmathinterp/_native_pyo3.")]
     assert len(native) == 1, sorted(files)
     assert native[0].endswith((".abi3.so", ".pyd")), native
