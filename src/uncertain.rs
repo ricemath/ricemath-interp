@@ -497,6 +497,9 @@ pub fn covariance_between_linear<T: Float>(x: &[T], u_y: &[T], xq1: T, xq2: T) -
             T::ZERO
         };
         let u = at(u_y, k)?;
+        if l1 == T::ZERO || l2 == T::ZERO {
+            return Ok(T::ZERO);
+        }
         Ok(l1 * l2 * (u * u))
     };
     let lo = i1.min(i2);
@@ -504,6 +507,9 @@ pub fn covariance_between_linear<T: Float>(x: &[T], u_y: &[T], xq1: T, xq2: T) -
     let mut total = T::ZERO;
     for k in lo..=hi {
         total += term(k)?;
+    }
+    if !total.is_finite() {
+        return Err(Error::OutOfRange { name: "value" });
     }
     Ok(total)
 }
@@ -740,11 +746,21 @@ pub fn covariance_between_cubic<T: Float>(
     let (w2, rest) = rest.split_at_mut(n);
     weights_cubic(x, end, xq1, w1, rest)?;
     weights_cubic(x, end, xq2, w2, rest)?;
-    Ok(w1
+    let total = w1
         .iter()
         .zip(w2.iter())
         .zip(u_y)
-        .fold(T::ZERO, |a, ((&p, &q), &u)| a + p * q * (u * u)))
+        .fold(T::ZERO, |a, ((&p, &q), &u)| {
+            if p == T::ZERO || q == T::ZERO {
+                a
+            } else {
+                a + p * q * (u * u)
+            }
+        });
+    if !total.is_finite() {
+        return Err(Error::OutOfRange { name: "value" });
+    }
+    Ok(total)
 }
 
 #[derive(Clone, Copy)]

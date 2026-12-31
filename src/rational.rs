@@ -197,6 +197,15 @@ fn check_eval<T: Float>(
 /// - Method: `docs/methods/rational.md#barycentric_rational_eval`.
 /// - Source: Floater and Hormann (2007), Numerische Mathematik 107(2), 315-331, doi:10.1007/s00211-007-0093-y. Role: see-also. Locator: missing. Read: none, not read.
 /// - Note: No real pole is a theorem of Floater and Hormann (2007), which nobody read; the derivation does not prove it.
+/// The value, or `Error::OutOfRange` when it is not finite in the float type.
+fn finite<T: Float>(v: T) -> Result<T, Error> {
+    if v.is_finite() {
+        Ok(v)
+    } else {
+        Err(Error::OutOfRange { name: "value" })
+    }
+}
+
 pub fn barycentric_rational_eval<T: Float>(
     x: &[T],
     y: &[T],
@@ -222,7 +231,7 @@ pub fn barycentric_rational_eval<T: Float>(
             reason: "the weights sum to zero at t",
         });
     }
-    Ok(num / den)
+    finite(num / den)
 }
 
 /// Evaluates the first derivative `r'(t)` of the barycentric rational interpolant.
@@ -297,7 +306,7 @@ pub fn barycentric_rational_derivative<T: Float>(
                     s += *get(w, k)? * (yi - *get(y, k)?) / (xi - *get(x, k)?);
                 }
             }
-            return Ok(-s / wi);
+            return finite(-s / wi);
         }
     }
     let r = barycentric_rational_eval(x, y, w, t, Extrapolate::EndPiece)?;
@@ -309,7 +318,7 @@ pub fn barycentric_rational_derivative<T: Float>(
         num += wk * (r - *get(y, k)?) / (dt * dt);
         den += wk / dt;
     }
-    Ok(num / den)
+    finite(num / den)
 }
 
 /// Computes the Floater-Hormann interpolant of `(x, y)` at one point `t`, with the degree

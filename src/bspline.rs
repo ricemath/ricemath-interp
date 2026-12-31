@@ -305,7 +305,11 @@ pub fn bspline_basis<T: Float>(t: &[T], k: usize, x: T, out: &mut [T]) -> Result
     }
     let b = basis_local(t, k, i, x)?;
     for m in 0..=k {
-        put(out, m, b.g(m))?;
+        let v = b.g(m);
+        if !v.is_finite() {
+            return Err(Error::OutOfRange { name: "value" });
+        }
+        put(out, m, v)?;
     }
     Ok(i)
 }
@@ -373,7 +377,11 @@ pub fn bspline_basis_derivs<T: Float>(
         for m in 0..=k {
             let mut unit = Loc::zero();
             unit.set(m, T::ONE);
-            put(out, r * (k + 1) + m, deriv_local(t, k, i, x, r, unit)?)?;
+            let v = deriv_local(t, k, i, x, r, unit)?;
+            if !v.is_finite() {
+                return Err(Error::OutOfRange { name: "value" });
+            }
+            put(out, r * (k + 1) + m, v)?;
         }
     }
     Ok(i)
