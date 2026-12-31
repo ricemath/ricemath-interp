@@ -24,7 +24,7 @@ import pyrmathinterp as rm
 print(rm.linear_eval([0.0, 1.0, 2.0], [0.0, 2.0, 4.0], 0.5))
 ```
 
-Printed result: `[1.0, 2.0]` (Python returns the same value and slope).
+Printed result: `(1.0, 2.0)` in Python; the Rust values are 1 m and 2 m/s.
 
 The vehicle is 1 m from the start and is traveling at 2 m/s.
 
