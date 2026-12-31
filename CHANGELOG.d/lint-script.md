@@ -1,0 +1,1 @@
+- `tools/lint.sh` lints the languages other than Rust and Python (C library, WebAssembly, Go, Ada, R, Java, C#, Fortran, COBOL, Perl, MATLAB, Excel). With no argument it takes only the languages that the branch changed; `--all` takes every language and runs in the gate. A missing tool is an error.
