@@ -3,7 +3,8 @@
 Usage: check_language_functions.py [--write | --self-test | --exports LIBRARY.so]
 docs/language-coverage.md has the exceptions: a table with rows `| language | function | reason |`.
 The function may be a pattern (`*_u`). A reason such as "later" is refused.
-tools/language_gaps/LANGUAGE.txt has the functions that LANGUAGE does not have yet: one name on each line.
+tools/language_gaps/LANGUAGE.txt has the functions that LANGUAGE does not have yet:
+one name on each line.
 A list only becomes shorter: --write changes only the file of a language whose list changes, removes
 a file that becomes empty, and makes the folder when there is none.
 --exports compares the header with the names in the compiled C library.
@@ -22,7 +23,10 @@ ROOT = Path(__file__).resolve().parent.parent
 TABLE = "docs/language-coverage.md"
 GAPS = "tools/language_gaps"
 OLD_GAPS = "tools/language_gaps.txt"
-HEAD = "# Functions of the C header that this language does not have yet. Write them; add no line.\n"
+HEAD = (
+    "# Functions of the C header that this language does not have yet. "
+    "Write them; add no line.\n"
+)
 LANGUAGES = {  # folder: the endings of its source files
     "wasm": (".rs", ".js", ".ts", ".mjs"),
     "python": (".py", ".pyi", ".rs"),
@@ -145,7 +149,8 @@ def read_gaps(folder: Path) -> set[tuple[str, str]]:
         sys.exit(
             f"{OLD_GAPS} is not used any more: take the version of the base "
             f"(`git rm` it when the base has no such file), then run "
-            f"`python3 -I tools/check_language_functions.py --write`; the folder {GAPS}/ has the lists"
+            f"`python3 -I tools/check_language_functions.py --write`; "
+            f"the folder {GAPS}/ has the lists"
         )
     found: set[tuple[str, str]] = set()
     for path in sorted(folder.glob("*")) if folder.is_dir() else []:
