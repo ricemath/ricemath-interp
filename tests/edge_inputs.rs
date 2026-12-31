@@ -1,16 +1,16 @@
 //! Edge inputs: NaN, infinity, -0.0, the smallest and the largest numbers in each argument of each plain function,
 //! and wrong lengths. The result is an error or a value without NaN, never a panic. The message names the function.
-//!
-//! // not here: batch_kernel: gives a text and has no argument
-//! // not here: force_scalar: has one flag and no number
-//! // not here: error_kind: C-only wrapper that maps an error to a number
-//! // not here: error_kind_name: C-only wrapper that gives a text
-//! // not here: status_name: C-only wrapper that gives a text
-//! // not here: version: C-only wrapper that gives a text
-//! // not here: cubic_eval: C-only wrapper of `PiecewiseCubic::eval`, which has its sweep here
-//! // not here: cubic_integral: C-only wrapper of `PiecewiseCubic::integral`, which has its sweep here
-//! // not here: linear_eval: C-only wrapper of `Linear::eval`, which has its sweep here
-//! // not here: linear_integral: C-only wrapper of `Linear::integral`, which has its sweep here
+
+// not here: batch_kernel: gives a text and has no argument
+// not here: force_scalar: has one flag and no number
+// not here: error_kind: C-only wrapper that maps an error to a number
+// not here: error_kind_name: C-only wrapper that gives a text
+// not here: status_name: C-only wrapper that gives a text
+// not here: version: C-only wrapper that gives a text
+// not here: cubic_eval: C-only wrapper of `PiecewiseCubic::eval`, which has its sweep here
+// not here: cubic_integral: C-only wrapper of `PiecewiseCubic::integral`, which has its sweep here
+// not here: linear_eval: C-only wrapper of `Linear::eval`, which has its sweep here
+// not here: linear_integral: C-only wrapper of `Linear::integral`, which has its sweep here
 
 use core::fmt::Debug;
 use core::panic::AssertUnwindSafe;
@@ -79,12 +79,15 @@ fn run_nan_permitted<R: Debug, E: Debug>(
         .then(|| format!("panic in {name}{a:?}"))
 }
 
+/// A function that runs one call and gives its fault.
+type Runner<R, E> = fn(&str, &[f64], &mut dyn FnMut() -> Result<R, E>) -> Option<String>;
+
 /// Puts each special value in each argument, alone and in two arguments at the same time.
 /// Gives the first fault of the function.
 fn sweep<const N: usize, R: Debug, E: Debug>(
     name: &str,
     good: [f64; N],
-    runner: fn(&str, &[f64], &mut dyn FnMut() -> Result<R, E>) -> Option<String>,
+    runner: Runner<R, E>,
     call: impl Fn([f64; N]) -> Result<R, E>,
 ) -> Option<String> {
     if call(good).is_err() {
@@ -508,6 +511,15 @@ fn whole_numbers_never_panic() {
                     &mut [0.0; 256],
                 )
             });
+        }
+    }
+}
+
+#[test]
+fn whole_numbers_never_panic_in_the_differences_and_the_fits() {
+    let c = ys(1.5);
+    for &p in &WHOLE {
+        for &q in &WHOLE {
             quiet("fd_weights", &[p], || {
                 fd_weights(1.5, &xs(1.0), p, &mut [0.0; 8], &mut [0.0; 64])
             });
@@ -600,6 +612,18 @@ fn empty_lists_and_lists_of_a_wrong_length() {
             quiet(name, &a, || {
                 linear_nd_grad(&[l, m], &Z9, &[0.5, 0.5], Outside::Error, &mut [0.0; 2])
             });
+        }
+    }
+}
+
+#[test]
+fn lists_of_a_wrong_length_in_the_other_functions() {
+    let (x, y) = (xs(1.0), ys(1.5));
+    let lists: [&[f64]; 5] = [&[], &x[..1], &x[..2], &x[..5], &[1.0; 9]];
+    for l in lists {
+        for m in lists {
+            let name = "lists";
+            let a = [l.len(), m.len()];
             quiet(name, &a, || bspline_value(l, m, 3, 2.5));
             quiet(name, &a, || {
                 bspline_interpolate_knots(l, &x, m, 3, &mut [0.0; 6], &mut [0.0; 256])
@@ -665,6 +689,11 @@ fn empty_lists_and_lists_of_a_wrong_length() {
             quiet(name, &a, || find_interval(l, 1.5));
         }
     }
+}
+
+#[test]
+fn buffers_that_are_too_short() {
+    let (x, y) = (xs(1.0), ys(1.5));
     // Buffers that are too short.
     quiet("short", &[0], || {
         cubic_values_sorted(

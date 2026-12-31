@@ -1,17 +1,17 @@
 //! The plain calls and their results do not change: `tests/data/plain_api.tsv` has each call and its result.
 //! `{:?}` of a float is the shortest text that gives the same bits. The gate runs this test on x86-64 and on
 //! ARM64, so the file also proves the same bits on both. After a wanted change run it with `WRITE_PINS=1`.
-//!
-//! // not here: batch_kernel: the text names the CPU kernel of the machine, so it differs between machines
-//! // not here: force_scalar: sets a switch and returns nothing
-//! // not here: error_kind: C-only wrapper that maps an error to a number
-//! // not here: error_kind_name: C-only wrapper that gives a text
-//! // not here: status_name: C-only wrapper that gives a text
-//! // not here: version: C-only wrapper that gives a text
-//! // not here: cubic_eval: C-only wrapper of `PiecewiseCubic::eval`
-//! // not here: cubic_integral: C-only wrapper of `PiecewiseCubic::integral`
-//! // not here: linear_eval: C-only wrapper of `Linear::eval`
-//! // not here: linear_integral: C-only wrapper of `Linear::integral`
+
+// not here: batch_kernel: the text names the CPU kernel of the machine, so it differs between machines
+// not here: force_scalar: sets a switch and returns nothing
+// not here: error_kind: C-only wrapper that maps an error to a number
+// not here: error_kind_name: C-only wrapper that gives a text
+// not here: status_name: C-only wrapper that gives a text
+// not here: version: C-only wrapper that gives a text
+// not here: cubic_eval: C-only wrapper of `PiecewiseCubic::eval`
+// not here: cubic_integral: C-only wrapper of `PiecewiseCubic::integral`
+// not here: linear_eval: C-only wrapper of `Linear::eval`
+// not here: linear_integral: C-only wrapper of `Linear::integral`
 
 use core::fmt::Debug;
 use ricemath_interp::aaa::*;
