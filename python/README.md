@@ -23,8 +23,8 @@ pip install pyrmathinterp
 | Platform | Package | State |
 | --- | --- | --- |
 | Linux, macOS and Windows (CPython 3.11 and later) | abi3 wheel | On PyPI |
-| Other platforms with Rust (for example FreeBSD, riscv64 or ppc64le) | Source package | Not on PyPI yet |
-| Free-threaded Python 3.14t on Linux, macOS and Windows | Wheel for 3.14t | Built by the workflow, not on PyPI yet |
+| Other platforms with Rust (for example FreeBSD, riscv64 or ppc64le) | Source package | Install with `pip install pyrmathinterp`; build from source if this version has no wheel |
+| Free-threaded Python 3.14t on Linux, macOS and Windows | Wheel for 3.14t | Install with `pip install pyrmathinterp`; build from source if this version has no wheel |
 
 Import the package like this:
 
