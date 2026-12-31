@@ -1,0 +1,4 @@
+# Functions of the C header that this language does not have yet. Write them; add no line.
+bspline_work_len
+rbf_tail_len
+smoothing_spline_work_len

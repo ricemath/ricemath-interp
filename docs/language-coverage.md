@@ -1,6 +1,6 @@
 # Language function coverage
 
-The language packages use the functions declared in the C headers. Some use another name or choose precision from a type or namespace; the table explains those cases. The generated [gap report](../tools/language_gaps.txt) lists the functions still absent from each package. The gate checks this report, refuses new gaps, and asks you to remove a gap when its function is added. Each language also keeps its own coverage tests.
+The language packages use the functions declared in the C headers. Some use another name or choose precision from a type or namespace; the table explains those cases. The generated [gap report](../tools/language_gaps/) (one file `LANGUAGE.txt` for each language) lists the functions still absent from each package. The gate checks this report, refuses new gaps, and asks you to remove a gap when its function is added. Each language also keeps its own coverage tests.
 
 | language | function | reason |
 |---|---|---|
