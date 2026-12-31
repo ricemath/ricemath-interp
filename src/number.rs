@@ -19,6 +19,11 @@ mod sealed {
 /// assert_eq!(9_007_199_254_740_992_i64.to_f64(), Some(9_007_199_254_740_992.0));
 /// assert_eq!(9_007_199_254_740_993_i64.to_f64(), None); // f64 has no such number: refused, not rounded
 /// ```
+///
+/// # Citation
+/// - source: `no formula: the input type definition in this module`
+/// - locator: `missing`
+/// - read: `none`
 pub trait ExactNumber: sealed::Sealed + Copy {
     /// The exact value. `None` for a pair with the denominator 0.
     fn to_fraction(self) -> Option<Fraction>;

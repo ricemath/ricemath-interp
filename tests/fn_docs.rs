@@ -457,7 +457,8 @@ fn given_each_public_item_doc_when_compared_with_its_spec_then_citations_are_equ
                 seen.insert(owner);
             } else {
                 // Error, Float and VERSION have no spec and no formula source.
-                let no_spec = ["Error", "Float", "VERSION"].contains(&owner.as_str());
+                let no_spec = ["Error", "Float", "VERSION", "ExactNumber"]
+                    .contains(&owner.as_str());
                 let [(source, locator, read)] = &doc[..] else {
                     panic!("{name}: {doc:?}")
                 };
