@@ -15,6 +15,7 @@ import tempfile
 from collections import Counter
 from fnmatch import fnmatch
 from pathlib import Path
+from typing import get_args
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = "docs/language-coverage.md"
@@ -116,7 +117,7 @@ def exceptions(root: Path) -> list[Row]:
     path = root / TABLE
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     rows = [[c.strip(" `") for c in x.strip("| ").split("|", 2)] for x in text.splitlines()]
-    return [(r[0], r[1], r[2]) for r in rows if len(r) == len(Row.__args__) and r[0] in LANGUAGES]
+    return [(r[0], r[1], r[2]) for r in rows if len(r) == len(get_args(Row)) and r[0] in LANGUAGES]
 
 
 def absent(all_names: list[str], have: dict[str, set[str]]) -> set[tuple[str, str]]:
