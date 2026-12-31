@@ -72,7 +72,7 @@ await test("error factory receives mapped codes; other exceptions pass through",
 
 const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
 const excelStart = gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:');
-const excelEnd = gate.indexOf('\nXLL_CC=', excelStart);
+const excelEnd = gate.indexOf("\nXLL_CC=", excelStart);
 assert.ok(excelStart >= 0 && excelEnd > excelStart, "Excel gate section must exist");
 const excelGate = gate.slice(excelStart, excelEnd);
 await test("Excel gate skips missing tools and finishes its section", (): void => {
