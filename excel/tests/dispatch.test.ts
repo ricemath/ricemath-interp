@@ -71,8 +71,11 @@ await test("error factory receives mapped codes; other exceptions pass through",
 });
 
 const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
-const excelGate = gate.slice(gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:'));
-await test("Excel gate skips missing tools and finishes green", (): void => {
+const excelStart = gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:');
+const excelEnd = gate.indexOf("\nXLL_CC=", excelStart);
+assert.ok(excelStart >= 0 && excelEnd > excelStart, "Excel gate section must exist");
+const excelGate = gate.slice(excelStart, excelEnd);
+await test("Excel gate skips missing tools and finishes its section", (): void => {
   const result = spawnSync(
     "bash",
     [
@@ -94,7 +97,8 @@ await test("Excel gate skips missing tools and finishes green", (): void => {
   assert.match(result.stdout, /SKIPPED: tsc/);
   assert.match(result.stdout, /SKIPPED: eslint/);
   assert.match(result.stdout, /SKIPPED: prettier/);
-  assert.match(result.stdout, /GATE GREEN\s*$/);
+  assert.match(result.stdout, /Excel steps: \d+ seconds\s*$/);
+  assert.doesNotMatch(result.stdout, /XLL:|Kotlin package|Lint script|GATE GREEN/);
 });
 
 await test("gate rejects lint exceptions without a rule or reason and names the line", (): void => {
