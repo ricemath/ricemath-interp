@@ -121,6 +121,10 @@
 - The code names the C argument; `field` preserves the core field or result name before aliasing.
 - Use one disjoint struct per call in progress; no stored error or mutable library state.
 
+## Number forms
+
+Each public function with real numbers has the forms `name` (`f64`), `name_f32`, `name_u` (measured numbers) and `name_ratio` (integers of 32 and 64 bits and exact ratios). `tools/gen_number_forms.py --write MODULE` writes `name_f32` and `name_ratio` to `src/generated/` and the list to `docs/number-forms/MODULE.tsv`. Edit only the columns formula, example and reason of that list. Never edit a generated file. When you change a public function, run `--write` for its module, then `--join` when `docs/number-forms.tsv` exists.
+
 ## Language folders
 
 - `kotlin/`, `php/`, `swift/` and `vb/` each have a package, tests, a page and their own `gate.sh`. A task of one language changes only its folder and its generator in `tools/`.
