@@ -71,34 +71,43 @@ await test("error factory receives mapped codes; other exceptions pass through",
 });
 
 const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
-const excelStart = gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:');
+const excelStart = gate.indexOf("\nE_T0=$SECONDS\n");
 const excelEnd = gate.indexOf("\nXLL_CC=", excelStart);
 assert.ok(excelStart >= 0 && excelEnd > excelStart, "Excel gate section must exist");
 const excelGate = gate.slice(excelStart, excelEnd);
-await test("Excel gate skips missing tools and finishes its section", (): void => {
+const tools = await readFile(new URL("../../tools/gate_tools.sh", import.meta.url), "utf8");
+const prerequisites = /GATE_TOOLS=\(([\s\S]*?)\)\n/.exec(gate)?.[1];
+assert.ok(prerequisites, "gate prerequisite list must exist");
+const preflight = /gate_check_all_tools\(\) \{[\s\S]*?\n\}/.exec(gate)?.[0];
+assert.ok(preflight, "gate prerequisite function must exist");
+await test("Excel prerequisites fail together before any step when PATH lacks tools", (): void => {
   const result = spawnSync(
-    "bash",
+    "/bin/bash",
     [
       "-eu",
       "-c",
       `
-    step() { printf '%s\\n' "$*"; }
-    command() {
-      case "$2" in tsc|eslint|prettier) return 1;; esac
-      builtin command "$@"
-    }
-    node() { :; }
-    ${excelGate}
+    fail() { printf '%s\\n' "$*" >&2; exit 1; }
+    ${tools}
+    ${preflight}
+    export PATH=/nonexistent
+    gate_check_all_tools tsc eslint prettier
+    printf 'unexpected gate step\\n'
   `,
     ],
-    { encoding: "utf8" },
+    { encoding: "utf8", env: { ...process.env, PATH: "/nonexistent" } },
   );
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /SKIPPED: tsc/);
-  assert.match(result.stdout, /SKIPPED: eslint/);
-  assert.match(result.stdout, /SKIPPED: prettier/);
-  assert.match(result.stdout, /Excel steps: \d+ seconds\s*$/);
-  assert.doesNotMatch(result.stdout, /XLL:|Kotlin package|Lint script|GATE GREEN/);
+  assert.equal(result.status, 1, result.stderr);
+  for (const tool of ["tsc", "eslint", "prettier"]) {
+    assert.match(result.stderr, new RegExp(`MISSING TOOL: ${tool}`));
+    assert.match(prerequisites, new RegExp(`\\b${tool}\\b`));
+  }
+  assert.equal(result.stdout, "");
+  const preflightCall = gate.indexOf('gate_check_all_tools "${GATE_TOOLS[@]}"');
+  assert.ok(
+    preflightCall >= 0 && preflightCall < gate.indexOf('step "no scratch or build files tracked"'),
+    "prerequisites must be checked before the first step",
+  );
 });
 
 await test("gate rejects lint exceptions without a rule or reason and names the line", (): void => {
