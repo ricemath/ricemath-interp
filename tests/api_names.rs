@@ -94,3 +94,13 @@ fn a_function_that_is_absent_is_named() {
     let rest: Vec<String> = all.iter().skip(1).cloned().collect();
     assert_eq!(missing(&rest.join(" ")), core::slice::from_ref(first));
 }
+
+#[test]
+fn report_coverage_requires_a_written_reason() {
+    // Given an absent report item, its name alone is not a written reason.
+    let Some(name) = plain_functions().into_iter().next() else {
+        return;
+    };
+    assert!(missing(&format!("{name}\t")).contains(&name));
+    assert!(missing(&format!("other\tmentions {name}")).contains(&name));
+}
