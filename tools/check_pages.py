@@ -50,6 +50,11 @@ BANNED = [
     "not yet published",
     "names no overlap",
 ]
+REGISTRY_ABSENCE = re.compile(
+    r"\bnot\s+(?:yet\s+)?(?:on|in)\s+(?:the\s+)?"
+    r"(?:NuGet|Maven\s+Central|npm|CPAN|PyPI|crates\.io)\b",
+    re.IGNORECASE,
+)
 PAGES = [
     "README.md",
     "python/README.md",
@@ -150,6 +155,8 @@ def check_page(
     if base not in NO_NOTES and not re.search(r"^## Release notes\s*$", text, re.MULTILINE):
         errs.append(f"{path}: ## Release notes is missing")
     errs += [f"{path}: banned text '{w}'" for w in BANNED if w in outside_notes(text)]
+    if REGISTRY_ABSENCE.search(outside_notes(text)):
+        errs.append(f"{path}: package is described as absent from a registry")
     if base in NO_NOTES or PREP in text:
         return errs
     if deep is not None and path in DEEP_PAGES:
@@ -234,9 +241,13 @@ def self_test() -> None:
         "banned": good.replace("\nx\n", "\nsee PLAN.md\n"),
         "changed plain": good.replace("Tells b.", "Tells c."),
         "missing function": good.replace("### NewQux", "### Zed"),
+        "registry absence": good.replace("\nx\n", "\nThe package is not on NuGet yet.\n"),
     }
     for what, text in bad.items():
         assert check_page("p.md", text, fs), what
+    assert any("p.md" in error and "registry" in error for error in check_page(
+        "p.md", bad["registry absence"], fs
+    ))
     tech = good.replace(f"{FOOTER}\n\n{MARKER}\n", "")
     ok = tech + "## Technical notes\n\nsee PLAN.md\n\n" + FOOTER + "\n\n" + MARKER + "\n"
     assert not check_page("p.md", ok, fs)

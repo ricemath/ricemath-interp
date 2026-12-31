@@ -8,9 +8,24 @@ The Java package is `com.ricemath.interp`. It calls the C library `ricemath_inte
 
 ## Install
 
-Use Java 22 or newer.
+Use Java 22 or newer. Install with Maven:
 
-Until then, build it from the source. The package is not on Maven Central yet. You need a Rust toolchain:
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-interp</artifactId>
+  <version>0.1.2</version>
+</dependency>
+```
+
+Or with Gradle (Kotlin DSL):
+
+```kotlin
+repositories { mavenCentral() }
+dependencies { implementation("com.ricemath:ricemath-interp:0.1.2") }
+```
+
+If the registry does not have this version, build it from the source. You need a Rust toolchain:
 
 ```text
 git clone https://github.com/ricemath/ricemath-interp
@@ -26,23 +41,6 @@ Run your program with the jar, the library file and the native access switch. Th
 java --enable-native-access=ALL-UNNAMED \
      -Dricemath.interp.lib=target/release/libricemath_interp_capi.so \
      -cp ricemath-interp.jar:. YourProgram
-```
-
-When the package is on Maven Central, this command installs it:
-
-```xml
-<dependency>
-  <groupId>com.ricemath</groupId>
-  <artifactId>ricemath-interp</artifactId>
-  <version>0.1.2</version>
-</dependency>
-```
-
-For Gradle (Kotlin DSL):
-
-```kotlin
-repositories { mavenCentral() }
-dependencies { implementation("com.ricemath:ricemath-interp:0.1.2") }
 ```
 
 The released jar bundles Linux (glibc) x86_64 and aarch64, macOS x86_64 and aarch64,
