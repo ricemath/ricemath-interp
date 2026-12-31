@@ -29,7 +29,3 @@ dependencies = [
  "ricemath-interp",
  "ricemath-interp-capi",
 ]
-
-[[patch.unused]]
-name = "ricemath-core"
-version = "0.1.3"

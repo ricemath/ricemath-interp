@@ -1,4 +1,4 @@
-//! `check_tools` of tools/gate_tools.sh names each missing tool and fails.
+//! `check_tools` of `tools/gate_tools.sh` names each missing tool and fails.
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -25,7 +25,10 @@ fn run(script: &str, path: &str) -> Option<(i32, String)> {
 
 #[test]
 fn missing_tool_fails_and_is_named() {
-    if let Some((code, err)) = run("check_tools ls no-such-tool-a no-such-tool-b", "/usr/bin:/bin") {
+    if let Some((code, err)) = run(
+        "check_tools ls no-such-tool-a no-such-tool-b",
+        "/usr/bin:/bin",
+    ) {
         assert_eq!(code, 1);
         assert!(err.contains("MISSING TOOL: no-such-tool-a"), "{err}");
         assert!(err.contains("MISSING TOOL: no-such-tool-b"), "{err}");
