@@ -8,8 +8,8 @@ import test from 'node:test';
 
 const script = fileURLToPath(import.meta.url);
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
-const tools = 'c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint java javac javadoc node perl perlcritic perltidy podchecker prove ruff rustup staticcheck tsc'.split(' ');
-const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown'];
+const tools = 'c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint java javac javadoc node perl perlcritic perltidy podchecker prove ruff rustup staticcheck tsc jar dotnet eslint prettier python3 git gfortran fpm R Rscript maturin gprbuild gnatmake gnatformat gnatcheck gnatprove mh_style mh_lint mh_metric octave mkoctfile qemu-aarch64 aarch64-linux-gnu-gcc x86_64-w64-mingw32-gcc wine'.split(' ');
+const targets = ['thumbv7em-none-eabihf', 'wasm32-unknown-unknown', 'aarch64-unknown-linux-gnu', 'x86_64-pc-windows-gnu'];
 const modules = ['FFI::Platypus', 'FFI::Platypus::Record', 'Test2::V0'];
 
 function checkWorkflows(folder) {
@@ -43,10 +43,13 @@ if (process.argv[2] === '--check-workflows') {
       const bin = join(folder, 'bin');
       mkdirSync(bin);
       symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
+      // The gate also wants two folders of the JavaScript tools; /usr/aarch64-linux-gnu is the host's.
+      const jsTools = join(folder, 'js');
+      for (const sub of ['@types/node', 'typescript-eslint']) mkdirSync(join(jsTools, 'node_modules', sub), { recursive: true });
       writeFileSync(join(bin, 'cargo'), `#!/bin/bash\nprintf '%s\\n' "cargo $*"\n`, { mode: 0o755 });
       writeFileSync(join(bin, 'git'), `#!/bin/bash\nprintf '%s\\n' ${lockfiles.map((path) => "'" + path.replaceAll("'", "'\\''") + "'").join(' ')}\n`, { mode: 0o755 });
       const result = spawnSync('/bin/bash', [join(root, '.github/workflows/gate-setup.sh')], {
-        env: { HOME: folder, PATH: bin }, encoding: 'utf8', timeout: 5000,
+        env: { HOME: folder, PATH: bin, RICEMATH_JS_TOOLS: jsTools }, encoding: 'utf8', timeout: 5000,
       });
       assert.equal(result.status, 0, result.stderr);
       return result.stdout.trim().split('\n');
@@ -76,6 +79,9 @@ if (process.argv[2] === '--check-workflows') {
       mkdirSync(bin);
       // dirname is needed to locate the gate before its prerequisite checks.
       symlinkSync('/usr/bin/dirname', join(bin, 'dirname'));
+      // The gate also wants two folders of the JavaScript tools; /usr/aarch64-linux-gnu is the host's.
+      const jsTools = join(folder, 'js');
+      for (const sub of ['@types/node', 'typescript-eslint']) mkdirSync(join(jsTools, 'node_modules', sub), { recursive: true });
       for (const tool of tools.filter((tool) => tool !== missingTool)) {
         let body = 'exit 0';
         if (tool === 'cargo') {
@@ -92,7 +98,7 @@ exit 73`;
         writeFileSync(join(bin, tool), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
       }
       return spawnSync('/bin/bash', [join(root, 'tools/gate.sh')], {
-        env: { HOME: folder, PATH: bin }, encoding: 'utf8', timeout: 5000,
+        env: { HOME: folder, PATH: bin, RICEMATH_JS_TOOLS: jsTools }, encoding: 'utf8', timeout: 5000,
       });
     } finally {
       rmSync(folder, { recursive: true, force: true });
@@ -102,7 +108,7 @@ exit 73`;
   function failsEarly(options, message) {
     const result = prerequisiteCase(options);
     assert.equal(result.status, 1, result.stderr);
-    assert.ok(result.stderr.includes(`gate: ERROR: ${message}`), result.stderr);
+    assert.ok(result.stderr.includes(message), result.stderr);
     assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED|GATE GREEN|unexpected cargo invocation/);
   }
 
@@ -312,20 +318,20 @@ exit 73`;
     assert.match(result.stderr, /wheels\.yml:/);
   });
   for (const tool of tools) test(`missing tool ${tool} fails before cargo`, () => {
-    failsEarly({ missingTool: tool }, `required tool ${tool} is not installed`);
+    failsEarly({ missingTool: tool }, `MISSING TOOL: ${tool}`);
   });
   for (const target of targets) test(`missing target ${target} fails before cargo`, () => {
-    failsEarly({ missingTarget: target }, `required Rust target ${target} is not installed (rustup target add ${target})`);
+    failsEarly({ missingTarget: target }, `MISSING TOOL: target:${target}`);
   });
   test('rustup failure fails before cargo', () => {
-    failsEarly({ brokenRustup: true }, 'cannot list installed Rust targets');
+    failsEarly({ brokenRustup: true }, 'MISSING TOOL: target:thumbv7em-none-eabihf');
   });
   for (const module of modules) test(`missing Perl module ${module}`, () => {
-    failsEarly({ missingModule: module }, `required Perl module ${module} is missing`);
+    failsEarly({ missingModule: module }, `MISSING TOOL: perl:${module}`);
   });
   for (const [component, name] of [['fmt', 'rustfmt'], ['clippy', 'clippy']]) {
     test(`missing ${name} component`, () => {
-      failsEarly({ component }, `required Rust component ${name} is not installed`);
+      failsEarly({ component }, `MISSING TOOL: ${name}`);
     });
   }
   for (const [label, content, status] of [

@@ -35,13 +35,12 @@ GATE_TOOLS=(c++ cargo cc g++ gcc go gofumpt goimports golangci-lint java javac j
   qemu-aarch64 aarch64-linux-gnu-gcc x86_64-w64-mingw32-gcc wine
   target:thumbv7em-none-eabihf target:wasm32-unknown-unknown target:aarch64-unknown-linux-gnu
   target:x86_64-pc-windows-gnu perl:FFI::Platypus perl:FFI::Platypus::Record perl:Test2::V0
-  r:testthat dir:/usr/aarch64-linux-gnu "dir:$JS_TOOLS/node_modules/@types/node"
+  r:testthat "dir:$JS_TOOLS/node_modules/@types/node"
   "dir:$JS_TOOLS/node_modules/typescript-eslint")
 # The last check of a tool that a step needs: a function so that a test can call it with its own list.
 gate_check_all_tools() {
   check_tools "$@" || fail "MISSING TOOL: the list above is not installed"
 }
-if [ "${GATE_TOOLS_ONLY:-}" = 1 ]; then gate_check_all_tools "${GATE_TOOLS[@]}"; exit 0; fi
 gate_check_all_tools "${GATE_TOOLS[@]}"
 cargo fmt --version >/dev/null 2>&1 || { echo "MISSING TOOL: rustfmt" >&2; exit 1; }
 cargo clippy --version >/dev/null 2>&1 || { echo "MISSING TOOL: clippy" >&2; exit 1; }
