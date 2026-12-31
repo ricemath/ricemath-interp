@@ -703,3 +703,41 @@ fn complementary_fixture_routes() {
     });
     assert!(report.rows > report.error_rows && report.max_ratio <= 1.0);
 }
+
+#[test]
+fn worked_examples_run_and_match_the_page() -> Result<(), ricemath_interp::Error> {
+    use ricemath_interp::{Extrapolate, Linear, PiecewiseCubic, bilinear, pchip_slopes};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let page =
+        std::fs::read_to_string(root.join("docs/pages/examples.md")).expect("worked examples page");
+    let time_s = [0.0_f64, 1.0, 2.0];
+    let distance_m = [0.0, 2.0, 4.0];
+    let line = Linear::new(&time_s, &distance_m, Extrapolate::Error)?;
+    let [distance, speed] = line.eval(0.5)?;
+    assert_eq!(format!("{distance} m, {speed} m/s"), "1 m, 2 m/s");
+    let x = [0.0_f64, 1.0, 2.0, 3.0];
+    let y = [0.0, 1.0, 1.0, 2.0];
+    let mut slopes = [0.0; 4];
+    pchip_slopes(&x, &y, &mut slopes)?;
+    let curve = PiecewiseCubic::new(&x, &y, &slopes, Extrapolate::Error)?;
+    assert_eq!(format!("{} m", curve.value(1.5)?), "1 m");
+    let gx = [0.0_f64, 1.0];
+    let gy = [0.0, 1.0, 2.0];
+    let gz = [0.0, 1.0, 2.0, 1.0, 2.0, 3.0];
+    let surface = bilinear(&gx, &gy, &gz, [0.5, 0.5], Extrapolate::Error)?;
+    assert_eq!(format!("{} m", surface[0]), "1 m");
+    for shown in ["`(1.0, 2.0)`", "`1 m`", "`1 m`"] {
+        assert!(
+            page.contains(shown),
+            "missing or changed printed result {shown}"
+        );
+    }
+    assert_eq!(page.matches("Printed result:").count(), 3);
+    for marker in ["linear_eval(", "pchip_slopes(", "bilinear("] {
+        assert!(
+            page.contains(marker),
+            "missing Python example call {marker}"
+        );
+    }
+    Ok(())
+}
