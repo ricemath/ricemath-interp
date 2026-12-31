@@ -6,3 +6,4 @@ Run focused self-tests, scope validation and Ruff; leave the full gate to the fa
 The initial rejection self-test failed on the stub as required; implemented lexical masking, exact rational checks, marks and in-memory cases next.
 Self-tests pass after implementation; Ruff identified style changes, now fixed. Checking all tracked hand-written Rust files to establish the unchanged-source scope.
 Scope is exactly 23 passing files; scattered.rs:493 and uncertain.rs:816 each have one refused literal and remain unchanged. Added the three-line gate step, two AGENTS lines, documentation and changelog; focused checker, self-test, Ruff and gate-step execution pass.
+CLI integration in an isolated temporary tree confirmed exit 1 and exact file/line/literal diagnostics for a rounded fraction, exit 0 for 1.0 / 3.0, and rejection of a missing scope path. Original library files were not edited.
