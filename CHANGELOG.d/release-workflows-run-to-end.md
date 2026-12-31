@@ -1,0 +1,1 @@
+- Workflows: cpan.yml installs cpanm with PERL5LIB and PATH, compares the tag and tarball without v; maven.yml uses setup-java (temurin 25); a test in tests/workflows_run_to_end.rs reads the workflows. The other release workflows (release, npm, wheels, nuget) had no such fault.
