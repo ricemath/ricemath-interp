@@ -1,0 +1,1 @@
+- Check the language packages against the C headers, record absent functions in a shrinking gap report, document naming differences, and compare the shared library exports with the headers in the gate.

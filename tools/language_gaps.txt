@@ -1,99 +1,82 @@
 # Functions of the C header that a language does not have yet. Write them; add no line.
-aaa_eval: ada
-aaa_eval_f32: ada excel excel-xll fortran go java matlab perl r wasm
-aaa_fit: ada
-aaa_fit_f32: ada excel excel-xll fortran go java matlab perl r wasm
-aaa_work_len: ada excel matlab
-akima_slopes_f32: ada excel excel-xll java matlab r wasm
+aaa_eval_f32: excel excel-xll fortran r
+aaa_fit_f32: excel excel-xll fortran r
+aaa_work_len: excel matlab
+akima_slopes_f32: excel excel-xll r
 akima_u: ada
-akima_u_f32: ada excel excel-xll fortran go java matlab perl r wasm
-akima_u_xq_f32: ada excel excel-xll fortran go java matlab perl r wasm
-barycentric_rational_derivative_f32: ada excel excel-xll go java matlab perl r wasm
-barycentric_rational_eval_f32: ada excel excel-xll go java matlab perl r wasm
-bicubic_f32: ada excel excel-xll java matlab r wasm
-bicubic_slopes_f32: ada excel excel-xll java matlab r wasm
-bilinear_f32: ada excel excel-xll java matlab r wasm
-bspline_basis: ada
-bspline_basis_derivs: ada
-bspline_basis_derivs_f32: ada excel excel-xll go java matlab perl r wasm
-bspline_basis_f32: ada excel excel-xll go java matlab perl r wasm
-bspline_derivative: ada
-bspline_derivative_f32: ada excel excel-xll go java matlab perl r wasm
-bspline_insert_knot: ada
-bspline_insert_knot_f32: ada excel excel-xll go java matlab perl r wasm
-bspline_integral: ada
-bspline_integral_f32: ada excel excel-xll go java matlab perl r wasm
-bspline_interpolate: ada
-bspline_interpolate_end: ada
-bspline_interpolate_end_f32: ada excel excel-xll go java matlab perl r wasm
-bspline_interpolate_f32: ada excel excel-xll go java matlab perl r wasm
-bspline_interpolate_knots: ada
-bspline_interpolate_knots_f32: ada excel excel-xll go java matlab perl r wasm
-bspline_least_squares: ada
-bspline_least_squares_f32: ada excel excel-xll go java matlab perl r wasm
-bspline_value: ada
-bspline_value_f32: ada excel excel-xll go java matlab perl r wasm
-bspline_work_len: ada csharp excel java matlab wasm
-check_grid_f32: ada excel excel-xll java r wasm
-check_values_f32: ada excel excel-xll java matlab r wasm
-covariance_between_cubic_f32: ada excel excel-xll fortran go java matlab perl r wasm
-covariance_between_linear_f32: ada excel excel-xll fortran go java matlab perl r wasm
-cubic_eval: ada
-cubic_eval_f32: ada excel excel-xll go java matlab perl r wasm
-cubic_integral: ada
-cubic_integral_f32: ada excel excel-xll go java matlab perl r wasm
-cubic_spline_slopes_f32: ada excel excel-xll java matlab r wasm
+akima_u_f32: ada excel excel-xll fortran r
+akima_u_xq_f32: excel excel-xll fortran r
+barycentric_rational_derivative_f32: excel excel-xll r
+barycentric_rational_eval_f32: excel excel-xll r
+bicubic_f32: excel excel-xll r
+bicubic_slopes_f32: excel excel-xll r
+bilinear_f32: excel excel-xll r
+bspline_basis_derivs_f32: excel excel-xll r
+bspline_basis_f32: excel excel-xll r
+bspline_derivative_f32: excel excel-xll r
+bspline_insert_knot_f32: excel excel-xll r
+bspline_integral_f32: excel excel-xll r
+bspline_interpolate_end_f32: excel excel-xll r
+bspline_interpolate_f32: excel excel-xll r
+bspline_interpolate_knots_f32: excel excel-xll r
+bspline_least_squares_f32: excel excel-xll r
+bspline_value_f32: excel excel-xll r
+bspline_work_len: csharp excel java matlab wasm
+check_grid_f32: excel excel-xll r
+check_values_f32: excel excel-xll r
+covariance_between_cubic_f32: excel excel-xll fortran r
+covariance_between_linear_f32: excel excel-xll fortran r
+cubic_eval_f32: excel excel-xll r
+cubic_integral_f32: excel excel-xll r
+cubic_spline_slopes_f32: excel excel-xll r
 cubic_u: ada
-cubic_u_cov_f32: ada excel excel-xll fortran go java matlab perl r wasm
-cubic_u_f32: ada excel excel-xll fortran go java matlab perl r wasm
-cubic_u_xq_f32: ada excel excel-xll fortran go java matlab perl r wasm
-cubic_values_sorted_f32: ada excel excel-xll go java matlab r wasm
-derivative_at_f32: ada excel excel-xll fortran go java matlab perl r wasm
-derivative_at_u_f32: ada excel excel-xll fortran go java matlab perl r wasm
-derivative_sampled_f32: ada excel excel-xll fortran go java matlab perl r wasm
-derivative_sampled_u_f32: ada excel excel-xll fortran go java matlab perl r wasm
-fd_stencil_uniform_f32: ada excel excel-xll fortran go java matlab perl r wasm
-fd_weights_all_orders_f32: ada excel excel-xll fortran go java matlab perl r wasm
-fd_weights_f32: ada excel excel-xll fortran go java matlab perl r wasm
-find_interval_f32: ada excel excel-xll java matlab r wasm
-floater_hormann_f32: ada excel excel-xll go java matlab perl r wasm
-floater_hormann_weights_f32: ada excel excel-xll go java matlab perl r wasm
-idw_value_f32: ada excel excel-xll fortran go java matlab perl r wasm
-influence_weights_cubic_f32: ada excel excel-xll fortran go java matlab perl r wasm
-influence_weights_linear_f32: ada excel excel-xll fortran go java matlab perl r wasm
-linear3_f32: ada excel excel-xll fortran go java matlab perl r wasm
+cubic_u_cov_f32: excel excel-xll fortran r
+cubic_u_f32: ada excel excel-xll fortran r
+cubic_u_xq_f32: excel excel-xll fortran r
+cubic_values_sorted_f32: excel excel-xll r
+derivative_at_f32: excel excel-xll fortran r
+derivative_at_u_f32: excel excel-xll fortran r
+derivative_sampled_f32: excel excel-xll fortran r
+derivative_sampled_u_f32: excel excel-xll fortran r
+fd_stencil_uniform_f32: excel excel-xll fortran r
+fd_weights_all_orders_f32: excel excel-xll fortran r
+fd_weights_f32: excel excel-xll fortran r
+find_interval_f32: excel excel-xll r
+floater_hormann_f32: excel excel-xll r
+floater_hormann_weights_f32: excel excel-xll r
+idw_value_f32: excel excel-xll fortran r
+influence_weights_cubic_f32: excel excel-xll fortran r
+influence_weights_linear_f32: excel excel-xll fortran r
+linear3_f32: excel excel-xll fortran r
 linear_eval: ada
-linear_eval_f32: ada excel excel-xll go java matlab perl r wasm
+linear_eval_f32: ada excel excel-xll r
 linear_integral: ada
-linear_integral_f32: ada excel excel-xll go java matlab perl r wasm
-linear_nd_f32: ada excel excel-xll fortran go java matlab perl r wasm
-linear_nd_grad_f32: ada excel excel-xll fortran go java matlab perl r wasm
+linear_integral_f32: ada excel excel-xll r
+linear_nd_f32: excel excel-xll fortran r
+linear_nd_grad_f32: excel excel-xll fortran r
 linear_u: ada
-linear_u_cov_f32: ada excel excel-xll fortran go java matlab perl r wasm
-linear_u_f32: ada excel excel-xll fortran go java matlab perl r wasm
-linear_u_xq_f32: ada excel excel-xll fortran go java matlab perl r wasm
-linear_values_sorted_f32: ada excel excel-xll go java matlab r wasm
-makima_slopes_f32: ada excel excel-xll java matlab r wasm
-nearest_nd_f32: ada excel excel-xll fortran go java matlab perl r wasm
-noise_gain_f32: ada excel excel-xll fortran go java matlab perl r wasm
-pchip_slopes_f32: ada excel excel-xll java matlab r wasm
+linear_u_cov_f32: excel excel-xll fortran r
+linear_u_f32: ada excel excel-xll fortran r
+linear_u_xq_f32: excel excel-xll fortran r
+linear_values_sorted_f32: excel excel-xll r
+makima_slopes_f32: excel excel-xll r
+nearest_nd_f32: excel excel-xll fortran r
+noise_gain_f32: excel excel-xll fortran r
+pchip_slopes_f32: excel excel-xll r
 pchip_u: ada
-pchip_u_f32: ada excel excel-xll fortran go java matlab perl r wasm
-pchip_u_xq_f32: ada excel excel-xll fortran go java matlab perl r wasm
-periodic_spline_slopes_f32: ada excel excel-xll java matlab r wasm
+pchip_u_f32: ada excel excel-xll fortran r
+pchip_u_xq_f32: excel excel-xll fortran r
+periodic_spline_slopes_f32: excel excel-xll r
 rbf_coef_len: excel java matlab
-rbf_fit_f32: ada excel excel-xll fortran go matlab perl r wasm
+rbf_fit_f32: excel excel-xll fortran r
 rbf_tail_len: csharp excel excel-xll java matlab perl r wasm
-rbf_value_f32: ada excel excel-xll fortran go java matlab perl r wasm
+rbf_value_f32: excel excel-xll fortran r
 rbf_work_len: excel java matlab
-smoothing_spline_gcv: ada
-smoothing_spline_gcv_f32: ada excel excel-xll go java matlab perl r wasm
-smoothing_spline_lambda: ada
-smoothing_spline_lambda_f32: ada excel excel-xll go java matlab perl r wasm
-smoothing_spline_sse: ada
-smoothing_spline_sse_f32: ada excel excel-xll go java matlab perl r wasm
-smoothing_spline_work_len: ada csharp excel java matlab wasm
-tricubic_f32: ada excel excel-xll fortran go java matlab perl r wasm
-tricubic_slopes_f32: ada excel excel-xll fortran go java matlab perl r wasm
+smoothing_spline_gcv_f32: excel excel-xll r
+smoothing_spline_lambda_f32: excel excel-xll r
+smoothing_spline_sse_f32: excel excel-xll r
+smoothing_spline_work_len: csharp excel java matlab wasm
+tricubic_f32: excel excel-xll fortran r
+tricubic_slopes_f32: excel excel-xll fortran r
 tricubic_slopes_len: excel java matlab
 version: excel-xll
