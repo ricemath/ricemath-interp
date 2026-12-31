@@ -16,6 +16,11 @@ crate-type = ["cdylib"]
 ricemath-interp = { path = "../.." }
 ricemath-interp-capi = { path = "../../capi" }
 pyo3 = { version = "=0.30.1", features = ["extension-module"] }
+ricemath-core = { version = "0.1.3", path = "../../vendor/generated/num-core" }
+
+# The shared number crate, from the checked copy (maturin packs path dependencies only).
+[patch.crates-io]
+ricemath-core = { path = "../../vendor/generated/num-core" }
 
 [features]
 default = ["abi3"]
