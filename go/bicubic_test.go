@@ -201,7 +201,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		}
 		for _, name := range strings.FieldsFunc(m[2], func(r rune) bool { return strings.ContainsRune("{}, \n\t", r) }) {
 			switch name {
-			case "Error", "Float", "EndCondition", "Extrapolate", "Linear", "PiecewiseCubic":
+			case "Error", "Float", "ExactNumber", "Fraction", "EndCondition", "Extrapolate", "Linear", "PiecewiseCubic":
 				continue
 			}
 			rust = append(rust, name)

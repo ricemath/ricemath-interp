@@ -33,6 +33,7 @@ simd = []
 # dev-dependency.
 [dependencies]
 libm = "=0.2.16"
+num_core = { package = "ricemath-core", version = "0.1.3" }
 
 # Timing program with no benchmark crate: it has its own `main`.
 [[bench]]
@@ -79,3 +80,7 @@ undocumented_unsafe_blocks = "deny"
 unimplemented = "deny"
 unreachable = "deny"
 unwrap_used = "deny"
+
+# The shared number crate is vendored (checked copy in vendor/generated/num-core/, not in the package).
+[patch.crates-io]
+ricemath-core = { path = "vendor/generated/num-core" }

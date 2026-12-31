@@ -8,6 +8,8 @@
 //! curve from the knots, the values and the slopes. Each routine states the length of the
 //! slices it needs.
 //!
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
+//!
 //! The shared API ([`Float`], [`Error`], [`Extrapolate`], [`check_grid`], [`check_values`],
 //! [`find_interval`]), [`PiecewiseCubic`], [`Linear`], [`EndCondition`] and every public item
 //! of the other modules are re-exported at the crate root.
@@ -84,6 +86,7 @@
 
 mod error;
 mod float;
+mod number;
 
 pub mod aaa;
 pub mod akima;
@@ -107,6 +110,7 @@ pub mod uncertain;
 
 pub use error::Error;
 pub use float::Float;
+pub use number::{ExactNumber, Fraction};
 
 // Root-level re-exports of the seed items and of every public item of the slope, batch
 // and grid modules (design point I14).

@@ -456,8 +456,9 @@ fn given_each_public_item_doc_when_compared_with_its_spec_then_citations_are_equ
                 assert_eq!(&doc, spec, "{file}:{line}: {name}");
                 seen.insert(owner);
             } else {
-                // Error, Float and VERSION have no spec and no formula source.
-                let no_spec = ["Error", "Float", "VERSION"].contains(&owner.as_str());
+                // These public input and error types have no spec or formula source.
+                let no_spec =
+                    ["Error", "Float", "VERSION", "ExactNumber"].contains(&owner.as_str());
                 let [(source, locator, read)] = &doc[..] else {
                     panic!("{name}: {doc:?}")
                 };

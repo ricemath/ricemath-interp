@@ -12,7 +12,8 @@
    interpolators or of FITPACK: scipy is called as route X by the generator only. Textbooks and papers may be
    read only within the owner decision of 2026-12-25 above.
 3. Write the Rust code new from the formulas in the spec.
-4. Dependencies of the library: `libm` only (owner decision 2026-11-28). No other dependency, no
+4. Dependencies of the library: `libm`, and the shared number crate (alias `num_core`), the checked copy in
+   vendor/generated/num-core/ (owner decision 2026-11-28). No other dependency, no
    dev-dependency and no other ricemath crate without the owner's approval.
 5. Code and comments name no build box, no person other than the copyright holder and the authors of cited
    sources, and no development branch.
