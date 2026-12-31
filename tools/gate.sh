@@ -218,7 +218,9 @@ PY_PACKAGE
 
 step "crates.io package: tests run from the unpacked package (no python3, node or git)"
 mkdir -p target
-cargo package --no-verify --allow-dirty --offline >/dev/null 2>target/package-step.err || { cat target/package-step.err >&2; fail "cargo package failed"; }
+cargo package --no-verify --allow-dirty --offline \
+  --config "patch.crates-io.ricemath-core.path='$PWD/vendor/generated/num-core'" \
+  >/dev/null 2>target/package-step.err || { cat target/package-step.err >&2; fail "cargo package failed"; }
 PKG_TMP=$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="ricemath-pkg-"))')
 PKG_BIN="$PKG_TMP/bin"
 mkdir -p "$PKG_BIN" "$PKG_TMP/unpacked"
@@ -248,7 +250,9 @@ PKG_REPO=$PWD
 python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$PKG_REPO/target/package-test"
 set +e
 (cd "$PKG_DIR" && env -u RICEMATH_REPO_TESTS PATH="$PKG_BIN" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" \
-  CARGO_TARGET_DIR="$PKG_REPO/target/package-test" cargo test --offline >"$PKG_TMP/test.out" 2>&1)
+  CARGO_TARGET_DIR="$PKG_REPO/target/package-test" cargo test --offline \
+    --config "patch.crates-io.ricemath-core.path='$PKG_REPO/vendor/generated/num-core'" \
+    >"$PKG_TMP/test.out" 2>&1)
 PKG_STATUS=$?
 set -e
 if [ "$PKG_STATUS" -ne 0 ]; then
