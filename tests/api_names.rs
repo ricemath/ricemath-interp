@@ -1,9 +1,10 @@
-//! The names of the plain public functions: each one is in the pins, in the edge test and in the validation report.
-//! A name that is not there needs a line `// not here: NAME: REASON` in the test, or a row in `docs/validation-gaps.tsv`.
+//! Each plain public function has pins, edge coverage and a report item or a written reason.
+mod common;
 
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 
 /// The start of each function name of the C header.
 const PREFIX: &str = "rm_interp_";
@@ -12,32 +13,54 @@ const FORMS: [&str; 5] = ["_u", "_propagate", "_f32", "_batch", "_exact"];
 
 fn read(name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
-    fs::read_to_string(path).unwrap_or_default()
+    fs::read_to_string(&path).unwrap_or_else(|error| panic!("cannot read {name}: {error}"))
 }
 
 fn words(text: &str) -> impl Iterator<Item = &str> {
     text.split(|c: char| !c.is_alphanumeric() && c != '_')
 }
 
-/// The text of the register of the sources: the joined file, and each piece of `functions.d/`, so that a clean tree
-/// (where the joined file is not in git) gives the same names.
-fn register() -> String {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/bibliography/functions.d");
-    let pieces: String = fs::read_dir(folder)
-        .into_iter()
-        .flatten()
-        .filter_map(|file| fs::read_to_string(file.ok()?.path()).ok())
-        .collect();
-    read("docs/bibliography/functions.toml") + "\n" + &pieces
+/// Only the crate package omits the repository documentation folder.
+fn repository_available() -> bool {
+    if Path::new(env!("CARGO_MANIFEST_DIR")).join("docs").is_dir() {
+        true
+    } else {
+        eprintln!(
+            "skipped: docs/ is not in this package; repository report coverage is unavailable"
+        );
+        false
+    }
 }
 
-/// The plain functions of the C header and of the register of the sources; empty in the crate package.
+/// Read the register through its generator, including in a fresh clone without joined files.
+fn register() -> String {
+    let output = Command::new("python3")
+        .args([
+            "-I",
+            "tools/parts.py",
+            "--show",
+            "docs/bibliography/functions.toml",
+        ])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("run the register joiner");
+    assert!(
+        output.status.success(),
+        "cannot join the function register: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).expect("the register is UTF-8")
+}
+
+/// The plain functions of the C header and of the register of the sources.
 fn plain_functions() -> BTreeSet<String> {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("capi/include");
     let header: String = fs::read_dir(folder)
-        .into_iter()
-        .flatten()
-        .filter_map(|file| fs::read_to_string(file.ok()?.path()).ok())
+        .expect("read capi/include")
+        .map(|file| {
+            fs::read_to_string(file.expect("read a C header entry").path())
+                .expect("read a C header")
+        })
         .collect();
     let register = register();
     let exports = header
@@ -52,6 +75,7 @@ fn plain_functions() -> BTreeSet<String> {
         .map(|name| name.rsplit("::").next().unwrap_or(name))
         .filter(|name| words(name).count() == 1)
         .collect();
+    assert!(!all.is_empty(), "the public function inventory is empty");
     let second = |name: &str| {
         FORMS.iter().any(|form| {
             name.strip_suffix(form)
@@ -64,43 +88,81 @@ fn plain_functions() -> BTreeSet<String> {
         .collect()
 }
 
-fn missing(text: &str) -> Vec<String> {
+fn missing_words(all: &BTreeSet<String>, text: &str) -> Vec<String> {
     let there: BTreeSet<&str> = words(text).collect();
-    plain_functions()
-        .into_iter()
+    all.iter()
         .filter(|name| !there.contains(name.as_str()))
+        .cloned()
+        .collect()
+}
+
+/// Only report item keys and the first column of a reason row account for a function.
+fn missing_report(all: &BTreeSet<String>, report: &str, gaps: &str) -> Vec<String> {
+    let items = report
+        .lines()
+        .filter_map(|line| line.strip_prefix("{\"item\":\"")?.split_once('"'))
+        .map(|(item, _)| item);
+    let reasons = gaps
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .filter_map(|line| line.split_once('\t'))
+        .filter(|(_, reason)| !reason.trim().is_empty())
+        .map(|(name, _)| name);
+    let there: BTreeSet<&str> = items.chain(reasons).collect();
+    all.iter()
+        .filter(|name| !there.contains(name.as_str()))
+        .cloned()
         .collect()
 }
 
 #[test]
 fn each_function_has_a_pin_an_edge_test_and_a_place_in_the_report() {
-    let report = read("docs/validation-report.json") + &read("docs/validation-gaps.tsv");
-    for (what, text) in [
-        ("tests/plain_api.rs", read("tests/plain_api.rs")),
-        ("tests/edge_inputs.rs", read("tests/edge_inputs.rs")),
-        ("the validation report", report),
-    ] {
-        let lost = missing(&text);
+    if !repository_available() {
+        return;
+    }
+    let all = plain_functions();
+    for what in ["tests/plain_api.rs", "tests/edge_inputs.rs"] {
+        let lost = missing_words(&all, &read(what));
         assert!(lost.is_empty(), "{what} lacks {lost:?}");
     }
+    let lost = missing_report(
+        &all,
+        &read("docs/validation-report.json"),
+        &read("docs/validation-gaps.tsv"),
+    );
+    assert!(lost.is_empty(), "the validation report lacks {lost:?}");
 }
 
 #[test]
 fn a_function_that_is_absent_is_named() {
-    let all = plain_functions();
-    let Some(first) = all.first() else {
-        return;
-    };
-    let rest: Vec<String> = all.iter().skip(1).cloned().collect();
-    assert_eq!(missing(&rest.join(" ")), core::slice::from_ref(first));
+    let all = BTreeSet::from(["alpha".to_owned(), "beta".to_owned()]);
+    // Given two public functions, removing either report item identifies exactly that function.
+    for name in &all {
+        let report = all
+            .iter()
+            .filter(|other| *other != name)
+            .map(|other| format!("{{\"item\":\"{other}\"}}\n"))
+            .collect::<String>();
+        assert_eq!(missing_report(&all, &report, ""), [name.clone()]);
+    }
 }
 
 #[test]
 fn report_coverage_requires_a_written_reason() {
+    let all = BTreeSet::from(["alpha".to_owned()]);
     // Given an absent report item, its name alone is not a written reason.
-    let Some(name) = plain_functions().into_iter().next() else {
-        return;
-    };
-    assert!(missing(&format!("{name}\t")).contains(&name));
-    assert!(missing(&format!("other\tmentions {name}")).contains(&name));
+    for gaps in [
+        "alpha\t",
+        "alpha\t  ",
+        "other\tmentions alpha",
+        "# alpha\treason",
+    ] {
+        assert_eq!(missing_report(&all, "", gaps), ["alpha"]);
+    }
+    assert!(missing_report(&all, "", "alpha\tno oracle method").is_empty());
+    assert!(missing_report(&all, "{\"item\":\"alpha\"}", "").is_empty());
+    assert_eq!(
+        missing_report(&all, "{\"item\":\"other\",\"note\":\"alpha\"}", ""),
+        ["alpha"]
+    );
 }
