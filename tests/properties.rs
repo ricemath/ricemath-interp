@@ -84,7 +84,7 @@ fn linear_interpolation_keeps_the_nodes_and_the_scale_law() {
         for k in 0..6 {
             close("node", line.value(x[k]).unwrap(), y[k], 1e-13);
         }
-        let t = 0.5 * (x[2] + x[3]);
+        let t = f64::midpoint(x[2], x[3]);
         close(
             "scale",
             line2.value(t).unwrap(),
@@ -103,7 +103,7 @@ fn cubic_spline_reproduces_a_cubic_polynomial_and_adds_integrals() {
         let mut d = [0.0; 6];
         cubic_spline_slopes(&x, &y, EndCondition::NotAKnot, &mut [0.0; 64], &mut d).unwrap();
         let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
-        let t = 0.5 * (x[1] + x[2]);
+        let t = f64::midpoint(x[1], x[2]);
         close("value", c.value(t).unwrap(), p(t), 1e-9);
         let (a, m, b) = (x[0], t, x[5]);
         close(
@@ -226,7 +226,7 @@ fn rational_interpolation_keeps_the_nodes_and_a_constant() {
             let v = floater_hormann(&x, &y, 2, &mut w, x[k], Extrapolate::Error).unwrap();
             close("node", v, y[k], 1e-12);
         }
-        let t = 0.5 * (x[1] + x[2]);
+        let t = f64::midpoint(x[1], x[2]);
         let v = floater_hormann(&x, &[0.75; 6], 2, &mut w, t, Extrapolate::Error).unwrap();
         close("constant", v, 0.75, 1e-12);
     });
@@ -299,7 +299,7 @@ fn the_grid_of_one_axis_equals_the_line_and_a_node_is_its_own_nearest() {
         let x = knots(r);
         let y = x.map(|v| v.sin() * r[2]);
         let line = Linear::new(&x, &y, Extrapolate::Error).unwrap();
-        let t = 0.5 * (x[3] + x[4]);
+        let t = f64::midpoint(x[3], x[4]);
         let v = linear_nd(&[&x], &y, &[t], Outside::Error).unwrap();
         close("1-D", v, line.value(t).unwrap(), 1e-12);
         let n = nearest_nd(&[&x], &y, &[x[2] + 1e-9], Outside::Error).unwrap();
@@ -323,8 +323,8 @@ fn the_uncertainty_has_the_scale_of_the_input_uncertainty() {
         ],
         |[a, b, c, d, e, f, u, s]| {
             let x = knots([a, b, c, d, e, f]);
-            let y = x.map(|v| v.cos());
-            let t = 0.5 * (x[2] + x[3]);
+            let y = x.map(f64::cos);
+            let t = f64::midpoint(x[2], x[3]);
             let (v1, u1) = linear_u(&x, &y, &[u; 6], t).unwrap();
             let (v2, u2) = linear_u(&x, &y, &[s * u; 6], t).unwrap();
             close("value", v1, v2, 1e-14);
@@ -351,7 +351,7 @@ fn the_uncertainty_has_the_scale_of_the_input_uncertainty() {
 fn sorted_batch_values_equal_the_single_values() {
     law(25, [STEPS, STEPS, STEPS, STEPS, STEPS, STEPS], |r| {
         let x = knots(r);
-        let y = x.map(|v| v.sin());
+        let y = x.map(f64::sin);
         let mut d = [0.0; 6];
         pchip_slopes(&x, &y, &mut d).unwrap();
         let c = PiecewiseCubic::new(&x, &y, &d, Extrapolate::Error).unwrap();
