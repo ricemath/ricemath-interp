@@ -787,6 +787,8 @@ pub fn derivative_at_u<T: Float>(
 /// assert_eq!(noise_gain(&[3.0_f64, 4.0]), 5.0);
 /// ```
 ///
+/// A NaN weight gives NaN. The function has no error type.
+///
 /// # See also
 ///
 /// - [`fd_weights`]: the weights to give it.

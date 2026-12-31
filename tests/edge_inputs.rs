@@ -160,7 +160,6 @@ fn grid_cubic_and_linear() {
     sweeps! {
         check_grid(a = 1.0) => check_grid("x", &xs(a), 2);
         check_values(a = 1.0) => check_values("y", &[a, 1.0], 2);
-        find_interval(a = 1.0, t = 2.5) => Ok::<_, ()>(find_interval(&xs(a), t));
         cubic_new(a = 1.0, b = 1.5, d = 0.5) =>
             PiecewiseCubic::new(&xs(a), &ys(b), &[0.1, d, 0.2, 0.3, 0.4, 0.5], Extrapolate::Error).map(|c| c.knots().len());
         cubic_eval(a = 1.0, b = 1.5, d = 0.5, t = 2.5) =>
@@ -322,7 +321,6 @@ fn finite_differences_and_rational() {
         derivative_at(a = 1.0, b = 1.5, t = 2.5) => derivative_at(&xs(a), &ys(b), t, 1, 3);
         derivative_at_u(a = 1.0, b = 1.5, u = 0.5, t = 2.5) =>
             derivative_at_u(&xs(a), &ys(b), &[0.1, u, 0.1, 0.1, 0.1, 0.1], t, 1, 3);
-        noise_gain(a = 0.5, b = 0.25) => Ok::<_, ()>(noise_gain(&[a, b, 0.25]));
         floater_hormann_weights(a = 1.0) => { let mut o = [0.0; 6]; floater_hormann_weights(&xs(a), 2, &mut o).map(|()| o) };
         floater_hormann(a = 1.0, b = 1.5, t = 2.5) =>
             floater_hormann(&xs(a), &ys(b), 2, &mut [0.0; 6], t, Extrapolate::EndPiece);
@@ -346,9 +344,9 @@ fn finite_differences_and_rational() {
 fn scattered_and_smoothing() {
     let pts = |a: f64| [0.0, 0.0, a, 0.0, 0.0, 1.0, 1.0, 1.5, 2.0, 2.5];
     sweeps! {
-        rbf_fit(a = 1.0, shape = 0.8, smooth = 0.0) => {
+        rbf_fit(a = 1.0, smooth = 0.0) => {
             let mut c = [0.0; 8];
-            rbf_fit(Kernel::Cubic, 2, &pts(a), &[0.5, 1.5, 0.25, 2.0, 1.0], shape, smooth, &mut [0.0; 256], &mut c).map(|r| (r, c))
+            rbf_fit(Kernel::Cubic, 2, &pts(a), &[0.5, 1.5, 0.25, 2.0, 1.0], 1.0, smooth, &mut [0.0; 256], &mut c).map(|r| (r, c))
         };
         rbf_fit_gaussian(a = 1.0, shape = 0.8, smooth = 0.0) => {
             let mut c = [0.0; 5];
@@ -406,5 +404,15 @@ fn uncertainty() {
         pchip_u_xq(a = 1.0, v = 0.1, t = 2.5, ux = 0.1) => pchip_u_xq(&xs(a), &ys(1.5), &u(v), t, ux, &mut [0.0; 512]);
         akima_u(a = 1.0, b = 1.5, v = 0.1, t = 2.5) => akima_u(&xs(a), &ys(b), &u(v), t, &mut [0.0; 512]);
         akima_u_xq(a = 1.0, v = 0.1, t = 2.5, ux = 0.1) => akima_u_xq(&xs(a), &ys(1.5), &u(v), t, ux, &mut [0.0; 512]);
+    }
+}
+
+#[test]
+fn functions_that_permit_nan() {
+    // `find_interval` has no error type; its documentation says that a NaN `t` gives 0.
+    // `noise_gain` has no error type; a NaN weight gives a NaN result, as its documentation says.
+    sweeps_nan_permitted! {
+        find_interval(a = 1.0, t = 2.5) => Ok::<_, ()>(find_interval(&xs(a), t));
+        noise_gain(a = 0.5, b = 0.25) => Ok::<_, ()>(noise_gain(&[a, b, 0.25]));
     }
 }

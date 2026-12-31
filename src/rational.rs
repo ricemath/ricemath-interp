@@ -117,6 +117,15 @@ pub fn floater_hormann_weights<T: Float>(x: &[T], d: usize, w: &mut [T]) -> Resu
 
 /// Checks the common arguments of the evaluation functions: the knots, the values, the
 /// weights, the point `t` (finite) and the range rule of `extrapolate`.
+/// The value, or `Error::OutOfRange` when it is not finite in the float type.
+fn finite<T: Float>(v: T) -> Result<T, Error> {
+    if v.is_finite() {
+        Ok(v)
+    } else {
+        Err(Error::OutOfRange { name: "value" })
+    }
+}
+
 fn check_eval<T: Float>(
     x: &[T],
     y: &[T],
@@ -197,15 +206,6 @@ fn check_eval<T: Float>(
 /// - Method: `docs/methods/rational.md#barycentric_rational_eval`.
 /// - Source: Floater and Hormann (2007), Numerische Mathematik 107(2), 315-331, doi:10.1007/s00211-007-0093-y. Role: see-also. Locator: missing. Read: none, not read.
 /// - Note: No real pole is a theorem of Floater and Hormann (2007), which nobody read; the derivation does not prove it.
-/// The value, or `Error::OutOfRange` when it is not finite in the float type.
-fn finite<T: Float>(v: T) -> Result<T, Error> {
-    if v.is_finite() {
-        Ok(v)
-    } else {
-        Err(Error::OutOfRange { name: "value" })
-    }
-}
-
 pub fn barycentric_rational_eval<T: Float>(
     x: &[T],
     y: &[T],
