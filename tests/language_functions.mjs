@@ -30,17 +30,70 @@ for language, there in have.items():
 test('a completed gap fails until --write removes it and cannot be added again', () => {
   python(`
 with tempfile.TemporaryDirectory() as folder:
-    path = Path(folder) / 'gaps.txt'
-    lost = {('go', 'linear_value'), ('java', 'cubic_value')}
+    path = Path(folder) / 'language_gaps'
+    lost = {('go', 'linear_value'), ('java', 'cubic_value'), ('java', 'linear_value')}
     m.write_gaps(path, lost, [])
+    assert sorted(p.name for p in path.iterdir()) == ['go.txt', 'java.txt']
     assert m.read_gaps(path) == lost
-    remaining = {('java', 'cubic_value')}
+    assert (path / 'java.txt').read_text().startswith(m.HEAD)
+    remaining = {('java', 'cubic_value'), ('java', 'linear_value')}
     assert m.check(remaining, [], m.read_gaps(path)) == ['go: linear_value is there: run --write']
+    java = (path / 'java.txt').read_bytes()
     m.write_gaps(path, remaining, [])
+    assert sorted(p.name for p in path.iterdir()) == ['java.txt']
+    assert (path / 'java.txt').read_bytes() == java
     assert m.check(remaining, [], m.read_gaps(path)) == []
     m.write_gaps(path, lost, [])
     assert m.read_gaps(path) == remaining
     assert m.check(lost, [], m.read_gaps(path)) == ['go: linear_value is absent']
+`);
+});
+
+test('a wrong file name and an old list file are errors', () => {
+  python(`
+with tempfile.TemporaryDirectory() as folder:
+    path = Path(folder) / 'language_gaps'
+    path.mkdir()
+    (path / 'klingon.txt').write_text('x\\n')
+    try:
+        m.read_gaps(path)
+        raise AssertionError('no error')
+    except SystemExit as e:
+        assert 'klingon.txt' in str(e) and '--write' in str(e)
+    (path / 'klingon.txt').unlink()
+    (Path(folder) / 'language_gaps.txt').write_text('a: go\\n')
+    try:
+        m.read_gaps(path)
+        raise AssertionError('no error')
+    except SystemExit as e:
+        assert 'language_gaps.txt' in str(e) and 'git rm' in str(e) and '--write' in str(e)
+`);
+});
+
+test('two branches that finish one function in two languages merge without a conflict', (t) => {
+  if (spawnSync('git', ['--version']).status !== 0) { t.skip('no git'); return; }
+  python(`
+import subprocess
+def git(*a):
+    subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', *a],
+                   cwd=root, check=True, capture_output=True)
+with tempfile.TemporaryDirectory() as folder:
+    root = Path(folder)
+    path = root / 'language_gaps'
+    m.write_gaps(path, {('go', 'f'), ('java', 'f'), ('go', 'g')}, [])
+    git('init', '-q')
+    git('add', '-A')
+    git('commit', '-q', '-m', 'base')
+    base = subprocess.run(['git', 'branch', '--show-current'], cwd=root, capture_output=True, text=True).stdout.strip()
+    git('checkout', '-q', '-b', 'a')
+    m.write_gaps(path, {('java', 'f'), ('go', 'g')}, [])
+    git('commit', '-q', '-am', 'go f')
+    git('checkout', '-q', base)
+    git('checkout', '-q', '-b', 'b')
+    m.write_gaps(path, {('go', 'f'), ('go', 'g')}, [])
+    git('commit', '-q', '-am', 'java f')
+    git('merge', '-q', 'a')
+    assert m.read_gaps(path) == {('go', 'g')}
 `);
 });
 
