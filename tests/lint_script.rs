@@ -84,7 +84,9 @@ fn text(out: &Output) -> String {
 
 #[test]
 fn clean_branch_names_no_language() {
-    let Some((repo, bin)) = setup("clean", 0) else { return };
+    let Some((repo, bin)) = setup("clean", 0) else {
+        return;
+    };
     let out = run(&repo, &bin, &[]);
     assert!(out.status.success(), "{}", text(&out));
     assert!(!text(&out).contains("lint: "), "{}", text(&out));
@@ -92,7 +94,9 @@ fn clean_branch_names_no_language() {
 
 #[test]
 fn new_file_lints_only_its_language() {
-    let Some((repo, bin)) = setup("new", 0) else { return };
+    let Some((repo, bin)) = setup("new", 0) else {
+        return;
+    };
     fs::write(repo.join("perl/lib/B.pm"), "1;\n").unwrap();
     let out = run(&repo, &bin, &[]);
     let log = text(&out);
@@ -103,7 +107,9 @@ fn new_file_lints_only_its_language() {
 
 #[test]
 fn finding_exits_1_and_names_the_language() {
-    let Some((repo, bin)) = setup("red", 1) else { return };
+    let Some((repo, bin)) = setup("red", 1) else {
+        return;
+    };
     let out = run(&repo, &bin, &["perl"]);
     let log = text(&out);
     assert_eq!(out.status.code(), Some(1), "{log}");
@@ -112,7 +118,9 @@ fn finding_exits_1_and_names_the_language() {
 
 #[test]
 fn missing_tool_fails() {
-    let Some((repo, bin)) = setup("missing", 0) else { return };
+    let Some((repo, bin)) = setup("missing", 0) else {
+        return;
+    };
     fs::remove_file(bin.join("golangci-lint")).unwrap();
     fs::remove_file(bin.join("gofmt")).unwrap();
     let out = run(&repo, &bin, &["go"]);
