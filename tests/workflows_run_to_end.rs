@@ -63,7 +63,8 @@ fn lib_names(text: &str) -> Vec<String> {
 }
 
 fn defined(text: &str, name: &str) -> bool {
-    text.lines().any(|l| l.trim_start().starts_with(&format!("{name}:")))
+    text.lines()
+        .any(|l| l.trim_start().starts_with(&format!("{name}:")))
 }
 
 /// Byte offset of the first line that starts (after blanks) with one of the programs.
@@ -86,9 +87,9 @@ fn first_call(job: &str, programs: &[&str]) -> Option<usize> {
 fn all_workflows(dir: &Path) -> Vec<(String, String)> {
     let mut v: Vec<(String, String)> = fs::read_dir(dir)
         .unwrap()
-        .filter_map(|e| e.ok())
+        .filter_map(Result::ok)
         .map(|e| e.file_name().to_string_lossy().to_string())
-        .filter(|n| n.ends_with(".yml"))
+        .filter(|n| Path::new(n).extension().is_some_and(|x| x == "yml"))
         .map(|n| {
             let t = read(dir, &n);
             (n, t)
@@ -115,7 +116,10 @@ fn every_lib_name_that_is_used_is_defined() {
 #[test]
 fn lib_check_names_an_undefined_name() {
     let text = "env:\n  LIB_A: 1\njobs:\n  x:\n    steps:\n      - run: echo \"$LIB_A $LIB_B\"\n";
-    let undefined: Vec<_> = lib_names(text).into_iter().filter(|n| !defined(text, n)).collect();
+    let undefined: Vec<_> = lib_names(text)
+        .into_iter()
+        .filter(|n| !defined(text, n))
+        .collect();
     assert_eq!(undefined, vec!["LIB_B".to_string()]);
 }
 
@@ -131,13 +135,20 @@ fn cpanm_and_pytest_are_installed_before_use() {
                     && before.contains("PERL5LIB=$HOME/perl5/lib/perl5\" >> \"$GITHUB_ENV\"")
                     && before.contains("$HOME/perl5/bin\" >> \"$GITHUB_PATH\"");
                 if !ok {
-                    bad.push(format!("{file} job {job}: cpanm is called before its install step"));
+                    bad.push(format!(
+                        "{file} job {job}: cpanm is called before its install step"
+                    ));
                 }
             }
             if let Some(at) = first_call(&body, &["pytest"]) {
                 let before = &body[..at];
-                if !before.lines().any(|l| l.contains("pip install") && l.contains("pytest")) {
-                    bad.push(format!("{file} job {job}: pytest is called before it is installed"));
+                if !before
+                    .lines()
+                    .any(|l| l.contains("pip install") && l.contains("pytest"))
+                {
+                    bad.push(format!(
+                        "{file} job {job}: pytest is called before it is installed"
+                    ));
                 }
             }
         }
@@ -150,7 +161,10 @@ fn java_jobs_have_setup_java_and_no_runner_search() {
     let Some(dir) = workflows_dir() else { return };
     let mut bad = Vec::new();
     for (file, text) in all_workflows(&dir) {
-        assert!(!text.contains("JAVA_HOME_"), "{file}: names a JAVA_HOME_ variable of the machine");
+        assert!(
+            !text.contains("JAVA_HOME_"),
+            "{file}: names a JAVA_HOME_ variable of the machine"
+        );
         for (job, body) in jobs(&text) {
             if let Some(at) = first_call(&body, &["javac", "java", "mvn"]) {
                 let before = &body[..at];
@@ -183,8 +197,8 @@ fn step_run(text: &str, name: &str) -> String {
     for l in lines {
         if l.trim().is_empty() {
             out.push('\n');
-        } else if l.starts_with("          ") {
-            out.push_str(&l[10..]);
+        } else if let Some(rest) = l.strip_prefix("          ") {
+            out.push_str(rest);
             out.push('\n');
         } else {
             break;
@@ -216,12 +230,21 @@ fn run_verify(script: &str, tag_ref: &str, tarball: &str, tag: &str) -> (bool, S
 #[test]
 fn cpan_tag_check_compares_both_sides_without_v() {
     let Some(dir) = workflows_dir() else { return };
-    let script = step_run(&read(&dir, "cpan.yml"), "Verify the tag version matches the tarball");
+    let script = step_run(
+        &read(&dir, "cpan.yml"),
+        "Verify the tag version matches the tarball",
+    );
     let tarball = "Math-RiceMath-Interp-v0.2.0.tar.gz";
-    for (i, tag) in ["refs/tags/v0.2.0", "refs/tags/perl-v0.2.0"].iter().enumerate() {
+    for (i, tag) in ["refs/tags/v0.2.0", "refs/tags/perl-v0.2.0"]
+        .iter()
+        .enumerate()
+    {
         let (ok, env) = run_verify(&script, tag, tarball, &format!("ok{i}"));
         assert!(ok, "tag {tag} must pass");
-        assert!(env.contains("VERSION=v0.2.0"), "MetaCPAN version keeps the v: {env}");
+        assert!(
+            env.contains("VERSION=v0.2.0"),
+            "MetaCPAN version keeps the v: {env}"
+        );
     }
     let (ok, _) = run_verify(&script, "refs/tags/v0.2.1", tarball, "bad");
     assert!(!ok, "tag v0.2.1 must fail");
