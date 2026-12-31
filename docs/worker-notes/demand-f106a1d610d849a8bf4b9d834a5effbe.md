@@ -3,3 +3,4 @@ Read repository rules first; keep library sources and lint settings unchanged.
 Build the scope from tracked hand-written Rust files and document exclusions.
 Run focused self-tests, scope validation and Ruff; leave the full gate to the factory.
 - 2026-12-31T21:59:36Z launcher: no commit for 60 s; 156 s elapsed. Files changed so far: docs/worker-notes/demand-f106a1d610d849a8bf4b9d834a5effbe.md, tools/check_exact_numbers.py.
+The initial rejection self-test failed on the stub as required; implemented lexical masking, exact rational checks, marks and in-memory cases next.
