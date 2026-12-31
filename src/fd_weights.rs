@@ -359,7 +359,7 @@ pub fn fd_stencil_uniform<T: Float>(
     if accuracy_order == 0 {
         return Err(invalid("accuracy_order", "must be at least 1"));
     }
-    if derivative_order + accuracy_order > MAX_NODES + 1 {
+    if derivative_order.saturating_add(accuracy_order) > MAX_NODES + 1 {
         return Err(invalid(
             "accuracy_order",
             "the stencil has more than 32 points",
