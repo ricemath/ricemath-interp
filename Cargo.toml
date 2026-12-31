@@ -32,7 +32,7 @@ simd = []
 # arithmetic goes through libm, so results are bit-identical on every platform). No
 # dev-dependency.
 [dependencies]
-libm = "0.2"
+libm = "=0.2.16"
 
 # Timing program with no benchmark crate: it has its own `main`.
 [[bench]]

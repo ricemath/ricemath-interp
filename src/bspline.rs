@@ -248,7 +248,7 @@ fn deriv_local<T: Float>(
 /// - Method: `docs/methods/bspline.md#bspline_work_len`.
 #[must_use]
 pub fn bspline_work_len(n_coef: usize, k: usize) -> usize {
-    n_coef * (3 * k + 2)
+    n_coef.saturating_mul(k.saturating_mul(3).saturating_add(2))
 }
 
 /// Computes the `k + 1` basis functions of degree `k` that are not 0 at `x`.
@@ -305,7 +305,11 @@ pub fn bspline_basis<T: Float>(t: &[T], k: usize, x: T, out: &mut [T]) -> Result
     }
     let b = basis_local(t, k, i, x)?;
     for m in 0..=k {
-        put(out, m, b.g(m))?;
+        let v = b.g(m);
+        if !v.is_finite() {
+            return Err(Error::OutOfRange { name: "value" });
+        }
+        put(out, m, v)?;
     }
     Ok(i)
 }
@@ -373,7 +377,11 @@ pub fn bspline_basis_derivs<T: Float>(
         for m in 0..=k {
             let mut unit = Loc::zero();
             unit.set(m, T::ONE);
-            put(out, r * (k + 1) + m, deriv_local(t, k, i, x, r, unit)?)?;
+            let v = deriv_local(t, k, i, x, r, unit)?;
+            if !v.is_finite() {
+                return Err(Error::OutOfRange { name: "value" });
+            }
+            put(out, r * (k + 1) + m, v)?;
         }
     }
     Ok(i)

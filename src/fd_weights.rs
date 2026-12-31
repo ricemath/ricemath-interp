@@ -359,7 +359,7 @@ pub fn fd_stencil_uniform<T: Float>(
     if accuracy_order == 0 {
         return Err(invalid("accuracy_order", "must be at least 1"));
     }
-    if derivative_order + accuracy_order > MAX_NODES + 1 {
+    if derivative_order.saturating_add(accuracy_order) > MAX_NODES + 1 {
         return Err(invalid(
             "accuracy_order",
             "the stencil has more than 32 points",
@@ -786,6 +786,8 @@ pub fn derivative_at_u<T: Float>(
 /// use ricemath_interp::fd_weights::noise_gain;
 /// assert_eq!(noise_gain(&[3.0_f64, 4.0]), 5.0);
 /// ```
+///
+/// A NaN weight gives NaN. The function has no error type.
 ///
 /// # See also
 ///

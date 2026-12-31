@@ -131,7 +131,7 @@ fn check_dim(dim: usize) -> Result<(), Error> {
 #[must_use]
 pub fn rbf_tail_len(kernel: Kernel, dim: usize) -> usize {
     match kernel {
-        Kernel::ThinPlate | Kernel::Cubic => dim + 1,
+        Kernel::ThinPlate | Kernel::Cubic => dim.saturating_add(1),
         Kernel::Multiquadric => 1,
         Kernel::Gaussian => 0,
     }
@@ -669,8 +669,13 @@ pub fn idw_value<T: Float>(
     for (x, &v) in pts.chunks_exact(dim).zip(y) {
         let ratio = dmin / dist2(p, x).sqrt();
         let mut w = T::ONE;
-        for _ in 0..power {
-            w = w * ratio;
+        if ratio < T::ONE {
+            for _ in 0..power {
+                w = w * ratio;
+                if w == T::ZERO {
+                    break;
+                }
+            }
         }
         num = w.mul_add(v, num);
         den += w;

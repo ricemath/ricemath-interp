@@ -1,0 +1,83 @@
+# function	reason (a function with no row in docs/validation-report.json)
+aaa_eval	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+aaa_fit	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+aaa_work_len	gives a count of numbers from whole numbers: its edge inputs are in tests/edge_inputs.rs
+akima_slopes	compared with the oracle: item akima, file slopes, in docs/validation-report.json
+akima_u	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+akima_u_xq	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+barycentric_rational_derivative	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+barycentric_rational_eval	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+batch_kernel	gives a text that names the CPU kernel; no number to compare
+bicubic_slopes	compared with the oracle through item bicubic, file grid2d, in docs/validation-report.json
+bspline_basis	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+bspline_basis_derivs	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+bspline_derivative	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+bspline_insert_knot	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+bspline_integral	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+bspline_interpolate	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+bspline_interpolate_end	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+bspline_interpolate_knots	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+bspline_least_squares	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+bspline_value	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+bspline_work_len	gives a count of numbers from whole numbers: its edge inputs are in tests/edge_inputs.rs
+check_grid	checks the input and gives no number
+check_values	checks the input and gives no number
+covariance_between_cubic	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+covariance_between_linear	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+cubic_eval	C-only wrapper of PiecewiseCubic::eval: see items hermite and spline_* in docs/validation-report.json
+cubic_integral	C-only wrapper of PiecewiseCubic::integral: see file integrals of items hermite and spline_* in docs/validation-report.json
+cubic_spline_slopes	compared with the oracle: items spline_not_a_knot, spline_natural, spline_clamped and spline_second, file slopes, in docs/validation-report.json
+cubic_u	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+cubic_u_cov	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+cubic_u_xq	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+cubic_values_sorted	gives the same numbers as the single-point call: compared in tests/properties.rs and tests/batch.rs
+derivative	method of Linear and PiecewiseCubic: compared with the oracle in files points of docs/validation-report.json
+derivative_at	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+derivative_sampled	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+error_kind	C-only wrapper: maps an error to a number
+error_kind_name	C-only wrapper: gives a text
+eval	method of Linear and PiecewiseCubic: compared with the oracle in files points of docs/validation-report.json
+fd_stencil_uniform	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+fd_weights	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+fd_weights_all_orders	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+find_interval	gives a whole number: the law is in tests/properties.rs
+floater_hormann	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+floater_hormann_weights	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+force_scalar	sets a switch and returns nothing
+idw_value	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+influence_weights_cubic	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+influence_weights_linear	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+integral	method of Linear and PiecewiseCubic: compared with the oracle in files integrals of docs/validation-report.json
+linear3	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+linear_eval	C-only wrapper of Linear::eval: see item linear in docs/validation-report.json
+linear_integral	C-only wrapper of Linear::integral: see file integrals of item linear in docs/validation-report.json
+linear_nd	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+linear_nd_grad	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+linear_u	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+linear_u_cov	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+linear_u_xq	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+linear_values_sorted	gives the same numbers as the single-point call: compared in tests/properties.rs and tests/batch.rs
+makima_slopes	compared with the oracle: item makima, file slopes, in docs/validation-report.json
+nearest_nd	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+new	constructor: checks the lengths and the order of the knots, and has no number result
+noise_gain	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+pchip_slopes	compared with the oracle: item pchip, file slopes, in docs/validation-report.json
+pchip_u	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+pchip_u_xq	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+periodic_spline_slopes	compared with the oracle: item spline_periodic, file slopes, in docs/validation-report.json
+rbf_coef_len	gives a count of numbers from whole numbers: its edge inputs are in tests/edge_inputs.rs
+rbf_fit	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+rbf_tail_len	gives a count of numbers from whole numbers: its edge inputs are in tests/edge_inputs.rs
+rbf_value	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+rbf_work_len	gives a count of numbers from whole numbers: its edge inputs are in tests/edge_inputs.rs
+second_derivative	method of PiecewiseCubic: compared with the oracle in files points of docs/validation-report.json
+smoothing_spline_gcv	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+smoothing_spline_lambda	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+smoothing_spline_sse	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+smoothing_spline_work_len	gives a count of numbers from whole numbers: its edge inputs are in tests/edge_inputs.rs
+status_name	C-only wrapper: gives a text
+tricubic	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+tricubic_slopes	no method of the oracle generator for it: its bits are in tests/plain_api.rs, its edge inputs in tests/edge_inputs.rs
+tricubic_slopes_len	gives a count of numbers from whole numbers: its edge inputs are in tests/edge_inputs.rs
+value	method of Linear and PiecewiseCubic: compared with the oracle in files points of docs/validation-report.json
+version	C-only wrapper: gives a text
