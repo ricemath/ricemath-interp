@@ -8,7 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LISTS = ROOT / "docs/number-forms"
 JOINED = ROOT / "docs/number-forms.tsv"
-COLUMNS = ["function", "f64", "f32", "uncertain", "ratio", "integer", "formula", "example", "reason"]
+COLUMNS = [
+    "function", "f64", "f32", "uncertain", "ratio", "integer", "formula", "example", "reason"
+]
 HEAD = "\t".join(COLUMNS) + "\n"
 
 
@@ -35,26 +37,36 @@ def joined(listed: list[str]) -> str:
     return out
 
 
-def check(complete: bool) -> None:
+def check(*, complete: bool) -> None:
     """Check list presence and consistency of the joined list."""
-    listed = sorted(p.relative_to(LISTS).with_suffix("").as_posix() for p in LISTS.rglob("*.tsv")) if LISTS.is_dir() else []
+    listed = (
+        sorted(p.relative_to(LISTS).with_suffix("").as_posix() for p in LISTS.rglob("*.tsv"))
+        if LISTS.is_dir()
+        else []
+    )
     missing = [m for m in modules() if m not in listed]
     if complete and missing:
         sys.exit("\n".join(f"{m}: no docs/number-forms/{m}.tsv" for m in missing))
     lines = JOINED.read_text(encoding="utf-8").splitlines() if JOINED.is_file() else []
     names = {line.split("\t")[0] for line in lines[1:]}
-    expected = joined([m for m in listed if complete or m in names]).splitlines() if complete or lines else []
+    expected = (
+        joined([m for m in listed if complete or m in names]).splitlines()
+        if complete or lines
+        else []
+    )
     if lines and lines != expected:
         sys.exit("docs/number-forms.tsv: is old; run tools/gen_number_forms.py --join")
     print(f"number forms: ok, {len(listed)} modules; without a list: {' '.join(missing) or 'none'}")
 
 
 def main() -> None:
+    """Run the requested command."""
     args = sys.argv[1:]
     if args and set(args) <= {"--check", "--complete"}:
-        check("--complete" in args)
+        check(complete="--complete" in args)
     elif args == ["--join"]:
-        JOINED.write_text(joined([m for m in modules() if (LISTS / f"{m}.tsv").is_file()]), encoding="utf-8")
+        text = joined([m for m in modules() if (LISTS / f"{m}.tsv").is_file()])
+        JOINED.write_text(text, encoding="utf-8")
     else:
         sys.exit(__doc__)
 
