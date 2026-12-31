@@ -3,3 +3,4 @@ turn ~8: libm pinned; reading signatures for tests
 turn ~12: wrote tests/plain_api.rs; compiling
 turn ~16: plain_api done+committed; next edge_inputs
 - 2026-12-31T01:08:28Z launcher: no commit for 60 s; 216 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-a77fc84d8f124fb196ae6a5b92ec2a92.md, tests/data/plain_api.tsv, tests/plain_api.rs.
+turn ~21: wrote tests/edge_inputs.rs floats; compiling, then int tests, properties, api_names

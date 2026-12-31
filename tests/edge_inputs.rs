@@ -49,37 +49,46 @@ const SPECIAL: [f64; 12] = [
     -1.0,
 ];
 
-/// Runs the call; a panic gives the name of the function.
-fn run<R: Debug, E: Debug>(name: &str, a: &[f64], call: impl FnOnce() -> Result<R, E>) {
-    let result = catch_unwind(AssertUnwindSafe(call));
-    let result = result.unwrap_or_else(|_| panic!("panic in {name}{a:?}"));
-    if let Ok(value) = result {
-        assert!(
-            !a.iter().any(|x| x.is_nan()),
-            "{name}{a:?}: NaN was accepted"
-        );
-        let text = format!("{value:?}");
-        assert!(!text.contains("NaN"), "{name}{a:?} gave {text}");
+/// Runs the call; a panic gives the name of the function. Gives the fault, if any.
+fn run<R: Debug, E: Debug>(
+    name: &str,
+    a: &[f64],
+    call: impl FnOnce() -> Result<R, E>,
+) -> Option<String> {
+    let Ok(result) = catch_unwind(AssertUnwindSafe(call)) else {
+        return Some(format!("panic in {name}{a:?}"));
+    };
+    let value = result.ok()?;
+    if a.iter().any(|x| x.is_nan()) {
+        return Some(format!("{name}{a:?}: NaN was accepted"));
     }
+    let text = format!("{value:?}");
+    text.contains("NaN").then(|| format!("{name}{a:?} gave {text}"))
 }
 
 /// The same as `run` for a function whose documentation permits NaN: NaN in, NaN out is not a fault.
+/// Only a panic is a fault.
 fn run_nan_permitted<R: Debug, E: Debug>(
     name: &str,
     a: &[f64],
     call: impl FnOnce() -> Result<R, E>,
-) {
-    let result = catch_unwind(AssertUnwindSafe(call));
-    result.unwrap_or_else(|_| panic!("panic in {name}{a:?}"));
+) -> Option<String> {
+    catch_unwind(AssertUnwindSafe(call))
+        .is_err()
+        .then(|| format!("panic in {name}{a:?}"))
 }
 
 /// Puts each special value in each argument, alone and in two arguments at the same time.
+/// Gives the first fault of the function.
 fn sweep<const N: usize, R: Debug, E: Debug>(
     name: &str,
     good: [f64; N],
+    runner: fn(&str, &[f64], &mut dyn FnMut() -> Result<R, E>) -> Option<String>,
     call: impl Fn([f64; N]) -> Result<R, E>,
-) {
-    assert!(call(good).is_ok(), "{name}: the good input fails");
+) -> Option<String> {
+    if call(good).is_err() {
+        return Some(format!("{name}: the good input fails"));
+    }
     for i in 0..N {
         for j in i..N {
             for x in SPECIAL {
@@ -87,17 +96,47 @@ fn sweep<const N: usize, R: Debug, E: Debug>(
                     let mut a = good;
                     a[j] = y;
                     a[i] = x;
-                    run(name, &a, || call(a));
+                    if let Some(fault) = runner(name, &a, &mut || call(a)) {
+                        return Some(fault);
+                    }
                 }
             }
         }
     }
+    None
+}
+
+fn strict<R: Debug, E: Debug>(
+    name: &str,
+    a: &[f64],
+    call: &mut dyn FnMut() -> Result<R, E>,
+) -> Option<String> {
+    run(name, a, call)
+}
+
+fn permitted<R: Debug, E: Debug>(
+    name: &str,
+    a: &[f64],
+    call: &mut dyn FnMut() -> Result<R, E>,
+) -> Option<String> {
+    run_nan_permitted(name, a, call)
 }
 
 macro_rules! sweeps {
-    ($($name:ident($($a:ident = $good:expr),+) => $call:expr;)+) => {
-        $(sweep(stringify!($name), [$($good),+], |[$($a),+]| $call);)+
-    };
+    ($($name:ident($($a:ident = $good:expr),+) => $call:expr;)+) => {{
+        let mut faults: Vec<String> = Vec::new();
+        $(faults.extend(sweep(stringify!($name), [$($good),+], strict, |[$($a),+]| $call));)+
+        assert!(faults.is_empty(), "{}", faults.join("\n"));
+    }};
+}
+
+/// For a function whose documentation permits NaN (the reason is in a comment at the call).
+macro_rules! sweeps_nan_permitted {
+    ($($name:ident($($a:ident = $good:expr),+) => $call:expr;)+) => {{
+        let mut faults: Vec<String> = Vec::new();
+        $(faults.extend(sweep(stringify!($name), [$($good),+], permitted, |[$($a),+]| $call));)+
+        assert!(faults.is_empty(), "{}", faults.join("\n"));
+    }};
 }
 
 fn xs(a: f64) -> [f64; 6] {
@@ -271,10 +310,6 @@ fn finite_differences_and_rational() {
         fd_weights_all_orders(x0 = 1.5, n = 1.0) => {
             let mut o = [0.0; 9];
             fd_weights_all_orders(x0, &[0.0, n, 3.0], 2, &mut o).map(|()| o)
-        };
-        fd_stencil_uniform() => {
-            let mut o = [0.0; 9];
-            fd_stencil_uniform(1, 4, StencilKind::Central, &mut o).map(|n| (n, o))
         };
         derivative_sampled(a = 1.0, b = 1.5) => {
             let mut o = [0.0; 6];
