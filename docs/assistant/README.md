@@ -21,7 +21,7 @@ These units follow the argument and result descriptions in
 [the function pages](../pages/functions.md), [the Excel XLL table](../excel-xll.md),
 and the model equations in [smoothing](../methods/smoothing.md) and
 [scattered points](../methods/scattered.md). Smoothing uses the model equation's
-penalty unit, also stated in the XLL table: the function page currently says
+penalty unit: the function page currently says
 "cubed per weight", which differs from that equation.
 
 `source` is a bibliography work key when the function register identifies a formula
