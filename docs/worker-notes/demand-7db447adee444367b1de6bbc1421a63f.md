@@ -5,3 +5,4 @@ Added regression tests first; all failed because the checker did not exist. Adde
 Initial report includes Ada package-qualified names and float32 APIs selected by namespaces or overloads. Verifying these before documenting exceptions; C shared-library build is running.
 Verified Ada package-qualified routines and generic float precision, Java overload dispatch, MATLAB macro-based precision, and wasm f32 namespace. Retaining genuinely absent helper APIs in the gap report rather than treating automatic allocation as equivalent coverage.
 Documented verified package, generic, overload and generated names. The second --write removed these from the initial report; adding the focused gate part and export mismatch regression tests next.
+Focused gate part passed with five Node regression tests, self-test, normal parity check and real shared-library exports. Also running the repository lint policy and basics checks to catch integration errors.
