@@ -10,3 +10,4 @@ Focused Node criteria tests pass (3 tests, 3 seconds); all 44 search questions f
 Executed and inspected all 66 example results. One search missed “overshooting”; added a natural synonym to the description without changing the question. Added package-data inclusion, installed-wheel assertions, and the focused gate part.
 The focused assistant gate step passes. I extended forms metadata to include combined uncertainty/precision variants and am checking formatting and package contents before final validation.
 The wheel builds and includes assistant.json. Formatting found only checker layout changes, now fixed. The basics check needs the generated bibliography page, so I am regenerating it with the existing tool before retrying.
+All four Node criteria tests now pass, including group coverage, structured results, and combined forms. The venv imports the built wheel with the PyO3 backend; the repository basics check and ruff checks pass.
