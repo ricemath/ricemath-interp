@@ -51,7 +51,7 @@ import pyrmathinterp as rm
 x = [0.0, 1.0, 2.0, 3.0]
 y = [0.0, 1.0, 1.0, 2.0]
 d = rm.pchip_slopes(x, y)
-print(f"{rm.cubic_eval(x, y, d, 1.5)[0]} m")
+print(f"{rm.cubic_eval(x, y, d, 1.5)[0]:.6g} m")
 ```
 
 Printed result: `1 m`.
@@ -80,7 +80,7 @@ import pyrmathinterp as rm
 x = [0.0, 1.0]
 y = [0.0, 1.0, 2.0]
 z = [0.0, 1.0, 2.0, 1.0, 2.0, 3.0]
-print(f"{rm.bilinear(x, y, z, [0.5, 0.5]).value} m")
+print(f"{rm.bilinear(x, y, z, [0.5, 0.5]).value:.6g} m")
 ```
 
 Printed result: `1 m`.

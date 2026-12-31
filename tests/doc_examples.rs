@@ -708,8 +708,8 @@ fn complementary_fixture_routes() {
 fn worked_examples_run_and_match_the_page() -> Result<(), ricemath_interp::Error> {
     use ricemath_interp::{Extrapolate, Linear, PiecewiseCubic, bilinear, pchip_slopes};
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let page = std::fs::read_to_string(root.join("docs/pages/examples.md"))
-        .expect("worked examples page");
+    let page =
+        std::fs::read_to_string(root.join("docs/pages/examples.md")).expect("worked examples page");
     let time_s = [0.0_f64, 1.0, 2.0];
     let distance_m = [0.0, 2.0, 4.0];
     let line = Linear::new(&time_s, &distance_m, Extrapolate::Error)?;
@@ -726,12 +726,18 @@ fn worked_examples_run_and_match_the_page() -> Result<(), ricemath_interp::Error
     let gz = [0.0, 1.0, 2.0, 1.0, 2.0, 3.0];
     let surface = bilinear(&gx, &gy, &gz, [0.5, 0.5], Extrapolate::Error)?;
     assert_eq!(format!("{} m", surface[0]), "1 m");
-    for shown in ["`(1.0, 2.0)`", "`1 m`"] {
-        assert!(page.contains(shown), "missing or changed printed result {shown}");
+    for shown in ["`(1.0, 2.0)`", "`1 m`", "`1 m`"] {
+        assert!(
+            page.contains(shown),
+            "missing or changed printed result {shown}"
+        );
     }
     assert_eq!(page.matches("Printed result:").count(), 3);
     for marker in ["linear_eval(", "pchip_slopes(", "bilinear("] {
-        assert!(page.contains(marker), "missing Python example call {marker}");
+        assert!(
+            page.contains(marker),
+            "missing Python example call {marker}"
+        );
     }
     Ok(())
 }
