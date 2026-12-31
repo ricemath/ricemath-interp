@@ -50,6 +50,8 @@ Import what you need from the crate root. For example:
 use ricemath_interp::{Extrapolate, Linear};
 ```
 
+See the [worked examples](docs/pages/examples.md) for interpolation in common measurement tasks.
+
 ## Quick start
 
 This complete program gets a result. It interpolates distance in metres from time in seconds.

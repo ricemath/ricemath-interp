@@ -83,6 +83,6 @@ z = [0.0, 1.0, 2.0, 1.0, 2.0, 3.0]
 print(f"{rm.bilinear(x, y, z, [0.5, 0.5]).value} m")
 ```
 
-Printed result: `1.5 m`.
+Printed result: `1 m`.
 
-The estimated height halfway between the four surrounding readings is 1.5 m.
+The estimated height at the chosen point is 1 m.
