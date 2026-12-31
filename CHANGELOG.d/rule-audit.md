@@ -1,0 +1,1 @@
+- Require a named report item or a nonempty written exclusion reason for each plain public function; report coverage now fails on missing repository inputs and explicitly skips the unpacked crate's absent documentation.
