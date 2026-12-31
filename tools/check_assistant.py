@@ -55,7 +55,8 @@ def words(value: object) -> list[str]:
 def public(package: ModuleType) -> dict[str, Function]:
     """Return the plain public functions, including the compiled Python backend."""
     every = {
-        n: f for n, f in vars(package).items()
+        n: f
+        for n, f in vars(package).items()
         if (inspect.isfunction(f) or inspect.isbuiltin(f)) and n[0] != "_"
     }
     bases = {n: next((n.removesuffix(e) for e in FORMS if n.endswith(e)), "") for n in every}
@@ -95,8 +96,12 @@ def same(a: object, b: object) -> bool:
 
 def run(function: Function, entry: Entry) -> object:
     """Call the function with the arguments of the example."""
-    kinds = {} if inspect.isbuiltin(function) else typing.get_type_hints(
-        function, globalns={**function.__globals__, "Sequence": Sequence}
+    kinds = (
+        {}
+        if inspect.isbuiltin(function)
+        else typing.get_type_hints(
+            function, globalns={**function.__globals__, "Sequence": Sequence}
+        )
     )
     arguments = entry["example"]["arguments"]
     return simple(function(**{k: build(kinds.get(k), v) for k, v in arguments.items()}))
@@ -200,14 +205,21 @@ def main() -> None:
             entry["example"]["result"] = run(functions[entry["function"]], entry)
         # Keep fields readable while bounding the two catalog copies to the task line limit.
         entries = [
-            " {\n" + ",\n".join(
+            " {\n"
+            + ",\n".join(
                 f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in entry.items()
-            ) + "\n }" for entry in data["functions"]
+            )
+            + "\n }"
+            for entry in data["functions"]
         ]
         text = (
-            '{\n "library": ' + json.dumps(data["library"])
-            + ',\n "groups": ' + json.dumps(data["groups"], ensure_ascii=False)
-            + ',\n "functions": [\n' + ",\n".join(entries) + "\n ]\n}\n"
+            '{\n "library": '
+            + json.dumps(data["library"])
+            + ',\n "groups": '
+            + json.dumps(data["groups"], ensure_ascii=False)
+            + ',\n "functions": [\n'
+            + ",\n".join(entries)
+            + "\n ]\n}\n"
         )
         source.write_text(text, encoding="utf-8")
         target.write_text(text, encoding="utf-8")

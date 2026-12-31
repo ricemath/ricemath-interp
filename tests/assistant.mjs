@@ -28,3 +28,14 @@ test('package resource equals the documentation catalog', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, readFileSync(`${root}docs/assistant/functions.json`, 'utf8'));
 });
+test('catalog groups cover the questions and records expose their documented fields', () => {
+  const data = JSON.parse(readFileSync(`${root}docs/assistant/functions.json`, 'utf8'));
+  const questions = readFileSync(`${root}docs/assistant/questions.tsv`, 'utf8').trim().split('\n');
+  const entries = new Map(data.functions.map((entry) => [entry.function, entry]));
+  const asked = new Set(questions.map((line) => entries.get(line.split('\t')[1]).group));
+  assert.deepEqual([...asked].sort(), data.groups.map((group) => group.id).sort());
+  assert.deepEqual(Object.keys(entries.get('bilinear').example.result), ['value', 'dx', 'dy']);
+  assert.deepEqual(Object.keys(entries.get('rbf_fit').example.result), ['coefficients', 'condition']);
+  assert.deepEqual(Object.keys(entries.get('smoothing_spline_lambda').example.result), ['fit', 'slopes', 'lam', 'edf', 'sse']);
+  assert.ok(entries.get('derivative_at').forms.includes('derivative_at_u_f32'));
+});

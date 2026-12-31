@@ -9,3 +9,4 @@ Drafted all 66 base entries and 44 natural-language questions from the repositor
 Focused Node criteria tests pass (3 tests, 3 seconds); all 44 search questions find the intended function. Preparing a wheel to exercise the installed resource comparison and compiled-function discovery.
 Executed and inspected all 66 example results. One search missed “overshooting”; added a natural synonym to the description without changing the question. Added package-data inclusion, installed-wheel assertions, and the focused gate part.
 The focused assistant gate step passes. I extended forms metadata to include combined uncertainty/precision variants and am checking formatting and package contents before final validation.
+The wheel builds and includes assistant.json. Formatting found only checker layout changes, now fixed. The basics check needs the generated bibliography page, so I am regenerating it with the existing tool before retrying.
