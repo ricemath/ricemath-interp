@@ -1,0 +1,3 @@
+- `tools/lint.sh` lints the languages other than Rust and Python (C library, WebAssembly, Go, Ada, R, Java, C#, Fortran, COBOL, Perl, MATLAB, Excel). With no argument it takes only the languages that the branch changed; `--all` takes every language and runs in the gate. A missing tool is an error.
+- Keep the Excel gate regression test within the Excel section so later language checks and gate parts run only in their own tests and the gate.
+- Use the gate's JavaScript tool installation and exact Ada library lint command when lint runs on its own.
