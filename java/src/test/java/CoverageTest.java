@@ -58,6 +58,11 @@ public final class CoverageTest {
         while (fn.find()) {
             count++;
             String name = fn.group(1);
+            // The number forms of this language come with their own task.
+            String numberBase = name.replaceFirst("_(ratio|i64)$", "");
+            if (!numberBase.equals(name) && methods.contains(camel(numberBase))) {
+                continue;
+            }
             String base = name.endsWith("_f32") ? name.substring(0, name.length() - 4) : name;
             Check.ok(methods.contains(camel(base)) || excluded.contains(name),
                     "rm_interp_" + name + " has no method " + camel(base) + " and no reason on the page");

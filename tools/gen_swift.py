@@ -557,7 +557,14 @@ def replace_block(page: str, block: str) -> str:
 
 def outputs() -> dict[Path, str]:
     """Return the text of each generated file."""
-    built = build_all(parse_header(HEADER_FILE.read_text()))
+    protos = parse_header(HEADER_FILE.read_text())
+    # The number forms of this language come with their own task.
+    plain_names = {p.name for p in protos}
+    protos = [p for p in protos if not any(
+        p.name.endswith(suffix) and p.name.removesuffix(suffix) in plain_names
+        for suffix in ("_ratio", "_i64")
+    )]
+    built = build_all(protos)
     if not built:
         fail("no function found in the header")
     files = {

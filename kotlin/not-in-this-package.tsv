@@ -6,3 +6,9 @@ tricubic_slopes_len	The Java package makes the work arrays itself, so it has no 
 rbf_tail_len	The Java package makes the work arrays itself, so it has no call that gives their length.
 rbf_coef_len	The Java package makes the work arrays itself, so it has no call that gives their length.
 rbf_work_len	The Java package makes the work arrays itself, so it has no call that gives their length.
+check_grid_ratio	the forms of this language come with its own task
+check_grid_i64	the forms of this language come with its own task
+check_values_ratio	the forms of this language come with its own task
+check_values_i64	the forms of this language come with its own task
+find_interval_ratio	the forms of this language come with its own task
+find_interval_i64	the forms of this language come with its own task

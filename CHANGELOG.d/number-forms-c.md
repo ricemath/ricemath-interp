@@ -1,0 +1,1 @@
+- Add generated C ratio and integer grid forms, checked without allocation, and a complete number-form coverage table.
