@@ -1,3 +1,3 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-akima_slopes	yes	native	-	rounded	yes		?	?
-makima_slopes	yes	native	-	rounded	yes		?	?
+akima_slopes	yes	native	-	rounded	yes		&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], &mut [0.0; 3]	uncertain: to do
+makima_slopes	yes	native	-	rounded	yes		&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], &mut [0.0; 3]	uncertain: to do

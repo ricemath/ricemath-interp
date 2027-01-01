@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-check_grid	yes	native	-	rounded	yes		"x", &[0.0_f64, 1.0, 3.0], 2	?
-check_values	yes	native	-	rounded	yes		"y", &[20.0_f64, 18.5, 21.0], 3	?
-find_interval	yes	native	-	rounded	yes		?	uncertain: the result is not a real number
+check_grid	yes	native	-	rounded	yes		x, &[0.0_f64, 1.0, 3.0], 2	uncertain: validation and interval selection have no measured result
+check_values	yes	native	-	rounded	yes		y, &[20.0_f64, 18.5, 21.0], 3	uncertain: validation and interval selection have no measured result
+find_interval	yes	native	-	rounded	yes		&[0.0, 1.0, 2.0], 0.5	uncertain: validation and interval selection have no measured result

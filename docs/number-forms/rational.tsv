@@ -1,5 +1,5 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-floater_hormann_weights	yes	native	-	rounded	yes		?	?
-barycentric_rational_eval	yes	native	-	rounded	yes		?	?
-barycentric_rational_derivative	yes	native	-	rounded	yes		?	?
-floater_hormann	yes	native	-	rounded	yes		?	?
+floater_hormann_weights	yes	native	-	rounded	yes		&[0.0, 1.0, 2.0], 1, &mut [0.0; 3]	uncertain: to do
+barycentric_rational_eval	yes	native	-	rounded	yes		&[0.0, 1.0], &[1.0, 3.0], &[-1.0, 1.0], 0.5, crate::Extrapolate::Error	uncertain: to do
+barycentric_rational_derivative	yes	native	-	rounded	yes		&[0.0, 1.0], &[1.0, 3.0], &[-1.0, 1.0], 0.5, crate::Extrapolate::Error	uncertain: to do
+floater_hormann	yes	native	-	rounded	yes		&[0.0, 1.0], &[1.0, 3.0], 1, &mut [0.0; 2], 0.5, crate::Extrapolate::Error	uncertain: to do

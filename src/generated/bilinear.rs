@@ -26,4 +26,10 @@ pub fn bilinear_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn bilinear_forms() {
+        assert_eq!(bilinear_ratio(&[0_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64, 1_i64, 2_i64], [0.5, 0.5], crate::Extrapolate::Error, &mut [0.0; 64]), super::super::bilinear(&[0.0, 1.0], &[0.0, 1.0], &[0.0, 1.0, 1.0, 2.0], [0.5, 0.5], crate::Extrapolate::Error));
+        let big = bilinear_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64, 1_i64, 2_i64], [0.5, 0.5], crate::Extrapolate::Error, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }

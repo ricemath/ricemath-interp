@@ -47,4 +47,19 @@ pub fn bicubic_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn bicubic_slopes_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 6], [0.0; 6]);
+        let (mut slopes_f64, mut slopes_f32) = ([0.0; 12], [0.0; 12]);
+        assert_eq!(bicubic_slopes_ratio(&[0_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64, 1_i64, 2_i64], &mut work_f64, &mut slopes_f64, &mut [0.0; 64]), super::super::bicubic_slopes(&[0.0, 1.0], &[0.0, 1.0], &[0.0, 1.0, 1.0, 2.0], &mut work_f64, &mut slopes_f64));
+        let big = bicubic_slopes_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64, 1_i64, 2_i64], &mut work_f64, &mut slopes_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn bicubic_forms() {
+        assert_eq!(bicubic_ratio(&[0_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 0_i64, 0_i64, 0_i64], &[0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64], [0.5, 0.5], crate::Extrapolate::Error, &mut [0.0; 64]), super::super::bicubic(&[0.0, 1.0], &[0.0, 1.0], &[0.0, 0.0, 0.0, 0.0], &[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.5, 0.5], crate::Extrapolate::Error));
+        let big = bicubic_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 0_i64, 0_i64, 0_i64], &[0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64], [0.5, 0.5], crate::Extrapolate::Error, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }

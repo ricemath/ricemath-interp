@@ -41,6 +41,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn aaa_fit_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 6], [0.0; 6]);
+        let (mut work_f64, mut work_f32) = ([0.0; 19], [0.0; 19]);
+        assert_eq!(aaa_fit_ratio(&[0_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], (1, 1_000), 2, &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::aaa_fit(&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], 0.001, 2, &mut out_f64, &mut work_f64));
+        let big = aaa_fit_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], (1, 1_000), 2, &mut out_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("z")));
+    }
+
+    #[test]
     fn aaa_eval_forms() {
         assert_eq!(aaa_eval_ratio(&[1_i64, 5_i64, 1_i64], 3_i64, &mut [0.0; 64]), super::super::aaa_eval(&[1.0, 5.0, 1.0], 3.0));
         let big = aaa_eval_ratio(&[9_007_199_254_740_993_i64, 5_i64, 1_i64], 3_i64, &mut [0.0; 64]);

@@ -39,4 +39,19 @@ pub fn makima_slopes_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn akima_slopes_forms() {
+        let (mut d_f64, mut d_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(akima_slopes_ratio(&[0_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 4_i64], &mut d_f64, &mut [0.0; 64]), super::super::akima_slopes(&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], &mut d_f64));
+        let big = akima_slopes_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 4_i64], &mut d_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn makima_slopes_forms() {
+        let (mut d_f64, mut d_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(makima_slopes_ratio(&[0_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 4_i64], &mut d_f64, &mut [0.0; 64]), super::super::makima_slopes(&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], &mut d_f64));
+        let big = makima_slopes_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 4_i64], &mut d_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }

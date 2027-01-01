@@ -1,15 +1,15 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-influence_weights_linear	yes	native	-	rounded	yes		?	?
-influence_weights_cubic	yes	native	-	rounded	yes		?	?
-linear_u	yes	native	-	rounded	yes		&[0.0, 1.0], &[10.0, 20.0], &[0.2, 0.2], 0.5	?
-linear_u_cov	yes	native	-	rounded	yes		?	?
-linear_u_xq	yes	native	-	rounded	yes		&[0.0, 1.0], &[10.0, 20.0], &[0.0, 0.0], 0.5, 0.1	?
-covariance_between_linear	yes	native	-	rounded	yes		&[0.0, 1.0], &[0.2, 0.2], 0.25, 0.75	?
-cubic_u	yes	native	-	rounded	yes		?	?
-cubic_u_cov	yes	native	-	rounded	yes		?	?
-cubic_u_xq	yes	native	-	rounded	yes		?	?
-covariance_between_cubic	yes	native	-	rounded	yes		?	?
-pchip_u	yes	native	-	rounded	yes		?	?
-pchip_u_xq	yes	native	-	rounded	yes		?	?
-akima_u	yes	native	-	rounded	yes		?	?
-akima_u_xq	yes	native	-	rounded	yes		?	?
+influence_weights_linear	yes	native	-	rounded	yes		&[0.0, 1.0], 0.5, &mut [0.0; 2]	uncertain: the function already propagates uncertainty
+influence_weights_cubic	yes	native	-	rounded	yes		&[0.0, 1.0], crate::EndCondition::Natural, 0.5, &mut [0.0; 2], &mut [0.0; 6]	uncertain: the function already propagates uncertainty
+linear_u	yes	native	-	rounded	yes		&[0.0, 1.0], &[10.0, 20.0], &[0.2, 0.2], 0.5	uncertain: the function already propagates uncertainty
+linear_u_cov	yes	native	-	rounded	yes		&[0.0, 1.0], &[1.0, 3.0], &[1.0, 0.0, 0.0, 1.0], 0.5	uncertain: the function already propagates uncertainty
+linear_u_xq	yes	native	-	rounded	yes		&[0.0, 1.0], &[10.0, 20.0], &[0.0, 0.0], 0.5, 0.1	uncertain: the function already propagates uncertainty
+covariance_between_linear	yes	native	-	rounded	yes		&[0.0, 1.0], &[0.2, 0.2], 0.25, 0.75	uncertain: the function already propagates uncertainty
+cubic_u	yes	native	-	rounded	yes		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], crate::EndCondition::Natural, 0.5, &mut [0.0; 12]	uncertain: the function already propagates uncertainty
+cubic_u_cov	yes	native	-	rounded	yes		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], crate::EndCondition::Natural, 0.5, &mut [0.0; 12]	uncertain: the function already propagates uncertainty
+cubic_u_xq	yes	native	-	rounded	yes		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], crate::EndCondition::Natural, 0.5, 0.1, &mut [0.0; 12]	uncertain: the function already propagates uncertainty
+covariance_between_cubic	yes	native	-	rounded	yes		&[0.0, 1.0, 2.0], &[0.1, 0.1, 0.1], crate::EndCondition::Natural, 0.25, 0.75, &mut [0.0; 15]	uncertain: the function already propagates uncertainty
+pchip_u	yes	native	-	rounded	yes		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], 0.5, &mut [0.0; 64]	uncertain: the function already propagates uncertainty
+pchip_u_xq	yes	native	-	rounded	yes		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], 0.5, 0.1, &mut [0.0; 64]	uncertain: the function already propagates uncertainty
+akima_u	yes	native	-	rounded	yes		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], 0.5, &mut [0.0; 64]	uncertain: the function already propagates uncertainty
+akima_u_xq	yes	native	-	rounded	yes		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], 0.5, 0.1, &mut [0.0; 64]	uncertain: the function already propagates uncertainty
