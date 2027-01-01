@@ -75,6 +75,12 @@ fn grid_forms_match_the_shared_examples_and_refuse_loss() {
             0
         );
         assert_eq!(out, 1);
+    }
+}
+
+#[test]
+fn invalid_numbers_are_refused() {
+    {
         let big = [9_007_199_254_740_993_i64];
         assert_eq!(
             call!(rm_interp_check_values_i64(
@@ -103,4 +109,167 @@ fn grid_forms_match_the_shared_examples_and_refuse_loss() {
             RM_INTERP_NOT_FINITE
         );
     }
+}
+
+#[test]
+fn grid_conversion_handles_edges_without_writing_failed_outputs() {
+    let none = core::ptr::null_mut();
+    let x = [0_i64, 1, 3];
+    let mut out = 99;
+    for point in [-9, 0, 1, 3, 9] {
+        assert_eq!(
+            call!(rm_interp_find_interval_i64(
+                x.as_ptr(),
+                3,
+                point,
+                &raw mut out,
+                none
+            )),
+            0
+        );
+        let mut plain = 99;
+        let doubles = [0., 1., 3.];
+        let point = ricemath_interp::ExactNumber::to_f64(point).unwrap();
+        assert_eq!(
+            call!(rm_interp_find_interval(
+                doubles.as_ptr(),
+                3,
+                point,
+                &raw mut plain,
+                none
+            )),
+            0
+        );
+        assert_eq!(out, plain);
+    }
+    out = 99;
+    assert_eq!(
+        call!(rm_interp_find_interval_i64(
+            x.as_ptr(),
+            3,
+            9_007_199_254_740_993,
+            &raw mut out,
+            none
+        )),
+        774
+    );
+    assert_eq!(out, 99);
+    let ratios = [RmRatio { num: 0, den: -1 }, RmRatio { num: -1, den: -1 }];
+    assert_eq!(
+        call!(rm_interp_check_grid_ratio(ratios.as_ptr(), 2, 2, none)),
+        0
+    );
+    let bad = [RmRatio {
+        num: 9_007_199_254_740_993,
+        den: 1,
+    }];
+    assert_eq!(
+        call!(rm_interp_check_values_ratio(bad.as_ptr(), 1, none)),
+        262
+    );
+    assert_eq!(
+        call!(rm_interp_check_grid_i64(core::ptr::null(), 0, 2, none)),
+        265
+    );
+    assert_eq!(call!(rm_interp_check_grid_i64(x.as_ptr(), 1, 2, none)), 257);
+    assert_eq!(
+        call!(rm_interp_check_values_i64(x.as_ptr(), usize::MAX, none)),
+        518
+    );
+    assert_eq!(
+        call!(rm_interp_find_interval_i64(
+            x.as_ptr(),
+            3,
+            0,
+            core::ptr::null_mut(),
+            none
+        )),
+        1033
+    );
+    let mut detail = core::mem::MaybeUninit::<RmInterpErrorDetail>::uninit();
+    assert_eq!(
+        call!(rm_interp_check_grid_i64(
+            [1_i64, 1].as_ptr(),
+            2,
+            2,
+            detail.as_mut_ptr()
+        )),
+        258
+    );
+    // SAFETY: the preceding call initialized the entire detail record.
+    let detail = unsafe { detail.assume_init() };
+    assert_eq!(detail.index, 1);
+    assert_eq!(detail.set, RM_INTERP_DETAIL_INDEX);
+}
+
+#[test]
+fn native_f32_grid_examples_keep_the_plain_results() {
+    let none = core::ptr::null_mut();
+    assert_eq!(
+        call!(rm_interp_check_grid_f32([0., 1., 3.].as_ptr(), 3, 2, none)),
+        0
+    );
+    assert_eq!(
+        call!(rm_interp_check_values_f32(
+            [20., 18.5, 21.].as_ptr(),
+            3,
+            none
+        )),
+        0
+    );
+    let mut out = 99;
+    assert_eq!(
+        call!(rm_interp_find_interval_f32(
+            [0., 1., 2.].as_ptr(),
+            3,
+            0.5,
+            &raw mut out,
+            none
+        )),
+        0
+    );
+    assert_eq!(out, 0);
+}
+
+#[test]
+fn generated_coverage_rejects_a_missing_form() {
+    use std::{fs, process::Command};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let scratch = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("c-number-forms");
+    let paths = [
+        "tools/gen_c_number_forms.py",
+        "docs/number-forms.tsv",
+        "docs/c-number-forms.tsv",
+        "capi/include/ricemath_interp.h",
+        "capi/src/number_forms/generated.rs",
+    ];
+    for name in paths {
+        let target = scratch.join(name);
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        fs::copy(root.join(name), target).unwrap();
+    }
+    let run = || {
+        Command::new("python3")
+            .arg("-I")
+            .arg(scratch.join("tools/gen_c_number_forms.py"))
+            .arg("--check")
+            .output()
+            .unwrap()
+    };
+    assert!(run().status.success());
+    let file = scratch.join("capi/src/number_forms/generated.rs");
+    fs::write(
+        &file,
+        fs::read_to_string(&file)
+            .unwrap()
+            .replace("rm_interp_check_grid_ratio", "missing_form"),
+    )
+    .unwrap();
+    let result = run();
+    assert!(!result.status.success());
+    assert!(
+        String::from_utf8(result.stdout)
+            .unwrap()
+            .contains("stale files")
+    );
 }
