@@ -45,6 +45,11 @@ my $header = slurp("$root/capi/include/ricemath_interp.h");
 my %names;
 for my $name ( $header =~ /\brm_interp_(\w+?)\(/gmsx ) {
     $name =~ s/_f32\z//msx;
+
+    # The number forms of this language come with their own task.
+    my $base = $name;
+    $base =~ s/_(?:ratio|i64)\z//msx;
+    next if $base ne $name && $have{$base};
     $names{$name} = 1;
 }
 my @missing = sort grep { !$have{$_} && !$except{$_} } keys %names;

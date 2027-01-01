@@ -1171,13 +1171,19 @@ def main(argv: list[str] | None = None) -> None:
     """Generate or check the PHP sources."""
     args = parse_args(sys.argv[1:] if argv is None else argv)
     structs, functions = parse_header(HEADER.read_text())
+    # The number forms of this language come with their own task.
+    plain_names = {f.name for f in functions}
+    wrapped = [f for f in functions if not any(
+        f.name.endswith(suffix) and f.name.removesuffix(suffix) in plain_names
+        for suffix in ("_ratio", "_i64")
+    )]
     if args.plan:
         plan(functions)
         return
     files = {
         DECL: declarations(structs, functions),
-        INTERP: interp_php(functions),
-        PAGE: updated_page(functions),
+        INTERP: interp_php(wrapped),
+        PAGE: updated_page(wrapped),
     }
     write_or_check(files, check=args.check)
 

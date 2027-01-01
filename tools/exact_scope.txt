@@ -21,3 +21,4 @@ src/simd/mod.rs
 src/simd/x86_64.rs
 src/smoothing.rs
 src/spline.rs
+capi/src/number_forms.rs

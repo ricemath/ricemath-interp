@@ -1,5 +1,6 @@
 with Ada.Characters.Handling;
 with Ada.Directories;
+with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO;
 
@@ -52,6 +53,9 @@ package body Coverage_Check is
       ('M', N ("linear_values_sorted"), N ("batch"), N ("linear_values_sorted")),
       ('M', N ("cubic_values_sorted"), N ("batch"), N ("cubic_values_sorted"))];
 
+   Form_Suffixes : constant array (Positive range <>) of Name_Access :=
+     [N ("_f32"), N ("_ratio"), N ("_i64")];
+
    function Lower (S : String) return String
    is (Ada.Characters.Handling.To_Lower (S));
 
@@ -91,8 +95,11 @@ package body Coverage_Check is
       return False;
    end Declares;
 
-   function Missing (Header, Src_Dir : String) return String is
-      H      : constant String := Read_File (Header);
+   function Missing (Header, Src_Dir : String) return String
+   is (Missing_Text (Read_File (Header), Src_Dir));
+
+   function Missing_Text (Header_Text, Src_Dir : String) return String is
+      H      : constant String := Header_Text;
       Prefix : constant String := "rm_interp_";
       All_Src, Result : Unbounded_String;
       Search : Ada.Directories.Search_Type;
@@ -132,7 +139,7 @@ package body Coverage_Check is
             return "";
          end Text_Of;
 
-         function Covered (Name : String) return Boolean is
+         function Plain_Covered (Name : String) return Boolean is
          begin
             for E of Table loop
                if E.C_Name.all = Name then
@@ -143,6 +150,24 @@ package body Coverage_Check is
                end if;
             end loop;
             return Declares (Src, Name);
+         end Plain_Covered;
+
+         function Covered (Name : String) return Boolean is
+         begin
+            --  The number forms of this language come with their own task.
+            for Suffix of Form_Suffixes loop
+               if Name'Length > Suffix'Length
+                 and then Name (Name'Last - Suffix'Length + 1 .. Name'Last) = Suffix.all
+               then
+                  declare
+                     Plain : constant String := Name (Name'First .. Name'Last - Suffix'Length);
+                  begin
+                     return Ada.Strings.Fixed.Index (H, Prefix & Plain & "(") /= 0
+                       and then Plain_Covered (Plain);
+                  end;
+               end if;
+            end loop;
+            return Plain_Covered (Name);
          end Covered;
       begin
          while I <= H'Last - Prefix'Length loop
@@ -158,9 +183,7 @@ package body Coverage_Check is
                      declare
                         Name : constant String := H (First .. Last - 1);
                      begin
-                        if not (Name'Length > 4 and then Name (Name'Last - 3 .. Name'Last) = "_f32")
-                          and then Index (Seen, " " & Name & " ") = 0
-                        then
+                        if Index (Seen, " " & Name & " ") = 0 then
                            Append (Seen, " " & Name & " ");
                            if not Covered (Name) then
                               Append (Result, Name & " ");
@@ -176,5 +199,5 @@ package body Coverage_Check is
          end loop;
       end;
       return To_String (Result);
-   end Missing;
+   end Missing_Text;
 end Coverage_Check;

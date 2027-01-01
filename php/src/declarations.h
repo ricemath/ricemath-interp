@@ -8,6 +8,7 @@ typedef struct rm_interp_grid2 { const double *x; size_t nx; const double *y; si
 typedef struct rm_interp_curve_f32 { const float *x; const float *y; const float *d; size_t n; int32_t extrapolate; } rm_interp_curve_f32;
 typedef struct rm_interp_end_f32 { int32_t kind; float left; float right; } rm_interp_end_f32;
 typedef struct rm_interp_grid2_f32 { const float *x; size_t nx; const float *y; size_t ny; const float *z; } rm_interp_grid2_f32;
+typedef struct rm_ratio { int64_t num; int64_t den; } rm_ratio;
 
 int32_t rm_interp_cubic_spline_slopes(const double *x, const double *y, size_t n, rm_interp_end end, double *work, double *d, rm_interp_error_detail *detail);
 int32_t rm_interp_periodic_spline_slopes(const double *x, const double *y, size_t n, double *work, double *d, rm_interp_error_detail *detail);
@@ -154,3 +155,9 @@ int32_t rm_interp_tricubic_f32(const float *x, size_t nx, const float *y, size_t
 int32_t rm_interp_rbf_fit_f32(int32_t kernel, size_t dim, const float *pts, const float *y, size_t n, float shape, float smoothing, float *work, size_t nwork, float *coef, size_t ncoef, float *cond, rm_interp_error_detail *detail);
 int32_t rm_interp_rbf_value_f32(int32_t kernel, size_t dim, const float *pts, size_t n, const float *coef, size_t ncoef, float shape, const float *p, float *out, rm_interp_error_detail *detail);
 int32_t rm_interp_idw_value_f32(size_t dim, const float *pts, const float *y, size_t n, uint32_t power, const float *p, float *out, rm_interp_error_detail *detail);
+int32_t rm_interp_check_grid_ratio(const rm_ratio *x, size_t n, size_t min_points, rm_interp_error_detail *detail);
+int32_t rm_interp_check_grid_i64(const int64_t *x, size_t n, size_t min_points, rm_interp_error_detail *detail);
+int32_t rm_interp_check_values_ratio(const rm_ratio *v, size_t n, rm_interp_error_detail *detail);
+int32_t rm_interp_check_values_i64(const int64_t *v, size_t n, rm_interp_error_detail *detail);
+int32_t rm_interp_find_interval_ratio(const rm_ratio *x, size_t n, rm_ratio t, size_t *out, rm_interp_error_detail *detail);
+int32_t rm_interp_find_interval_i64(const int64_t *x, size_t n, int64_t t, size_t *out, rm_interp_error_detail *detail);

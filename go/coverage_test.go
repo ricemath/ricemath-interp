@@ -44,6 +44,11 @@ func missingFromGo(header string, sources []string) []string {
 		if strings.HasSuffix(c, "_f32") || seen[c] {
 			continue
 		}
+		// The number forms of this language come with their own task.
+		base := strings.TrimSuffix(strings.TrimSuffix(c, "_ratio"), "_i64")
+		if base != c && names[strings.ReplaceAll(base, "_", "")] {
+			continue
+		}
 		seen[c] = true
 		if _, ok := notInGo[c]; ok {
 			continue

@@ -1,0 +1,2 @@
+- Add generated C ratio and integer grid forms, checked without allocation, and a complete number-form coverage table.
+- Keep Ada C-header coverage strict for number forms: require a declared, covered plain function; refresh the generated C form reasons from the shared list.

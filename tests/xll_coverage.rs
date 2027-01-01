@@ -90,6 +90,13 @@ fn missing(header: &str, source: &str) -> Vec<String> {
     header_names(header)
         .into_iter()
         .filter(|n| !EXCEPTIONS.iter().any(|(e, _)| e == n))
+        // The number forms of this language come with their own task.
+        .filter(|n| {
+            !["_ratio", "_i64"].iter().any(|suffix| {
+                n.strip_suffix(suffix)
+                    .is_some_and(|base| is_listed(source, base))
+            })
+        })
         .filter(|n| !is_listed(source, n))
         .collect()
 }

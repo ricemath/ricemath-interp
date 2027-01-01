@@ -652,6 +652,11 @@ def split(found: dict) -> tuple:
     """Return (bound names, {skipped name: reason})."""
     bound, skipped = [], {}
     for name, params in found.items():
+        # The number forms of this language come with their own task.
+        number_base = re.sub(r"_(ratio|i64)$", "", name)
+        if number_base != name and number_base in found:
+            skipped[name] = "the forms of this language come with its own task"
+            continue
         base = name.removesuffix("_f32")
         if base != name or base in skipped or base in bound:
             continue

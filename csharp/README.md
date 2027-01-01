@@ -414,6 +414,13 @@ The AAA rational approximation has two methods, each in the `double` and the `fl
 
 These functions of the C library have no method. Each has a reason.
 
+- `rm_interp_check_grid_ratio`: the number forms of this language come with their own task.
+- `rm_interp_check_grid_i64`: the number forms of this language come with their own task.
+- `rm_interp_check_values_ratio`: the number forms of this language come with their own task.
+- `rm_interp_check_values_i64`: the number forms of this language come with their own task.
+- `rm_interp_find_interval_ratio`: the number forms of this language come with their own task.
+- `rm_interp_find_interval_i64`: the number forms of this language come with their own task.
+
 - `rm_interp_bspline_work_len`: each B-spline method sizes and allocates its own work array; the caller passes no work buffer.
 - `rm_interp_rbf_tail_len`: `RbfFit` allocates the complete coefficient array with `rbf_coef_len`; the caller supplies no separate polynomial tail.
 - `rm_interp_smoothing_spline_work_len`: each smoothing-spline method sizes and allocates its own work array; the caller passes no work buffer.
