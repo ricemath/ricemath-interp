@@ -1,0 +1,1 @@
+- Python chooses existing single precision functions for NumPy float32 inputs and streams supported integer and Fraction inputs through the C ratio forms. Real inputs reject bools, integers that lose precision and single precision overflow. Registry coverage and generated dispatch plans keep unsupported forms documented.

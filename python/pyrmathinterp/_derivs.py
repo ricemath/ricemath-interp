@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ctypes
 import inspect
+import sys
 from typing import TYPE_CHECKING, Any, cast
 
 from ._errors import check
@@ -18,11 +19,6 @@ from ._native import LIB, SCALARS, STRUCTS, Detail
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
-
-try:  # NumPy is optional.
-    import numpy as np
-except ImportError:  # pragma: no cover
-    np = None
 
 _SIZE = ctypes.c_size_t
 # name -> (parameters, result kind, one-line text). Parameter kinds: in (array), out (array),
@@ -97,6 +93,7 @@ def _pack(
     scalar: type[ctypes.c_double | ctypes.c_float], values: Sequence[float]
 ) -> tuple[object, int, object]:
     """Return (pointer, length, keep-alive) for an input array without a copy when possible."""
+    np = sys.modules.get("numpy")
     ptr = ctypes.POINTER(scalar)
     if np is not None and isinstance(values, np.ndarray):
         want = np.float64 if scalar is ctypes.c_double else np.float32
@@ -186,15 +183,16 @@ def _make(name: str, suffix: str) -> Callable[..., Any]:
     many = "xq" in names and ret in ("pair", "flag")
 
     def function(*args: object, **kwargs: object) -> object:
-        bound = {**dict(zip(names, args, strict=False)), **kwargs}
+        bound = dict(zip(names, args, strict=False)) | kwargs
         if len(args) > len(names) or any(p not in bound for p in names):
             msg = f"{name} takes the arguments {', '.join(names)}"
             raise TypeError(msg)
         xq: Any = bound.get("xq", ())
         if not (many and hasattr(xq, "__len__")):
             return _scalar_call(name, suffix, bound)
-        rows = [cast("Sequence[float]", _scalar_call(name, suffix, {**bound, "xq": q})) for q in xq]
+        rows = [cast("Sequence[float]", _scalar_call(name, suffix, bound | {"xq": q})) for q in xq]
         cols = [[r[i] for r in rows] for i in range(len(rows[0]) if rows else 2)]
+        np = sys.modules.get("numpy")
         if np is not None and isinstance(xq, np.ndarray):
             return tuple(np.asarray(c) for c in cols)
         return tuple(cols)

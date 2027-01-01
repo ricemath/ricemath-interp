@@ -10,6 +10,7 @@ import importlib
 import importlib.resources
 import inspect
 import os
+import struct
 import zipfile
 from pathlib import Path
 
@@ -33,7 +34,10 @@ def test_installed_wheel_uses_pyo3() -> None:
     origin = Path(native_file)
     assert origin.parent == Path(rm.__file__).parent, origin
     assert origin.name.endswith(".abi3.so") or origin.suffix == ".pyd", origin.name
-    assert rm.pchip_slopes is _native_pyo3.pchip_slopes
+    inputs = ([0.0, 1.0, 2.0], [0.0, 1.0, 4.0])
+    assert struct.pack("3d", *rm.pchip_slopes(*inputs)) == struct.pack(
+        "3d", *_native_pyo3.pchip_slopes(*inputs)
+    )
 
 
 @needs_wheel

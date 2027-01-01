@@ -78,6 +78,10 @@ except LibraryNotFoundError:
     GRID_FUNCTIONS = {}
 FUNCTIONS = {**FUNCTIONS, **SPLINE_FUNCTIONS, **DERIVATIVE_FUNCTIONS, **GRID_FUNCTIONS}
 
+from ._number_types import _install
+
+FUNCTIONS = _install(FUNCTIONS)
+
 globals().update(FUNCTIONS)
 
 __all__ = [
