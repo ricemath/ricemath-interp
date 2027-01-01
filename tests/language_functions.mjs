@@ -182,3 +182,26 @@ for language, functions in items.items():
 assert m.check(lost, [r for r in rows if r[0] in items], gaps & lost) == []
 `);
 });
+
+test('f32 namespace requires both the single precision factory and dispatch', () => {
+  python(`
+with tempfile.TemporaryDirectory() as folder:
+    root = Path(folder)
+    path = root / 'wasm' / 'js' / 'interp.js'
+    path.parent.mkdir(parents=True)
+    source = '''
+    f32: functions(e, functionNames, text, true),
+    const status = single ? e.rm_interp_wasm_call_f32(number, code) : e.rm_interp_wasm_call(number, code);
+    linearEval(x, y, t) { return call("linear_eval", [x, y, t]); },
+'''
+    path.write_text(source)
+    assert 'linearevalf32' in m.names(root, 'wasm')
+    for changed in (
+        source.replace('text, true', 'text, false'),
+        source.replace('e.rm_interp_wasm_call_f32', 'e.double_dispatch'),
+        source.replace('    linearEval(', '    otherMethod('),
+    ):
+        path.write_text(changed)
+        assert 'linearevalf32' not in m.names(root, 'wasm')
+`);
+});

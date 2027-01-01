@@ -67,6 +67,16 @@ await test("every f64 wrapper member has a custom function", (): void => {
   // aaaWorkLen sizes a buffer for the wrapper: a worksheet has no buffers.
   // INTERPOLATE_U serves linearU, cubicU, pchipU and akimaU (its method option); FD_WEIGHTS serves fdWeights.
   const notOffered = new Set(["linearU", "cubicU", "pchipU", "akimaU", "fdWeights"]);
+  // Excel cells have no bigint type; these exact-input adapters cannot accept cell values.
+  for (const name of [
+    "checkGridRatio",
+    "checkGridI64",
+    "checkValuesRatio",
+    "checkValuesI64",
+    "findIntervalRatio",
+    "findIntervalI64",
+  ])
+    notOffered.add(name);
   for (const member of Object.keys(wrapper.f64).filter(
     (name): boolean => name !== "call" && name !== "aaaWorkLen",
   )) {

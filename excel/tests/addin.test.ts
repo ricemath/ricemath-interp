@@ -117,6 +117,7 @@ await test("Given build inputs, when built, then every runtime asset exists", ()
     "excel/src/functions.js",
     "excel/src/engine.js",
     "wasm/js/interp.js",
+    "wasm/js/number-forms.js",
     "excel/src/functions.html",
     "excel/generated/functions.json",
     "excel/manifest.xml",

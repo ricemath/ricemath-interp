@@ -1539,10 +1539,40 @@ A Rust panic in the module is a `WebAssembly.RuntimeError` (a trap).
 
 ## Number types
 
-All arguments and results are JavaScript numbers. Array results are `Float64Array` copies.
-The `f64` object uses double precision (about 16 digits). The `f32` object rounds each argument to single precision (about 7 digits) and gives single precision values, widened to JavaScript numbers.
+Plain calls use JavaScript `number` values (double precision, about 16 digits).
+The existing `m.f32.name` spelling selects single precision, about 7 digits:
+real inputs round as with `Math.fround`, and results are single precision values
+widened to JavaScript numbers. Counts and codes stay whole numbers.
+Array results are owned `Float64Array` copies. One instance is for one thread.
 A count must be a whole number from 0 to 16777216.
-One instance is for one thread.
+
+Grid checks and interval lookup also have `Ratio` and `I64` endings in `m.f64`.
+`Ratio` accepts a `bigint` or `{ num, den }` with bigint parts for each real
+input, mixed in the same array. `I64` accepts bigint integers. Every bigint
+part must fit a signed 64-bit integer. A zero denominator is an error;
+negative denominators work. Ratios round once to double precision. An integral
+value that double precision cannot hold exactly is an error, including
+`9007199254740993n` (2^53 + 1). These functions return nothing for checks and a
+number for an interval index. The list has no exact rational result here.
+
+```js
+import { load } from "@ricemath/interp";
+const m = await load();
+console.log(m.f64.findInterval([0, 1, 2], 0.5)); // 0
+console.log(m.f32.findInterval([0, 1, 2], Math.fround(0.5))); // 0
+console.log(m.f64.findIntervalRatio([0n, { num: 1n, den: 1n }, 2n], { num: 1n, den: 2n })); // 0
+console.log(m.f64.findIntervalI64([0n, 1n, 2n], 1n)); // 1
+```
+
+Other ratio and integer forms need array or structure conversions for which
+the current C interface has no caller-owned buffer. Such conversions would
+need allocation by the library or a new argument. Some Rust functions also
+have no plain C or JavaScript binding. The following omissions apply only
+where the shared list declares a form; a `-` in that list adds no form.
+
+<!-- number-form omissions -->
+Forms omitted (not in the C library): `aaa_eval`, `barycentric_rational_derivative`, `barycentric_rational_eval`, `bspline_derivative`, `bspline_integral`, `bspline_value`, `covariance_between_linear`, `derivative_at`, `idw_value`, `linear3`, `linear_nd`, `linear_u`, `linear_u_cov`, `linear_u_xq`, `nearest_nd`, `noise_gain`, `rbf_value`.
+<!-- end number-form omissions -->
 
 ## Accuracy
 
@@ -1563,7 +1593,7 @@ Ask a question or report a fault on the [issues page](https://github.com/ricemat
 
 The functions, the argument rules and the module ABI are in
 [the full document](https://github.com/ricemath/ricemath-interp/blob/main/docs/wasm.md).
-The wrapper `interp.js` copies the arguments into the memory of the module, calls an exported function, and reads the result or the error record. It computes nothing itself.
+The wrapper `interp.js` copies the arguments into the memory of the module, calls an exported function, and reads the result or the error record. The exact-input adapters check integer bounds and round ratios before the call.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

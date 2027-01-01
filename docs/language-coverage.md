@@ -350,82 +350,9 @@ The language packages use the functions declared in the C headers. Some use anot
 | perl | `tricubic_f32` | the name is `tricubic_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
 | perl | `tricubic_slopes_f32` | the name is `tricubic_slopes_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
 | r | `rbf_tail_len` | Length helper; R allocates the coefficient array itself, with no caller-provided polynomial-tail buffer (r/tests/testthat/test-coverage.R). |
-| wasm | `aaa_eval_f32` | the name is `f32.aaaEval`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `aaa_fit_f32` | the name is `f32.aaaFit`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `akima_slopes_f32` | the name is `f32.akimaSlopes`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `akima_u_f32` | the name is `f32.akimaU`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `akima_u_xq_f32` | the name is `f32.akimaUXq`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `barycentric_rational_derivative_f32` | the name is `f32.barycentricRationalDerivative`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `barycentric_rational_eval_f32` | the name is `f32.barycentricRationalEval`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `bicubic_f32` | the name is `f32.bicubic`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `bicubic_slopes_f32` | the name is `f32.bicubicSlopes`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `bilinear_f32` | the name is `f32.bilinear`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `bspline_basis_derivs_f32` | the name is `f32.bsplineBasisDerivs`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `bspline_basis_f32` | the name is `f32.bsplineBasis`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `bspline_derivative_f32` | the name is `f32.bsplineDerivative`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `bspline_insert_knot_f32` | the name is `f32.bsplineInsertKnot`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `bspline_integral_f32` | the name is `f32.bsplineIntegral`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `bspline_interpolate_end_f32` | the name is `f32.bsplineInterpolateEnd`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `bspline_interpolate_f32` | the name is `f32.bsplineInterpolate`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `bspline_interpolate_knots_f32` | the name is `f32.bsplineInterpolateKnots`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `bspline_least_squares_f32` | the name is `f32.bsplineLeastSquares`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `bspline_value_f32` | the name is `f32.bsplineValue`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `check_grid_f32` | the name is `f32.checkGrid`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `check_values_f32` | the name is `f32.checkValues`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `covariance_between_cubic_f32` | the name is `f32.covarianceBetweenCubic`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `covariance_between_linear_f32` | the name is `f32.covarianceBetweenLinear`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `cubic_eval_f32` | the name is `f32.cubicEval`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `cubic_integral_f32` | the name is `f32.cubicIntegral`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `cubic_spline_slopes_f32` | the name is `f32.cubicSplineSlopes`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `cubic_u_cov_f32` | the name is `f32.cubicUCov`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `cubic_u_f32` | the name is `f32.cubicU`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `cubic_u_xq_f32` | the name is `f32.cubicUXq`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `cubic_values_sorted_f32` | the name is `f32.cubicValuesSorted`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `derivative_at_f32` | the name is `f32.derivativeAt`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `derivative_at_u_f32` | the name is `f32.derivativeAtU`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `derivative_sampled_f32` | the name is `f32.derivativeSampled`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `derivative_sampled_u_f32` | the name is `f32.derivativeSampledU`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `fd_stencil_uniform_f32` | the name is `f32.fdStencilUniform`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `fd_weights_all_orders_f32` | the name is `f32.fdWeightsAllOrders`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `fd_weights_f32` | the name is `f32.fdWeights`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `find_interval_f32` | the name is `f32.findInterval`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `floater_hormann_f32` | the name is `f32.floaterHormann`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `floater_hormann_weights_f32` | the name is `f32.floaterHormannWeights`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `idw_value_f32` | the name is `f32.idwValue`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `influence_weights_cubic_f32` | the name is `f32.influenceWeightsCubic`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `influence_weights_linear_f32` | the name is `f32.influenceWeightsLinear`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `linear3_f32` | the name is `f32.linear3`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `linear_eval_f32` | the name is `f32.linearEval`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `linear_integral_f32` | the name is `f32.linearIntegral`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `linear_nd_f32` | the name is `f32.linearNd`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `linear_nd_grad_f32` | the name is `f32.linearNdGrad`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `linear_u_cov_f32` | the name is `f32.linearUCov`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `linear_u_f32` | the name is `f32.linearU`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `linear_u_xq_f32` | the name is `f32.linearUXq`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `linear_values_sorted_f32` | the name is `f32.linearValuesSorted`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `makima_slopes_f32` | the name is `f32.makimaSlopes`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `nearest_nd_f32` | the name is `f32.nearestNd`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `noise_gain_f32` | the name is `f32.noiseGain`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `pchip_slopes_f32` | the name is `f32.pchipSlopes`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `pchip_u_f32` | the name is `f32.pchipU`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `pchip_u_xq_f32` | the name is `f32.pchipUXq`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `periodic_spline_slopes_f32` | the name is `f32.periodicSplineSlopes`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `rbf_fit_f32` | the name is `f32.rbfFit`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `rbf_value_f32` | the name is `f32.rbfValue`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `smoothing_spline_gcv_f32` | the name is `f32.smoothingSplineGcv`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `smoothing_spline_lambda_f32` | the name is `f32.smoothingSplineLambda`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `smoothing_spline_sse_f32` | the name is `f32.smoothingSplineSse`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `tricubic_f32` | the name is `f32.tricubic`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
-| wasm | `tricubic_slopes_f32` | the name is `f32.tricubicSlopes`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
 
 The ratio and i64 forms of each language come with its own task.
 
-| wasm | check_grid_ratio | the forms of this language come with its own task |
-| wasm | check_grid_i64 | the forms of this language come with its own task |
-| wasm | check_values_ratio | the forms of this language come with its own task |
-| wasm | check_values_i64 | the forms of this language come with its own task |
-| wasm | find_interval_ratio | the forms of this language come with its own task |
-| wasm | find_interval_i64 | the forms of this language come with its own task |
 | go | check_grid_ratio | the forms of this language come with its own task |
 | go | check_grid_i64 | the forms of this language come with its own task |
 | go | check_values_ratio | the forms of this language come with its own task |
