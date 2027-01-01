@@ -9,6 +9,7 @@ import struct
 import subprocess
 import sys
 from fractions import Fraction
+from operator import itemgetter
 from pathlib import Path
 
 import pyrmathinterp as rm
@@ -27,9 +28,7 @@ def _example(row):
     text = re.sub(r"_(f64|f32)", "", text).replace("&", "")
     text = re.sub(r"\[([^\[\]]+); (\d+)\]", r"[\1] * \2", text)
     text = re.sub(r"\b(?:Extrapolate|Outside)::Error", "0", text)
-    text = text.replace("EndCondition::Natural", "1").replace(
-        "BsplineEnd::NotAKnot", "0"
-    )
+    text = text.replace("EndCondition::Natural", "1").replace("BsplineEnd::NotAKnot", "0")
     text = text.replace("Kernel::Cubic", "1")
     # Expand Rust's repeated array syntax before literal_eval; no code is executed.
     text = re.sub(
@@ -66,7 +65,7 @@ def _bits(value):
     return value
 
 
-@pytest.mark.parametrize("row", ROWS, ids=lambda row: row["function"])
+@pytest.mark.parametrize("row", ROWS, ids=itemgetter("function"))
 def test_registry_coverage(row):
     """Given each listed form, when checked, then dispatch exists or the page explains it."""
     page = (ROOT / "python/README.md").read_text()
@@ -90,7 +89,7 @@ def test_registry_coverage(row):
         and PLANS[row["function"]][0]
         and row["example"] not in ("", "-")
     ],
-    ids=lambda row: row["function"],
+    ids=itemgetter("function"),
 )
 def test_each_form_example(row):
     """Given the registry example, when each supported form runs, then the backend agrees."""
@@ -125,7 +124,7 @@ def test_each_form_example(row):
 
 def test_import_does_not_load_numpy():
     """Given no numpy import, when the package is imported, then numpy remains unloaded."""
-    env = dict(os.environ, PYTHONPATH=str(ROOT / "python"))
+    env = os.environ | {"PYTHONPATH": str(ROOT / "python")}
     subprocess.run(
         [
             sys.executable,
@@ -188,9 +187,7 @@ def test_fraction_range_and_missing_form():
 
 def test_control_only_single_precision_form():
     """Given integer control arguments, when explicitly requested, then f32 still works."""
-    assert rm.fd_stencil_uniform_f32(1, 2, 0) == pytest.approx(
-        rm.fd_stencil_uniform(1, 2, 0)
-    )
+    assert rm.fd_stencil_uniform_f32(1, 2, 0) == pytest.approx(rm.fd_stencil_uniform(1, 2, 0))
 
 
 def test_existing_names_only():
@@ -200,7 +197,7 @@ def test_existing_names_only():
 
 def test_numpy_import_after_package():
     """Given a later numpy import, when float32 data arrive, then dispatch still works."""
-    env = dict(os.environ, PYTHONPATH=str(ROOT / "python"))
+    env = os.environ | {"PYTHONPATH": str(ROOT / "python")}
     subprocess.run(
         [
             sys.executable,
@@ -244,9 +241,7 @@ def test_large_integer_is_rejected() -> None:
 
 def test_fraction_grid() -> None:
     """Given ratios, when the interval is requested, then the C ratio form is used."""
-    assert (
-        rm.find_interval([Fraction(0), Fraction(1), Fraction(3)], Fraction(3, 2)) == 1
-    )
+    assert rm.find_interval([Fraction(0), Fraction(1), Fraction(3)], Fraction(3, 2)) == 1
 
 
 def test_boolean_is_rejected() -> None:

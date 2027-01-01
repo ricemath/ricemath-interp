@@ -120,22 +120,13 @@ def _wrap(name, plain, single, real, forms, *, explicit=False):
             if key in bound.arguments
             for item in _leaves(_real_values(key, bound.arguments[key]))
         ]
-        use_single = (
-            explicit or bool(values) and all(_is_float32(value) for value in values)
-        )
+        use_single = explicit or bool(values) and all(_is_float32(value) for value in values)
         for value in values:
             _check_value(value, single=use_single)
         has_fraction = any(isinstance(value, Fraction) for value in values)
         has_integer = any(isinstance(value, int) for value in values)
-        has_float = any(
-            isinstance(value, float) or _is_float32(value) for value in values
-        )
-        if (
-            not explicit
-            and not has_float
-            and (has_fraction or has_integer)
-            and "_ratio" in forms
-        ):
+        has_float = any(isinstance(value, float) or _is_float32(value) for value in values)
+        if not explicit and not has_float and (has_fraction or has_integer) and "_ratio" in forms:
             bound.apply_defaults()
             return _call_ratio(name, bound.arguments)
         if has_fraction and not has_float:
@@ -169,7 +160,5 @@ def _install(functions):
         single = functions.get(name + "_f32") if "_f32" in forms else None
         result[name] = _wrap(name, plain, single, real, forms)
         if single is not None:
-            result[name + "_f32"] = _wrap(
-                name, single, single, real, forms, explicit=True
-            )
+            result[name + "_f32"] = _wrap(name, single, single, real, forms, explicit=True)
     return result
