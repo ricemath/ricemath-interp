@@ -140,7 +140,7 @@ def generate() -> dict[Path, str]:
         if row["ratio"] == "-":
             reason = row["reason"] or "the shared list has no ratio form"
         table.append("\t".join([row["module"], name, f32, ratio, integer, reason]))
-        for form, enabled in [("ratio", ratio), ("i64", integer)]:
+        for form, enabled in (("ratio", ratio), ("i64", integer)):
             if enabled == "yes":
                 code, prototype = exports(name, form)
                 rust.append(code)

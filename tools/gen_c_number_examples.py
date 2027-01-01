@@ -8,6 +8,10 @@ import re
 import runpy
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from tools.gen_number_forms import Function
 
 ROOT = Path(__file__).resolve().parents[1]
 FORMS = runpy.run_path(str(ROOT / "tools/gen_number_forms.py"))
@@ -16,7 +20,7 @@ TARGET = ROOT / "capi/tests/generated_number_forms.rs"
 
 
 def declarations(
-    function: object, example: str, precision: str
+    function: Function, example: str, precision: str
 ) -> tuple[list[str], dict]:
     """Turn the Rust example's literals into storage owned by the C caller."""
     args = FORMS["split_top"](example)
@@ -96,7 +100,7 @@ def argument(param: str, types: dict, precision: str) -> str:
     return name
 
 
-def example_call(function: object, row: dict, params: list[str], precision: str) -> str:
+def example_call(function: Function, row: dict, params: list[str], precision: str) -> str:
     """Return one precision's call and all observable numeric outputs."""
     lines, types = declarations(function, row["example"], precision)
     suffix = "_f32" if precision == "f32" else ""
@@ -171,7 +175,7 @@ def generate() -> str:
             match = re.search(
                 r"rm_interp_" + function.name + r"_f32\(([^)]*)\)", header
             )
-            if row["f64"] == "-" or row["f32"] == "-" or not match:
+            if "-" in (row["f64"], row["f32"]) or not match:
                 continue
             params = match[1].split(", ")
             single = example_call(function, row, params, "f32")
