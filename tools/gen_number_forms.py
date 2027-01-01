@@ -295,7 +295,10 @@ class Formula:
             for _ in range(power - 1):
                 out = self.step(f"{out}.checked_mul({base})")
             return out
-        message = f"gen_number_forms: a formula has only + - * / and whole powers: {ast.unparse(node)}"
+        message = (
+            "gen_number_forms: a formula has only + - * / and whole powers: "
+            f"{ast.unparse(node)}"
+        )
         raise SystemExit(message)
 
     def text(self, formula: str) -> list[str]:
