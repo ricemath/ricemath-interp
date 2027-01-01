@@ -91,8 +91,11 @@ package body Coverage_Check is
       return False;
    end Declares;
 
-   function Missing (Header, Src_Dir : String) return String is
-      H      : constant String := Read_File (Header);
+   function Missing (Header, Src_Dir : String) return String
+   is (Missing_Text (Read_File (Header), Src_Dir));
+
+   function Missing_Text (Header_Text, Src_Dir : String) return String is
+      H      : constant String := Header_Text;
       Prefix : constant String := "rm_interp_";
       All_Src, Result : Unbounded_String;
       Search : Ada.Directories.Search_Type;
@@ -176,5 +179,5 @@ package body Coverage_Check is
          end loop;
       end;
       return To_String (Result);
-   end Missing;
+   end Missing_Text;
 end Coverage_Check;

@@ -65,6 +65,21 @@ procedure Test_Runner is
       Gone : constant String := Coverage_Check.Missing ("../capi/include/ricemath_interp.h", "src");
    begin
       Assert (Gone = "", "C functions that are not in ada/src: " & Gone);
+      Assert
+        (Coverage_Check.Missing_Text
+           ("rm_interp_aaa_eval(); rm_interp_aaa_eval_f32(); " &
+            "rm_interp_aaa_eval_ratio(); rm_interp_aaa_eval_i64();", "src") = "",
+         "number forms of a covered plain function need their own task");
+      Assert
+        (Coverage_Check.Missing_Text ("rm_interp_aaa_eval_i64();", "src") =
+           "aaa_eval_i64 ",
+         "a form without its plain C declaration stays missing");
+      Assert
+        (Coverage_Check.Missing_Text
+           ("rm_interp_absent(); rm_interp_absent_f32(); " &
+            "rm_interp_absent_ratio(); rm_interp_absent_i64();", "src") =
+           "absent absent_f32 absent_ratio absent_i64 ",
+         "an uncovered plain function and all its forms stay missing");
    end Test_Coverage;
 
    procedure Check (E : Error; Want : String) is
