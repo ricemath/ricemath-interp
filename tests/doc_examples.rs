@@ -415,6 +415,26 @@ fn readme_tables_are_narrow_and_rust_lines_are_short() {
     }
 }
 
+/// Names supplied by the number-form generator, whose documentation follows the plain function.
+fn generated_number_forms() -> std::collections::BTreeSet<String> {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/generated");
+    let mut names = std::collections::BTreeSet::new();
+    if !dir.is_dir() {
+        return names;
+    }
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|ext| ext == "rs") {
+            for line in std::fs::read_to_string(path).unwrap().lines() {
+                if let Some(tail) = line.strip_prefix("pub fn ") {
+                    names.insert(tail.split('(').next().unwrap().to_owned());
+                }
+            }
+        }
+    }
+    names
+}
+
 #[test]
 fn readme_sections_and_root_function_index() {
     // Given root re-exports, when the README is read, then every free function has a linked index row.
@@ -437,11 +457,13 @@ fn readme_sections_and_root_function_index() {
             .expect("missing or unordered section")
             .1;
     }
+    let generated = generated_number_forms();
     for line in include_str!("../src/lib.rs").lines() {
         if let Some(export) = line.strip_prefix("pub use ") {
             let (_, items) = export.split_once("::").unwrap();
             for name in items.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
-                if name.starts_with(|c: char| c.is_ascii_lowercase()) {
+                // Generated forms follow the README section of the plain function.
+                if name.starts_with(|c: char| c.is_ascii_lowercase()) && !generated.contains(name) {
                     assert!(
                         readme.contains(&format!("\n- [`{name}`](#{name}): returns ")),
                         "missing {name}"

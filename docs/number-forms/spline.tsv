@@ -1,0 +1,2 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+cubic_spline_slopes	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], EndCondition::Natural, &mut [0.0; 3], &mut [0.0; 3]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings

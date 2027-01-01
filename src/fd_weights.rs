@@ -804,3 +804,8 @@ pub fn noise_gain<T: Float>(weights: &[T]) -> T {
     }
     s.sqrt()
 }
+
+#[rustfmt::skip]
+#[path = "generated/fd_weights.rs"]
+mod forms;
+pub use forms::*;

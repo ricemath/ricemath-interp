@@ -2,7 +2,10 @@ package interp
 
 import (
 	"errors"
+	"io/fs"
 	"math"
+	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"slices"
@@ -192,6 +195,25 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"cubic_spline_slopes": CubicSplineSlopes[float64], "periodic_spline_slopes": PeriodicSplineSlopes[float64],
 		"bilinear": Bilinear[float64], "bicubic_slopes": BicubicSlopes[float64], "bicubic": Bicubic[float64],
 	}
+	// Generated forms follow the port of their plain function.
+	generated := map[string]bool{}
+	dir := filepath.Join("..", "src", "generated")
+	entries, err := os.ReadDir(dir)
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".rs") {
+			continue
+		}
+		text, err := fs.ReadFile(os.DirFS(dir), entry.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range regexp.MustCompile(`(?m)^pub fn (\w+)`).FindAllStringSubmatch(string(text), -1) {
+			generated[m[1]] = true
+		}
+	}
 	source := repoFile(t, "src/lib.rs")
 	var rust []string
 	goNames := make([]string, 0, len(ports))
@@ -202,6 +224,10 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		for _, name := range strings.FieldsFunc(m[2], func(r rune) bool { return strings.ContainsRune("{}, \n\t", r) }) {
 			switch name {
 			case "Error", "Float", "ExactNumber", "Fraction", "EndCondition", "Extrapolate", "Linear", "PiecewiseCubic":
+				continue
+			}
+			// Generated number forms follow the port of their plain function.
+			if generated[name] {
 				continue
 			}
 			rust = append(rust, name)

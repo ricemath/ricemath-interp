@@ -376,3 +376,8 @@ pub fn floater_hormann<T: Float>(
     floater_hormann_weights(x, d, w)?;
     barycentric_rational_eval(x, y, get(w, ..x.len())?, t, extrapolate)
 }
+
+#[rustfmt::skip]
+#[path = "generated/rational.rs"]
+mod forms;
+pub use forms::*;

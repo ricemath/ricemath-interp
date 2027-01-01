@@ -1,0 +1,1 @@
+- Complete the number-form inventory for fifteen interpolation modules, generate supported ratio and integer adapters, and keep generated forms with their plain API documentation and language ports.

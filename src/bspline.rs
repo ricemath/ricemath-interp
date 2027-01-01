@@ -1160,3 +1160,8 @@ pub fn bspline_least_squares<T: Float>(
     }
     all_finite("c", c)
 }
+
+#[rustfmt::skip]
+#[path = "generated/bspline.rs"]
+mod forms;
+pub use forms::*;
