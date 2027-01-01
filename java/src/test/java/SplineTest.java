@@ -53,6 +53,7 @@ public final class SplineTest {
      */
     public static void main(String[] args) throws IOException {
         Path dir = Path.of(args[0]);
+        LengthTest.replay(dir.resolve("data/plain_api.tsv"));
         Path bs = dir.resolve("bspline_data").resolve("bspline.tsv");
         Path sm = dir.resolve("smoothing_data").resolve("smoothing.tsv");
         for (String[] r : rows(bs, "value")) {

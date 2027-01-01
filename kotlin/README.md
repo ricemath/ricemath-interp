@@ -99,6 +99,12 @@ Each function of the Java class `Interp` has a function of the same name in this
 | `errorKind` | `Double` | `code` (an error code from the C library, no unit given) | `ErrorKind`: the kind (units: see the fields of the type) |
 | `errorKindName` | `Double` | `code` (an error code from the C library, no unit given) | `String`: the name of the kind (no unit) |
 | `statusName` | `Double` | `status` (a status code from the C library, no unit given) | `String`: the name of the status (no unit) |
+| `bsplineWorkLen` | `Double` | `nCoef` (the coefficient count, as an unsigned long, no unit given); `k` (degree, whole number) | `Long`: the unsigned C size as a long; -1 on overflow (no unit) |
+| `smoothingSplineWorkLen` | `Double` | `n` (the point count, as an unsigned long, no unit given) | `Long`: the unsigned C size as a long; -1 on overflow (no unit) |
+| `tricubicSlopesLen` | `Double` | `nx` (the x axis length, as an unsigned long, no unit given); `ny` (the y axis length, as an unsigned long, no unit given); `nw` (the third axis length, as an unsigned long, no unit given) | `Long`: the unsigned C size as a long; -1 on overflow (unit of y per unit of x) |
+| `rbfTailLen` | `Double` | `kernel` (the kernel, no unit given); `dim` (dimensions, whole number) | `Long`: the unsigned C size as a long; -1 on overflow (no unit) |
+| `rbfCoefLen` | `Double` | `kernel` (the kernel, no unit given); `dim` (dimensions, whole number); `n` (the point count, as an unsigned long, no unit given) | `Long`: the unsigned C size as a long; -1 on overflow (no unit) |
+| `rbfWorkLen` | `Double` | `kernel` (the kernel, no unit given); `dim` (dimensions, whole number); `n` (the point count, as an unsigned long, no unit given) | `Long`: the unsigned C size as a long; -1 on overflow (no unit) |
 | `cubicSplineSlopes` | `Double` and `Float` | `x` (knots, unit of x); `y` (values, unit of y); `end` (End rule) | `DoubleArray`: the slope at each knot (unit of y per unit of x) |
 | `periodicSplineSlopes` | `Double` and `Float` | `x` (knots, unit of x); `y` (values, unit of y) | `DoubleArray`: the slope at each knot (unit of y per unit of x) |
 | `pchipSlopes` | `Double` and `Float` | `x` (knots, unit of x); `y` (values, unit of y) | `DoubleArray`: the slope at each knot (unit of y per unit of x) |

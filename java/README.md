@@ -132,6 +132,25 @@ The types of the results are these. `Eval2(value, derivative)`, `Eval3(value, de
 
 Methods keep no state and may run on several threads at once. Each call uses its own memory and frees it before it returns.
 
+### Buffer lengths
+
+These methods of `Interp` return the number of elements needed by the C library.
+The Java fitting methods allocate their own buffers. The same sizes apply to `double`
+and `float` data, so each helper has one form.
+
+| Method | Result |
+|---|---|
+| `bsplineWorkLen(long nCoef, long k)` | Work elements for a B-spline fit with `nCoef` coefficients and degree `k`. |
+| `smoothingSplineWorkLen(long n)` | Work elements for a smoothing spline with `n` points. |
+| `tricubicSlopesLen(long nx, long ny, long nw)` | Slope elements for a grid with these three axis lengths. |
+| `rbfTailLen(RbfKernel kernel, long dim)` | Polynomial tail coefficients for the kernel and dimension. |
+| `rbfCoefLen(RbfKernel kernel, long dim, long n)` | Total coefficients for an RBF fit with `n` points. |
+| `rbfWorkLen(RbfKernel kernel, long dim, long n)` | Work elements for that RBF fit. |
+
+Counts use the unsigned C `size_t` bits in a Java `long`. Use `Long.toUnsignedString`
+to display a count above `Long.MAX_VALUE`. Overflow returns `-1L`, the bits of the
+largest unsigned C size. A returned size does not validate the data for a fit.
+
 ### Derivatives and uncertainty
 
 The class `Interp` has a method for each function of the module `fd_weights` and `uncertain` of the C library, in camel case: `fdWeights`, `fdWeightsAllOrders`, `fdStencilUniform`, `derivativeSampled`, `derivativeAt`, `derivativeSampledU`, `derivativeAtU`, `noiseGain`, `influenceWeightsLinear`, `influenceWeightsCubic`, `linearU`, `linearUCov`, `linearUXq`, `covarianceBetweenLinear`, `cubicU`, `cubicUCov`, `cubicUXq`, `covarianceBetweenCubic`, `pchipU`, `pchipUXq`, `akimaU` and `akimaUXq`. A result with an uncertainty is a record `UncertainValue(value, uncertainty, ruleSwitch)`. `derivativeSampledU` gives two arrays. Each method has a `double` and a `float` form, except `fdStencilUniform`, which has the `double` form only. A bad input throws `InterpException`. The test `DerivTest` replays `tests/fd_weights_data` and `tests/uncertain_data`.

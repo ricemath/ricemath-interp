@@ -42,6 +42,68 @@ fun statusName(status: Int): String =
     JavaInterp.statusName(status)
 
 /**
+ * Length of the work array for B-spline fits.
+ *
+ * @param nCoef the coefficient count, as an unsigned long
+ * @param k the degree, as an unsigned long
+ * @return the unsigned C size as a long; -1 on overflow
+ */
+fun bsplineWorkLen(nCoef: Long, k: Long): Long =
+    JavaInterp.bsplineWorkLen(nCoef, k)
+
+/**
+ * Length of the work array for smoothing splines.
+ *
+ * @param n the point count, as an unsigned long
+ * @return the unsigned C size as a long; -1 on overflow
+ */
+fun smoothingSplineWorkLen(n: Long): Long =
+    JavaInterp.smoothingSplineWorkLen(n)
+
+/**
+ * Number of slope values for a tricubic grid.
+ *
+ * @param nx the x axis length, as an unsigned long
+ * @param ny the y axis length, as an unsigned long
+ * @param nw the third axis length, as an unsigned long
+ * @return the unsigned C size as a long; -1 on overflow
+ */
+fun tricubicSlopesLen(nx: Long, ny: Long, nw: Long): Long =
+    JavaInterp.tricubicSlopesLen(nx, ny, nw)
+
+/**
+ * Number of polynomial tail coefficients for an RBF kernel.
+ *
+ * @param kernel the kernel
+ * @param dim the dimension, as an unsigned long
+ * @return the unsigned C size as a long; -1 on overflow
+ */
+fun rbfTailLen(kernel: RbfKernel, dim: Long): Long =
+    JavaInterp.rbfTailLen(kernel, dim)
+
+/**
+ * Number of coefficients for an RBF fit, including the polynomial tail.
+ *
+ * @param kernel the kernel
+ * @param dim the dimension, as an unsigned long
+ * @param n the point count, as an unsigned long
+ * @return the unsigned C size as a long; -1 on overflow
+ */
+fun rbfCoefLen(kernel: RbfKernel, dim: Long, n: Long): Long =
+    JavaInterp.rbfCoefLen(kernel, dim, n)
+
+/**
+ * Length of the work array for an RBF fit.
+ *
+ * @param kernel the kernel
+ * @param dim the dimension, as an unsigned long
+ * @param n the point count, as an unsigned long
+ * @return the unsigned C size as a long; -1 on overflow
+ */
+fun rbfWorkLen(kernel: RbfKernel, dim: Long, n: Long): Long =
+    JavaInterp.rbfWorkLen(kernel, dim, n)
+
+/**
  * Slopes of a cubic spline.
  *
  * @param x the knots
