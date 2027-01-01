@@ -24,6 +24,7 @@ fn an_integer_that_f64_cannot_hold_is_refused() {
 
 #[test]
 fn requested_uncertainty_forms_have_a_form_or_a_reason() {
+    // Given the requested functions, when their inventory is read, then each has a form or a reason.
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     // The inventory is repository documentation, outside the published package.
     if !root.join("tools").is_dir() {
