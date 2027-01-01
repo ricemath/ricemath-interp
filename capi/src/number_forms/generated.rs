@@ -4,7 +4,8 @@ use super::*;
 /// The `ratio` form of `rm_interp_check_grid`; conversion uses no allocation.
 /// # Safety
 /// Input arrays have n readable aligned elements, even for n=0.
-/// Output and optional detail storage are aligned, writable and disjoint from all inputs.
+/// Output and optional detail storage are aligned, writable
+/// and disjoint from all inputs.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_interp_check_grid_ratio(
     x: *const RmRatio,
@@ -25,7 +26,8 @@ pub unsafe extern "C" fn rm_interp_check_grid_ratio(
 /// The `i64` form of `rm_interp_check_grid`; conversion uses no allocation.
 /// # Safety
 /// Input arrays have n readable aligned elements, even for n=0.
-/// Output and optional detail storage are aligned, writable and disjoint from all inputs.
+/// Output and optional detail storage are aligned, writable
+/// and disjoint from all inputs.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_interp_check_grid_i64(
     x: *const i64,
@@ -46,7 +48,8 @@ pub unsafe extern "C" fn rm_interp_check_grid_i64(
 /// The `ratio` form of `rm_interp_check_values`; conversion uses no allocation.
 /// # Safety
 /// Input arrays have n readable aligned elements, even for n=0.
-/// Output and optional detail storage are aligned, writable and disjoint from all inputs.
+/// Output and optional detail storage are aligned, writable
+/// and disjoint from all inputs.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_interp_check_values_ratio(
     v: *const RmRatio,
@@ -66,7 +69,8 @@ pub unsafe extern "C" fn rm_interp_check_values_ratio(
 /// The `i64` form of `rm_interp_check_values`; conversion uses no allocation.
 /// # Safety
 /// Input arrays have n readable aligned elements, even for n=0.
-/// Output and optional detail storage are aligned, writable and disjoint from all inputs.
+/// Output and optional detail storage are aligned, writable
+/// and disjoint from all inputs.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_interp_check_values_i64(
     v: *const i64,
@@ -86,7 +90,8 @@ pub unsafe extern "C" fn rm_interp_check_values_i64(
 /// The `ratio` form of `rm_interp_find_interval`; conversion uses no allocation.
 /// # Safety
 /// Input arrays have n readable aligned elements, even for n=0.
-/// Output and optional detail storage are aligned, writable and disjoint from all inputs.
+/// Output and optional detail storage are aligned, writable
+/// and disjoint from all inputs.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_interp_find_interval_ratio(
     x: *const RmRatio,
@@ -114,7 +119,8 @@ pub unsafe extern "C" fn rm_interp_find_interval_ratio(
 /// The `i64` form of `rm_interp_find_interval`; conversion uses no allocation.
 /// # Safety
 /// Input arrays have n readable aligned elements, even for n=0.
-/// Output and optional detail storage are aligned, writable and disjoint from all inputs.
+/// Output and optional detail storage are aligned, writable
+/// and disjoint from all inputs.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_interp_find_interval_i64(
     x: *const i64,
