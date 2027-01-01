@@ -183,14 +183,14 @@ def _make(name: str, suffix: str) -> Callable[..., Any]:
     many = "xq" in names and ret in ("pair", "flag")
 
     def function(*args: object, **kwargs: object) -> object:
-        bound = {**dict(zip(names, args, strict=False)), **kwargs}
+        bound = dict(zip(names, args, strict=False)) | kwargs
         if len(args) > len(names) or any(p not in bound for p in names):
             msg = f"{name} takes the arguments {', '.join(names)}"
             raise TypeError(msg)
         xq: Any = bound.get("xq", ())
         if not (many and hasattr(xq, "__len__")):
             return _scalar_call(name, suffix, bound)
-        rows = [cast("Sequence[float]", _scalar_call(name, suffix, {**bound, "xq": q})) for q in xq]
+        rows = [cast("Sequence[float]", _scalar_call(name, suffix, bound | {"xq": q})) for q in xq]
         cols = [[r[i] for r in rows] for i in range(len(rows[0]) if rows else 2)]
         np = sys.modules.get("numpy")
         if np is not None and isinstance(xq, np.ndarray):

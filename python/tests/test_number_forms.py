@@ -248,3 +248,27 @@ def test_boolean_is_rejected() -> None:
     """Given a bool in a real argument, when called, then it is refused."""
     with pytest.raises(TypeError):
         rm.check_values([True])
+
+
+@pytest.mark.parametrize(
+    "name,scalars",
+    [
+        ("linear_eval", ("t",)),
+        ("linear_integral", ("a", "b")),
+        ("cubic_eval", ("t",)),
+        ("cubic_integral", ("a", "b")),
+    ],
+)
+def test_combined_binding_real_arguments(name, scalars):
+    """Given combined bindings, when dispatch is generated, then scalar reals are included."""
+    assert set(scalars) <= set(PLANS[name][0])
+    function = getattr(rm, name)
+    arguments = {"x": [0.0, 1.0], "y": [0.0, 1.0]}
+    if name.startswith("cubic"):
+        arguments["d"] = [1.0, 1.0]
+    arguments.update(dict.fromkeys(scalars, 0.5))
+    for scalar in scalars:
+        with pytest.raises(TypeError, match="bool"):
+            function(**(arguments | {scalar: True}))
+        with pytest.raises(ValueError, match="represented exactly"):
+            function(**(arguments | {scalar: 2**53 + 1}))
