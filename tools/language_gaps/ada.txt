@@ -3,9 +3,7 @@ akima_u
 akima_u_f32
 cubic_u
 cubic_u_f32
-linear_eval
 linear_eval_f32
-linear_integral
 linear_integral_f32
 linear_u
 linear_u_f32

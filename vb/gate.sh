@@ -2,9 +2,9 @@
 # Visual Basic step: build the example and the tests over the C# assembly, offline, then run them.
 # The tests replay tests/fixtures (the data of the C# tests) and check the function names of vb/README.md.
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-command -v dotnet >/dev/null 2>&1 || { echo "SKIPPED: Visual Basic: dotnet is not installed, nothing was tested"; exit 0; }
+command -v dotnet >/dev/null 2>&1 || { echo "MISSING TOOL: dotnet" >&2; exit 1; }
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 cargo build --release --offline --locked -p ricemath-interp-capi
 LIB="$PWD/target/release/libricemath_interp_capi.so"

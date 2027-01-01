@@ -1,0 +1,1 @@
+- Kotlin, PHP, Swift and Visual Basic gate scripts now fail with a named missing-tool error when their required tool is unavailable; a gate step checks all four cases.
