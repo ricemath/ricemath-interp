@@ -1,0 +1,1 @@
+- Java: expose the six B-spline, smoothing, tricubic and RBF size helpers with plain API replay and boundary checks.
