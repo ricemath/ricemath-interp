@@ -229,4 +229,3 @@ fn row<T: Float>(x: &[T], y: &[T], end: EndCondition<T>, i: usize) -> Result<(T,
         }
     })
 }
-

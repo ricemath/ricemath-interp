@@ -112,4 +112,3 @@ pub fn bilinear<T: Float>(
         finite("value", dy)?,
     ])
 }
-

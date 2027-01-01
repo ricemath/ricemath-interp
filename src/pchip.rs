@@ -135,4 +135,3 @@ fn end_slope<T: Float>(h0: T, h1: T, m0: T, m1: T) -> T {
         e
     }
 }
-

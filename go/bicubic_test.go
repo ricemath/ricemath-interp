@@ -205,10 +205,10 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 				continue
 			}
 			// Generated number forms follow the port of their plain function.
-            if strings.HasSuffix(name, "_ratio") || strings.HasSuffix(name, "_f32") {
-                continue
-            }
-            rust = append(rust, name)
+			if strings.HasSuffix(name, "_ratio") || strings.HasSuffix(name, "_f32") {
+				continue
+			}
+			rust = append(rust, name)
 		}
 	}
 	for name, f := range ports {

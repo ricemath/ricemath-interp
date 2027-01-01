@@ -783,4 +783,3 @@ pub fn smoothing_spline_gcv<T: Float>(
     let s = solve(x, y, w, b, work, c.m)?;
     emit(x, y, w, &s, work, fit, slopes)
 }
-
