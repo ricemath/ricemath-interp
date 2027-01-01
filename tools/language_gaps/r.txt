@@ -60,7 +60,6 @@ pchip_u_f32
 pchip_u_xq_f32
 periodic_spline_slopes_f32
 rbf_fit_f32
-rbf_tail_len
 rbf_value_f32
 smoothing_spline_gcv_f32
 smoothing_spline_lambda_f32
