@@ -102,7 +102,8 @@ def example_call(function: object, row: dict, params: list[str], precision: str)
     suffix = "_f32" if precision == "f32" else ""
     if any("*grid" in p for p in params):
         lines.append(
-            f"let grid = c::RmInterpGrid2::<{precision}> {{ x: x.as_ptr(), nx: x.len(), y: y.as_ptr(), ny: y.len(), z: z.as_ptr() }};"
+            f"let grid = c::RmInterpGrid2::<{precision}> {{ x: x.as_ptr(), nx: x.len(), "
+            "y: y.as_ptr(), ny: y.len(), z: z.as_ptr() };"
         )
     if any(p.endswith(" px") for p in params):
         lines += ["let px = p[0];", "let py = p[1];"]
@@ -182,7 +183,10 @@ def generate() -> str:
                 "assert_eq!(single_counts, double_counts);",
                 "assert_eq!(single.len(), double.len());",
                 "for (single, double) in single.into_iter().zip(double) {",
-                "assert!((single-double).abs() <= 64. * f64::from(f32::EPSILON) * double.abs().max(1.),",
+                (
+                    "assert!((single-double).abs() <= 64. * f64::from(f32::EPSILON) "
+                    "* double.abs().max(1.),"
+                ),
                 '"single={single}, double={double}");',
                 "}",
                 "}",
