@@ -24,6 +24,7 @@ with (ROOT / "docs/number-forms.tsv").open() as source:
 def _example(row):
     """Translate registry examples, dropping caller-owned outputs hidden by Python."""
     text = re.sub(r",?\s*&mut \[[^]]*\]", "", row["example"])
+    text = re.sub(r"^[xy],", '"name",', text)
     text = re.sub(r"_(f64|f32)", "", text).replace("&", "")
     text = re.sub(r"\[([^\[\]]+); (\d+)\]", r"[\1] * \2", text)
     text = re.sub(r"\b(?:Extrapolate|Outside)::Error", "0", text)
@@ -80,7 +81,8 @@ def test_registry_coverage(row):
 
 
 @pytest.mark.parametrize(
-    "row", [row for row in ROWS if row["function"] in PLANS and PLANS[row["function"]][0]],
+    "row", [row for row in ROWS if row["function"] in PLANS
+            and PLANS[row["function"]][0] and row["example"] not in ("", "-")],
     ids=lambda row: row["function"],
 )
 def test_each_form_example(row):
@@ -94,7 +96,7 @@ def test_each_form_example(row):
     if "_f32" in forms:
         converted = dict(bound.arguments)
         for key in real:
-            if key == "end":
+            if key == "end" or key not in converted:
                 continue
             converted[key] = _map(converted[key], numpy.float32)
         expected = getattr(rm, name + "_f32")(**converted)

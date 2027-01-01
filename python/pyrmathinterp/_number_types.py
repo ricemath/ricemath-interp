@@ -6,6 +6,8 @@ import ctypes
 import inspect
 import math
 import sys
+import typing
+from collections.abc import Callable, Sequence
 from fractions import Fraction
 from functools import wraps
 
@@ -118,6 +120,11 @@ def _wrap(name, plain, single, real, forms, *, explicit=False):
         return plain(*args, **kwargs)
 
     function.__signature__ = signature
+    # String annotations belong to the original module, not the dispatcher module.
+    if hasattr(plain, "__globals__"):
+        function.__annotations__ = typing.get_type_hints(
+            plain, globalns={**plain.__globals__, "Sequence": Sequence, "Callable": Callable}
+        )
     return function
 
 
