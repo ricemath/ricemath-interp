@@ -7,6 +7,10 @@ import csv
 import re
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 ROOT = Path(__file__).resolve().parents[1]
 HEADER = ROOT / "capi/include/ricemath_interp.h"
@@ -164,19 +168,21 @@ def generate() -> dict[Path, str]:
     }
 
 
-def main() -> int:
+def main(
+    generate_files: Callable[[], dict[Path, str]] = generate, *, language: str = "C"
+) -> int:
     """Write generated files, or check their contents with --check."""
     bad = []
-    for path, text in generate().items():
+    for path, text in generate_files().items():
         if "--check" in sys.argv:
             if not path.exists() or path.read_text() != text:
                 bad.append(str(path.relative_to(ROOT)))
         else:
             path.write_text(text)
     if bad:
-        print("C number forms: stale files: " + ", ".join(bad))
+        print(language + " number forms: stale files: " + ", ".join(bad))
         return 1
-    print("C number forms: coverage and generated files are current")
+    print(language + " number forms: coverage and generated files are current")
     return 0
 
 

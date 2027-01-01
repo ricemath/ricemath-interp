@@ -1,3 +1,5 @@
+export type { ExactInput, RatioFunctions } from "./number-forms.js";
+
 /** Numeric status codes shared with the module. */
 export declare const STATUS: {
   readonly OK: 0; readonly TOO_FEW_POINTS: 1; readonly NOT_INCREASING: 2;
@@ -109,7 +111,7 @@ export interface Interp {
   version: string;
   exports: WebAssembly.Exports;
   functionNames: readonly string[];
-  f64: Functions;
+  f64: Functions & import("./number-forms.js").RatioFunctions;
   f32: Functions;
 }
 /**

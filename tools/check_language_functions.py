@@ -113,7 +113,18 @@ def names(root: Path, language: str) -> set[str]:
         name = str(path.relative_to(folder))
         if path.suffix not in LANGUAGES[language] or SKIP.search(name) or TEST.search(name):
             continue
-        for word in {path.stem, *WORD.findall(path.read_text(encoding="utf-8", errors="replace"))}:
+        source = path.read_text(encoding="utf-8", errors="replace")
+        if (
+            language == "wasm"
+            and path.name == "interp.js"
+            and re.search(r"\bf32:\s*functions\([^)]*,\s*true\)", source)
+            and re.search(r"\bsingle\s*\?\s*e\.rm_interp_wasm_call_f32\(", source)
+        ):
+            found |= {
+                plain(method) + "f32"
+                for method in re.findall(r"^    (\w+)\(", source, re.MULTILINE)
+            }
+        for word in {path.stem, *WORD.findall(source)}:
             pieces = word.split("_")
             found |= {plain("_".join(pieces[i:])) for i in range(min(len(pieces), 6))}
     return found

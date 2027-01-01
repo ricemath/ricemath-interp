@@ -57,6 +57,7 @@ function run(code) {
   const dir = mkdtempSync(join(tmpdir(), 'ricemath-interp-readme-'));
   try {
     copyFileSync(join(root, 'wasm/js/interp.js'), join(dir, 'interp.js'));
+    copyFileSync(join(root, 'wasm/js/number-forms.js'), join(dir, 'number-forms.js'));
     const wasm = [join(root, 'wasm/js', WASM), join(root, 'target/wasm', WASM)].find(existsSync);
     assert.ok(wasm, 'built .wasm file is missing');
     copyFileSync(wasm, join(dir, WASM));
@@ -137,5 +138,13 @@ test('the examples of every function print the output of their comments', () => 
   const code = blocks.flat();
   const expected = expectedOutput(code);
   assert.ok(expected.length >= FUNCTIONS.length, 'too few expected outputs');
+  assert.deepEqual(run(code), expected);
+});
+
+
+test('the number type examples print the output of their comments', () => {
+  const code = jsBlocks(section('## Number types')).flat();
+  const expected = expectedOutput(code);
+  assert.equal(expected.length, 4);
   assert.deepEqual(run(code), expected);
 });

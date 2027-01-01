@@ -33,6 +33,8 @@
   "files": [
     "interp.js",
     "interp.d.ts",
+    "number-forms.js",
+    "number-forms.d.ts",
     "ricemath_interp_wasm.wasm",
     "README.md",
     "LICENSE-MIT",

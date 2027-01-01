@@ -18,8 +18,10 @@ const members = (name) => {
   return [...body[1].matchAll(/^\s+([A-Za-z_$][\w$]*)\s*(?:\(|:)/gm)].map(m => m[1]);
 };
 const m = await js.load(await readFile(process.argv[2]));
+const ratioTypes = await readFile(new URL('../js/number-forms.d.ts', import.meta.url), 'utf8');
+const ratioMembers = [...ratioTypes.matchAll(/^  (\w+)\(/gm)].map(m => m[1]);
 const functions = members('Functions'), interp = members('Interp');
-assert.deepEqual(sorted(functions), sorted(Object.keys(m.f64)), 'Functions f64');
+assert.deepEqual(sorted([...functions, ...ratioMembers]), sorted(Object.keys(m.f64)), 'Functions f64');
 assert.deepEqual(sorted(functions), sorted(Object.keys(m.f32)), 'Functions f32');
 assert.deepEqual(sorted(interp), sorted(Object.keys(m)), 'Interp');
 const pkg = JSON.parse(await readFile(new URL('../js/package.json', import.meta.url), 'utf8'));

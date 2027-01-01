@@ -151,6 +151,7 @@ function build(out) {
   };
   for (const path of [
     "wasm/js/interp.js",
+    "wasm/js/number-forms.js",
     "excel/package.json",
     "excel/src/functions.html",
     "excel/generated/functions.json",

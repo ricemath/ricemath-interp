@@ -1,3 +1,5 @@
+import { ratioForms } from "./number-forms.js";
+
 /** Status codes shared with the WebAssembly module. @type {Readonly<Record<string, number>>} */
 export const STATUS = Object.freeze({
   OK: 0, TOO_FEW_POINTS: 1, NOT_INCREASING: 2, NOT_FINITE: 3,
@@ -87,7 +89,7 @@ async function packagedBytes() {
  * Instantiate caller-supplied bytes or a compiled module, with no imports. With no argument, load the
  * module packaged next to this file.
  * @param {BufferSource | WebAssembly.Module} [source] WebAssembly bytes or module.
- * @returns {Promise<{version: string, exports: WebAssembly.Exports, functionNames: readonly string[], f64: ReturnType<typeof functions>, f32: ReturnType<typeof functions>}>} Named calls and raw exports.
+ * @returns {Promise<{version: string, exports: WebAssembly.Exports, functionNames: readonly string[], f64: ReturnType<typeof functions> & import("./number-forms.js").RatioFunctions, f32: ReturnType<typeof functions>}>} Named calls and raw exports.
  */
 export async function load(source) {
   const input = source === undefined ? await packagedBytes() : source;
@@ -106,9 +108,13 @@ export async function load(source) {
     { length: e.rm_interp_wasm_function_count() },
     (_, i) => text(e.rm_interp_wasm_function_name(i)),
   ));
+  const double = functions(e, functionNames, text, false);
+  const exact = ratioForms(double, (reason) => {
+    throw new InterpError(STATUS.INVALID_INPUT, "invalid_input", { reason });
+  });
   return {
     version: text(e.rm_interp_wasm_version()), exports: e, functionNames,
-    f64: functions(e, functionNames, text, false),
+    f64: Object.assign(double, exact),
     f32: functions(e, functionNames, text, true),
   };
 }
