@@ -22,6 +22,62 @@ fn an_integer_that_f64_cannot_hold_is_refused() {
     assert_eq!((1, 0).to_f64(), None);
 }
 
+#[test]
+fn requested_uncertainty_forms_have_a_form_or_a_reason() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    // The inventory is repository documentation, outside the published package.
+    if !root.join("tools").is_dir() {
+        return;
+    }
+    let groups = [
+        ("aaa", "aaa_eval"),
+        ("bspline", "bspline_value bspline_derivative bspline_integral"),
+        (
+            "rational",
+            "barycentric_rational_eval barycentric_rational_derivative floater_hormann",
+        ),
+        ("scattered", "rbf_fit rbf_value"),
+        ("smoothing", "smoothing_spline_lambda smoothing_spline_sse"),
+        (
+            "uncertain",
+            "linear_u linear_u_cov linear_u_xq covariance_between_linear cubic_u cubic_u_cov \
+             cubic_u_xq covariance_between_cubic pchip_u pchip_u_xq akima_u akima_u_xq",
+        ),
+    ];
+    for (module, names) in groups {
+        let text = fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv")))
+            .unwrap();
+        for name in names.split_whitespace() {
+            let rows: Vec<_> = text
+                .lines()
+                .filter(|line| line.split('\t').next() == Some(name))
+                .collect();
+            assert_eq!(rows.len(), 1, "{module}::{name}: expected one inventory row");
+            let cells: Vec<_> = rows.first().unwrap().split('\t').collect();
+            assert_eq!(cells.len(), 9, "{module}::{name}: invalid inventory row");
+            let form = cells.get(3).unwrap();
+            if *form == "-" {
+                let reason = cells
+                    .last()
+                    .unwrap()
+                    .split(';')
+                    .map(str::trim)
+                    .find_map(|part| part.strip_prefix("uncertain: "))
+                    .unwrap_or_default();
+                assert!(
+                    !reason.is_empty() && !reason.contains("to do") && !reason.contains('?'),
+                    "{module}::{name}: missing uncertainty form or reason"
+                );
+            } else {
+                assert!(
+                    !form.is_empty() && *form != "?",
+                    "{module}::{name}: unresolved uncertainty form"
+                );
+            }
+        }
+    }
+}
+
 fn tool(root: &Path, args: &[&str]) -> (bool, String) {
     let path = root.join("tools/gen_number_forms.py");
     let run = Command::new("python3")
