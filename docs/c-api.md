@@ -1798,7 +1798,7 @@ and interval lookup convert one element at a time without allocation.
 Functions with `-` in the shared list have no new generated form. Existing
 compatibility exports stay available. Functions with no plain C binding have
 no C number forms. The complete mapping and reasons, including functions
-without real inputs, are in [the C number-form table](c-number-forms.tsv).
+without real inputs, are in [the C number-form table](https://github.com/ricemath/ricemath-interp/blob/main/docs/c-number-forms.tsv).
 
 ## Accuracy
 
