@@ -162,7 +162,8 @@ package body Coverage_Check is
                   declare
                      Plain : constant String := Name (Name'First .. Name'Last - Suffix'Length);
                   begin
-                     return Ada.Strings.Fixed.Index (H, Prefix & Plain & "(") /= 0 and then Plain_Covered (Plain);
+                     return Ada.Strings.Fixed.Index (H, Prefix & Plain & "(") /= 0
+                       and then Plain_Covered (Plain);
                   end;
                end if;
             end loop;
@@ -182,8 +183,7 @@ package body Coverage_Check is
                      declare
                         Name : constant String := H (First .. Last - 1);
                      begin
-                        if Index (Seen, " " & Name & " ") = 0
-                        then
+                        if Index (Seen, " " & Name & " ") = 0 then
                            Append (Seen, " " & Name & " ");
                            if not Covered (Name) then
                               Append (Result, Name & " ");
