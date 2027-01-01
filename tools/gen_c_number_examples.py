@@ -179,9 +179,9 @@ def generate() -> str:
             if function.name == "smoothing_spline_gcv":
                 native, _ = declarations(function, row["example"], "f32")
                 reference = "\n".join(
-                    native
-                    + [
-                        "// Native GCV search bounds depend on precision; compare the plain Rust f32 form.",
+                    [
+                        *native,
+                        "// GCV search bounds depend on precision; compare the plain Rust f32 form.",
                         "let info = ricemath_interp::smoothing::smoothing_spline_gcv(",
                         "&x, &y, None, &mut fit, &mut slopes, &mut work).unwrap();",
                         "let values = fit.into_iter().chain(slopes)",
