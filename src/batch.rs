@@ -268,3 +268,8 @@ fn walk<T: Float>(
         &value,
     )
 }
+
+#[rustfmt::skip]
+#[path = "generated/batch.rs"]
+mod forms;
+pub use forms::*;
