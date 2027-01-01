@@ -2,9 +2,9 @@
 # Gate of the Swift package: generated files are current, Swift builds without a warning, the tests
 # and the example of the page run.
 set -euo pipefail
-cd "$(dirname "$(readlink -f "$0")")/.."
 
-command -v swift >/dev/null 2>&1 || { echo "SKIPPED: Swift: swift is not installed, nothing was tested"; exit 0; }
+command -v swift >/dev/null 2>&1 || { echo "MISSING TOOL: swift" >&2; exit 1; }
+cd "$(dirname "$(readlink -f "$0")")/.."
 fail() { echo "Swift gate error: $*" >&2; exit 1; }
 
 python3 -I tools/gen_swift.py --check
