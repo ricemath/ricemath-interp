@@ -87,6 +87,38 @@ mod tests {
     use super::*;
 
     #[test]
+    fn fd_weights_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        let (mut work_f64, mut work_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(fd_weights_ratio(0_i64, &[-1_i64, 0_i64, 1_i64], 1, &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::fd_weights(0.0, &[-1.0, 0.0, 1.0], 1, &mut out_f64, &mut work_f64));
+        let big = fd_weights_ratio(9_007_199_254_740_993_i64, &[-1_i64, 0_i64, 1_i64], 1, &mut out_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x0")));
+    }
+
+    #[test]
+    fn fd_weights_all_orders_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 6], [0.0; 6]);
+        assert_eq!(fd_weights_all_orders_ratio(0_i64, &[-1_i64, 0_i64, 1_i64], 1, &mut out_f64, &mut [0.0; 64]), super::super::fd_weights_all_orders(0.0, &[-1.0, 0.0, 1.0], 1, &mut out_f64));
+        let big = fd_weights_all_orders_ratio(9_007_199_254_740_993_i64, &[-1_i64, 0_i64, 1_i64], 1, &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x0")));
+    }
+
+    #[test]
+    fn derivative_sampled_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(derivative_sampled_ratio(&[0_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 4_i64], 1, 3, &mut out_f64, &mut [0.0; 64]), super::super::derivative_sampled(&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], 1, 3, &mut out_f64));
+        let big = derivative_sampled_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 4_i64], 1, 3, &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn derivative_at_forms() {
+        assert_eq!(derivative_at_ratio(&[0_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 4_i64], (1, 2), 1, 3, &mut [0.0; 64]), super::super::derivative_at(&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], 0.5, 1, 3));
+        let big = derivative_at_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 4_i64], (1, 2), 1, 3, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
     fn noise_gain_forms() {
         assert_eq!(noise_gain_ratio(&[3_i64, 4_i64], &mut [0.0; 64]), Ok(super::super::noise_gain(&[3.0, 4.0])));
         let big = noise_gain_ratio(&[9_007_199_254_740_993_i64, 4_i64], &mut [0.0; 64]);

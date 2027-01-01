@@ -193,4 +193,87 @@ pub fn bspline_least_squares_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn bspline_basis_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(bspline_basis_ratio(&[0_i64, 0_i64, 1_i64, 1_i64], 1, (1, 2), &mut out_f64, &mut [0.0; 64]), super::super::bspline_basis(&[0.0, 0.0, 1.0, 1.0], 1, 0.5, &mut out_f64));
+        let big = bspline_basis_ratio(&[9_007_199_254_740_993_i64, 0_i64, 1_i64, 1_i64], 1, (1, 2), &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("t")));
+    }
+
+    #[test]
+    fn bspline_basis_derivs_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
+        assert_eq!(bspline_basis_derivs_ratio(&[0_i64, 0_i64, 1_i64, 1_i64], 1, (1, 2), 1, &mut out_f64, &mut [0.0; 64]), super::super::bspline_basis_derivs(&[0.0, 0.0, 1.0, 1.0], 1, 0.5, 1, &mut out_f64));
+        let big = bspline_basis_derivs_ratio(&[9_007_199_254_740_993_i64, 0_i64, 1_i64, 1_i64], 1, (1, 2), 1, &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("t")));
+    }
+
+    #[test]
+    fn bspline_value_forms() {
+        assert_eq!(bspline_value_ratio(&[0_i64, 0_i64, 1_i64, 1_i64], &[1_i64, 3_i64], 1, (1, 2), &mut [0.0; 64]), super::super::bspline_value(&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.5));
+        let big = bspline_value_ratio(&[9_007_199_254_740_993_i64, 0_i64, 1_i64, 1_i64], &[1_i64, 3_i64], 1, (1, 2), &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("t")));
+    }
+
+    #[test]
+    fn bspline_derivative_forms() {
+        assert_eq!(bspline_derivative_ratio(&[0_i64, 0_i64, 1_i64, 1_i64], &[1_i64, 3_i64], 1, (1, 2), 1, crate::Extrapolate::Error, &mut [0.0; 64]), super::super::bspline_derivative(&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.5, 1, crate::Extrapolate::Error));
+        let big = bspline_derivative_ratio(&[9_007_199_254_740_993_i64, 0_i64, 1_i64, 1_i64], &[1_i64, 3_i64], 1, (1, 2), 1, crate::Extrapolate::Error, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("t")));
+    }
+
+    #[test]
+    fn bspline_integral_forms() {
+        assert_eq!(bspline_integral_ratio(&[0_i64, 0_i64, 1_i64, 1_i64], &[1_i64, 3_i64], 1, 0_i64, 1_i64, &mut [0.0; 64]), super::super::bspline_integral(&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.0, 1.0));
+        let big = bspline_integral_ratio(&[9_007_199_254_740_993_i64, 0_i64, 1_i64, 1_i64], &[1_i64, 3_i64], 1, 0_i64, 1_i64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("t")));
+    }
+
+    #[test]
+    fn bspline_insert_knot_forms() {
+        let (mut t_out_f64, mut t_out_f32) = ([0.0; 5], [0.0; 5]);
+        let (mut c_out_f64, mut c_out_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(bspline_insert_knot_ratio(&[0_i64, 0_i64, 1_i64, 1_i64], &[1_i64, 3_i64], 1, (1, 2), &mut t_out_f64, &mut c_out_f64, &mut [0.0; 64]), super::super::bspline_insert_knot(&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.5, &mut t_out_f64, &mut c_out_f64));
+        let big = bspline_insert_knot_ratio(&[9_007_199_254_740_993_i64, 0_i64, 1_i64, 1_i64], &[1_i64, 3_i64], 1, (1, 2), &mut t_out_f64, &mut c_out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("t")));
+    }
+
+    #[test]
+    fn bspline_interpolate_knots_forms() {
+        let (mut c_f64, mut c_f32) = ([0.0; 2], [0.0; 2]);
+        let (mut work_f64, mut work_f32) = ([0.0; 10], [0.0; 10]);
+        assert_eq!(bspline_interpolate_knots_ratio(&[0_i64, 0_i64, 1_i64, 1_i64], &[0_i64, 1_i64], &[1_i64, 3_i64], 1, &mut c_f64, &mut work_f64, &mut [0.0; 64]), super::super::bspline_interpolate_knots(&[0.0, 0.0, 1.0, 1.0], &[0.0, 1.0], &[1.0, 3.0], 1, &mut c_f64, &mut work_f64));
+        let big = bspline_interpolate_knots_ratio(&[9_007_199_254_740_993_i64, 0_i64, 1_i64, 1_i64], &[0_i64, 1_i64], &[1_i64, 3_i64], 1, &mut c_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("t")));
+    }
+
+    #[test]
+    fn bspline_interpolate_forms() {
+        let (mut t_f64, mut t_f32) = ([0.0; 4], [0.0; 4]);
+        let (mut c_f64, mut c_f32) = ([0.0; 2], [0.0; 2]);
+        let (mut work_f64, mut work_f32) = ([0.0; 10], [0.0; 10]);
+        assert_eq!(bspline_interpolate_ratio(&[0_i64, 1_i64], &[1_i64, 3_i64], 1, &mut t_f64, &mut c_f64, &mut work_f64, &mut [0.0; 64]), super::super::bspline_interpolate(&[0.0, 1.0], &[1.0, 3.0], 1, &mut t_f64, &mut c_f64, &mut work_f64));
+        let big = bspline_interpolate_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[1_i64, 3_i64], 1, &mut t_f64, &mut c_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn bspline_interpolate_end_forms() {
+        let (mut t_f64, mut t_f32) = ([0.0; 4], [0.0; 4]);
+        let (mut c_f64, mut c_f32) = ([0.0; 2], [0.0; 2]);
+        let (mut work_f64, mut work_f32) = ([0.0; 10], [0.0; 10]);
+        assert_eq!(bspline_interpolate_end_ratio(&[0_i64, 1_i64], &[1_i64, 3_i64], 1, crate::bspline::BsplineEnd::NotAKnot, &mut t_f64, &mut c_f64, &mut work_f64, &mut [0.0; 64]), super::super::bspline_interpolate_end(&[0.0, 1.0], &[1.0, 3.0], 1, crate::bspline::BsplineEnd::NotAKnot, &mut t_f64, &mut c_f64, &mut work_f64));
+        let big = bspline_interpolate_end_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[1_i64, 3_i64], 1, crate::bspline::BsplineEnd::NotAKnot, &mut t_f64, &mut c_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn bspline_least_squares_forms() {
+        let (mut c_f64, mut c_f32) = ([0.0; 2], [0.0; 2]);
+        let (mut work_f64, mut work_f32) = ([0.0; 10], [0.0; 10]);
+        assert_eq!(bspline_least_squares_ratio(&[0_i64, 0_i64, 1_i64, 1_i64], &[(0, 1), (1, 2), (1, 1)], &[1_i64, 2_i64, 3_i64], 1, &mut c_f64, &mut work_f64, &mut [0.0; 64]), super::super::bspline_least_squares(&[0.0, 0.0, 1.0, 1.0], &[0.0, 0.5, 1.0], &[1.0, 2.0, 3.0], 1, &mut c_f64, &mut work_f64));
+        let big = bspline_least_squares_ratio(&[9_007_199_254_740_993_i64, 0_i64, 1_i64, 1_i64], &[(0, 1), (1, 2), (1, 1)], &[1_i64, 2_i64, 3_i64], 1, &mut c_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("t")));
+    }
 }
