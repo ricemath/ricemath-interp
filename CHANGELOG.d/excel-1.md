@@ -1,0 +1,1 @@
+- Account for seven C buffer-length helpers in Excel coverage: worksheet calls manage workspace and return complete spill arrays. Add the Excel README and a regression check for the documented exclusions.

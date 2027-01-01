@@ -1,7 +1,6 @@
 # Functions of the C header that this language does not have yet. Write them; add no line.
 aaa_eval_f32
 aaa_fit_f32
-aaa_work_len
 akima_slopes_f32
 akima_u_f32
 akima_u_xq_f32
@@ -20,7 +19,6 @@ bspline_interpolate_f32
 bspline_interpolate_knots_f32
 bspline_least_squares_f32
 bspline_value_f32
-bspline_work_len
 check_grid_f32
 check_values_f32
 covariance_between_cubic_f32
@@ -61,15 +59,10 @@ pchip_slopes_f32
 pchip_u_f32
 pchip_u_xq_f32
 periodic_spline_slopes_f32
-rbf_coef_len
 rbf_fit_f32
-rbf_tail_len
 rbf_value_f32
-rbf_work_len
 smoothing_spline_gcv_f32
 smoothing_spline_lambda_f32
 smoothing_spline_sse_f32
-smoothing_spline_work_len
 tricubic_f32
 tricubic_slopes_f32
-tricubic_slopes_len
