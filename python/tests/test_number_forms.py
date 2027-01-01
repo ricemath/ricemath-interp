@@ -13,7 +13,6 @@ from pathlib import Path
 
 import pyrmathinterp as rm
 import pytest
-
 from pyrmathinterp._number_forms_generated import C_FORMS, PLANS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -206,8 +205,10 @@ def test_numpy_import_after_package():
         [
             sys.executable,
             "-c",
-            "import pyrmathinterp as rm; import numpy as np; "
-            "assert rm.find_interval(np.array([0, 1, 3], dtype=np.float32), np.float32(1.5)) == 1",
+            (
+                "import pyrmathinterp as rm; import numpy as np; "
+                "assert rm.find_interval(np.array([0, 1, 3], dtype=np.float32), np.float32(1.5)) == 1"
+            ),
         ],
         env=env,
         check=True,

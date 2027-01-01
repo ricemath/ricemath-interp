@@ -144,12 +144,17 @@ def _wrap(name, plain, single, real, forms, *, explicit=False):
             return single(*args, **kwargs)
         return plain(*args, **kwargs)
 
-    function.__signature__ = signature
     # String annotations belong to the original module, not the dispatcher module.
     if hasattr(plain, "__globals__"):
-        function.__annotations__ = typing.get_type_hints(
-            plain,
-            globalns={**plain.__globals__, "Sequence": Sequence, "Callable": Callable},
+        function.__annotations__.update(
+            typing.get_type_hints(
+                plain,
+                globalns={
+                    **plain.__globals__,
+                    "Sequence": Sequence,
+                    "Callable": Callable,
+                },
+            )
         )
     return function
 
