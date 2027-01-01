@@ -7,7 +7,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// Pointers to the exported C functions; `#[used]` keeps the static, so the functions.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 145] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 151] = [
     AtomicPtr::new(ricemath_interp_capi::rm_interp_aaa_eval as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_aaa_eval_f32 as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_aaa_fit as *mut ()),
@@ -52,8 +52,12 @@ pub(crate) static KEEP: [AtomicPtr<()>; 145] = [
     AtomicPtr::new(ricemath_interp_capi::rm_interp_bspline_work_len as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_check_grid as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_check_grid_f32 as *mut ()),
+    AtomicPtr::new(ricemath_interp_capi::rm_interp_check_grid_i64 as *mut ()),
+    AtomicPtr::new(ricemath_interp_capi::rm_interp_check_grid_ratio as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_check_values as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_check_values_f32 as *mut ()),
+    AtomicPtr::new(ricemath_interp_capi::rm_interp_check_values_i64 as *mut ()),
+    AtomicPtr::new(ricemath_interp_capi::rm_interp_check_values_ratio as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_covariance_between_cubic as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_covariance_between_cubic_f32 as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_covariance_between_linear as *mut ()),
@@ -90,6 +94,8 @@ pub(crate) static KEEP: [AtomicPtr<()>; 145] = [
     AtomicPtr::new(ricemath_interp_capi::rm_interp_fd_weights_f32 as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_find_interval as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_find_interval_f32 as *mut ()),
+    AtomicPtr::new(ricemath_interp_capi::rm_interp_find_interval_i64 as *mut ()),
+    AtomicPtr::new(ricemath_interp_capi::rm_interp_find_interval_ratio as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_floater_hormann as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_floater_hormann_f32 as *mut ()),
     AtomicPtr::new(ricemath_interp_capi::rm_interp_floater_hormann_weights as *mut ()),
