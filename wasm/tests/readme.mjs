@@ -139,3 +139,11 @@ test('the examples of every function print the output of their comments', () => 
   assert.ok(expected.length >= FUNCTIONS.length, 'too few expected outputs');
   assert.deepEqual(run(code), expected);
 });
+
+
+test('the number type examples print the output of their comments', () => {
+  const code = jsBlocks(section('## Number types')).flat();
+  const expected = expectedOutput(code);
+  assert.equal(expected.length, 4);
+  assert.deepEqual(run(code), expected);
+});

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { coverage } from './number-form-coverage.mjs';
+import { coverage, examples } from './number-form-coverage.mjs';
 import { load, InterpError } from '../js/interp.js';
 
 const root = new URL('../../', import.meta.url);
@@ -91,4 +91,31 @@ test('Given ratios near binary64 midpoints, When converted, Then rounding is onc
   assert.equal(converted, 1 + 2 ** -52);
   probe.checkValuesRatio([{ num: 1n, den: -(2n ** 63n) }]);
   assert.equal(converted, -(2 ** -63));
+});
+
+// Check all shared examples, including arrays and structures, through the existing f32 namespace.
+test('Given each single precision form, When its shared example runs, Then it agrees with the plain function', () => {
+  const rounded = (value) => {
+    if (typeof value === 'number') return Math.fround(value);
+    if (Array.isArray(value)) return value.map(rounded);
+    return value;
+  };
+  const flatten = (value) => {
+    if (typeof value === 'number') return [value];
+    if (value === undefined || typeof value === 'boolean') return [];
+    return Object.values(value).flatMap(flatten);
+  };
+  for (const [method, args] of Object.entries(examples)) {
+    const actual = flatten(m.f32[method](...args));
+    const expected = flatten(m.f64[method](...args.map(rounded)));
+    assert.equal(actual.length, expected.length, method);
+    for (let i = 0; i < actual.length; i++) {
+      assert.equal(actual[i], Math.fround(actual[i]), `${method}: single precision result`);
+      const scale = Math.max(1, Math.abs(expected[i]));
+      assert.ok(Math.abs(actual[i] - expected[i]) <= 64 * 2 ** -23 * scale,
+        `${method}[${i}]: ${actual[i]} versus ${expected[i]}`);
+    }
+  }
+  assert.equal(Object.keys(examples).length,
+    Object.entries(coverage).filter(([key, entry]) => key.endsWith('.f32') && entry.method).length);
 });
