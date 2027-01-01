@@ -42,18 +42,18 @@ periodic	periodic_spline_slopes	yes	-	-	uncertain: to do; ratio: generated tests
 rational	floater_hormann_weights	yes	-	-	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
 rational	barycentric_rational_eval	yes	-	-	the present C signature has no caller-owned buffer for converting real arrays or descriptors
 rational	barycentric_rational_derivative	yes	-	-	the present C signature has no caller-owned buffer for converting real arrays or descriptors
-rational	floater_hormann	yes	-	-	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+rational	floater_hormann	yes	-	-	uncertain: list input, use Monte Carlo of the caller; ratio: generated tests leave unused mutable f32 buffers under -D warnings
 scattered	rbf_tail_len	-	-	-	no real number
 scattered	rbf_coef_len	-	-	-	no real number
 scattered	rbf_work_len	-	-	-	no real number
-scattered	rbf_fit	yes	-	-	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+scattered	rbf_fit	yes	-	-	uncertain: list input, use Monte Carlo of the caller; ratio: generated tests leave unused mutable f32 buffers under -D warnings
 scattered	rbf_value	yes	-	-	the present C signature has no caller-owned buffer for converting real arrays or descriptors
 scattered	idw_value	yes	-	-	the present C signature has no caller-owned buffer for converting real arrays or descriptors
 simd/mod	force_scalar	-	-	-	no real number
 simd/mod	batch_kernel	-	-	-	no real number
 smoothing	smoothing_spline_work_len	-	-	-	no real number
-smoothing	smoothing_spline_lambda	yes	-	-	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
-smoothing	smoothing_spline_sse	yes	-	-	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+smoothing	smoothing_spline_lambda	yes	-	-	uncertain: list input, use Monte Carlo of the caller; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+smoothing	smoothing_spline_sse	yes	-	-	uncertain: list input, use Monte Carlo of the caller; ratio: generated tests leave unused mutable f32 buffers under -D warnings
 smoothing	smoothing_spline_gcv	yes	-	-	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
 spline	cubic_spline_slopes	yes	-	-	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
 uncertain	influence_weights_linear	yes	-	-	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
