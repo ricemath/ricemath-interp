@@ -100,7 +100,9 @@ def argument(param: str, types: dict, precision: str) -> str:
     return name
 
 
-def example_call(function: Function, row: dict, params: list[str], precision: str) -> str:
+def example_call(
+    function: Function, row: dict, params: list[str], precision: str
+) -> str:
     """Return one precision's call and all observable numeric outputs."""
     lines, types = declarations(function, row["example"], precision)
     suffix = "_f32" if precision == "f32" else ""
