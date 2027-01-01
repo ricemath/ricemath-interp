@@ -1032,3 +1032,8 @@ pub fn akima_u_xq<T: Float>(
 ) -> Result<(T, T, bool), Error> {
     rule_u(Rule::Akima, x, y, u_y, xq, u_xq, work)
 }
+
+#[rustfmt::skip]
+#[path = "generated/uncertain.rs"]
+mod forms;
+pub use forms::*;

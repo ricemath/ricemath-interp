@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+floater_hormann_weights	yes	native	-	rounded	yes		?	?
+barycentric_rational_eval	yes	native	-	rounded	yes		?	?
+barycentric_rational_derivative	yes	native	-	rounded	yes		?	?
+floater_hormann	yes	native	-	rounded	yes		?	?

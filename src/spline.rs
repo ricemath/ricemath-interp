@@ -229,3 +229,8 @@ fn row<T: Float>(x: &[T], y: &[T], end: EndCondition<T>, i: usize) -> Result<(T,
         }
     })
 }
+
+#[rustfmt::skip]
+#[path = "generated/spline.rs"]
+mod forms;
+pub use forms::*;

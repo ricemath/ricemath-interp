@@ -1,0 +1,8 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+linear_nd	yes	native	-	rounded	yes		?	?
+linear_nd_grad	yes	native	-	rounded	yes		?	?
+linear3	yes	native	-	rounded	yes		?	?
+nearest_nd	yes	native	-	rounded	yes		?	?
+tricubic_slopes_len	-	-	-	-	-			no real number
+tricubic_slopes	yes	native	-	rounded	yes		?	?
+tricubic	yes	native	-	rounded	yes		?	?

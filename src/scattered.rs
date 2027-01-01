@@ -682,3 +682,8 @@ pub fn idw_value<T: Float>(
     }
     crate::error::finite("value", num / den)
 }
+
+#[rustfmt::skip]
+#[path = "generated/scattered.rs"]
+mod forms;
+pub use forms::*;

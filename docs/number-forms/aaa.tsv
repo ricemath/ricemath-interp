@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+aaa_work_len	-	-	-	-	-			no real number
+aaa_fit	yes	native	-	rounded	yes		?	uncertain: the result is not a real number
+aaa_eval	yes	native	-	rounded	yes		&[1.0_f64, 5.0, 1.0], 3.0	?

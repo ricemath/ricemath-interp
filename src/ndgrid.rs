@@ -716,3 +716,8 @@ pub fn tricubic<T: Float>(
     all_finite("value", &result)?;
     Ok(result)
 }
+
+#[rustfmt::skip]
+#[path = "generated/ndgrid.rs"]
+mod forms;
+pub use forms::*;

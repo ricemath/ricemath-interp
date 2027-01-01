@@ -271,6 +271,11 @@ pub(crate) fn get_mut<T, I: core::slice::SliceIndex<[T]>>(
     })
 }
 
+#[rustfmt::skip]
+#[path = "generated/grid.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::{Extrapolate, check_grid, check_values, find_interval, locate};

@@ -501,3 +501,8 @@ pub fn aaa_eval<T: Float>(out: &[T], x: T) -> Result<T, Error> {
         Err(Error::OutOfRange { name: "value" })
     }
 }
+
+#[rustfmt::skip]
+#[path = "generated/aaa.rs"]
+mod forms;
+pub use forms::*;

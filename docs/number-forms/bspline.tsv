@@ -1,0 +1,12 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+bspline_work_len	-	-	-	-	-			no real number
+bspline_basis	yes	native	-	rounded	yes		?	uncertain: the result is not a real number
+bspline_basis_derivs	yes	native	-	rounded	yes		?	uncertain: the result is not a real number
+bspline_value	yes	native	-	rounded	yes		?	?
+bspline_derivative	yes	native	-	rounded	yes		?	?
+bspline_integral	yes	native	-	rounded	yes		?	?
+bspline_insert_knot	yes	native	-	rounded	yes		?	?
+bspline_interpolate_knots	yes	native	-	rounded	yes		?	?
+bspline_interpolate	yes	native	-	rounded	yes		?	?
+bspline_interpolate_end	yes	native	-	rounded	yes		?	?
+bspline_least_squares	yes	native	-	rounded	yes		?	?

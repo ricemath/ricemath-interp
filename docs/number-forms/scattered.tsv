@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+rbf_tail_len	-	-	-	-	-			no real number
+rbf_coef_len	-	-	-	-	-			no real number
+rbf_work_len	-	-	-	-	-			no real number
+rbf_fit	yes	native	-	rounded	yes		?	?
+rbf_value	yes	native	-	rounded	yes		?	?
+idw_value	yes	native	-	rounded	yes		?	?

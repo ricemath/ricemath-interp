@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+fd_weights	yes	native	-	rounded	yes		?	?
+fd_weights_all_orders	yes	native	-	rounded	yes		?	?
+fd_stencil_uniform	-	native	-	-	-			no real number
+derivative_sampled	yes	native	yes	rounded	yes		?	
+derivative_at	yes	native	yes	rounded	yes		?	
+noise_gain	yes	native	-	rounded	yes		&[3.0_f64, 4.0]	?

@@ -112,3 +112,8 @@ pub fn bilinear<T: Float>(
         finite("value", dy)?,
     ])
 }
+
+#[rustfmt::skip]
+#[path = "generated/bilinear.rs"]
+mod forms;
+pub use forms::*;
