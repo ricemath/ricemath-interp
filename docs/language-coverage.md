@@ -209,6 +209,7 @@ The language packages use the functions declared in the C headers. Some use anot
 | java | `tricubic_slopes_f32` | the name is `tricubic_slopes` in the native dispatcher for the `float[]` overload; `Call.run` appends `_f32`. |
 | matlab | `aaa_eval_f32` | the name is `aaa_eval` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `aaa_fit_f32` | the name is `aaa_fit` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
+| matlab | `aaa_work_len` | The MEX gateway calls this helper and allocates the AAA work buffer internally; MATLAB callers supply no work slice. |
 | matlab | `akima_slopes_f32` | the name is `akima_slopes` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `akima_u_f32` | the name is `akima_u` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `akima_u_xq_f32` | the name is `akima_u_xq` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
@@ -227,6 +228,7 @@ The language packages use the functions declared in the C headers. Some use anot
 | matlab | `bspline_interpolate_knots_f32` | the name is `bspline_interpolate_knots` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `bspline_least_squares_f32` | the name is `bspline_least_squares` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `bspline_value_f32` | the name is `bspline_value` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
+| matlab | `bspline_work_len` | The MEX gateway calls this helper and allocates B-spline work buffers internally; MATLAB callers supply no work slice. |
 | matlab | `check_values_f32` | the name is `check_values` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `covariance_between_cubic_f32` | the name is `covariance_between_cubic` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `covariance_between_linear_f32` | the name is `covariance_between_linear` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
@@ -266,13 +268,18 @@ The language packages use the functions declared in the C headers. Some use anot
 | matlab | `pchip_u_f32` | the name is `pchip_u` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `pchip_u_xq_f32` | the name is `pchip_u_xq` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `periodic_spline_slopes_f32` | the name is `periodic_spline_slopes` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
+| matlab | `rbf_coef_len` | The MEX gateway calls this helper and allocates the complete RBF coefficient vector returned by `rbf_fit`; MATLAB callers supply no output buffer. |
 | matlab | `rbf_fit_f32` | the name is `rbf_fit` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
+| matlab | `rbf_tail_len` | The MEX gateway allocates the complete RBF coefficient vector using `rm_interp_rbf_coef_len`, including the polynomial tail; MATLAB callers supply no separate tail buffer. |
 | matlab | `rbf_value_f32` | the name is `rbf_value` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
+| matlab | `rbf_work_len` | The MEX gateway calls this helper and allocates the RBF fit work buffer internally; MATLAB callers supply no work slice. |
 | matlab | `smoothing_spline_gcv_f32` | the name is `smoothing_spline_gcv` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `smoothing_spline_lambda_f32` | the name is `smoothing_spline_lambda` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `smoothing_spline_sse_f32` | the name is `smoothing_spline_sse` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
+| matlab | `smoothing_spline_work_len` | The MEX gateway calls this helper and allocates smoothing-spline work buffers internally; MATLAB callers supply no work slice. |
 | matlab | `tricubic_f32` | the name is `tricubic` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `tricubic_slopes_f32` | the name is `tricubic_slopes` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
+| matlab | `tricubic_slopes_len` | The MEX gateway calls this helper and allocates the slopes vector returned by `tricubic_slopes`; MATLAB callers supply no output buffer. |
 | perl | `aaa_eval_f32` | the name is `aaa_eval_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
 | perl | `aaa_fit_f32` | the name is `aaa_fit_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
 | perl | `akima_u_f32` | the name is `akima_u_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |

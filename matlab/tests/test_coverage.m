@@ -9,7 +9,7 @@
 %!   prefix = ['| matlab | `' names{k} '` | '];
 %!   rows = strsplit(table, sprintf('\n'));
 %!   found = rows(strncmp(rows, prefix, numel(prefix)));
-%!   assert(numel(found), 1, ['expected one MATLAB exclusion for ' names{k}]);
+%!   assert(numel(found) == 1, ['expected one MATLAB exclusion for ' names{k}]);
 %!   assert(~isempty(strfind(found{1}, 'gateway')), 'exclusion must explain buffer ownership');
 %!   assert(~isempty(strfind(document, ['`' names{k} '`'])), 'language page must name the helper');
 %! end
