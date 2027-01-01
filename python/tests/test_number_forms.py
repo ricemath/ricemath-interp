@@ -28,7 +28,9 @@ def _example(row):
     text = re.sub(r"_(f64|f32)", "", text).replace("&", "")
     text = re.sub(r"\[([^\[\]]+); (\d+)\]", r"[\1] * \2", text)
     text = re.sub(r"\b(?:Extrapolate|Outside)::Error", "0", text)
-    text = text.replace("EndCondition::Natural", "1").replace("BsplineEnd::NotAKnot", "0")
+    text = text.replace("EndCondition::Natural", "1").replace(
+        "BsplineEnd::NotAKnot", "0"
+    )
     text = text.replace("Kernel::Cubic", "1")
     # Expand Rust's repeated array syntax before literal_eval; no code is executed.
     text = re.sub(
@@ -81,8 +83,14 @@ def test_registry_coverage(row):
 
 
 @pytest.mark.parametrize(
-    "row", [row for row in ROWS if row["function"] in PLANS
-            and PLANS[row["function"]][0] and row["example"] not in ("", "-")],
+    "row",
+    [
+        row
+        for row in ROWS
+        if row["function"] in PLANS
+        and PLANS[row["function"]][0]
+        and row["example"] not in ("", "-")
+    ],
     ids=lambda row: row["function"],
 )
 def test_each_form_example(row):
@@ -103,10 +111,16 @@ def test_each_form_example(row):
         assert _bits(function(**converted)) == _bits(expected)
     if "_ratio" in forms:
         for convert in (Fraction, int):
-            converted = {key: _map(value, convert) if key in real else value
-                         for key, value in bound.arguments.items()}
-            expected = function(**{key: _map(value, float) if key in real else value
-                                   for key, value in converted.items()})
+            converted = {
+                key: _map(value, convert) if key in real else value
+                for key, value in bound.arguments.items()
+            }
+            expected = function(
+                **{
+                    key: _map(value, float) if key in real else value
+                    for key, value in converted.items()
+                }
+            )
             assert function(**converted) == expected
 
 
@@ -114,8 +128,14 @@ def test_import_does_not_load_numpy():
     """Given no numpy import, when the package is imported, then numpy remains unloaded."""
     env = dict(os.environ, PYTHONPATH=str(ROOT / "python"))
     subprocess.run(
-        [sys.executable, "-c", "import sys; import pyrmathinterp; assert 'numpy' not in sys.modules"],
-        env=env, check=True, timeout=20,
+        [
+            sys.executable,
+            "-c",
+            "import sys; import pyrmathinterp; assert 'numpy' not in sys.modules",
+        ],
+        env=env,
+        check=True,
+        timeout=20,
     )
 
 
@@ -159,13 +179,19 @@ def test_fraction_range_and_missing_form():
     with pytest.raises(OverflowError):
         rm.check_values([Fraction(1, 2**63)])
     with pytest.raises(TypeError, match="not in the C library"):
-        rm.bspline_value([Fraction(0), Fraction(0), Fraction(1), Fraction(1)],
-                         [Fraction(1), Fraction(3)], 1, Fraction(1, 2))
+        rm.bspline_value(
+            [Fraction(0), Fraction(0), Fraction(1), Fraction(1)],
+            [Fraction(1), Fraction(3)],
+            1,
+            Fraction(1, 2),
+        )
 
 
 def test_control_only_single_precision_form():
     """Given integer control arguments, when explicitly requested, then f32 still works."""
-    assert rm.fd_stencil_uniform_f32(1, 2, 0) == pytest.approx(rm.fd_stencil_uniform(1, 2, 0))
+    assert rm.fd_stencil_uniform_f32(1, 2, 0) == pytest.approx(
+        rm.fd_stencil_uniform(1, 2, 0)
+    )
 
 
 def test_existing_names_only():
@@ -177,9 +203,15 @@ def test_numpy_import_after_package():
     """Given a later numpy import, when float32 data arrive, then dispatch still works."""
     env = dict(os.environ, PYTHONPATH=str(ROOT / "python"))
     subprocess.run(
-        [sys.executable, "-c", "import pyrmathinterp as rm; import numpy as np; "
-         "assert rm.find_interval(np.array([0, 1, 3], dtype=np.float32), np.float32(1.5)) == 1"],
-        env=env, check=True, timeout=20,
+        [
+            sys.executable,
+            "-c",
+            "import pyrmathinterp as rm; import numpy as np; "
+            "assert rm.find_interval(np.array([0, 1, 3], dtype=np.float32), np.float32(1.5)) == 1",
+        ],
+        env=env,
+        check=True,
+        timeout=20,
     )
 
 
@@ -191,7 +223,9 @@ def test_large_integer_is_rejected() -> None:
 
 def test_fraction_grid() -> None:
     """Given ratios, when the interval is requested, then the C ratio form is used."""
-    assert rm.find_interval([Fraction(0), Fraction(1), Fraction(3)], Fraction(3, 2)) == 1
+    assert (
+        rm.find_interval([Fraction(0), Fraction(1), Fraction(3)], Fraction(3, 2)) == 1
+    )
 
 
 def test_boolean_is_rejected() -> None:
