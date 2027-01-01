@@ -57,6 +57,76 @@ public final class Interp {
         return Native.callString("rm_interp_status_name", status);
     }
 
+    // ---- buffer lengths ----
+
+    /**
+     * Length of the work array for B-spline fits.
+     *
+     * @param nCoef the coefficient count, as an unsigned long
+     * @param k the degree, as an unsigned long
+     * @return the unsigned C size as a long; -1 on overflow
+     */
+    public static long bsplineWorkLen(long nCoef, long k) {
+        return Native.callLong("rm_interp_bspline_work_len", nCoef, k);
+    }
+
+    /**
+     * Length of the work array for smoothing splines.
+     *
+     * @param n the point count, as an unsigned long
+     * @return the unsigned C size as a long; -1 on overflow
+     */
+    public static long smoothingSplineWorkLen(long n) {
+        return Native.callLong("rm_interp_smoothing_spline_work_len", n);
+    }
+
+    /**
+     * Number of slope values for a tricubic grid.
+     *
+     * @param nx the x axis length, as an unsigned long
+     * @param ny the y axis length, as an unsigned long
+     * @param nw the third axis length, as an unsigned long
+     * @return the unsigned C size as a long; -1 on overflow
+     */
+    public static long tricubicSlopesLen(long nx, long ny, long nw) {
+        return Native.callLong("rm_interp_tricubic_slopes_len", nx, ny, nw);
+    }
+
+    /**
+     * Number of polynomial tail coefficients for an RBF kernel.
+     *
+     * @param kernel the kernel
+     * @param dim the dimension, as an unsigned long
+     * @return the unsigned C size as a long; -1 on overflow
+     */
+    public static long rbfTailLen(RbfKernel kernel, long dim) {
+        return Native.callLong("rm_interp_rbf_tail_len", kernel.value, dim);
+    }
+
+    /**
+     * Number of coefficients for an RBF fit, including the polynomial tail.
+     *
+     * @param kernel the kernel
+     * @param dim the dimension, as an unsigned long
+     * @param n the point count, as an unsigned long
+     * @return the unsigned C size as a long; -1 on overflow
+     */
+    public static long rbfCoefLen(RbfKernel kernel, long dim, long n) {
+        return Native.callLong("rm_interp_rbf_coef_len", kernel.value, dim, n);
+    }
+
+    /**
+     * Length of the work array for an RBF fit.
+     *
+     * @param kernel the kernel
+     * @param dim the dimension, as an unsigned long
+     * @param n the point count, as an unsigned long
+     * @return the unsigned C size as a long; -1 on overflow
+     */
+    public static long rbfWorkLen(RbfKernel kernel, long dim, long n) {
+        return Native.callLong("rm_interp_rbf_work_len", kernel.value, dim, n);
+    }
+
     // ---- slopes ----
 
     private static Object slopes(String fn, Object x, Object y, int work, End end) {
