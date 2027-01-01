@@ -855,6 +855,8 @@ assert_eq!(out, [0.75, 0.25, -1.0, 1.0]);
 
 #### bspline_work_len
 
+Java has `Interp.bsplineWorkLen(nCoef, k)` for this size. The result holds the unsigned C size in a Java `long`, with `-1L` on overflow.
+
 **In plain words:** Tells how long the work buffer of the fitting functions must be.
 
 **More detail:** It is `n * (3k + 2)` for `n` coefficients and degree `k`.
@@ -977,6 +979,8 @@ assert!(r.lambda() > 0.0 && r.edf() < 7.0);
 ```
 
 #### smoothing_spline_work_len
+
+Java has `Interp.smoothingSplineWorkLen(n)` for this size. The result holds the unsigned C size in a Java `long`, with `-1L` on overflow.
 
 **In plain words:** Tells you how long the work buffer of the smoothing splines must be.
 
@@ -1290,7 +1294,7 @@ assert!((r[0] - 2.5).abs() < 1e-12);
 
 These functions are in the module `ricemath_interp::scattered`. They give a smooth surface through points that do not lie on a grid, in 1, 2 or 3 dimensions. Use `use ricemath_interp::scattered::{...}`. Fit once with `rbf_fit`, then call `rbf_value` for each point. `idw_value` needs no fit. The choice `Kernel` is `ThinPlate`, `Cubic`, `Gaussian` or `Multiquadric`.
 
-Java also has `Interp.rbfTailLen(kernel, dim)`, `Interp.rbfCoefLen(kernel, dim, n)` and `Interp.rbfWorkLen(kernel, dim, n)` for the RBF buffer sizes. `Interp.bsplineWorkLen(nCoef, k)` and `Interp.smoothingSplineWorkLen(n)` give the spline work sizes. These helpers return an unsigned C size in a Java `long`, with `-1L` on overflow.
+Java also has `Interp.rbfTailLen(kernel, dim)`, `Interp.rbfCoefLen(kernel, dim, n)` and `Interp.rbfWorkLen(kernel, dim, n)` for the RBF buffer sizes. These helpers return an unsigned C size in a Java `long`, with `-1L` on overflow.
 
 The same functions are in the C library (`rm_interp_rbf_fit`, `rm_interp_rbf_value`, `rm_interp_idw_value`), C#, Java, Python, Go (`RBFFit`, `RBFValue`, `IDWValue`), Ada (package `Ricemath_Interp.Scattered`), JavaScript (`rbfFit`, `rbfValue`, `idwValue`) and Excel (`RBF_FIT`, `RBF_VALUE`, `IDW_VALUE`). JavaScript and Excel have no `rbf_tail_len`, `rbf_coef_len` or `rbf_work_len`: the fit gives the right number of coefficients. Their fit takes at most 4096 points. See the page of each language.
 
