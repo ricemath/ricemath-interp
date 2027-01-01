@@ -2,9 +2,9 @@
 use ricemath_interp_capi as c;
 #[test]
 fn aaa_fit_shared_example() {
-    let (single, single_counts) = {
-        let mut z: [f32; _] = [0.0, 1.0, 2.0];
-        let mut f: [f32; _] = [1.0, 2.0, 3.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let z: [f32; _] = [0.0, 1.0, 2.0];
+        let f: [f32; _] = [1.0, 2.0, 3.0];
         let tolerance: f32 = 0.001;
         let max_degree = 2;
         let mut out: [f32; _] = [0.0; 6];
@@ -33,9 +33,9 @@ fn aaa_fit_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![i32::try_from(m).unwrap()])
     };
-    let (double, double_counts) = {
-        let mut z: [f64; _] = [0.0, 1.0, 2.0];
-        let mut f: [f64; _] = [1.0, 2.0, 3.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let z: [f64; _] = [0.0, 1.0, 2.0];
+        let f: [f64; _] = [1.0, 2.0, 3.0];
         let tolerance: f64 = 0.001;
         let max_degree = 2;
         let mut out: [f64; _] = [0.0; 6];
@@ -75,8 +75,8 @@ fn aaa_fit_shared_example() {
 }
 #[test]
 fn aaa_eval_shared_example() {
-    let (single, single_counts) = {
-        let mut fit: [f32; _] = [1.0, 5.0, 1.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let fit: [f32; _] = [1.0, 5.0, 1.0];
         let x: f32 = 3.0;
         let mut out = [0_f32; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -96,8 +96,8 @@ fn aaa_eval_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut fit: [f64; _] = [1.0, 5.0, 1.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let fit: [f64; _] = [1.0, 5.0, 1.0];
         let x: f64 = 3.0;
         let mut out = [0_f64; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -128,9 +128,9 @@ fn aaa_eval_shared_example() {
 }
 #[test]
 fn akima_slopes_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [0.0, 1.0, 4.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [0.0, 1.0, 4.0];
         let mut d: [f32; _] = [0.0; 3];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -149,9 +149,9 @@ fn akima_slopes_shared_example() {
         values.extend(d.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [0.0, 1.0, 4.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [0.0, 1.0, 4.0];
         let mut d: [f64; _] = [0.0; 3];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -181,9 +181,9 @@ fn akima_slopes_shared_example() {
 }
 #[test]
 fn makima_slopes_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [0.0, 1.0, 4.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [0.0, 1.0, 4.0];
         let mut d: [f32; _] = [0.0; 3];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -202,9 +202,9 @@ fn makima_slopes_shared_example() {
         values.extend(d.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [0.0, 1.0, 4.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [0.0, 1.0, 4.0];
         let mut d: [f64; _] = [0.0; 3];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -234,10 +234,10 @@ fn makima_slopes_shared_example() {
 }
 #[test]
 fn bicubic_slopes_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [0.0, 1.0];
-        let mut z: [f32; _] = [0.0, 1.0, 1.0, 2.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [0.0, 1.0];
+        let z: [f32; _] = [0.0, 1.0, 1.0, 2.0];
         let mut work: [f32; _] = [0.0; 6];
         let mut slopes: [f32; _] = [0.0; 12];
         let grid = c::RmInterpGrid2::<f32> {
@@ -263,10 +263,10 @@ fn bicubic_slopes_shared_example() {
         values.extend(slopes.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [0.0, 1.0];
-        let mut z: [f64; _] = [0.0, 1.0, 1.0, 2.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [0.0, 1.0];
+        let z: [f64; _] = [0.0, 1.0, 1.0, 2.0];
         let mut work: [f64; _] = [0.0; 6];
         let mut slopes: [f64; _] = [0.0; 12];
         let grid = c::RmInterpGrid2::<f64> {
@@ -303,12 +303,12 @@ fn bicubic_slopes_shared_example() {
 }
 #[test]
 fn bicubic_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [0.0, 1.0];
-        let mut z: [f32; _] = [0.0, 0.0, 0.0, 0.0];
-        let mut slopes: [f32; _] = [0.0; 12];
-        let mut p: [f32; _] = [0.5, 0.5];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [0.0, 1.0];
+        let z: [f32; _] = [0.0, 0.0, 0.0, 0.0];
+        let slopes: [f32; _] = [0.0; 12];
+        let p: [f32; _] = [0.5, 0.5];
         let grid = c::RmInterpGrid2::<f32> {
             x: x.as_ptr(),
             nx: x.len(),
@@ -338,12 +338,12 @@ fn bicubic_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [0.0, 1.0];
-        let mut z: [f64; _] = [0.0, 0.0, 0.0, 0.0];
-        let mut slopes: [f64; _] = [0.0; 12];
-        let mut p: [f64; _] = [0.5, 0.5];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [0.0, 1.0];
+        let z: [f64; _] = [0.0, 0.0, 0.0, 0.0];
+        let slopes: [f64; _] = [0.0; 12];
+        let p: [f64; _] = [0.5, 0.5];
         let grid = c::RmInterpGrid2::<f64> {
             x: x.as_ptr(),
             nx: x.len(),
@@ -384,11 +384,11 @@ fn bicubic_shared_example() {
 }
 #[test]
 fn bilinear_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [0.0, 1.0];
-        let mut z: [f32; _] = [0.0, 1.0, 1.0, 2.0];
-        let mut p: [f32; _] = [0.5, 0.5];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [0.0, 1.0];
+        let z: [f32; _] = [0.0, 1.0, 1.0, 2.0];
+        let p: [f32; _] = [0.5, 0.5];
         let grid = c::RmInterpGrid2::<f32> {
             x: x.as_ptr(),
             nx: x.len(),
@@ -417,11 +417,11 @@ fn bilinear_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [0.0, 1.0];
-        let mut z: [f64; _] = [0.0, 1.0, 1.0, 2.0];
-        let mut p: [f64; _] = [0.5, 0.5];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [0.0, 1.0];
+        let z: [f64; _] = [0.0, 1.0, 1.0, 2.0];
+        let p: [f64; _] = [0.5, 0.5];
         let grid = c::RmInterpGrid2::<f64> {
             x: x.as_ptr(),
             nx: x.len(),
@@ -461,8 +461,8 @@ fn bilinear_shared_example() {
 }
 #[test]
 fn bspline_basis_shared_example() {
-    let (single, single_counts) = {
-        let mut t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
         let k = 1;
         let x: f32 = 0.5;
         let mut out: [f32; _] = [0.0; 2];
@@ -487,8 +487,8 @@ fn bspline_basis_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![i32::try_from(span).unwrap()])
     };
-    let (double, double_counts) = {
-        let mut t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
         let k = 1;
         let x: f64 = 0.5;
         let mut out: [f64; _] = [0.0; 2];
@@ -524,8 +524,8 @@ fn bspline_basis_shared_example() {
 }
 #[test]
 fn bspline_basis_derivs_shared_example() {
-    let (single, single_counts) = {
-        let mut t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
         let k = 1;
         let x: f32 = 0.5;
         let order = 1;
@@ -552,8 +552,8 @@ fn bspline_basis_derivs_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![i32::try_from(span).unwrap()])
     };
-    let (double, double_counts) = {
-        let mut t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
         let k = 1;
         let x: f64 = 0.5;
         let order = 1;
@@ -591,9 +591,9 @@ fn bspline_basis_derivs_shared_example() {
 }
 #[test]
 fn bspline_value_shared_example() {
-    let (single, single_counts) = {
-        let mut t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
-        let mut c: [f32; _] = [1.0, 3.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
+        let c: [f32; _] = [1.0, 3.0];
         let k = 1;
         let x: f32 = 0.5;
         let mut out = [0_f32; 1];
@@ -617,9 +617,9 @@ fn bspline_value_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
-        let mut c: [f64; _] = [1.0, 3.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
+        let c: [f64; _] = [1.0, 3.0];
         let k = 1;
         let x: f64 = 0.5;
         let mut out = [0_f64; 1];
@@ -654,9 +654,9 @@ fn bspline_value_shared_example() {
 }
 #[test]
 fn bspline_derivative_shared_example() {
-    let (single, single_counts) = {
-        let mut t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
-        let mut c: [f32; _] = [1.0, 3.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
+        let c: [f32; _] = [1.0, 3.0];
         let k = 1;
         let x: f32 = 0.5;
         let order = 1;
@@ -683,9 +683,9 @@ fn bspline_derivative_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
-        let mut c: [f64; _] = [1.0, 3.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
+        let c: [f64; _] = [1.0, 3.0];
         let k = 1;
         let x: f64 = 0.5;
         let order = 1;
@@ -723,9 +723,9 @@ fn bspline_derivative_shared_example() {
 }
 #[test]
 fn bspline_integral_shared_example() {
-    let (single, single_counts) = {
-        let mut t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
-        let mut c: [f32; _] = [1.0, 3.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
+        let c: [f32; _] = [1.0, 3.0];
         let k = 1;
         let a: f32 = 0.0;
         let b: f32 = 1.0;
@@ -751,9 +751,9 @@ fn bspline_integral_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
-        let mut c: [f64; _] = [1.0, 3.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
+        let c: [f64; _] = [1.0, 3.0];
         let k = 1;
         let a: f64 = 0.0;
         let b: f64 = 1.0;
@@ -790,9 +790,9 @@ fn bspline_integral_shared_example() {
 }
 #[test]
 fn bspline_insert_knot_shared_example() {
-    let (single, single_counts) = {
-        let mut t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
-        let mut c: [f32; _] = [1.0, 3.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
+        let c: [f32; _] = [1.0, 3.0];
         let k = 1;
         let x: f32 = 0.5;
         let mut t_out: [f32; _] = [0.0; 5];
@@ -821,9 +821,9 @@ fn bspline_insert_knot_shared_example() {
         values.extend(c_out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
-        let mut c: [f64; _] = [1.0, 3.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
+        let c: [f64; _] = [1.0, 3.0];
         let k = 1;
         let x: f64 = 0.5;
         let mut t_out: [f64; _] = [0.0; 5];
@@ -863,10 +863,10 @@ fn bspline_insert_knot_shared_example() {
 }
 #[test]
 fn bspline_interpolate_knots_shared_example() {
-    let (single, single_counts) = {
-        let mut t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [1.0, 3.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [1.0, 3.0];
         let k = 1;
         let mut c: [f32; _] = [0.0; 2];
         let mut work: [f32; _] = [0.0; 10];
@@ -893,10 +893,10 @@ fn bspline_interpolate_knots_shared_example() {
         values.extend(c.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [1.0, 3.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [1.0, 3.0];
         let k = 1;
         let mut c: [f64; _] = [0.0; 2];
         let mut work: [f64; _] = [0.0; 10];
@@ -934,9 +934,9 @@ fn bspline_interpolate_knots_shared_example() {
 }
 #[test]
 fn bspline_interpolate_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [1.0, 3.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [1.0, 3.0];
         let k = 1;
         let mut t: [f32; _] = [0.0; 4];
         let mut c: [f32; _] = [0.0; 2];
@@ -965,9 +965,9 @@ fn bspline_interpolate_shared_example() {
         values.extend(c.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [1.0, 3.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [1.0, 3.0];
         let k = 1;
         let mut t: [f64; _] = [0.0; 4];
         let mut c: [f64; _] = [0.0; 2];
@@ -1007,9 +1007,9 @@ fn bspline_interpolate_shared_example() {
 }
 #[test]
 fn bspline_interpolate_end_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [1.0, 3.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [1.0, 3.0];
         let k = 1;
         let mut t: [f32; _] = [0.0; 4];
         let mut c: [f32; _] = [0.0; 2];
@@ -1042,9 +1042,9 @@ fn bspline_interpolate_end_shared_example() {
         values.extend(c.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [1.0, 3.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [1.0, 3.0];
         let k = 1;
         let mut t: [f64; _] = [0.0; 4];
         let mut c: [f64; _] = [0.0; 2];
@@ -1088,10 +1088,10 @@ fn bspline_interpolate_end_shared_example() {
 }
 #[test]
 fn bspline_least_squares_shared_example() {
-    let (single, single_counts) = {
-        let mut t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
-        let mut x: [f32; _] = [0.0, 0.5, 1.0];
-        let mut y: [f32; _] = [1.0, 2.0, 3.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f32; _] = [0.0, 0.0, 1.0, 1.0];
+        let x: [f32; _] = [0.0, 0.5, 1.0];
+        let y: [f32; _] = [1.0, 2.0, 3.0];
         let k = 1;
         let mut c: [f32; _] = [0.0; 2];
         let mut work: [f32; _] = [0.0; 10];
@@ -1118,10 +1118,10 @@ fn bspline_least_squares_shared_example() {
         values.extend(c.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
-        let mut x: [f64; _] = [0.0, 0.5, 1.0];
-        let mut y: [f64; _] = [1.0, 2.0, 3.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let t: [f64; _] = [0.0, 0.0, 1.0, 1.0];
+        let x: [f64; _] = [0.0, 0.5, 1.0];
+        let y: [f64; _] = [1.0, 2.0, 3.0];
         let k = 1;
         let mut c: [f64; _] = [0.0; 2];
         let mut work: [f64; _] = [0.0; 10];
@@ -1159,9 +1159,9 @@ fn bspline_least_squares_shared_example() {
 }
 #[test]
 fn fd_weights_shared_example() {
-    let (single, single_counts) = {
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
         let x0: f32 = 0.0;
-        let mut nodes: [f32; _] = [-1.0, 0.0, 1.0];
+        let nodes: [f32; _] = [-1.0, 0.0, 1.0];
         let derivative_order = 1;
         let mut out: [f32; _] = [0.0; 3];
         let mut work: [f32; _] = [0.0; 3];
@@ -1186,9 +1186,9 @@ fn fd_weights_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
         let x0: f64 = 0.0;
-        let mut nodes: [f64; _] = [-1.0, 0.0, 1.0];
+        let nodes: [f64; _] = [-1.0, 0.0, 1.0];
         let derivative_order = 1;
         let mut out: [f64; _] = [0.0; 3];
         let mut work: [f64; _] = [0.0; 3];
@@ -1224,9 +1224,9 @@ fn fd_weights_shared_example() {
 }
 #[test]
 fn fd_weights_all_orders_shared_example() {
-    let (single, single_counts) = {
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
         let x0: f32 = 0.0;
-        let mut nodes: [f32; _] = [-1.0, 0.0, 1.0];
+        let nodes: [f32; _] = [-1.0, 0.0, 1.0];
         let max_order = 1;
         let mut out: [f32; _] = [0.0; 6];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -1248,9 +1248,9 @@ fn fd_weights_all_orders_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
         let x0: f64 = 0.0;
-        let mut nodes: [f64; _] = [-1.0, 0.0, 1.0];
+        let nodes: [f64; _] = [-1.0, 0.0, 1.0];
         let max_order = 1;
         let mut out: [f64; _] = [0.0; 6];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -1283,9 +1283,9 @@ fn fd_weights_all_orders_shared_example() {
 }
 #[test]
 fn derivative_sampled_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [0.0, 1.0, 4.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [0.0, 1.0, 4.0];
         let derivative_order = 1;
         let points = 3;
         let mut out: [f32; _] = [0.0; 3];
@@ -1310,9 +1310,9 @@ fn derivative_sampled_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [0.0, 1.0, 4.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [0.0, 1.0, 4.0];
         let derivative_order = 1;
         let points = 3;
         let mut out: [f64; _] = [0.0; 3];
@@ -1348,9 +1348,9 @@ fn derivative_sampled_shared_example() {
 }
 #[test]
 fn derivative_at_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [0.0, 1.0, 4.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [0.0, 1.0, 4.0];
         let xq: f32 = 0.5;
         let derivative_order = 1;
         let points = 3;
@@ -1376,9 +1376,9 @@ fn derivative_at_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [0.0, 1.0, 4.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [0.0, 1.0, 4.0];
         let xq: f64 = 0.5;
         let derivative_order = 1;
         let points = 3;
@@ -1415,8 +1415,8 @@ fn derivative_at_shared_example() {
 }
 #[test]
 fn noise_gain_shared_example() {
-    let (single, single_counts) = {
-        let mut weights: [f32; _] = [3.0, 4.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let weights: [f32; _] = [3.0, 4.0];
         let mut out = [0_f32; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -1434,8 +1434,8 @@ fn noise_gain_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut weights: [f64; _] = [3.0, 4.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let weights: [f64; _] = [3.0, 4.0];
         let mut out = [0_f64; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -1464,8 +1464,8 @@ fn noise_gain_shared_example() {
 }
 #[test]
 fn check_grid_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 3.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 3.0];
         let min_points = 2;
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -1474,11 +1474,11 @@ fn check_grid_shared_example() {
             },
             0
         );
-        let mut values = Vec::<f64>::new();
+        let values = Vec::<f64>::new();
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 3.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 3.0];
         let min_points = 2;
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -1487,7 +1487,7 @@ fn check_grid_shared_example() {
             },
             0
         );
-        let mut values = Vec::<f64>::new();
+        let values = Vec::<f64>::new();
         (values, vec![])
     };
     assert_eq!(single_counts, double_counts);
@@ -1501,26 +1501,24 @@ fn check_grid_shared_example() {
 }
 #[test]
 fn check_values_shared_example() {
-    let (single, single_counts) = {
-        let mut v: [f32; _] = [20.0, 18.5, 21.0];
-        let len = 3;
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let v: [f32; _] = [20.0, 18.5, 21.0];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
             unsafe { c::rm_interp_check_values_f32(v.as_ptr(), v.len(), core::ptr::null_mut()) },
             0
         );
-        let mut values = Vec::<f64>::new();
+        let values = Vec::<f64>::new();
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut v: [f64; _] = [20.0, 18.5, 21.0];
-        let len = 3;
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let v: [f64; _] = [20.0, 18.5, 21.0];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
             unsafe { c::rm_interp_check_values(v.as_ptr(), v.len(), core::ptr::null_mut()) },
             0
         );
-        let mut values = Vec::<f64>::new();
+        let values = Vec::<f64>::new();
         (values, vec![])
     };
     assert_eq!(single_counts, double_counts);
@@ -1534,8 +1532,8 @@ fn check_values_shared_example() {
 }
 #[test]
 fn find_interval_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
         let t: f32 = 0.5;
         let mut out = 0;
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -1551,11 +1549,11 @@ fn find_interval_shared_example() {
             },
             0
         );
-        let mut values = Vec::<f64>::new();
+        let values = Vec::<f64>::new();
         (values, vec![i32::try_from(out).unwrap()])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
         let t: f64 = 0.5;
         let mut out = 0;
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -1571,7 +1569,7 @@ fn find_interval_shared_example() {
             },
             0
         );
-        let mut values = Vec::<f64>::new();
+        let values = Vec::<f64>::new();
         (values, vec![i32::try_from(out).unwrap()])
     };
     assert_eq!(single_counts, double_counts);
@@ -1585,11 +1583,11 @@ fn find_interval_shared_example() {
 }
 #[test]
 fn linear_nd_shared_example() {
-    let (single, single_counts) = {
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
         let axis_len = [2_usize];
-        let mut axes: [f32; _] = [0.0, 1.0];
-        let mut z: [f32; _] = [1.0, 3.0];
-        let mut p: [f32; _] = [0.5];
+        let axes: [f32; _] = [0.0, 1.0];
+        let z: [f32; _] = [1.0, 3.0];
+        let p: [f32; _] = [0.5];
         let mut out = [0_f32; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -1613,11 +1611,11 @@ fn linear_nd_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
         let axis_len = [2_usize];
-        let mut axes: [f64; _] = [0.0, 1.0];
-        let mut z: [f64; _] = [1.0, 3.0];
-        let mut p: [f64; _] = [0.5];
+        let axes: [f64; _] = [0.0, 1.0];
+        let z: [f64; _] = [1.0, 3.0];
+        let p: [f64; _] = [0.5];
         let mut out = [0_f64; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -1652,11 +1650,11 @@ fn linear_nd_shared_example() {
 }
 #[test]
 fn linear_nd_grad_shared_example() {
-    let (single, single_counts) = {
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
         let axis_len = [2_usize];
-        let mut axes: [f32; _] = [0.0, 1.0];
-        let mut z: [f32; _] = [1.0, 3.0];
-        let mut p: [f32; _] = [0.5];
+        let axes: [f32; _] = [0.0, 1.0];
+        let z: [f32; _] = [1.0, 3.0];
+        let p: [f32; _] = [0.5];
         let mut grad: [f32; _] = [0.0; 1];
         let mut out = [0_f32; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -1684,11 +1682,11 @@ fn linear_nd_grad_shared_example() {
         values.extend(grad.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
         let axis_len = [2_usize];
-        let mut axes: [f64; _] = [0.0, 1.0];
-        let mut z: [f64; _] = [1.0, 3.0];
-        let mut p: [f64; _] = [0.5];
+        let axes: [f64; _] = [0.0, 1.0];
+        let z: [f64; _] = [1.0, 3.0];
+        let p: [f64; _] = [0.5];
         let mut grad: [f64; _] = [0.0; 1];
         let mut out = [0_f64; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -1727,12 +1725,12 @@ fn linear_nd_grad_shared_example() {
 }
 #[test]
 fn linear3_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [0.0, 1.0];
-        let mut w: [f32; _] = [0.0, 1.0];
-        let mut z: [f32; _] = [1.0; 8];
-        let mut p: [f32; _] = [0.5, 0.5, 0.5];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [0.0, 1.0];
+        let w: [f32; _] = [0.0, 1.0];
+        let z: [f32; _] = [1.0; 8];
+        let p: [f32; _] = [0.5, 0.5, 0.5];
         let mut out = [0_f32; 4];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -1758,12 +1756,12 @@ fn linear3_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [0.0, 1.0];
-        let mut w: [f64; _] = [0.0, 1.0];
-        let mut z: [f64; _] = [1.0; 8];
-        let mut p: [f64; _] = [0.5, 0.5, 0.5];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [0.0, 1.0];
+        let w: [f64; _] = [0.0, 1.0];
+        let z: [f64; _] = [1.0; 8];
+        let p: [f64; _] = [0.5, 0.5, 0.5];
         let mut out = [0_f64; 4];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -1800,11 +1798,11 @@ fn linear3_shared_example() {
 }
 #[test]
 fn nearest_nd_shared_example() {
-    let (single, single_counts) = {
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
         let axis_len = [2_usize];
-        let mut axes: [f32; _] = [0.0, 1.0];
-        let mut z: [f32; _] = [1.0, 3.0];
-        let mut p: [f32; _] = [0.25];
+        let axes: [f32; _] = [0.0, 1.0];
+        let z: [f32; _] = [1.0, 3.0];
+        let p: [f32; _] = [0.25];
         let mut out = [0_f32; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -1828,11 +1826,11 @@ fn nearest_nd_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
         let axis_len = [2_usize];
-        let mut axes: [f64; _] = [0.0, 1.0];
-        let mut z: [f64; _] = [1.0, 3.0];
-        let mut p: [f64; _] = [0.25];
+        let axes: [f64; _] = [0.0, 1.0];
+        let z: [f64; _] = [1.0, 3.0];
+        let p: [f64; _] = [0.25];
         let mut out = [0_f64; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -1867,11 +1865,11 @@ fn nearest_nd_shared_example() {
 }
 #[test]
 fn tricubic_slopes_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [0.0, 1.0];
-        let mut w: [f32; _] = [0.0, 1.0];
-        let mut z: [f32; _] = [1.0; 8];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [0.0, 1.0];
+        let w: [f32; _] = [0.0, 1.0];
+        let z: [f32; _] = [1.0; 8];
         let mut work: [f32; _] = [0.0; 6];
         let mut slopes: [f32; _] = [0.0; 56];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -1899,11 +1897,11 @@ fn tricubic_slopes_shared_example() {
         values.extend(slopes.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [0.0, 1.0];
-        let mut w: [f64; _] = [0.0, 1.0];
-        let mut z: [f64; _] = [1.0; 8];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [0.0, 1.0];
+        let w: [f64; _] = [0.0, 1.0];
+        let z: [f64; _] = [1.0; 8];
         let mut work: [f64; _] = [0.0; 6];
         let mut slopes: [f64; _] = [0.0; 56];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -1942,13 +1940,13 @@ fn tricubic_slopes_shared_example() {
 }
 #[test]
 fn tricubic_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [0.0, 1.0];
-        let mut w: [f32; _] = [0.0, 1.0];
-        let mut z: [f32; _] = [0.0; 8];
-        let mut slopes: [f32; _] = [0.0; 56];
-        let mut p: [f32; _] = [0.5, 0.5, 0.5];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [0.0, 1.0];
+        let w: [f32; _] = [0.0, 1.0];
+        let z: [f32; _] = [0.0; 8];
+        let slopes: [f32; _] = [0.0; 56];
+        let p: [f32; _] = [0.5, 0.5, 0.5];
         let mut out = [0_f32; 4];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -1976,13 +1974,13 @@ fn tricubic_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [0.0, 1.0];
-        let mut w: [f64; _] = [0.0, 1.0];
-        let mut z: [f64; _] = [0.0; 8];
-        let mut slopes: [f64; _] = [0.0; 56];
-        let mut p: [f64; _] = [0.5, 0.5, 0.5];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [0.0, 1.0];
+        let w: [f64; _] = [0.0, 1.0];
+        let z: [f64; _] = [0.0; 8];
+        let slopes: [f64; _] = [0.0; 56];
+        let p: [f64; _] = [0.5, 0.5, 0.5];
         let mut out = [0_f64; 4];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -2021,9 +2019,9 @@ fn tricubic_shared_example() {
 }
 #[test]
 fn pchip_slopes_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [0.0, 1.0, 4.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [0.0, 1.0, 4.0];
         let mut d: [f32; _] = [0.0; 3];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -2042,9 +2040,9 @@ fn pchip_slopes_shared_example() {
         values.extend(d.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [0.0, 1.0, 4.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [0.0, 1.0, 4.0];
         let mut d: [f64; _] = [0.0; 3];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -2074,9 +2072,9 @@ fn pchip_slopes_shared_example() {
 }
 #[test]
 fn periodic_spline_slopes_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [0.0, 1.0, 0.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [0.0, 1.0, 0.0];
         let mut work: [f32; _] = [0.0; 6];
         let mut d: [f32; _] = [0.0; 3];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -2097,9 +2095,9 @@ fn periodic_spline_slopes_shared_example() {
         values.extend(d.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [0.0, 1.0, 0.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [0.0, 1.0, 0.0];
         let mut work: [f64; _] = [0.0; 6];
         let mut d: [f64; _] = [0.0; 3];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -2131,8 +2129,8 @@ fn periodic_spline_slopes_shared_example() {
 }
 #[test]
 fn floater_hormann_weights_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
         let d = 1;
         let mut w: [f32; _] = [0.0; 3];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -2152,8 +2150,8 @@ fn floater_hormann_weights_shared_example() {
         values.extend(w.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
         let d = 1;
         let mut w: [f64; _] = [0.0; 3];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -2184,10 +2182,10 @@ fn floater_hormann_weights_shared_example() {
 }
 #[test]
 fn barycentric_rational_eval_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [1.0, 3.0];
-        let mut w: [f32; _] = [-1.0, 1.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [1.0, 3.0];
+        let w: [f32; _] = [-1.0, 1.0];
         let t: f32 = 0.5;
         let mut out = [0_f32; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -2210,10 +2208,10 @@ fn barycentric_rational_eval_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [1.0, 3.0];
-        let mut w: [f64; _] = [-1.0, 1.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [1.0, 3.0];
+        let w: [f64; _] = [-1.0, 1.0];
         let t: f64 = 0.5;
         let mut out = [0_f64; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -2247,10 +2245,10 @@ fn barycentric_rational_eval_shared_example() {
 }
 #[test]
 fn barycentric_rational_derivative_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [1.0, 3.0];
-        let mut w: [f32; _] = [-1.0, 1.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [1.0, 3.0];
+        let w: [f32; _] = [-1.0, 1.0];
         let t: f32 = 0.5;
         let mut out = [0_f32; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -2273,10 +2271,10 @@ fn barycentric_rational_derivative_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [1.0, 3.0];
-        let mut w: [f64; _] = [-1.0, 1.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [1.0, 3.0];
+        let w: [f64; _] = [-1.0, 1.0];
         let t: f64 = 0.5;
         let mut out = [0_f64; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -2310,9 +2308,9 @@ fn barycentric_rational_derivative_shared_example() {
 }
 #[test]
 fn floater_hormann_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [1.0, 3.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [1.0, 3.0];
         let d = 1;
         let mut w: [f32; _] = [0.0; 2];
         let t: f32 = 0.5;
@@ -2339,9 +2337,9 @@ fn floater_hormann_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [1.0, 3.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [1.0, 3.0];
         let d = 1;
         let mut w: [f64; _] = [0.0; 2];
         let t: f64 = 0.5;
@@ -2379,10 +2377,10 @@ fn floater_hormann_shared_example() {
 }
 #[test]
 fn rbf_fit_shared_example() {
-    let (single, single_counts) = {
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
         let dim = 1;
-        let mut pts: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [1.0, 2.0, 3.0];
+        let pts: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [1.0, 2.0, 3.0];
         let shape: f32 = 1.0;
         let smoothing: f32 = 0.0;
         let mut work: [f32; _] = [0.0; 25];
@@ -2414,10 +2412,10 @@ fn rbf_fit_shared_example() {
         values.extend(cond.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
         let dim = 1;
-        let mut pts: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [1.0, 2.0, 3.0];
+        let pts: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [1.0, 2.0, 3.0];
         let shape: f64 = 1.0;
         let smoothing: f64 = 0.0;
         let mut work: [f64; _] = [0.0; 25];
@@ -2460,12 +2458,12 @@ fn rbf_fit_shared_example() {
 }
 #[test]
 fn rbf_value_shared_example() {
-    let (single, single_counts) = {
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
         let dim = 1;
-        let mut pts: [f32; _] = [0.0, 1.0, 2.0];
-        let mut coef: [f32; _] = [0.0, 0.0, 0.0, 1.0, 1.0];
+        let pts: [f32; _] = [0.0, 1.0, 2.0];
+        let coef: [f32; _] = [0.0, 0.0, 0.0, 1.0, 1.0];
         let shape: f32 = 1.0;
-        let mut p: [f32; _] = [0.5];
+        let p: [f32; _] = [0.5];
         let mut out = [0_f32; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -2489,12 +2487,12 @@ fn rbf_value_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
         let dim = 1;
-        let mut pts: [f64; _] = [0.0, 1.0, 2.0];
-        let mut coef: [f64; _] = [0.0, 0.0, 0.0, 1.0, 1.0];
+        let pts: [f64; _] = [0.0, 1.0, 2.0];
+        let coef: [f64; _] = [0.0, 0.0, 0.0, 1.0, 1.0];
         let shape: f64 = 1.0;
-        let mut p: [f64; _] = [0.5];
+        let p: [f64; _] = [0.5];
         let mut out = [0_f64; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -2529,12 +2527,12 @@ fn rbf_value_shared_example() {
 }
 #[test]
 fn idw_value_shared_example() {
-    let (single, single_counts) = {
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
         let dim = 1;
-        let mut pts: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [1.0, 3.0];
+        let pts: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [1.0, 3.0];
         let power = 2;
-        let mut p: [f32; _] = [0.5];
+        let p: [f32; _] = [0.5];
         let mut out = [0_f32; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -2556,12 +2554,12 @@ fn idw_value_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
         let dim = 1;
-        let mut pts: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [1.0, 3.0];
+        let pts: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [1.0, 3.0];
         let power = 2;
-        let mut p: [f64; _] = [0.5];
+        let p: [f64; _] = [0.5];
         let mut out = [0_f64; 1];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
         assert_eq!(
@@ -2594,9 +2592,9 @@ fn idw_value_shared_example() {
 }
 #[test]
 fn smoothing_spline_lambda_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [0.0, 1.0, 0.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [0.0, 1.0, 0.0];
         let lambda: f32 = 1.0;
         let mut fit: [f32; _] = [0.0; 3];
         let mut slopes: [f32; _] = [0.0; 3];
@@ -2627,9 +2625,9 @@ fn smoothing_spline_lambda_shared_example() {
         values.extend(info.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [0.0, 1.0, 0.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [0.0, 1.0, 0.0];
         let lambda: f64 = 1.0;
         let mut fit: [f64; _] = [0.0; 3];
         let mut slopes: [f64; _] = [0.0; 3];
@@ -2671,9 +2669,9 @@ fn smoothing_spline_lambda_shared_example() {
 }
 #[test]
 fn smoothing_spline_sse_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [0.0, 1.0, 0.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [0.0, 1.0, 0.0];
         let target: f32 = 0.1;
         let mut fit: [f32; _] = [0.0; 3];
         let mut slopes: [f32; _] = [0.0; 3];
@@ -2704,9 +2702,9 @@ fn smoothing_spline_sse_shared_example() {
         values.extend(info.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [0.0, 1.0, 0.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [0.0, 1.0, 0.0];
         let target: f64 = 0.1;
         let mut fit: [f64; _] = [0.0; 3];
         let mut slopes: [f64; _] = [0.0; 3];
@@ -2748,9 +2746,9 @@ fn smoothing_spline_sse_shared_example() {
 }
 #[test]
 fn smoothing_spline_gcv_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [0.0, 1.0, 0.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [0.0, 1.0, 0.0];
         let mut fit: [f32; _] = [0.0; 3];
         let mut slopes: [f32; _] = [0.0; 3];
         let mut work: [f32; _] = [0.0; 21];
@@ -2780,9 +2778,9 @@ fn smoothing_spline_gcv_shared_example() {
         values.extend(info.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [0.0, 1.0, 0.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [0.0, 1.0, 0.0];
         let mut fit: [f64; _] = [0.0; 3];
         let mut slopes: [f64; _] = [0.0; 3];
         let mut work: [f64; _] = [0.0; 21];
@@ -2823,9 +2821,9 @@ fn smoothing_spline_gcv_shared_example() {
 }
 #[test]
 fn cubic_spline_slopes_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [0.0, 1.0, 4.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [0.0, 1.0, 4.0];
         let mut work: [f32; _] = [0.0; 3];
         let mut d: [f32; _] = [0.0; 3];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -2851,9 +2849,9 @@ fn cubic_spline_slopes_shared_example() {
         values.extend(d.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [0.0, 1.0, 4.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [0.0, 1.0, 4.0];
         let mut work: [f64; _] = [0.0; 3];
         let mut d: [f64; _] = [0.0; 3];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -2890,8 +2888,8 @@ fn cubic_spline_slopes_shared_example() {
 }
 #[test]
 fn influence_weights_linear_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
         let xq: f32 = 0.5;
         let mut out: [f32; _] = [0.0; 2];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -2912,8 +2910,8 @@ fn influence_weights_linear_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
         let xq: f64 = 0.5;
         let mut out: [f64; _] = [0.0; 2];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -2945,8 +2943,8 @@ fn influence_weights_linear_shared_example() {
 }
 #[test]
 fn influence_weights_cubic_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
         let xq: f32 = 0.5;
         let mut out: [f32; _] = [0.0; 2];
         let mut work: [f32; _] = [0.0; 6];
@@ -2975,8 +2973,8 @@ fn influence_weights_cubic_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
         let xq: f64 = 0.5;
         let mut out: [f64; _] = [0.0; 2];
         let mut work: [f64; _] = [0.0; 6];
@@ -3016,10 +3014,10 @@ fn influence_weights_cubic_shared_example() {
 }
 #[test]
 fn linear_u_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [10.0, 20.0];
-        let mut u_y: [f32; _] = [0.2, 0.2];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [10.0, 20.0];
+        let u_y: [f32; _] = [0.2, 0.2];
         let xq: f32 = 0.5;
         let mut out = [0_f32; 2];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -3043,10 +3041,10 @@ fn linear_u_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [10.0, 20.0];
-        let mut u_y: [f64; _] = [0.2, 0.2];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [10.0, 20.0];
+        let u_y: [f64; _] = [0.2, 0.2];
         let xq: f64 = 0.5;
         let mut out = [0_f64; 2];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -3081,10 +3079,10 @@ fn linear_u_shared_example() {
 }
 #[test]
 fn linear_u_cov_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [1.0, 3.0];
-        let mut cov: [f32; _] = [1.0, 0.0, 0.0, 1.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [1.0, 3.0];
+        let cov: [f32; _] = [1.0, 0.0, 0.0, 1.0];
         let xq: f32 = 0.5;
         let mut out = [0_f32; 2];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -3108,10 +3106,10 @@ fn linear_u_cov_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [1.0, 3.0];
-        let mut cov: [f64; _] = [1.0, 0.0, 0.0, 1.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [1.0, 3.0];
+        let cov: [f64; _] = [1.0, 0.0, 0.0, 1.0];
         let xq: f64 = 0.5;
         let mut out = [0_f64; 2];
         // SAFETY: arrays are live and aligned; writable storage is disjoint.
@@ -3146,10 +3144,10 @@ fn linear_u_cov_shared_example() {
 }
 #[test]
 fn linear_u_xq_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut y: [f32; _] = [10.0, 20.0];
-        let mut u_y: [f32; _] = [0.0, 0.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let y: [f32; _] = [10.0, 20.0];
+        let u_y: [f32; _] = [0.0, 0.0];
         let xq: f32 = 0.5;
         let u_xq: f32 = 0.1;
         let mut out = [0_f32; 2];
@@ -3175,10 +3173,10 @@ fn linear_u_xq_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut y: [f64; _] = [10.0, 20.0];
-        let mut u_y: [f64; _] = [0.0, 0.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let y: [f64; _] = [10.0, 20.0];
+        let u_y: [f64; _] = [0.0, 0.0];
         let xq: f64 = 0.5;
         let u_xq: f64 = 0.1;
         let mut out = [0_f64; 2];
@@ -3215,9 +3213,9 @@ fn linear_u_xq_shared_example() {
 }
 #[test]
 fn covariance_between_linear_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0];
-        let mut u_y: [f32; _] = [0.2, 0.2];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0];
+        let u_y: [f32; _] = [0.2, 0.2];
         let xq1: f32 = 0.25;
         let xq2: f32 = 0.75;
         let mut out = [0_f32; 1];
@@ -3241,9 +3239,9 @@ fn covariance_between_linear_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0];
-        let mut u_y: [f64; _] = [0.2, 0.2];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0];
+        let u_y: [f64; _] = [0.2, 0.2];
         let xq1: f64 = 0.25;
         let xq2: f64 = 0.75;
         let mut out = [0_f64; 1];
@@ -3278,10 +3276,10 @@ fn covariance_between_linear_shared_example() {
 }
 #[test]
 fn cubic_u_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [1.0, 2.0, 3.0];
-        let mut u_y: [f32; _] = [0.1, 0.1, 0.1];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [1.0, 2.0, 3.0];
+        let u_y: [f32; _] = [0.1, 0.1, 0.1];
         let xq: f32 = 0.5;
         let mut work: [f32; _] = [0.0; 12];
         let mut out = [0_f32; 2];
@@ -3313,10 +3311,10 @@ fn cubic_u_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [1.0, 2.0, 3.0];
-        let mut u_y: [f64; _] = [0.1, 0.1, 0.1];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [1.0, 2.0, 3.0];
+        let u_y: [f64; _] = [0.1, 0.1, 0.1];
         let xq: f64 = 0.5;
         let mut work: [f64; _] = [0.0; 12];
         let mut out = [0_f64; 2];
@@ -3359,10 +3357,10 @@ fn cubic_u_shared_example() {
 }
 #[test]
 fn cubic_u_cov_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [1.0, 2.0, 3.0];
-        let mut cov: [f32; _] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [1.0, 2.0, 3.0];
+        let cov: [f32; _] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
         let xq: f32 = 0.5;
         let mut work: [f32; _] = [0.0; 12];
         let mut out = [0_f32; 2];
@@ -3394,10 +3392,10 @@ fn cubic_u_cov_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [1.0, 2.0, 3.0];
-        let mut cov: [f64; _] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [1.0, 2.0, 3.0];
+        let cov: [f64; _] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
         let xq: f64 = 0.5;
         let mut work: [f64; _] = [0.0; 12];
         let mut out = [0_f64; 2];
@@ -3440,10 +3438,10 @@ fn cubic_u_cov_shared_example() {
 }
 #[test]
 fn cubic_u_xq_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [1.0, 2.0, 3.0];
-        let mut u_y: [f32; _] = [0.1, 0.1, 0.1];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [1.0, 2.0, 3.0];
+        let u_y: [f32; _] = [0.1, 0.1, 0.1];
         let xq: f32 = 0.5;
         let u_xq: f32 = 0.1;
         let mut work: [f32; _] = [0.0; 12];
@@ -3477,10 +3475,10 @@ fn cubic_u_xq_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [1.0, 2.0, 3.0];
-        let mut u_y: [f64; _] = [0.1, 0.1, 0.1];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [1.0, 2.0, 3.0];
+        let u_y: [f64; _] = [0.1, 0.1, 0.1];
         let xq: f64 = 0.5;
         let u_xq: f64 = 0.1;
         let mut work: [f64; _] = [0.0; 12];
@@ -3525,9 +3523,9 @@ fn cubic_u_xq_shared_example() {
 }
 #[test]
 fn covariance_between_cubic_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut u_y: [f32; _] = [0.1, 0.1, 0.1];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let u_y: [f32; _] = [0.1, 0.1, 0.1];
         let xq1: f32 = 0.25;
         let xq2: f32 = 0.75;
         let mut work: [f32; _] = [0.0; 15];
@@ -3559,9 +3557,9 @@ fn covariance_between_cubic_shared_example() {
         values.extend(out.into_iter().map(f64::from));
         (values, vec![])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut u_y: [f64; _] = [0.1, 0.1, 0.1];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let u_y: [f64; _] = [0.1, 0.1, 0.1];
         let xq1: f64 = 0.25;
         let xq2: f64 = 0.75;
         let mut work: [f64; _] = [0.0; 15];
@@ -3604,10 +3602,10 @@ fn covariance_between_cubic_shared_example() {
 }
 #[test]
 fn pchip_u_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [1.0, 2.0, 3.0];
-        let mut u_y: [f32; _] = [0.1, 0.1, 0.1];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [1.0, 2.0, 3.0];
+        let u_y: [f32; _] = [0.1, 0.1, 0.1];
         let xq: f32 = 0.5;
         let mut work: [f32; _] = [0.0; 64];
         let mut out = [0_f32; 2];
@@ -3634,12 +3632,12 @@ fn pchip_u_shared_example() {
         );
         let mut values = Vec::<f64>::new();
         values.extend(out.into_iter().map(f64::from));
-        (values, vec![i32::try_from(rule_switch).unwrap()])
+        (values, vec![rule_switch])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [1.0, 2.0, 3.0];
-        let mut u_y: [f64; _] = [0.1, 0.1, 0.1];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [1.0, 2.0, 3.0];
+        let u_y: [f64; _] = [0.1, 0.1, 0.1];
         let xq: f64 = 0.5;
         let mut work: [f64; _] = [0.0; 64];
         let mut out = [0_f64; 2];
@@ -3666,7 +3664,7 @@ fn pchip_u_shared_example() {
         );
         let mut values = Vec::<f64>::new();
         values.extend(out.into_iter());
-        (values, vec![i32::try_from(rule_switch).unwrap()])
+        (values, vec![rule_switch])
     };
     assert_eq!(single_counts, double_counts);
     assert_eq!(single.len(), double.len());
@@ -3679,10 +3677,10 @@ fn pchip_u_shared_example() {
 }
 #[test]
 fn pchip_u_xq_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [1.0, 2.0, 3.0];
-        let mut u_y: [f32; _] = [0.1, 0.1, 0.1];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [1.0, 2.0, 3.0];
+        let u_y: [f32; _] = [0.1, 0.1, 0.1];
         let xq: f32 = 0.5;
         let u_xq: f32 = 0.1;
         let mut work: [f32; _] = [0.0; 64];
@@ -3711,12 +3709,12 @@ fn pchip_u_xq_shared_example() {
         );
         let mut values = Vec::<f64>::new();
         values.extend(out.into_iter().map(f64::from));
-        (values, vec![i32::try_from(rule_switch).unwrap()])
+        (values, vec![rule_switch])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [1.0, 2.0, 3.0];
-        let mut u_y: [f64; _] = [0.1, 0.1, 0.1];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [1.0, 2.0, 3.0];
+        let u_y: [f64; _] = [0.1, 0.1, 0.1];
         let xq: f64 = 0.5;
         let u_xq: f64 = 0.1;
         let mut work: [f64; _] = [0.0; 64];
@@ -3745,7 +3743,7 @@ fn pchip_u_xq_shared_example() {
         );
         let mut values = Vec::<f64>::new();
         values.extend(out.into_iter());
-        (values, vec![i32::try_from(rule_switch).unwrap()])
+        (values, vec![rule_switch])
     };
     assert_eq!(single_counts, double_counts);
     assert_eq!(single.len(), double.len());
@@ -3758,10 +3756,10 @@ fn pchip_u_xq_shared_example() {
 }
 #[test]
 fn akima_u_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [1.0, 2.0, 3.0];
-        let mut u_y: [f32; _] = [0.1, 0.1, 0.1];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [1.0, 2.0, 3.0];
+        let u_y: [f32; _] = [0.1, 0.1, 0.1];
         let xq: f32 = 0.5;
         let mut work: [f32; _] = [0.0; 64];
         let mut out = [0_f32; 2];
@@ -3788,12 +3786,12 @@ fn akima_u_shared_example() {
         );
         let mut values = Vec::<f64>::new();
         values.extend(out.into_iter().map(f64::from));
-        (values, vec![i32::try_from(rule_switch).unwrap()])
+        (values, vec![rule_switch])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [1.0, 2.0, 3.0];
-        let mut u_y: [f64; _] = [0.1, 0.1, 0.1];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [1.0, 2.0, 3.0];
+        let u_y: [f64; _] = [0.1, 0.1, 0.1];
         let xq: f64 = 0.5;
         let mut work: [f64; _] = [0.0; 64];
         let mut out = [0_f64; 2];
@@ -3820,7 +3818,7 @@ fn akima_u_shared_example() {
         );
         let mut values = Vec::<f64>::new();
         values.extend(out.into_iter());
-        (values, vec![i32::try_from(rule_switch).unwrap()])
+        (values, vec![rule_switch])
     };
     assert_eq!(single_counts, double_counts);
     assert_eq!(single.len(), double.len());
@@ -3833,10 +3831,10 @@ fn akima_u_shared_example() {
 }
 #[test]
 fn akima_u_xq_shared_example() {
-    let (single, single_counts) = {
-        let mut x: [f32; _] = [0.0, 1.0, 2.0];
-        let mut y: [f32; _] = [1.0, 2.0, 3.0];
-        let mut u_y: [f32; _] = [0.1, 0.1, 0.1];
+    let (single, single_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f32; _] = [0.0, 1.0, 2.0];
+        let y: [f32; _] = [1.0, 2.0, 3.0];
+        let u_y: [f32; _] = [0.1, 0.1, 0.1];
         let xq: f32 = 0.5;
         let u_xq: f32 = 0.1;
         let mut work: [f32; _] = [0.0; 64];
@@ -3865,12 +3863,12 @@ fn akima_u_xq_shared_example() {
         );
         let mut values = Vec::<f64>::new();
         values.extend(out.into_iter().map(f64::from));
-        (values, vec![i32::try_from(rule_switch).unwrap()])
+        (values, vec![rule_switch])
     };
-    let (double, double_counts) = {
-        let mut x: [f64; _] = [0.0, 1.0, 2.0];
-        let mut y: [f64; _] = [1.0, 2.0, 3.0];
-        let mut u_y: [f64; _] = [0.1, 0.1, 0.1];
+    let (double, double_counts): (Vec<f64>, Vec<i32>) = {
+        let x: [f64; _] = [0.0, 1.0, 2.0];
+        let y: [f64; _] = [1.0, 2.0, 3.0];
+        let u_y: [f64; _] = [0.1, 0.1, 0.1];
         let xq: f64 = 0.5;
         let u_xq: f64 = 0.1;
         let mut work: [f64; _] = [0.0; 64];
@@ -3899,7 +3897,7 @@ fn akima_u_xq_shared_example() {
         );
         let mut values = Vec::<f64>::new();
         values.extend(out.into_iter());
-        (values, vec![i32::try_from(rule_switch).unwrap()])
+        (values, vec![rule_switch])
     };
     assert_eq!(single_counts, double_counts);
     assert_eq!(single.len(), double.len());
