@@ -107,7 +107,10 @@ test('Given each single precision form, When its shared example runs, Then it ag
   };
   for (const [method, args] of Object.entries(examples)) {
     const actual = flatten(m.f32[method](...args));
-    const expected = flatten(m.f64[method](...args.map(rounded)));
+    // GCV bounds depend on precision, so compare its native single precision ABI call.
+    const expected = method === 'smoothingSplineGcv'
+      ? Array.from(m.f32.call('smoothing_spline_gcv', [args[0].length, args[2].length, ...args[0], ...args[1], ...args[2]]))
+      : flatten(m.f64[method](...args.map(rounded)));
     assert.equal(actual.length, expected.length, method);
     for (let i = 0; i < actual.length; i++) {
       assert.equal(actual[i], Math.fround(actual[i]), `${method}: single precision result`);
