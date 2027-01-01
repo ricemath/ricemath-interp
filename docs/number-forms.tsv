@@ -1,0 +1,71 @@
+module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
+aaa	aaa_work_len	-	-	-	-	-			no real number
+aaa	aaa_fit	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], 0.001, 2, &mut [0.0; 6], &mut [0.0; 19]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+aaa	aaa_eval	yes	native	-	rounded	yes		&[1.0_f64, 5.0, 1.0], 3.0	uncertain: to do
+akima	akima_slopes	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], &mut [0.0; 3]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+akima	makima_slopes	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], &mut [0.0; 3]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+batch	cubic_values_sorted	yes	-	-	-	-		-	f32 and ratio: the first argument is a PiecewiseCubic, not a number
+batch	linear_values_sorted	yes	-	-	-	-		-	f32 and ratio: the first argument is a Linear, not a number
+bicubic	bicubic_slopes	yes	native	-	-	-		&[0.0, 1.0], &[0.0, 1.0], &[0.0, 1.0, 1.0, 2.0], &mut [0.0; 6], &mut [0.0; 12]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+bicubic	bicubic	yes	native	-	-	-		&[0.0, 1.0], &[0.0, 1.0], &[0.0, 0.0, 0.0, 0.0], &[0.0; 12], [0.5, 0.5], Extrapolate::Error	uncertain: to do; ratio: generator omits the Extrapolate import
+bilinear	bilinear	yes	native	-	-	-		&[0.0, 1.0], &[0.0, 1.0], &[0.0, 1.0, 1.0, 2.0], [0.5, 0.5], Extrapolate::Error	uncertain: to do; ratio: generator omits the Extrapolate import
+bspline	bspline_work_len	-	-	-	-	-			no real number
+bspline	bspline_basis	yes	native	-	-	-		&[0.0, 0.0, 1.0, 1.0], 1, 0.5, &mut [0.0; 2]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+bspline	bspline_basis_derivs	yes	native	-	-	-		&[0.0, 0.0, 1.0, 1.0], 1, 0.5, 1, &mut [0.0; 4]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+bspline	bspline_value	yes	native	-	rounded	yes		&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.5	uncertain: to do
+bspline	bspline_derivative	yes	native	-	rounded	yes		&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.5, 1, Extrapolate::Error	uncertain: to do
+bspline	bspline_integral	yes	native	-	rounded	yes		&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.0, 1.0	uncertain: to do
+bspline	bspline_insert_knot	yes	native	-	-	-		&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.5, &mut [0.0; 5], &mut [0.0; 3]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+bspline	bspline_interpolate_knots	yes	native	-	-	-		&[0.0, 0.0, 1.0, 1.0], &[0.0, 1.0], &[1.0, 3.0], 1, &mut [0.0; 2], &mut [0.0; 10]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+bspline	bspline_interpolate	yes	native	-	-	-		&[0.0, 1.0], &[1.0, 3.0], 1, &mut [0.0; 4], &mut [0.0; 2], &mut [0.0; 10]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+bspline	bspline_interpolate_end	yes	native	-	-	-		&[0.0, 1.0], &[1.0, 3.0], 1, BsplineEnd::NotAKnot, &mut [0.0; 4], &mut [0.0; 2], &mut [0.0; 10]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+bspline	bspline_least_squares	yes	native	-	-	-		&[0.0, 0.0, 1.0, 1.0], &[0.0, 0.5, 1.0], &[1.0, 2.0, 3.0], 1, &mut [0.0; 2], &mut [0.0; 10]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+fd_weights	fd_weights	yes	native	-	-	-		0.0, &[-1.0, 0.0, 1.0], 1, &mut [0.0; 3], &mut [0.0; 3]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+fd_weights	fd_weights_all_orders	yes	native	-	-	-		0.0, &[-1.0, 0.0, 1.0], 1, &mut [0.0; 6]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+fd_weights	fd_stencil_uniform	-	native	-	-	-			no real number
+fd_weights	derivative_sampled	yes	native	yes	-	-		&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], 1, 3, &mut [0.0; 3]	; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+fd_weights	derivative_at	yes	native	yes	rounded	yes		&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], 0.5, 1, 3	
+fd_weights	noise_gain	yes	native	-	rounded	yes		&[3.0_f64, 4.0]	uncertain: to do
+grid	check_grid	yes	native	-	rounded	yes		"x", &[0.0_f64, 1.0, 3.0], 2	uncertain: validation and interval selection have no measured result
+grid	check_values	yes	native	-	rounded	yes		"y", &[20.0_f64, 18.5, 21.0], 3	uncertain: validation and interval selection have no measured result
+grid	find_interval	yes	native	-	rounded	yes		&[0.0, 1.0, 2.0], 0.5	uncertain: validation and interval selection have no measured result
+ndgrid	linear_nd	yes	native	-	rounded	yes		&[&[0.0, 1.0]], &[1.0, 3.0], &[0.5], Outside::Error	uncertain: to do
+ndgrid	linear_nd_grad	yes	native	-	-	-		&[&[0.0, 1.0]], &[1.0, 3.0], &[0.5], Outside::Error, &mut [0.0; 1]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+ndgrid	linear3	yes	native	-	rounded	yes		&[0.0, 1.0], &[0.0, 1.0], &[0.0, 1.0], &[1.0; 8], [0.5, 0.5, 0.5], Outside::Error	uncertain: to do
+ndgrid	nearest_nd	yes	native	-	rounded	yes		&[&[0.0, 1.0]], &[1.0, 3.0], &[0.25], Outside::Error	uncertain: to do
+ndgrid	tricubic_slopes_len	-	-	-	-	-			no real number
+ndgrid	tricubic_slopes	yes	native	-	-	-		&[0.0, 1.0], &[0.0, 1.0], &[0.0, 1.0], &[1.0; 8], &mut [0.0; 6], &mut [0.0; 56]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+ndgrid	tricubic	yes	native	-	-	-		&[0.0, 1.0], &[0.0, 1.0], &[0.0, 1.0], &[0.0; 8], &[0.0; 56], [0.5, 0.5, 0.5], Outside::Error	uncertain: to do; ratio: generated test scratch has only 64 slots but inputs need at least 70
+pchip	pchip_slopes	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], &mut [0.0; 3]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+periodic	periodic_spline_slopes	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], &mut [0.0; 6], &mut [0.0; 3]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+rational	floater_hormann_weights	yes	native	-	-	-		&[0.0, 1.0, 2.0], 1, &mut [0.0; 3]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+rational	barycentric_rational_eval	yes	native	-	rounded	yes		&[0.0, 1.0], &[1.0, 3.0], &[-1.0, 1.0], 0.5, Extrapolate::Error	uncertain: to do
+rational	barycentric_rational_derivative	yes	native	-	rounded	yes		&[0.0, 1.0], &[1.0, 3.0], &[-1.0, 1.0], 0.5, Extrapolate::Error	uncertain: to do
+rational	floater_hormann	yes	native	-	-	-		&[0.0, 1.0], &[1.0, 3.0], 1, &mut [0.0; 2], 0.5, Extrapolate::Error	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+scattered	rbf_tail_len	-	-	-	-	-			no real number
+scattered	rbf_coef_len	-	-	-	-	-			no real number
+scattered	rbf_work_len	-	-	-	-	-			no real number
+scattered	rbf_fit	yes	native	-	-	-		Kernel::Cubic, 1, &[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], 1.0, 0.0, &mut [0.0; 25], &mut [0.0; 5]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+scattered	rbf_value	yes	native	-	rounded	yes		Kernel::Cubic, 1, &[0.0, 1.0, 2.0], &[0.0, 0.0, 0.0, 1.0, 1.0], 1.0, &[0.5]	uncertain: to do
+scattered	idw_value	yes	native	-	rounded	yes		1, &[0.0, 1.0], &[1.0, 3.0], 2, &[0.5]	uncertain: to do
+simd/mod	force_scalar	-	-	-	-	-			no real number
+simd/mod	batch_kernel	-	-	-	-	-			no real number
+smoothing	smoothing_spline_work_len	-	-	-	-	-			no real number
+smoothing	smoothing_spline_lambda	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], None, 1.0, &mut [0.0; 3], &mut [0.0; 3], &mut [0.0; 21]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+smoothing	smoothing_spline_sse	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], None, 0.1, &mut [0.0; 3], &mut [0.0; 3], &mut [0.0; 21]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+smoothing	smoothing_spline_gcv	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], None, &mut [0.0; 3], &mut [0.0; 3], &mut [0.0; 21]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+spline	cubic_spline_slopes	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], EndCondition::Natural, &mut [0.0; 3], &mut [0.0; 3]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+uncertain	influence_weights_linear	yes	native	-	-	-		&[0.0, 1.0], 0.5, &mut [0.0; 2]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+uncertain	influence_weights_cubic	yes	native	-	-	-		&[0.0, 1.0], EndCondition::Natural, 0.5, &mut [0.0; 2], &mut [0.0; 6]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+uncertain	linear_u	yes	native	-	rounded	yes		&[0.0, 1.0], &[10.0, 20.0], &[0.2, 0.2], 0.5	uncertain: the function already propagates uncertainty
+uncertain	linear_u_cov	yes	native	-	rounded	yes		&[0.0, 1.0], &[1.0, 3.0], &[1.0, 0.0, 0.0, 1.0], 0.5	uncertain: the function already propagates uncertainty
+uncertain	linear_u_xq	yes	native	-	rounded	yes		&[0.0, 1.0], &[10.0, 20.0], &[0.0, 0.0], 0.5, 0.1	uncertain: the function already propagates uncertainty
+uncertain	covariance_between_linear	yes	native	-	rounded	yes		&[0.0, 1.0], &[0.2, 0.2], 0.25, 0.75	uncertain: the function already propagates uncertainty
+uncertain	cubic_u	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], EndCondition::Natural, 0.5, &mut [0.0; 12]	uncertain: the function already propagates uncertainty; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+uncertain	cubic_u_cov	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], EndCondition::Natural, 0.5, &mut [0.0; 12]	uncertain: the function already propagates uncertainty; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+uncertain	cubic_u_xq	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], EndCondition::Natural, 0.5, 0.1, &mut [0.0; 12]	uncertain: the function already propagates uncertainty; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+uncertain	covariance_between_cubic	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[0.1, 0.1, 0.1], EndCondition::Natural, 0.25, 0.75, &mut [0.0; 15]	uncertain: the function already propagates uncertainty; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+uncertain	pchip_u	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], 0.5, &mut [0.0; 64]	uncertain: the function already propagates uncertainty; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+uncertain	pchip_u_xq	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], 0.5, 0.1, &mut [0.0; 64]	uncertain: the function already propagates uncertainty; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+uncertain	akima_u	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], 0.5, &mut [0.0; 64]	uncertain: the function already propagates uncertainty; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+uncertain	akima_u_xq	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], 0.5, 0.1, &mut [0.0; 64]	uncertain: the function already propagates uncertainty; ratio: generated tests leave unused mutable f32 buffers under -D warnings
