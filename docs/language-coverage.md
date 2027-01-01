@@ -85,6 +85,13 @@ The language packages use the functions declared in the C headers. Some use anot
 | ada | `smoothing_spline_work_len` | the name is `Smoothing.Work_Len` in the corresponding generic package. |
 | ada | `tricubic_f32` | the name is `tricubic` with the generic `Real` instantiated as `Float`; it has no precision suffix. |
 | ada | `tricubic_slopes_f32` | the name is `tricubic_slopes` with the generic `Real` instantiated as `Float`; it has no precision suffix. |
+| excel | `aaa_work_len` | Worksheet functions accept no caller-owned scratch buffer; `AAA_FIT` uses workspace managed by the WebAssembly wrapper. |
+| excel | `bspline_work_len` | Worksheet functions accept no caller-owned scratch buffer; the B-spline calls use workspace managed by the WebAssembly wrapper. |
+| excel | `rbf_coef_len` | `RBF_FIT` returns the complete coefficient column as a spill array; worksheet callers supply no coefficient output buffer to size. |
+| excel | `rbf_tail_len` | `RBF_FIT` returns radial and polynomial coefficients together; worksheet callers supply no separate polynomial-tail buffer to size. |
+| excel | `rbf_work_len` | Worksheet functions accept no caller-owned scratch buffer; `RBF_FIT` uses workspace managed by the WebAssembly wrapper. |
+| excel | `smoothing_spline_work_len` | Worksheet functions accept no caller-owned scratch buffer; the smoothing-spline calls use workspace managed by the WebAssembly wrapper. |
+| excel | `tricubic_slopes_len` | `TRICUBIC_SLOPES` returns the complete derivative column as a spill array; worksheet callers supply no derivative output buffer to size. |
 | go | `aaa_eval_f32` | the name is `AaaEval[float32]`; the generic `Float` accepts `float32`. |
 | go | `aaa_fit_f32` | the name is `AaaFit[float32]`; the generic `Float` accepts `float32`. |
 | go | `akima_u_f32` | the name is `AkimaU[float32]`; the generic `Float` accepts `float32`. |
