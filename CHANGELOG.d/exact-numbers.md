@@ -1,0 +1,2 @@
+- Add an exact-decimal checker with in-memory Rust token tests and a gate step; scope the check to 23 unchanged hand-written Rust files and document the two excluded files.
+- State the exact-number and new-source scope rules in AGENTS.md and document permitted citation and constant-table marks.
