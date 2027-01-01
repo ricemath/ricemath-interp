@@ -42,7 +42,8 @@ def _is_float32(value):
 
 def _check_value(value, *, single):
     """Refuse bools, inexact integer conversions and finite f32 overflow."""
-    if isinstance(value, bool) or type(value).__name__ == "bool":
+    numpy = sys.modules.get("numpy")
+    if isinstance(value, bool) or numpy is not None and isinstance(value, numpy.bool_):
         raise TypeError("bool is not a real argument")
     if isinstance(value, int):
         rounded = float(value)

@@ -50,13 +50,9 @@ def generate() -> dict[Path, str]:
             if row[column] != "-" and f"rm_interp_{name}{suffix}" in exports
         )
         plans[name] = (real, forms)
-    # The existing curve names marshal descriptors and have no separate registry row.
+    # Existing binding names can marshal descriptors or combine several Rust operations.
     for name, node in functions.items():
-        if (
-            name.startswith(("linear_", "cubic_"))
-            and name not in plans
-            and not name.endswith("_f32")
-        ):
+        if name not in plans and not name.endswith("_f32"):
             real = tuple(
                 arg.arg
                 for arg in node.args.args

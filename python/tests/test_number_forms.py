@@ -92,7 +92,7 @@ def test_each_form_example(row):
     function = getattr(rm, name)
     real, forms = PLANS[name]
     bound = inspect.signature(function).bind(*_example(row))
-    plain = function(*bound.args, **bound.kwargs)
+    function(*bound.args, **bound.kwargs)
     if "_f32" in forms:
         converted = dict(bound.arguments)
         for key in real:
@@ -152,6 +152,35 @@ def test_fraction_uses_ratio_backend(monkeypatch):
     monkeypatch.setattr(_number_types, "_call_ratio", record)
     assert rm.find_interval([Fraction(0), Fraction(1)], Fraction(1, 2)) == 0
     assert seen == ["find_interval"]
+
+
+def test_fraction_range_and_missing_form():
+    """Given unsupported ratios, when called, then no narrowing or invented form occurs."""
+    with pytest.raises(OverflowError):
+        rm.check_values([Fraction(1, 2**63)])
+    with pytest.raises(TypeError, match="not in the C library"):
+        rm.bspline_value([Fraction(0), Fraction(0), Fraction(1), Fraction(1)],
+                         [Fraction(1), Fraction(3)], 1, Fraction(1, 2))
+
+
+def test_control_only_single_precision_form():
+    """Given integer control arguments, when explicitly requested, then f32 still works."""
+    assert rm.fd_stencil_uniform_f32(1, 2, 0) == pytest.approx(rm.fd_stencil_uniform(1, 2, 0))
+
+
+def test_existing_names_only():
+    """Given the dispatcher, when exports are checked, then no ratio or integer name is added."""
+    assert not any(name.endswith(("_ratio", "_i64")) for name in rm.__all__)
+
+
+def test_numpy_import_after_package():
+    """Given a later numpy import, when float32 data arrive, then dispatch still works."""
+    env = dict(os.environ, PYTHONPATH=str(ROOT / "python"))
+    subprocess.run(
+        [sys.executable, "-c", "import pyrmathinterp as rm; import numpy as np; "
+         "assert rm.find_interval(np.array([0, 1, 3], dtype=np.float32), np.float32(1.5)) == 1"],
+        env=env, check=True, timeout=20,
+    )
 
 
 def test_large_integer_is_rejected() -> None:

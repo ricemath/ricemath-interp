@@ -1757,6 +1757,8 @@ inputs keep the double precision calculation and its existing bits. If every rea
 input is a `numpy.float32`, the name calls its single precision form. The package
 does not import NumPy for you. Existing names ending in `_f32` still work.
 Counts, end-condition tags and other control values do not choose precision.
+For a function with only control arguments, such as `fd_stencil_uniform`, use
+its existing `_f32` name to request single precision.
 Finite inputs above the single precision range raise `OverflowError` in that form.
 Single precision results remain Python `float` values.
 

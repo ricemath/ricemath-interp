@@ -27,15 +27,17 @@ PLANS = {
     'check_values': (('v',), ('_f32', '_ratio', '_i64')),
     'covariance_between_cubic': (('x', 'u_y', 'end', 'xq1', 'xq2'), ('_f32',)),
     'covariance_between_linear': (('x', 'u_y', 'xq1', 'xq2'), ('_f32',)),
-    'cubic_eval': (('x', 'y', 'd', 't'), ('_f32',)),
-    'cubic_integral': (('x', 'y', 'd', 'a', 'b'), ('_f32',)),
+    'cubic_eval': (('x', 'y', 'd'), ('_f32',)),
+    'cubic_integral': (('x', 'y', 'd'), ('_f32',)),
     'cubic_spline_slopes': (('x', 'y', 'end'), ('_f32',)),
     'cubic_u': (('x', 'y', 'u_y', 'end', 'xq'), ('_f32',)),
     'cubic_u_cov': (('x', 'y', 'cov', 'end', 'xq'), ('_f32',)),
     'cubic_u_xq': (('x', 'y', 'u_y', 'end', 'xq', 'u_xq'), ('_f32',)),
     'cubic_values_sorted': (('x', 'y', 'd', 't'), ()),
     'derivative_at': (('x', 'y', 'xq'), ('_f32',)),
+    'derivative_at_u': (('x', 'y', 'u_y', 'xq'), ('_f32',)),
     'derivative_sampled': (('x', 'y'), ('_f32',)),
+    'derivative_sampled_u': (('x', 'y', 'u_y'), ('_f32',)),
     'fd_stencil_uniform': ((), ('_f32',)),
     'fd_weights': (('x0', 'nodes'), ('_f32',)),
     'fd_weights_all_orders': (('x0', 'nodes'), ('_f32',)),
@@ -46,8 +48,8 @@ PLANS = {
     'influence_weights_cubic': (('x', 'end', 'xq'), ('_f32',)),
     'influence_weights_linear': (('x', 'xq'), ('_f32',)),
     'linear3': (('x', 'y', 'w', 'z', 'p'), ('_f32',)),
-    'linear_eval': (('x', 'y', 't'), ('_f32',)),
-    'linear_integral': (('x', 'y', 'a', 'b'), ('_f32',)),
+    'linear_eval': (('x', 'y'), ('_f32',)),
+    'linear_integral': (('x', 'y'), ('_f32',)),
     'linear_nd': (('axes', 'z', 'p'), ('_f32',)),
     'linear_nd_grad': (('axes', 'z', 'p'), ('_f32',)),
     'linear_u': (('x', 'y', 'u_y', 'xq'), ('_f32',)),
@@ -70,4 +72,4 @@ PLANS = {
     'tricubic_slopes': (('x', 'y', 'w', 'z'), ('_f32',)),
 }
 
-C_FORMS = ('aaa_eval_f32', 'aaa_fit_f32', 'akima_slopes_f32', 'akima_u_f32', 'akima_u_xq_f32', 'barycentric_rational_derivative_f32', 'barycentric_rational_eval_f32', 'bicubic_f32', 'bicubic_slopes_f32', 'bilinear_f32', 'bspline_basis_f32', 'bspline_basis_derivs_f32', 'bspline_derivative_f32', 'bspline_insert_knot_f32', 'bspline_integral_f32', 'bspline_interpolate_f32', 'bspline_interpolate_end_f32', 'bspline_interpolate_knots_f32', 'bspline_least_squares_f32', 'bspline_value_f32', 'check_grid_f32', 'check_grid_ratio', 'check_grid_i64', 'check_values_f32', 'check_values_ratio', 'check_values_i64', 'covariance_between_cubic_f32', 'covariance_between_linear_f32', 'cubic_eval_f32', 'cubic_integral_f32', 'cubic_spline_slopes_f32', 'cubic_u_f32', 'cubic_u_cov_f32', 'cubic_u_xq_f32', 'derivative_at_f32', 'derivative_sampled_f32', 'fd_stencil_uniform_f32', 'fd_weights_f32', 'fd_weights_all_orders_f32', 'find_interval_f32', 'find_interval_ratio', 'find_interval_i64', 'floater_hormann_f32', 'floater_hormann_weights_f32', 'idw_value_f32', 'influence_weights_cubic_f32', 'influence_weights_linear_f32', 'linear3_f32', 'linear_eval_f32', 'linear_integral_f32', 'linear_nd_f32', 'linear_nd_grad_f32', 'linear_u_f32', 'linear_u_cov_f32', 'linear_u_xq_f32', 'makima_slopes_f32', 'nearest_nd_f32', 'noise_gain_f32', 'pchip_slopes_f32', 'pchip_u_f32', 'pchip_u_xq_f32', 'periodic_spline_slopes_f32', 'rbf_fit_f32', 'rbf_value_f32', 'smoothing_spline_gcv_f32', 'smoothing_spline_lambda_f32', 'smoothing_spline_sse_f32', 'tricubic_f32', 'tricubic_slopes_f32')
+C_FORMS = ('aaa_eval_f32', 'aaa_fit_f32', 'akima_slopes_f32', 'akima_u_f32', 'akima_u_xq_f32', 'barycentric_rational_derivative_f32', 'barycentric_rational_eval_f32', 'bicubic_f32', 'bicubic_slopes_f32', 'bilinear_f32', 'bspline_basis_f32', 'bspline_basis_derivs_f32', 'bspline_derivative_f32', 'bspline_insert_knot_f32', 'bspline_integral_f32', 'bspline_interpolate_f32', 'bspline_interpolate_end_f32', 'bspline_interpolate_knots_f32', 'bspline_least_squares_f32', 'bspline_value_f32', 'check_grid_f32', 'check_grid_ratio', 'check_grid_i64', 'check_values_f32', 'check_values_ratio', 'check_values_i64', 'covariance_between_cubic_f32', 'covariance_between_linear_f32', 'cubic_eval_f32', 'cubic_integral_f32', 'cubic_spline_slopes_f32', 'cubic_u_f32', 'cubic_u_cov_f32', 'cubic_u_xq_f32', 'derivative_at_f32', 'derivative_at_u_f32', 'derivative_sampled_f32', 'derivative_sampled_u_f32', 'fd_stencil_uniform_f32', 'fd_weights_f32', 'fd_weights_all_orders_f32', 'find_interval_f32', 'find_interval_ratio', 'find_interval_i64', 'floater_hormann_f32', 'floater_hormann_weights_f32', 'idw_value_f32', 'influence_weights_cubic_f32', 'influence_weights_linear_f32', 'linear3_f32', 'linear_eval_f32', 'linear_integral_f32', 'linear_nd_f32', 'linear_nd_grad_f32', 'linear_u_f32', 'linear_u_cov_f32', 'linear_u_xq_f32', 'makima_slopes_f32', 'nearest_nd_f32', 'noise_gain_f32', 'pchip_slopes_f32', 'pchip_u_f32', 'pchip_u_xq_f32', 'periodic_spline_slopes_f32', 'rbf_fit_f32', 'rbf_value_f32', 'smoothing_spline_gcv_f32', 'smoothing_spline_lambda_f32', 'smoothing_spline_sse_f32', 'tricubic_f32', 'tricubic_slopes_f32')
