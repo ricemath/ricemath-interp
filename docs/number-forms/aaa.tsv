@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 aaa_work_len	-	-	-	-	-			no real number
 aaa_fit	yes	native	-	-	-		&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], 0.001, 2, &mut [0.0; 6], &mut [0.0; 19]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
-aaa_eval	yes	native	-	rounded	yes		&[1.0_f64, 5.0, 1.0], 3.0	uncertain: to do
+aaa_eval	yes	native	-	rounded	yes		&[1.0_f64, 5.0, 1.0], 3.0	uncertain: list input, use Monte Carlo of the caller
