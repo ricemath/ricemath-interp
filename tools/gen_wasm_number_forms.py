@@ -153,6 +153,9 @@ def generate() -> dict[Path, str]:
                     f"  {bound}({array}: ArrayLike<{scalar}>{extra}): {result};"
                 )
                 inventory[key] = {"method": bound}
+            elif available and method in methods:
+                message = f"unhandled C number form: {name} {form}"
+                raise ValueError(message)
             else:
                 reason = (
                     "not in the C library"
