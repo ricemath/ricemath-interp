@@ -155,3 +155,30 @@ const char *rm_interp_status_name(int status);
     assert 'valuefloat32uncertain' in m.spellings('value_f32_u')
 `);
 });
+
+test('the last nine language gaps have explicit reasons and stay closed', () => {
+  python(`
+items = {
+    'ada': ('linear_eval', 'linear_integral'),
+    'csharp': ('bspline_work_len', 'rbf_tail_len', 'smoothing_spline_work_len'),
+    'excel-xll': ('rbf_tail_len', 'version'),
+    'perl': ('rbf_tail_len',),
+    'r': ('rbf_tail_len',),
+}
+rows = m.exceptions(m.ROOT)
+gaps = m.read_gaps(m.ROOT / m.GAPS)
+all_names = m.functions(m.ROOT)
+have = {x: m.names(m.ROOT, x) for x in items}
+lost = m.absent(all_names, have)
+for language, functions in items.items():
+    for name in functions:
+        matches = [r for r in rows if r[:2] == (language, name)]
+        assert len(matches) == 1, (language, name, matches)
+        assert not m.BAD_REASON.search(matches[0][2]), matches[0]
+        assert (language, name) not in gaps, (language, name)
+        assert (language, name) in lost, (language, name)
+        without = [r for r in rows if r[:2] != (language, name)]
+        assert f'{language}: {name} is absent' in m.check(lost, without, gaps)
+assert m.check(lost, [r for r in rows if r[0] in items], gaps & lost) == []
+`);
+});

@@ -63,6 +63,8 @@ The language packages use the functions declared in the C headers. Some use anot
 | ada | `influence_weights_cubic_f32` | the name is `influence_weights_cubic` with the generic `Real` instantiated as `Float`; it has no precision suffix. |
 | ada | `influence_weights_linear_f32` | the name is `influence_weights_linear` with the generic `Real` instantiated as `Float`; it has no precision suffix. |
 | ada | `linear3_f32` | the name is `linear3` with the generic `Real` instantiated as `Float`; it has no precision suffix. |
+| ada | `linear_eval` | Ada has no one-dimensional linear package; Bilinear and Grid.Locate provide the method (ada/tests/coverage_check.adb). |
+| ada | `linear_integral` | Ada has no one-dimensional linear package; Bilinear and Grid.Locate provide the method (ada/tests/coverage_check.adb). |
 | ada | `linear_nd_f32` | the name is `linear_nd` with the generic `Real` instantiated as `Float`; it has no precision suffix. |
 | ada | `linear_nd_grad_f32` | the name is `linear_nd_grad` with the generic `Real` instantiated as `Float`; it has no precision suffix. |
 | ada | `linear_u_cov_f32` | the name is `linear_u_cov` with the generic `Real` instantiated as `Float`; it has no precision suffix. |
@@ -85,6 +87,11 @@ The language packages use the functions declared in the C headers. Some use anot
 | ada | `smoothing_spline_work_len` | the name is `Smoothing.Work_Len` in the corresponding generic package. |
 | ada | `tricubic_f32` | the name is `tricubic` with the generic `Real` instantiated as `Float`; it has no precision suffix. |
 | ada | `tricubic_slopes_f32` | the name is `tricubic_slopes` with the generic `Real` instantiated as `Float`; it has no precision suffix. |
+| csharp | `bspline_work_len` | The binding sizes and allocates the work array inside each B-spline method; callers pass no work buffer. |
+| csharp | `rbf_tail_len` | RbfFit allocates the complete coefficient array through rbf_coef_len; callers do not allocate a separate polynomial tail. |
+| csharp | `smoothing_spline_work_len` | The binding sizes and allocates the work array inside each smoothing-spline method; callers pass no work buffer. |
+| excel-xll | `rbf_tail_len` | The add-in allocates its own coefficient and work arrays; a worksheet caller supplies no polynomial-tail buffer (docs/excel-xll.md). |
+| excel-xll | `version` | The worksheet API returns numeric scalars or arrays; the C version is a text string, outside those result forms (docs/excel-xll.md). |
 | go | `aaa_eval_f32` | the name is `AaaEval[float32]`; the generic `Float` accepts `float32`. |
 | go | `aaa_fit_f32` | the name is `AaaFit[float32]`; the generic `Float` accepts `float32`. |
 | go | `akima_u_f32` | the name is `AkimaU[float32]`; the generic `Float` accepts `float32`. |
@@ -209,6 +216,7 @@ The language packages use the functions declared in the C headers. Some use anot
 | java | `tricubic_slopes_f32` | the name is `tricubic_slopes` in the native dispatcher for the `float[]` overload; `Call.run` appends `_f32`. |
 | matlab | `aaa_eval_f32` | the name is `aaa_eval` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `aaa_fit_f32` | the name is `aaa_fit` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
+| matlab | `aaa_work_len` | The MEX gateway calls this helper and allocates the AAA work buffer internally; MATLAB callers supply no work slice. |
 | matlab | `akima_slopes_f32` | the name is `akima_slopes` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `akima_u_f32` | the name is `akima_u` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `akima_u_xq_f32` | the name is `akima_u_xq` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
@@ -227,6 +235,7 @@ The language packages use the functions declared in the C headers. Some use anot
 | matlab | `bspline_interpolate_knots_f32` | the name is `bspline_interpolate_knots` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `bspline_least_squares_f32` | the name is `bspline_least_squares` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `bspline_value_f32` | the name is `bspline_value` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
+| matlab | `bspline_work_len` | The MEX gateway calls this helper and allocates B-spline work buffers internally; MATLAB callers supply no work slice. |
 | matlab | `check_values_f32` | the name is `check_values` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `covariance_between_cubic_f32` | the name is `covariance_between_cubic` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `covariance_between_linear_f32` | the name is `covariance_between_linear` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
@@ -266,13 +275,18 @@ The language packages use the functions declared in the C headers. Some use anot
 | matlab | `pchip_u_f32` | the name is `pchip_u` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `pchip_u_xq_f32` | the name is `pchip_u_xq` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `periodic_spline_slopes_f32` | the name is `periodic_spline_slopes` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
+| matlab | `rbf_coef_len` | The MEX gateway calls this helper and allocates the complete RBF coefficient vector returned by `rbf_fit`; MATLAB callers supply no output buffer. |
 | matlab | `rbf_fit_f32` | the name is `rbf_fit` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
+| matlab | `rbf_tail_len` | The MEX gateway allocates the complete RBF coefficient vector using `rm_interp_rbf_coef_len`, including the polynomial tail; MATLAB callers supply no separate tail buffer. |
 | matlab | `rbf_value_f32` | the name is `rbf_value` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
+| matlab | `rbf_work_len` | The MEX gateway calls this helper and allocates the RBF fit work buffer internally; MATLAB callers supply no work slice. |
 | matlab | `smoothing_spline_gcv_f32` | the name is `smoothing_spline_gcv` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `smoothing_spline_lambda_f32` | the name is `smoothing_spline_lambda` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `smoothing_spline_sse_f32` | the name is `smoothing_spline_sse` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
+| matlab | `smoothing_spline_work_len` | The MEX gateway calls this helper and allocates smoothing-spline work buffers internally; MATLAB callers supply no work slice. |
 | matlab | `tricubic_f32` | the name is `tricubic` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
 | matlab | `tricubic_slopes_f32` | the name is `tricubic_slopes` with single-precision inputs; the MEX `SP_FN` macro appends `_f32`. |
+| matlab | `tricubic_slopes_len` | The MEX gateway calls this helper and allocates the slopes vector returned by `tricubic_slopes`; MATLAB callers supply no output buffer. |
 | perl | `aaa_eval_f32` | the name is `aaa_eval_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
 | perl | `aaa_fit_f32` | the name is `aaa_fit_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
 | perl | `akima_u_f32` | the name is `akima_u_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
@@ -321,12 +335,14 @@ The language packages use the functions declared in the C headers. Some use anot
 | perl | `pchip_u_f32` | the name is `pchip_u_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
 | perl | `pchip_u_xq_f32` | the name is `pchip_u_xq_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
 | perl | `rbf_fit_f32` | the name is `rbf_fit_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
+| perl | `rbf_tail_len` | The module sizes and allocates the arrays itself; callers supply no polynomial-tail buffer (perl/t/40-extra.t). |
 | perl | `rbf_value_f32` | the name is `rbf_value_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
 | perl | `smoothing_spline_gcv_f32` | the name is `smoothing_spline_gcv_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
 | perl | `smoothing_spline_lambda_f32` | the name is `smoothing_spline_lambda_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
 | perl | `smoothing_spline_sse_f32` | the name is `smoothing_spline_sse_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
 | perl | `tricubic_f32` | the name is `tricubic_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
 | perl | `tricubic_slopes_f32` | the name is `tricubic_slopes_f32`; `Splines.pm` and `Extra.pm` generate suffixed exports from their function tables. |
+| r | `rbf_tail_len` | Length helper; R allocates the coefficient array itself, with no caller-provided polynomial-tail buffer (r/tests/testthat/test-coverage.R). |
 | wasm | `aaa_eval_f32` | the name is `f32.aaaEval`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
 | wasm | `aaa_fit_f32` | the name is `f32.aaaFit`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
 | wasm | `akima_slopes_f32` | the name is `f32.akimaSlopes`; `load` builds the same wrapper methods in the `f64` and `f32` namespaces. |
