@@ -319,7 +319,10 @@ def signature(f: Function, form: str, params: list[str], result: str) -> str:
         else None
     )
     if len(params) > (int(found[1]) if found else 7):
-        head += '#[expect(clippy::too_many_arguments, reason = "the plain form has the same inputs")]\n'
+        head += (
+            '#[expect(clippy::too_many_arguments, reason = "the plain form has the '
+            'same inputs")]\n'
+        )
     line = f"pub fn {f.name}_{form}({', '.join(params)}) -> {result} {{"
     if len(line) <= WIDTH:
         return head + line
@@ -582,7 +585,10 @@ def tests_of(f: Function, row: dict[str, str]) -> str:
     """Return the test of the forms of one function."""
     args = example_of(f, row["example"])
     if args is None:
-        message = f"gen_number_forms: {f.name}: the example does not fit the parameters: {row['example']}"
+        message = (
+            f"gen_number_forms: {f.name}: the example does not fit the parameters: "
+            f"{row['example']}"
+        )
         raise SystemExit(message)
     lines = []
     for p, arg in zip(f.params, args, strict=True):
