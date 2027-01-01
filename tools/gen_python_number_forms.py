@@ -37,20 +37,32 @@ def generate() -> dict[Path, str]:
             continue
         node = functions[name]
         real = tuple(
-            arg.arg for arg in node.args.args
-            if any(token in ast.unparse(arg.annotation) for token in ("float", "_Floats", "_End"))
+            arg.arg
+            for arg in node.args.args
+            if any(
+                token in ast.unparse(arg.annotation)
+                for token in ("float", "_Floats", "_End", "_Real")
+            )
         )
         forms = tuple(
-            suffix for column, suffix in (("f32", "_f32"), ("ratio", "_ratio"), ("integer", "_i64"))
+            suffix
+            for column, suffix in (("f32", "_f32"), ("ratio", "_ratio"), ("integer", "_i64"))
             if row[column] != "-" and f"rm_interp_{name}{suffix}" in exports
         )
         plans[name] = (real, forms)
     # The existing curve names marshal descriptors and have no separate registry row.
     for name, node in functions.items():
-        if name.startswith(("linear_", "cubic_")) and name not in plans and not name.endswith("_f32"):
+        if (
+            name.startswith(("linear_", "cubic_"))
+            and name not in plans
+            and not name.endswith("_f32")
+        ):
             real = tuple(
-                arg.arg for arg in node.args.args
-                if any(token in ast.unparse(arg.annotation) for token in ("float", "_Floats", "_End"))
+                arg.arg
+                for arg in node.args.args
+                if any(
+                    token in ast.unparse(arg.annotation) for token in ("float", "_Floats", "_End")
+                )
             )
             if real:
                 plans[name] = (real, ("_f32",) if name + "_f32" in functions else ())
@@ -59,7 +71,11 @@ def generate() -> dict[Path, str]:
     generated += "PLANS = {\n"
     generated += "".join(f"    {name!r}: {plan!r},\n" for name, plan in sorted(plans.items()))
     generated += "}\n"
-    block = BEGIN + "\n\nThese listed forms are unavailable:\n\n" + "\n".join(missing) + "\n\n" + END
+    c_forms = tuple(name + suffix for name, (_, forms) in sorted(plans.items()) for suffix in forms)
+    generated += f"\nC_FORMS = {c_forms!r}\n"
+    block = (
+        BEGIN + "\n\nThese listed forms are unavailable:\n\n" + "\n".join(missing) + "\n\n" + END
+    )
     page = ROOT / "python/README.md"
     text = page.read_text()
     if BEGIN in text:

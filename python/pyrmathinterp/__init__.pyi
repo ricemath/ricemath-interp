@@ -1,6 +1,7 @@
 import enum
 from collections.abc import Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Any, NamedTuple, TypeAlias
 
 import numpy.typing as npt
@@ -71,12 +72,13 @@ class Gradient:
     dx: float
     dy: float
 
-_Floats: TypeAlias = Sequence[float] | npt.NDArray[Any]
+_Real: TypeAlias = float | int | Fraction
+_Floats: TypeAlias = Sequence[_Real] | npt.NDArray[Any]
 _End: TypeAlias = EndKind | int | tuple[int, float, float]
 
 def check_grid(x: _Floats, min_points: int) -> None: ...
 def check_values(v: _Floats) -> None: ...
-def find_interval(x: _Floats, t: float) -> int: ...
+def find_interval(x: _Floats, t: _Real) -> int: ...
 def akima_slopes(x: _Floats, y: _Floats) -> list[float]: ...
 def makima_slopes(x: _Floats, y: _Floats) -> list[float]: ...
 def pchip_slopes(x: _Floats, y: _Floats) -> list[float]: ...
