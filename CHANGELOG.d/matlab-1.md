@@ -1,0 +1,1 @@
+- Record the seven MATLAB buffer-length exclusions: the MEX gateway allocates work, coefficient and slope buffers internally; close the generated MATLAB gap list and check the exclusions in the MATLAB tests.
