@@ -271,9 +271,33 @@ mod tests {
     use super::*;
 
     #[test]
+    fn influence_weights_linear_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(influence_weights_linear_ratio(&[0_i64, 1_i64], (1, 2), &mut out_f64, &mut [0.0; 64]), super::super::influence_weights_linear(&[0.0, 1.0], 0.5, &mut out_f64));
+        let big = influence_weights_linear_ratio(&[9_007_199_254_740_993_i64, 1_i64], (1, 2), &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn influence_weights_cubic_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
+        let (mut work_f64, mut work_f32) = ([0.0; 6], [0.0; 6]);
+        assert_eq!(influence_weights_cubic_ratio(&[0_i64, 1_i64], EndCondition::Natural, (1, 2), &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::influence_weights_cubic(&[0.0, 1.0], EndCondition::Natural, 0.5, &mut out_f64, &mut work_f64));
+        let big = influence_weights_cubic_ratio(&[9_007_199_254_740_993_i64, 1_i64], EndCondition::Natural, (1, 2), &mut out_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
     fn linear_u_forms() {
         assert_eq!(linear_u_ratio(&[0_i64, 1_i64], &[10_i64, 20_i64], &[(1, 5), (1, 5)], (1, 2), &mut [0.0; 64]), super::super::linear_u(&[0.0, 1.0], &[10.0, 20.0], &[0.2, 0.2], 0.5));
         let big = linear_u_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[10_i64, 20_i64], &[(1, 5), (1, 5)], (1, 2), &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn linear_u_cov_forms() {
+        assert_eq!(linear_u_cov_ratio(&[0_i64, 1_i64], &[1_i64, 3_i64], &[1_i64, 0_i64, 0_i64, 1_i64], (1, 2), &mut [0.0; 64]), super::super::linear_u_cov(&[0.0, 1.0], &[1.0, 3.0], &[1.0, 0.0, 0.0, 1.0], 0.5));
+        let big = linear_u_cov_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[1_i64, 3_i64], &[1_i64, 0_i64, 0_i64, 1_i64], (1, 2), &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("x")));
     }
 
@@ -288,6 +312,70 @@ mod tests {
     fn covariance_between_linear_forms() {
         assert_eq!(covariance_between_linear_ratio(&[0_i64, 1_i64], &[(1, 5), (1, 5)], (1, 4), (3, 4), &mut [0.0; 64]), super::super::covariance_between_linear(&[0.0, 1.0], &[0.2, 0.2], 0.25, 0.75));
         let big = covariance_between_linear_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[(1, 5), (1, 5)], (1, 4), (3, 4), &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn cubic_u_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 12], [0.0; 12]);
+        assert_eq!(cubic_u_ratio(&[0_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], &[(1, 10), (1, 10), (1, 10)], EndCondition::Natural, (1, 2), &mut work_f64, &mut [0.0; 64]), super::super::cubic_u(&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], EndCondition::Natural, 0.5, &mut work_f64));
+        let big = cubic_u_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], &[(1, 10), (1, 10), (1, 10)], EndCondition::Natural, (1, 2), &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn cubic_u_cov_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 12], [0.0; 12]);
+        assert_eq!(cubic_u_cov_ratio(&[0_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], &[1_i64, 0_i64, 0_i64, 0_i64, 1_i64, 0_i64, 0_i64, 0_i64, 1_i64], EndCondition::Natural, (1, 2), &mut work_f64, &mut [0.0; 64]), super::super::cubic_u_cov(&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], EndCondition::Natural, 0.5, &mut work_f64));
+        let big = cubic_u_cov_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], &[1_i64, 0_i64, 0_i64, 0_i64, 1_i64, 0_i64, 0_i64, 0_i64, 1_i64], EndCondition::Natural, (1, 2), &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn cubic_u_xq_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 12], [0.0; 12]);
+        assert_eq!(cubic_u_xq_ratio(&[0_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], &[(1, 10), (1, 10), (1, 10)], EndCondition::Natural, (1, 2), (1, 10), &mut work_f64, &mut [0.0; 64]), super::super::cubic_u_xq(&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], EndCondition::Natural, 0.5, 0.1, &mut work_f64));
+        let big = cubic_u_xq_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], &[(1, 10), (1, 10), (1, 10)], EndCondition::Natural, (1, 2), (1, 10), &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn covariance_between_cubic_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 15], [0.0; 15]);
+        assert_eq!(covariance_between_cubic_ratio(&[0_i64, 1_i64, 2_i64], &[(1, 10), (1, 10), (1, 10)], EndCondition::Natural, (1, 4), (3, 4), &mut work_f64, &mut [0.0; 64]), super::super::covariance_between_cubic(&[0.0, 1.0, 2.0], &[0.1, 0.1, 0.1], EndCondition::Natural, 0.25, 0.75, &mut work_f64));
+        let big = covariance_between_cubic_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[(1, 10), (1, 10), (1, 10)], EndCondition::Natural, (1, 4), (3, 4), &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn pchip_u_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 64], [0.0; 64]);
+        assert_eq!(pchip_u_ratio(&[0_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], &[(1, 10), (1, 10), (1, 10)], (1, 2), &mut work_f64, &mut [0.0; 64]), super::super::pchip_u(&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], 0.5, &mut work_f64));
+        let big = pchip_u_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], &[(1, 10), (1, 10), (1, 10)], (1, 2), &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn pchip_u_xq_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 64], [0.0; 64]);
+        assert_eq!(pchip_u_xq_ratio(&[0_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], &[(1, 10), (1, 10), (1, 10)], (1, 2), (1, 10), &mut work_f64, &mut [0.0; 64]), super::super::pchip_u_xq(&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], 0.5, 0.1, &mut work_f64));
+        let big = pchip_u_xq_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], &[(1, 10), (1, 10), (1, 10)], (1, 2), (1, 10), &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn akima_u_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 64], [0.0; 64]);
+        assert_eq!(akima_u_ratio(&[0_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], &[(1, 10), (1, 10), (1, 10)], (1, 2), &mut work_f64, &mut [0.0; 64]), super::super::akima_u(&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], 0.5, &mut work_f64));
+        let big = akima_u_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], &[(1, 10), (1, 10), (1, 10)], (1, 2), &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn akima_u_xq_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 64], [0.0; 64]);
+        assert_eq!(akima_u_xq_ratio(&[0_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], &[(1, 10), (1, 10), (1, 10)], (1, 2), (1, 10), &mut work_f64, &mut [0.0; 64]), super::super::akima_u_xq(&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], &[0.1, 0.1, 0.1], 0.5, 0.1, &mut work_f64));
+        let big = akima_u_xq_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], &[(1, 10), (1, 10), (1, 10)], (1, 2), (1, 10), &mut work_f64, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("x")));
     }
 }

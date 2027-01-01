@@ -22,27 +22,6 @@ pub fn bicubic_slopes_ratio(
     super::bicubic_slopes(x_f64, y_f64, z_f64, work, slopes)
 }
 
-/// [`bicubic`](super::bicubic) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn bicubic_ratio(
-    x: &[impl ExactNumber],
-    y: &[impl ExactNumber],
-    z: &[impl ExactNumber],
-    slopes: &[impl ExactNumber],
-    p: [f64; 2],
-    extrapolate: Extrapolate,
-    work: &mut [f64],
-) -> Result<[f64; 3], Error> {
-    let (x_f64, work) = number::fill(x, work, "x")?;
-    let (y_f64, work) = number::fill(y, work, "y")?;
-    let (z_f64, work) = number::fill(z, work, "z")?;
-    let (slopes_f64, _work) = number::fill(slopes, work, "slopes")?;
-    super::bicubic(x_f64, y_f64, z_f64, slopes_f64, p, extrapolate)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -53,13 +32,6 @@ mod tests {
         let (mut slopes_f64, mut slopes_f32) = ([0.0; 12], [0.0; 12]);
         assert_eq!(bicubic_slopes_ratio(&[0_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64, 1_i64, 2_i64], &mut work_f64, &mut slopes_f64, &mut [0.0; 64]), super::super::bicubic_slopes(&[0.0, 1.0], &[0.0, 1.0], &[0.0, 1.0, 1.0, 2.0], &mut work_f64, &mut slopes_f64));
         let big = bicubic_slopes_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64, 1_i64, 2_i64], &mut work_f64, &mut slopes_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("x")));
-    }
-
-    #[test]
-    fn bicubic_forms() {
-        assert_eq!(bicubic_ratio(&[0_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 0_i64, 0_i64, 0_i64], &[0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64], [0.5, 0.5], crate::Extrapolate::Error, &mut [0.0; 64]), super::super::bicubic(&[0.0, 1.0], &[0.0, 1.0], &[0.0, 0.0, 0.0, 0.0], &[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.5, 0.5], crate::Extrapolate::Error));
-        let big = bicubic_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 0_i64, 0_i64, 0_i64], &[0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64], [0.5, 0.5], crate::Extrapolate::Error, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("x")));
     }
 }

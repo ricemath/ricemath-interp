@@ -80,4 +80,33 @@ pub fn floater_hormann_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn floater_hormann_weights_forms() {
+        let (mut w_f64, mut w_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(floater_hormann_weights_ratio(&[0_i64, 1_i64, 2_i64], 1, &mut w_f64, &mut [0.0; 64]), super::super::floater_hormann_weights(&[0.0, 1.0, 2.0], 1, &mut w_f64));
+        let big = floater_hormann_weights_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], 1, &mut w_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn barycentric_rational_eval_forms() {
+        assert_eq!(barycentric_rational_eval_ratio(&[0_i64, 1_i64], &[1_i64, 3_i64], &[-1_i64, 1_i64], (1, 2), Extrapolate::Error, &mut [0.0; 64]), super::super::barycentric_rational_eval(&[0.0, 1.0], &[1.0, 3.0], &[-1.0, 1.0], 0.5, Extrapolate::Error));
+        let big = barycentric_rational_eval_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[1_i64, 3_i64], &[-1_i64, 1_i64], (1, 2), Extrapolate::Error, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn barycentric_rational_derivative_forms() {
+        assert_eq!(barycentric_rational_derivative_ratio(&[0_i64, 1_i64], &[1_i64, 3_i64], &[-1_i64, 1_i64], (1, 2), Extrapolate::Error, &mut [0.0; 64]), super::super::barycentric_rational_derivative(&[0.0, 1.0], &[1.0, 3.0], &[-1.0, 1.0], 0.5, Extrapolate::Error));
+        let big = barycentric_rational_derivative_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[1_i64, 3_i64], &[-1_i64, 1_i64], (1, 2), Extrapolate::Error, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn floater_hormann_forms() {
+        let (mut w_f64, mut w_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(floater_hormann_ratio(&[0_i64, 1_i64], &[1_i64, 3_i64], 1, &mut w_f64, (1, 2), Extrapolate::Error, &mut [0.0; 64]), super::super::floater_hormann(&[0.0, 1.0], &[1.0, 3.0], 1, &mut w_f64, 0.5, Extrapolate::Error));
+        let big = floater_hormann_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[1_i64, 3_i64], 1, &mut w_f64, (1, 2), Extrapolate::Error, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }

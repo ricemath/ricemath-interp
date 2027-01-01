@@ -69,4 +69,26 @@ pub fn idw_value_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn rbf_fit_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 25], [0.0; 25]);
+        let (mut coef_f64, mut coef_f32) = ([0.0; 5], [0.0; 5]);
+        assert_eq!(rbf_fit_ratio(Kernel::Cubic, 1, &[0_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], 1_i64, 0_i64, &mut work_f64, &mut coef_f64, &mut [0.0; 64]), super::super::rbf_fit(Kernel::Cubic, 1, &[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], 1.0, 0.0, &mut work_f64, &mut coef_f64));
+        let big = rbf_fit_ratio(Kernel::Cubic, 1, &[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], 1_i64, 0_i64, &mut work_f64, &mut coef_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("pts")));
+    }
+
+    #[test]
+    fn rbf_value_forms() {
+        assert_eq!(rbf_value_ratio(Kernel::Cubic, 1, &[0_i64, 1_i64, 2_i64], &[0_i64, 0_i64, 0_i64, 1_i64, 1_i64], 1_i64, &[(1, 2)], &mut [0.0; 64]), super::super::rbf_value(Kernel::Cubic, 1, &[0.0, 1.0, 2.0], &[0.0, 0.0, 0.0, 1.0, 1.0], 1.0, &[0.5]));
+        let big = rbf_value_ratio(Kernel::Cubic, 1, &[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[0_i64, 0_i64, 0_i64, 1_i64, 1_i64], 1_i64, &[(1, 2)], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("pts")));
+    }
+
+    #[test]
+    fn idw_value_forms() {
+        assert_eq!(idw_value_ratio(1, &[0_i64, 1_i64], &[1_i64, 3_i64], 2, &[(1, 2)], &mut [0.0; 64]), super::super::idw_value(1, &[0.0, 1.0], &[1.0, 3.0], 2, &[0.5]));
+        let big = idw_value_ratio(1, &[9_007_199_254_740_993_i64, 1_i64], &[1_i64, 3_i64], 2, &[(1, 2)], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("pts")));
+    }
 }

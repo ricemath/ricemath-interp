@@ -2,6 +2,6 @@ function	f64	f32	uncertain	ratio	integer	formula	example	reason
 rbf_tail_len	-	-	-	-	-			no real number
 rbf_coef_len	-	-	-	-	-			no real number
 rbf_work_len	-	-	-	-	-			no real number
-rbf_fit	yes	native	-	rounded	yes		crate::scattered::Kernel::Cubic, 1, &[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], 1.0, 0.0, &mut [0.0; 25], &mut [0.0; 5]	uncertain: to do
-rbf_value	yes	native	-	rounded	yes		crate::scattered::Kernel::Cubic, 1, &[0.0, 1.0, 2.0], &[0.0, 0.0, 0.0, 1.0, 1.0], 1.0, &[0.5]	uncertain: to do
+rbf_fit	yes	native	-	rounded	yes		Kernel::Cubic, 1, &[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], 1.0, 0.0, &mut [0.0; 25], &mut [0.0; 5]	uncertain: to do
+rbf_value	yes	native	-	rounded	yes		Kernel::Cubic, 1, &[0.0, 1.0, 2.0], &[0.0, 0.0, 0.0, 1.0, 1.0], 1.0, &[0.5]	uncertain: to do
 idw_value	yes	native	-	rounded	yes		1, &[0.0, 1.0], &[1.0, 3.0], 2, &[0.5]	uncertain: to do

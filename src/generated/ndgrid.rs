@@ -125,4 +125,48 @@ pub fn tricubic_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn linear_nd_forms() {
+        assert_eq!(linear_nd_ratio(&[&[0.0, 1.0]], &[1_i64, 3_i64], &[(1, 2)], Outside::Error, &mut [0.0; 64]), super::super::linear_nd(&[&[0.0, 1.0]], &[1.0, 3.0], &[0.5], Outside::Error));
+        let big = linear_nd_ratio(&[&[0.0, 1.0]], &[9_007_199_254_740_993_i64, 3_i64], &[(1, 2)], Outside::Error, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("z")));
+    }
+
+    #[test]
+    fn linear_nd_grad_forms() {
+        let (mut grad_f64, mut grad_f32) = ([0.0; 1], [0.0; 1]);
+        assert_eq!(linear_nd_grad_ratio(&[&[0.0, 1.0]], &[1_i64, 3_i64], &[(1, 2)], Outside::Error, &mut grad_f64, &mut [0.0; 64]), super::super::linear_nd_grad(&[&[0.0, 1.0]], &[1.0, 3.0], &[0.5], Outside::Error, &mut grad_f64));
+        let big = linear_nd_grad_ratio(&[&[0.0, 1.0]], &[9_007_199_254_740_993_i64, 3_i64], &[(1, 2)], Outside::Error, &mut grad_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("z")));
+    }
+
+    #[test]
+    fn linear3_forms() {
+        assert_eq!(linear3_ratio(&[0_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64], &[1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64], [0.5, 0.5, 0.5], Outside::Error, &mut [0.0; 64]), super::super::linear3(&[0.0, 1.0], &[0.0, 1.0], &[0.0, 1.0], &[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], [0.5, 0.5, 0.5], Outside::Error));
+        let big = linear3_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64], &[1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64], [0.5, 0.5, 0.5], Outside::Error, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn nearest_nd_forms() {
+        assert_eq!(nearest_nd_ratio(&[&[0.0, 1.0]], &[1_i64, 3_i64], &[(1, 4)], Outside::Error, &mut [0.0; 64]), super::super::nearest_nd(&[&[0.0, 1.0]], &[1.0, 3.0], &[0.25], Outside::Error));
+        let big = nearest_nd_ratio(&[&[0.0, 1.0]], &[9_007_199_254_740_993_i64, 3_i64], &[(1, 4)], Outside::Error, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("z")));
+    }
+
+    #[test]
+    fn tricubic_slopes_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 6], [0.0; 6]);
+        let (mut slopes_f64, mut slopes_f32) = ([0.0; 56], [0.0; 56]);
+        assert_eq!(tricubic_slopes_ratio(&[0_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64], &[1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64], &mut work_f64, &mut slopes_f64, &mut [0.0; 64]), super::super::tricubic_slopes(&[0.0, 1.0], &[0.0, 1.0], &[0.0, 1.0], &[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], &mut work_f64, &mut slopes_f64));
+        let big = tricubic_slopes_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64], &[1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64], &mut work_f64, &mut slopes_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn tricubic_forms() {
+        assert_eq!(tricubic_ratio(&[0_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64], &[0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64], [0.5, 0.5, 0.5], Outside::Error, &mut [0.0; 64]), super::super::tricubic(&[0.0, 1.0], &[0.0, 1.0], &[0.0, 1.0], &[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], &[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.5, 0.5, 0.5], Outside::Error));
+        let big = tricubic_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64], &[0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64], [0.5, 0.5, 0.5], Outside::Error, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }

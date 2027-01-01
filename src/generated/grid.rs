@@ -62,4 +62,11 @@ mod tests {
     fn check_values_forms() {
         assert_eq!(check_values_ratio("y", &[(20, 1), (37, 2), (21, 1)], 3, &mut [0.0; 64]), super::super::check_values("y", &[20.0, 18.5, 21.0], 3));
     }
+
+    #[test]
+    fn find_interval_forms() {
+        assert_eq!(find_interval_ratio(&[0_i64, 1_i64, 2_i64], (1, 2), &mut [0.0; 64]), Ok(super::super::find_interval(&[0.0, 1.0, 2.0], 0.5)));
+        let big = find_interval_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], (1, 2), &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }

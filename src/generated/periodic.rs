@@ -24,4 +24,12 @@ pub fn periodic_spline_slopes_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn periodic_spline_slopes_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 6], [0.0; 6]);
+        let (mut d_f64, mut d_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(periodic_spline_slopes_ratio(&[0_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 0_i64], &mut work_f64, &mut d_f64, &mut [0.0; 64]), super::super::periodic_spline_slopes(&[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], &mut work_f64, &mut d_f64));
+        let big = periodic_spline_slopes_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 0_i64], &mut work_f64, &mut d_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }

@@ -67,4 +67,33 @@ pub fn smoothing_spline_gcv_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn smoothing_spline_lambda_forms() {
+        let (mut fit_f64, mut fit_f32) = ([0.0; 3], [0.0; 3]);
+        let (mut slopes_f64, mut slopes_f32) = ([0.0; 3], [0.0; 3]);
+        let (mut work_f64, mut work_f32) = ([0.0; 21], [0.0; 21]);
+        assert_eq!(smoothing_spline_lambda_ratio(&[0_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 0_i64], None, 1_i64, &mut fit_f64, &mut slopes_f64, &mut work_f64, &mut [0.0; 64]), super::super::smoothing_spline_lambda(&[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], None, 1.0, &mut fit_f64, &mut slopes_f64, &mut work_f64));
+        let big = smoothing_spline_lambda_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 0_i64], None, 1_i64, &mut fit_f64, &mut slopes_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn smoothing_spline_sse_forms() {
+        let (mut fit_f64, mut fit_f32) = ([0.0; 3], [0.0; 3]);
+        let (mut slopes_f64, mut slopes_f32) = ([0.0; 3], [0.0; 3]);
+        let (mut work_f64, mut work_f32) = ([0.0; 21], [0.0; 21]);
+        assert_eq!(smoothing_spline_sse_ratio(&[0_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 0_i64], None, (1, 10), &mut fit_f64, &mut slopes_f64, &mut work_f64, &mut [0.0; 64]), super::super::smoothing_spline_sse(&[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], None, 0.1, &mut fit_f64, &mut slopes_f64, &mut work_f64));
+        let big = smoothing_spline_sse_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 0_i64], None, (1, 10), &mut fit_f64, &mut slopes_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
+
+    #[test]
+    fn smoothing_spline_gcv_forms() {
+        let (mut fit_f64, mut fit_f32) = ([0.0; 3], [0.0; 3]);
+        let (mut slopes_f64, mut slopes_f32) = ([0.0; 3], [0.0; 3]);
+        let (mut work_f64, mut work_f32) = ([0.0; 21], [0.0; 21]);
+        assert_eq!(smoothing_spline_gcv_ratio(&[0_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 0_i64], None, &mut fit_f64, &mut slopes_f64, &mut work_f64, &mut [0.0; 64]), super::super::smoothing_spline_gcv(&[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], None, &mut fit_f64, &mut slopes_f64, &mut work_f64));
+        let big = smoothing_spline_gcv_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 0_i64], None, &mut fit_f64, &mut slopes_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("x")));
+    }
 }

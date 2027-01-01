@@ -113,7 +113,3 @@ pub fn bilinear<T: Float>(
     ])
 }
 
-#[rustfmt::skip]
-#[path = "generated/bilinear.rs"]
-mod forms;
-pub use forms::*;

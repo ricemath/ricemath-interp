@@ -218,8 +218,8 @@ mod tests {
 
     #[test]
     fn bspline_derivative_forms() {
-        assert_eq!(bspline_derivative_ratio(&[0_i64, 0_i64, 1_i64, 1_i64], &[1_i64, 3_i64], 1, (1, 2), 1, crate::Extrapolate::Error, &mut [0.0; 64]), super::super::bspline_derivative(&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.5, 1, crate::Extrapolate::Error));
-        let big = bspline_derivative_ratio(&[9_007_199_254_740_993_i64, 0_i64, 1_i64, 1_i64], &[1_i64, 3_i64], 1, (1, 2), 1, crate::Extrapolate::Error, &mut [0.0; 64]);
+        assert_eq!(bspline_derivative_ratio(&[0_i64, 0_i64, 1_i64, 1_i64], &[1_i64, 3_i64], 1, (1, 2), 1, Extrapolate::Error, &mut [0.0; 64]), super::super::bspline_derivative(&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.5, 1, Extrapolate::Error));
+        let big = bspline_derivative_ratio(&[9_007_199_254_740_993_i64, 0_i64, 1_i64, 1_i64], &[1_i64, 3_i64], 1, (1, 2), 1, Extrapolate::Error, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("t")));
     }
 
@@ -263,8 +263,8 @@ mod tests {
         let (mut t_f64, mut t_f32) = ([0.0; 4], [0.0; 4]);
         let (mut c_f64, mut c_f32) = ([0.0; 2], [0.0; 2]);
         let (mut work_f64, mut work_f32) = ([0.0; 10], [0.0; 10]);
-        assert_eq!(bspline_interpolate_end_ratio(&[0_i64, 1_i64], &[1_i64, 3_i64], 1, crate::bspline::BsplineEnd::NotAKnot, &mut t_f64, &mut c_f64, &mut work_f64, &mut [0.0; 64]), super::super::bspline_interpolate_end(&[0.0, 1.0], &[1.0, 3.0], 1, crate::bspline::BsplineEnd::NotAKnot, &mut t_f64, &mut c_f64, &mut work_f64));
-        let big = bspline_interpolate_end_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[1_i64, 3_i64], 1, crate::bspline::BsplineEnd::NotAKnot, &mut t_f64, &mut c_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(bspline_interpolate_end_ratio(&[0_i64, 1_i64], &[1_i64, 3_i64], 1, BsplineEnd::NotAKnot, &mut t_f64, &mut c_f64, &mut work_f64, &mut [0.0; 64]), super::super::bspline_interpolate_end(&[0.0, 1.0], &[1.0, 3.0], 1, BsplineEnd::NotAKnot, &mut t_f64, &mut c_f64, &mut work_f64));
+        let big = bspline_interpolate_end_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[1_i64, 3_i64], 1, BsplineEnd::NotAKnot, &mut t_f64, &mut c_f64, &mut work_f64, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("x")));
     }
 
