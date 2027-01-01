@@ -22,3 +22,6 @@ src/simd/x86_64.rs
 src/smoothing.rs
 src/spline.rs
 capi/src/number_forms.rs
+wasm/js/number-forms.js
+tools/wasm_number_runtime.js
+tools/gen_wasm_number_forms.py

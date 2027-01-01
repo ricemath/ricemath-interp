@@ -1,3 +1,5 @@
+export type { ExactInput, RatioFunctions } from "./number-forms.js";
+
 /** Numeric status codes shared with the module. */
 export declare const STATUS: {
   readonly OK: 0; readonly TOO_FEW_POINTS: 1; readonly NOT_INCREASING: 2;
