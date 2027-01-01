@@ -215,6 +215,26 @@ def test_numpy_import_after_package():
     )
 
 
+@pytest.mark.parametrize("suffix,convert", [("_ratio", Fraction), ("_i64", int)])
+def test_c_form_receives_call(monkeypatch, suffix, convert):
+    """Given each supported exact input kind, when called, then its C symbol does the work."""
+    from pyrmathinterp._native import LIB
+
+    values = [convert(0), convert(1)]
+    rm.check_values(values)
+    symbol = "rm_interp_check_values" + suffix
+    original = getattr(LIB, symbol)
+    seen = []
+
+    def record(*args):
+        seen.append(symbol)
+        return original(*args)
+
+    monkeypatch.setattr(LIB, symbol, record)
+    rm.check_values(values)
+    assert seen == [symbol]
+
+
 def test_large_integer_is_rejected() -> None:
     """Given 2**53 + 1, when rounded input is requested, then it is refused."""
     with pytest.raises((ValueError, OverflowError)):

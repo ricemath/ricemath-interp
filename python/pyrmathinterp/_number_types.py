@@ -67,23 +67,36 @@ def _ratio(value):
     return _Ratio(value.numerator, value.denominator)
 
 
+def _integer(value):
+    """Refuse integer narrowing at the signed 64-bit C boundary."""
+    if not -(2**63) <= value < 2**63:
+        raise OverflowError("integer is outside the signed 64-bit C range")
+    return value
+
+
 def _call_ratio(name, arguments):
     """Call one of the streaming C ratio forms with no core allocation."""
     from ._errors import check
     from ._native import LIB, Detail
 
     values = arguments["v" if name == "check_values" else "x"]
-    array = (_Ratio * len(values))(*(_ratio(value) for value in values))
-    function = getattr(LIB, "rm_interp_" + name + "_ratio")
-    types = [ctypes.POINTER(_Ratio), ctypes.c_size_t]
+    integer = all(isinstance(value, int) for value in values) and (
+        name != "find_interval" or isinstance(arguments["t"], int)
+    )
+    scalar, convert, suffix = (
+        (ctypes.c_int64, _integer, "_i64") if integer else (_Ratio, _ratio, "_ratio")
+    )
+    array = (scalar * len(values))(*(convert(value) for value in values))
+    function = getattr(LIB, "rm_interp_" + name + suffix)
+    types = [ctypes.POINTER(scalar), ctypes.c_size_t]
     args = [array, len(values)]
     out = ctypes.c_size_t()
     if name == "check_grid":
         types.append(ctypes.c_size_t)
         args.append(arguments["min_points"])
     elif name == "find_interval":
-        types.extend([_Ratio, ctypes.POINTER(ctypes.c_size_t)])
-        args.extend([_ratio(arguments["t"]), ctypes.byref(out)])
+        types.extend([scalar, ctypes.POINTER(ctypes.c_size_t)])
+        args.extend([convert(arguments["t"]), ctypes.byref(out)])
     types.append(ctypes.POINTER(Detail))
     function.argtypes = types
     function.restype = ctypes.c_int32
