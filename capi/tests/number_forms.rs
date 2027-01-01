@@ -274,7 +274,7 @@ fn ratio_examples_and_each_rounded_form_reject_unrepresentable_integers() {
         774
     );
     assert_eq!(out, 99);
-    assert_eq!(core::mem::size_of::<RmRatio>(), 16);
+    assert_eq!(size_of::<RmRatio>(), 16);
 }
 
 #[test]
