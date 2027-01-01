@@ -1,0 +1,386 @@
+# One table for each public function of the modules of parts 1 and 2. Form: docs/bibliography/README.md.
+
+["PiecewiseCubic::*"]
+kind = "definition"
+method = "docs/methods/cubic.md#piecewisecubic-accessors"
+
+["PiecewiseCubic::derivative"]
+kind = "derived"
+method = "docs/methods/cubic.md#piecewisecubicderivative"
+
+["PiecewiseCubic::eval"]
+kind = "derived"
+method = "docs/methods/cubic.md#piecewisecubiceval"
+
+["PiecewiseCubic::integral"]
+kind = "derived"
+method = "docs/methods/cubic.md#piecewisecubicintegral"
+
+["PiecewiseCubic::new"]
+kind = "definition"
+method = "docs/methods/cubic.md#piecewisecubicnew"
+
+["PiecewiseCubic::second_derivative"]
+kind = "derived"
+method = "docs/methods/cubic.md#piecewisecubicsecond_derivative"
+
+["PiecewiseCubic::value"]
+kind = "derived"
+method = "docs/methods/cubic.md#piecewisecubicvalue"
+
+["aaa_eval"]
+kind = "definition"
+method = "docs/methods/aaa.md#aaa_eval"
+
+["aaa_fit"]
+kind = "definition"
+method = "docs/methods/aaa.md#aaa_fit"
+
+["aaa_work_len"]
+kind = "definition"
+method = "docs/methods/aaa.md#aaa_work_len"
+
+["akima_slopes"]
+kind = "published"
+method = "docs/methods/akima.md#akima_slopes"
+refs = [
+  { work = "akima1970", locator = "missing", read = "none", role = "formula" },
+]
+
+["barycentric_rational_derivative"]
+kind = "derived"
+method = "docs/methods/rational.md#barycentric_rational_derivative"
+refs = [
+  { work = "floater2007", locator = "missing", read = "none", role = "see-also" },
+]
+note = "No real pole is a theorem of Floater and Hormann (2007), which nobody read; the derivation does not prove it."
+
+["barycentric_rational_eval"]
+kind = "derived"
+method = "docs/methods/rational.md#barycentric_rational_eval"
+refs = [
+  { work = "floater2007", locator = "missing", read = "none", role = "see-also" },
+]
+note = "No real pole is a theorem of Floater and Hormann (2007), which nobody read; the derivation does not prove it."
+
+["bicubic"]
+kind = "derived"
+method = "docs/methods/bicubic.md#bicubic"
+refs = []
+
+["bicubic_slopes"]
+kind = "derived"
+method = "docs/methods/bicubic.md#bicubic_slopes"
+refs = []
+
+["bilinear"]
+kind = "derived"
+method = "docs/methods/bilinear.md#bilinear"
+
+["bspline_basis"]
+kind = "derived"
+method = "docs/methods/bspline.md#bspline_basis"
+refs = []
+
+["bspline_basis_derivs"]
+kind = "derived"
+method = "docs/methods/bspline.md#bspline_basis_derivs"
+refs = []
+
+["bspline_derivative"]
+kind = "derived"
+method = "docs/methods/bspline.md#bspline_derivative"
+refs = []
+
+["bspline_insert_knot"]
+kind = "derived"
+method = "docs/methods/bspline.md#bspline_insert_knot"
+refs = []
+
+["bspline_integral"]
+kind = "derived"
+method = "docs/methods/bspline.md#bspline_integral"
+refs = []
+
+["bspline_interpolate"]
+kind = "derived"
+method = "docs/methods/bspline.md#bspline_interpolate"
+refs = []
+
+["bspline_interpolate_end"]
+kind = "derived"
+method = "docs/methods/bspline.md#bspline_interpolate_end"
+refs = []
+
+["bspline_interpolate_knots"]
+kind = "derived"
+method = "docs/methods/bspline.md#bspline_interpolate_knots"
+refs = []
+
+["bspline_least_squares"]
+kind = "derived"
+method = "docs/methods/bspline.md#bspline_least_squares"
+refs = []
+
+["bspline_value"]
+kind = "derived"
+method = "docs/methods/bspline.md#bspline_value"
+refs = []
+
+["bspline_work_len"]
+kind = "definition"
+method = "docs/methods/bspline.md#bspline_work_len"
+
+["check_grid"]
+kind = "definition"
+method = "docs/methods/grid.md#check_grid"
+
+["check_values"]
+kind = "definition"
+method = "docs/methods/grid.md#check_values"
+
+["cubic_values_sorted"]
+kind = "same-as"
+of = "PiecewiseCubic::value"
+
+["derivative_at"]
+kind = "derived"
+method = "docs/methods/fd_weights.md#derivative_at"
+
+["derivative_at_u"]
+kind = "derived"
+method = "docs/methods/fd_weights.md#derivative_at_u"
+
+["derivative_sampled"]
+kind = "derived"
+method = "docs/methods/fd_weights.md#derivative_sampled"
+
+["derivative_sampled_u"]
+kind = "derived"
+method = "docs/methods/fd_weights.md#derivative_sampled_u"
+
+["fd_stencil_uniform"]
+kind = "definition"
+method = "docs/methods/fd_weights.md#fd_stencil_uniform"
+
+["fd_weights"]
+kind = "derived"
+method = "docs/methods/fd_weights.md#fd_weights"
+refs = [
+  { work = "fornberg1988", locator = "missing", read = "none", role = "see-also" },
+]
+note = "The spec says Fornberg (1988) was not used and not read; the weights are derived from the Lagrange basis."
+
+["fd_weights_all_orders"]
+kind = "derived"
+method = "docs/methods/fd_weights.md#fd_weights_all_orders"
+
+["find_interval"]
+kind = "definition"
+method = "docs/methods/grid.md#find_interval"
+
+["floater_hormann"]
+kind = "derived"
+method = "docs/methods/rational.md#floater_hormann"
+refs = [
+  { work = "floater2007", locator = "missing", read = "none", role = "see-also" },
+]
+note = "No real pole is a theorem of Floater and Hormann (2007), which nobody read; the derivation does not prove it."
+
+["floater_hormann_weights"]
+kind = "derived"
+method = "docs/methods/rational.md#floater_hormann_weights"
+refs = [
+  { work = "floater2007", locator = "missing", read = "none", role = "see-also" },
+]
+note = "No real pole is a theorem of Floater and Hormann (2007), which nobody read; the derivation does not prove it."
+
+["linear3"]
+kind = "same-as"
+of = "linear_nd_grad"
+
+["linear_nd"]
+kind = "derived"
+method = "docs/methods/ndgrid.md#linear_nd"
+
+["linear_nd_grad"]
+kind = "derived"
+method = "docs/methods/ndgrid.md#linear_nd_grad"
+
+["linear_values_sorted"]
+kind = "same-as"
+of = "Linear::value"
+
+["makima_slopes"]
+kind = "definition"
+method = "docs/methods/akima.md#makima_slopes"
+
+["nearest_nd"]
+kind = "definition"
+method = "docs/methods/ndgrid.md#nearest_nd"
+
+["noise_gain"]
+kind = "definition"
+method = "docs/methods/fd_weights.md#noise_gain"
+
+["pchip_slopes"]
+kind = "derived"
+method = "docs/methods/pchip.md#pchip_slopes"
+refs = [
+  { work = "fritsch1980", locator = "missing", read = "none", role = "see-also" },
+]
+
+["periodic_spline_slopes"]
+kind = "derived"
+method = "docs/methods/periodic.md#periodic_spline_slopes"
+refs = []
+
+["tricubic"]
+kind = "derived"
+method = "docs/methods/ndgrid.md#tricubic"
+refs = []
+
+["tricubic_slopes"]
+kind = "derived"
+method = "docs/methods/ndgrid.md#tricubic_slopes"
+refs = []
+
+["tricubic_slopes_len"]
+kind = "definition"
+method = "docs/methods/ndgrid.md#tricubic_slopes_len"
+
+["Linear::*"]
+kind = "definition"
+method = "docs/methods/linear.md#linear-accessors"
+
+["Linear::new"]
+kind = "definition"
+method = "docs/methods/linear.md#linearnew"
+
+["Linear::eval"]
+kind = "derived"
+method = "docs/methods/linear.md#lineareval"
+
+["Linear::value"]
+kind = "derived"
+method = "docs/methods/linear.md#linearvalue"
+
+["Linear::derivative"]
+kind = "derived"
+method = "docs/methods/linear.md#linearderivative"
+
+["Linear::integral"]
+kind = "derived"
+method = "docs/methods/linear.md#linearintegral"
+
+["SmoothingFit::*"]
+kind = "definition"
+method = "docs/methods/smoothing.md#smoothingfit-accessors"
+
+["smoothing_spline_work_len"]
+kind = "definition"
+method = "docs/methods/smoothing.md#smoothing_spline_work_len"
+
+["smoothing_spline_lambda"]
+kind = "derived"
+method = "docs/methods/smoothing.md#smoothing_spline_lambda"
+
+["smoothing_spline_sse"]
+kind = "derived"
+method = "docs/methods/smoothing.md#smoothing_spline_sse"
+
+["smoothing_spline_gcv"]
+kind = "derived"
+method = "docs/methods/smoothing.md#smoothing_spline_gcv"
+
+["cubic_spline_slopes"]
+kind = "derived"
+method = "docs/methods/spline.md#cubic_spline_slopes"
+
+["rbf_tail_len"]
+kind = "definition"
+method = "docs/methods/scattered.md#rbf_tail_len"
+
+["rbf_coef_len"]
+kind = "definition"
+method = "docs/methods/scattered.md#rbf_coef_len"
+
+["rbf_work_len"]
+kind = "definition"
+method = "docs/methods/scattered.md#rbf_work_len"
+
+["rbf_fit"]
+kind = "derived"
+method = "docs/methods/scattered.md#rbf_fit"
+
+["rbf_value"]
+kind = "derived"
+method = "docs/methods/scattered.md#rbf_value"
+
+["idw_value"]
+kind = "derived"
+method = "docs/methods/scattered.md#idw_value"
+
+["force_scalar"]
+kind = "definition"
+method = "docs/methods/simd.md#force_scalar"
+
+["batch_kernel"]
+kind = "definition"
+method = "docs/methods/simd.md#batch_kernel"
+
+["influence_weights_linear"]
+kind = "derived"
+method = "docs/methods/uncertain.md#influence_weights_linear"
+
+["linear_u"]
+kind = "derived"
+method = "docs/methods/uncertain.md#linear_u"
+
+["linear_u_xq"]
+kind = "derived"
+method = "docs/methods/uncertain.md#linear_u_xq"
+
+["linear_u_cov"]
+kind = "derived"
+method = "docs/methods/uncertain.md#linear_u_cov"
+
+["covariance_between_linear"]
+kind = "derived"
+method = "docs/methods/uncertain.md#covariance_between_linear"
+
+["influence_weights_cubic"]
+kind = "derived"
+method = "docs/methods/uncertain.md#influence_weights_cubic"
+
+["cubic_u"]
+kind = "derived"
+method = "docs/methods/uncertain.md#cubic_u"
+
+["cubic_u_xq"]
+kind = "derived"
+method = "docs/methods/uncertain.md#cubic_u_xq"
+
+["cubic_u_cov"]
+kind = "derived"
+method = "docs/methods/uncertain.md#cubic_u_cov"
+
+["covariance_between_cubic"]
+kind = "derived"
+method = "docs/methods/uncertain.md#covariance_between_cubic"
+
+["pchip_u"]
+kind = "derived"
+method = "docs/methods/uncertain.md#pchip_u"
+
+["pchip_u_xq"]
+kind = "derived"
+method = "docs/methods/uncertain.md#pchip_u_xq"
+
+["akima_u"]
+kind = "derived"
+method = "docs/methods/uncertain.md#akima_u"
+
+["akima_u_xq"]
+kind = "derived"
+method = "docs/methods/uncertain.md#akima_u_xq"

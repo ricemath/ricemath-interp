@@ -1,0 +1,3 @@
+# Only shrinks; a new exception adds its line in the same change.
+src/simd/mod.rs 1
+src/number.rs 1

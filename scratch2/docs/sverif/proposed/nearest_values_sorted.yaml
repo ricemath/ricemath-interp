@@ -1,0 +1,25 @@
+# Draft spec of one proposed public item; not checked by tools/check_specs.py (not in spec/).
+name: nearest_values_sorted
+kind: fn
+module: batch
+status: proposed
+row: EXPAND-STEP-KINDS-SORTED
+signature: "pub fn nearest_values_sorted<T: Float>(x: &[T], y: &[T], t: &[T], extrapolate: Extrapolate, out: &mut [T]) -> Result<(), Error>"
+summary: "Step interpolation: the value of the nearest knot at each sorted point (previous_values_sorted and next_values_sorted follow the same shape)."
+fixture: "new generated file in tests/fixtures, added by the row with its MANIFEST line"
+formulas: "out_j = y_i with i the knot nearest to t_j; at the half point x_i + h/2 the tie rule is open (decide after route X measures scipy interp1d kind nearest); previous: y_i for x_i <= t < x_(i+1); next: y_(i+1) for x_i < t <= x_(i+1)"
+citations:
+  - source: "scipy.interpolate.interp1d, kinds nearest, previous, next (public documentation; not read)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "exact comparison of t - x_i and x_(i+1) - t in fractions.Fraction"
+    test: tests/step.rs
+  - route: X
+    what: "scipy 1.16 interp1d in double, exact equality (the output is a copy of an input value)"
+    test: tests/step.rs
+  - route: P
+    what: "every output is one of the y values; out is constant between two half points"
+    test: tests/step.rs
+types: [f32, f64]
