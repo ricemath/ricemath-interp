@@ -414,6 +414,10 @@ The AAA rational approximation has two methods, each in the `double` and the `fl
 
 These functions of the C library have no method. Each has a reason.
 
+- `rm_interp_bspline_work_len`: each B-spline method sizes and allocates its own work array; the caller passes no work buffer.
+- `rm_interp_rbf_tail_len`: `RbfFit` allocates the complete coefficient array with `rbf_coef_len`; the caller supplies no separate polynomial tail.
+- `rm_interp_smoothing_spline_work_len`: each smoothing-spline method sizes and allocates its own work array; the caller passes no work buffer.
+
 - `rm_interp_error_kind`: it turns a status number into an error kind; the library does it for you and throws `InterpException`, so no number reaches you.
 - `rm_interp_error_kind_name`: it names an error kind from a status number; `ErrorKind` and `InterpException.Kind` give the name.
 - `rm_interp_status_name`: it names a status number; no status number reaches you, because every failure is an `InterpException`.

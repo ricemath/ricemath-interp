@@ -1,0 +1,1 @@
+- Record the existing Ada, C#, Excel XLL, Perl and R API exclusions for the final nine reported functions, and regenerate their language gap lists.
