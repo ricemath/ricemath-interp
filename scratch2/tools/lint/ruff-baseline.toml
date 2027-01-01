@@ -1,3 +1,0 @@
-extend = "ruff.toml"
-
-[lint.extend-per-file-ignores]
