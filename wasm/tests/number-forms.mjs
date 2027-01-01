@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { coverage } from './number-form-coverage.mjs';
 import { load, InterpError } from '../js/interp.js';
 
 const root = new URL('../../', import.meta.url);
@@ -20,7 +21,6 @@ test('Given the shared list, When coverage runs, Then every form is bound or exp
   const [header, ...lines] = text.trimEnd().split('\n');
   const keys = header.split('\t');
   const page = await readFile(new URL('wasm/js/README.md', root), 'utf8');
-  const coverage = JSON.parse(await readFile(new URL('wasm/tests/number-forms.json', root), 'utf8'));
   for (const line of lines) {
     const row = Object.fromEntries(line.split('\t').map((v, i) => [keys[i], v]));
     for (const form of ['f32', 'ratio', 'integer']) {

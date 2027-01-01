@@ -420,12 +420,6 @@ The language packages use the functions declared in the C headers. Some use anot
 
 The ratio and i64 forms of each language come with its own task.
 
-| wasm | check_grid_ratio | the forms of this language come with its own task |
-| wasm | check_grid_i64 | the forms of this language come with its own task |
-| wasm | check_values_ratio | the forms of this language come with its own task |
-| wasm | check_values_i64 | the forms of this language come with its own task |
-| wasm | find_interval_ratio | the forms of this language come with its own task |
-| wasm | find_interval_i64 | the forms of this language come with its own task |
 | go | check_grid_ratio | the forms of this language come with its own task |
 | go | check_grid_i64 | the forms of this language come with its own task |
 | go | check_values_ratio | the forms of this language come with its own task |

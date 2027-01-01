@@ -109,7 +109,7 @@ export interface Interp {
   version: string;
   exports: WebAssembly.Exports;
   functionNames: readonly string[];
-  f64: Functions;
+  f64: Functions & import("./number-forms.js").RatioFunctions;
   f32: Functions;
 }
 /**

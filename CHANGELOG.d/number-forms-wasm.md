@@ -1,0 +1,1 @@
+- JavaScript: generate checked bigint and ratio forms for grid checks and interval lookup; preserve the single precision namespace and verify shared-list coverage.
