@@ -52,6 +52,10 @@ assert_eq!(line.eval(20.0)?, [25.0, -0.5]); // the value and the slope together
 
 The drawing shows another small set of points: a broken line through `(0, 1)`, `(1, 3)` and `(3, 2)`. The value at 0.5 is 2. The area under the first piece is 2. The slope at 2 is -0.5. With `Extrapolate::EndPiece` the last piece continues to 4, where the value is 1.5.
 
+Each function `name` takes `f64`. The form `name_f32` takes `f32` and rounds the result one time. The form `name_u` takes measured numbers, each with its standard deviation. The form `name_ratio` takes integers and exact ratios. When the function has an exact formula in the list, `name_ratio` gives an exact `Fraction`; otherwise it gives the `f64` result. A 64-bit integer that `f64` cannot hold is an error, not a rounded number. The file `docs/number-forms.tsv` has the list of the forms of each function.
+
+Examples, with their output: `bspline_value(&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.5)` gives `2.0`. `bspline_value_f32` with the same numbers gives `2.0`. `bspline_value_ratio(&[0, 0, 1, 1], &[1, 3], 1, (1, 2), &mut work)` gives `2.0`, where `work` is an `f64` buffer that you give.
+
 For values with an uncertainty, see the [guide: numbers with an uncertainty](https://github.com/ricemath/ricemath-interp/blob/main/docs/guide/numbers-with-an-uncertainty.md).
 
 ## Words to know
