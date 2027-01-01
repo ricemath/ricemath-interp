@@ -1,0 +1,1 @@
+- Number forms: tools/gen_number_forms.py is the whole tool again (--write, --check, --join); a module with a list gets its name_f32 and name_ratio forms in src/generated/ and the list in docs/number-forms/.

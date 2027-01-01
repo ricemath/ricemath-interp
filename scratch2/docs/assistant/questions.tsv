@@ -1,0 +1,44 @@
+How do I find the value halfway between two measurements on a straight line?	linear_eval
+What is the area under a curve made of straight segments?	linear_integral
+What is the value and bend of a smooth curve with known tangents?	cubic_eval
+How much area is under a smooth curve with known tangents?	cubic_integral
+How do I evaluate straight lines at many sorted query positions?	linear_values_sorted
+How do I get smooth values at a long ordered list of positions?	cubic_values_sorted
+How do I keep rising data from overshooting between samples?	pchip_slopes
+How do I get tangents for a repeating wave that joins smoothly?	periodic_spline_slopes
+How do I get tangents for a curve with no bend at the ends?	cubic_spline_slopes
+How do I get local smooth tangents that follow changes in steepness?	akima_slopes
+How do I reduce unwanted overshoot with modified local weighting?	makima_slopes
+What is the value between the four corners of a rectangular table?	bilinear
+How do I read a smooth surface from a rectangular table?	bicubic
+How do I prepare derivatives for a smooth rectangular surface?	bicubic_slopes
+How do I interpolate through samples with knots and coefficients?	bspline_interpolate
+How do I impose clamped endpoint conditions on a spline?	bspline_interpolate_end
+How do I fit samples by least squares on fixed knots?	bspline_least_squares
+What are the local spline blending weights at a point?	bspline_basis
+How do I add a spline breakpoint without changing the curve?	bspline_insert_knot
+What is the area under a spline from its knots and coefficients?	bspline_integral
+How do I smooth noisy samples with the smoothing strength chosen automatically?	smoothing_spline_gcv
+How do I smooth noisy samples with a fixed smoothing strength?	smoothing_spline_lambda
+How do I smooth noisy samples to a prescribed squared error?	smoothing_spline_sse
+What is the value inside a table with five coordinate axes?	linear_nd
+What is the gradient along every axis of a multidimensional table?	linear_nd_grad
+What is the closest sample value in a grid?	nearest_nd
+What is the interpolated value inside a box with eight known corners?	linear3
+How do I get a smooth value and slopes in a three dimensional volume?	tricubic
+How do I fit a smooth surface to scattered sample locations?	rbf_fit
+How do I average scattered measurements giving nearby points more weight?	idw_value
+How do I interpolate on a straight line and get error bars?	linear_u
+How do I get uncertainty from correlated errors on a straight line?	linear_u_cov
+How do I include uncertain query position in a smooth spline reading?	cubic_u_xq
+How much does each table value contribute to a smooth reading?	influence_weights_cubic
+How correlated are two interpolated straight line readings?	covariance_between_linear
+How do I fit a ratio of polynomials to sampled values?	aaa_fit
+How do I interpolate with blended polynomial ratios without real poles?	floater_hormann
+How do I get speed from a series of position measurements?	derivative_sampled
+What derivative weights work for unevenly spaced samples?	fd_weights
+How do I build central difference stencil weights?	fd_stencil_uniform
+How much do my derivative weights amplify measurement noise?	noise_gain
+Are my sample coordinates finite and increasing?	check_grid
+Are all my measurements finite numbers?	check_values
+Which interval brackets a query coordinate?	find_interval

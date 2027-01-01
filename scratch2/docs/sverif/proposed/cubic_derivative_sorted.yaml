@@ -1,0 +1,22 @@
+# Draft spec of one proposed public item; not checked by tools/check_specs.py (not in spec/).
+name: cubic_derivative_sorted
+kind: fn
+module: batch
+status: proposed
+row: EXPAND-DERIVATIVE-SORTED
+signature: "pub fn cubic_derivative_sorted<T: Float>(x: &[T], y: &[T], d: &[T], t: &[T], order: u32, extrapolate: Extrapolate, out: &mut [T]) -> Result<(), Error>"
+summary: "The first or second derivative of the Hermite cubic at many sorted points, with one forward walk."
+fixture: "reuses the d1 and d2 columns of tests/fixtures/points.tsv; no new file expected"
+formulas: "as I6 of PLAN.md: d1 = d_i + u (2 c2 + 3 c3 u), d2 = 2 c2 + 6 c3 u; order other than 1 or 2 gives InvalidInput order; same checks and walk as cubic_values_sorted"
+citations:
+  - source: "Textbook numerical analysis of piecewise polynomial interpolation (see PROVENANCE.md)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "the d1 and d2 values of the existing points fixtures, rounded to binary64"
+    test: tests/derivative_sorted.rs
+  - route: P
+    what: "the result equals PiecewiseCubic::derivative and second_derivative point by point (equal bits)"
+    test: tests/derivative_sorted.rs
+types: [f32, f64]
