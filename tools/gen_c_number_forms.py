@@ -133,7 +133,7 @@ def generate() -> dict[Path, str]:
         ratio = "yes" if available and row["ratio"] != "-" else "-"
         integer = "yes" if available and row["integer"] != "-" else "-"
         reason = (
-            ""
+            "streaming conversion; no allocation"
             if ratio == "yes"
             else (REASON if bound else "no matching plain C function")
         )

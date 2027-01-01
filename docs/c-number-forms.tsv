@@ -27,9 +27,9 @@ fd_weights	fd_stencil_uniform	yes	-	-	no real number
 fd_weights	derivative_sampled	yes	-	-	; ratio: generated tests leave unused mutable f32 buffers under -D warnings
 fd_weights	derivative_at	yes	-	-	the present C signature has no caller-owned buffer for converting real arrays or descriptors
 fd_weights	noise_gain	yes	-	-	the present C signature has no caller-owned buffer for converting real arrays or descriptors
-grid	check_grid	yes	yes	yes	
-grid	check_values	yes	yes	yes	
-grid	find_interval	yes	yes	yes	
+grid	check_grid	yes	yes	yes	streaming conversion; no allocation
+grid	check_values	yes	yes	yes	streaming conversion; no allocation
+grid	find_interval	yes	yes	yes	streaming conversion; no allocation
 ndgrid	linear_nd	yes	-	-	the present C signature has no caller-owned buffer for converting real arrays or descriptors
 ndgrid	linear_nd_grad	yes	-	-	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
 ndgrid	linear3	yes	-	-	the present C signature has no caller-owned buffer for converting real arrays or descriptors
