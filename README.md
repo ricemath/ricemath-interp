@@ -1288,6 +1288,10 @@ The sealed `Float` trait supports only `f32` and `f64`.
 To select the type, write a knot or a buffer with `_f32` or `_f64`.
 All inputs to a call use that type. Every function on this page works for both types.
 
+Each function `name` takes `f64`. The form `name_f32` takes `f32` and rounds the result one time. The form `name_u` takes measured numbers, each with its standard deviation. The form `name_ratio` takes integers and exact ratios. When the function has an exact formula in the list, `name_ratio` gives an exact `Fraction`; otherwise it gives the `f64` result. A 64-bit integer that `f64` cannot hold is an error, not a rounded number. The file `docs/number-forms.tsv` has the list of the forms of each function.
+
+Examples, with their output: `bspline_value(&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.5)` gives `2.0`. `bspline_value_f32` with the same numbers gives `2.0`. `bspline_value_ratio(&[0, 0, 1, 1], &[1, 3], 1, (1, 2), &mut work)` gives `2.0`, where `work` is an `f64` buffer that you give.
+
 ## Accuracy
 
 The [validation report](https://github.com/ricemath/ricemath-interp/blob/main/docs/validation-report.json) has 60 entries: 5,872 replayed test rows, with 939 rows that expect an error.
