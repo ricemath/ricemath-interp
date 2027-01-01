@@ -186,6 +186,10 @@ fn grid_conversion_handles_edges_without_writing_failed_outputs() {
         )),
         1033
     );
+}
+
+#[test]
+fn error_details_are_written_once_with_the_grid_index() {
     let mut detail = core::mem::MaybeUninit::<RmInterpErrorDetail>::uninit();
     assert_eq!(
         call!(rm_interp_check_grid_i64(

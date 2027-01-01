@@ -17,7 +17,12 @@ test_that("each C function is in the R package", {
   have <- getNamespaceExports("ricemathinterp")
   # The number forms of this language come with their own task.
   bases <- sub("_(ratio|i64)$", "", names)
-  names <- names[!(bases != names & bases %in% c(have, names(not_in_r)))]
+  # These validation helpers have no public R call; their integer forms do not either.
+  for (name in c("check_grid", "check_values", "find_interval")) {
+    not_in_r[paste0(name, "_ratio")] <- "the forms of this language come with its own task"
+    not_in_r[paste0(name, "_i64")] <- "the forms of this language come with its own task"
+  }
+  names <- names[!(bases != names & bases %in% have)]
   missing <- setdiff(names[!(names %in% have)], names(not_in_r))
   expect_equal(missing, character(0))
   expect_true("aaa_fit" %in% names && !("aaa_fit" %in% names(not_in_r)))
