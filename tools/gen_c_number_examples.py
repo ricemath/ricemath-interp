@@ -21,7 +21,8 @@ def declarations(
     """Turn the Rust example's literals into storage owned by the C caller."""
     args = FORMS["split_top"](example)
     types, lines = {}, []
-    for param, arg in zip(function.params, args, strict=True):
+    for param, original in zip(function.params, args, strict=True):
+        arg = original
         name = (
             "fit" if function.name == "aaa_eval" and param.name == "out" else param.name
         )
@@ -54,45 +55,44 @@ def declarations(
     return lines, types
 
 
+def pointer_argument(param: str, name: str, types: dict) -> str:
+    """Use a nullable weight array, numeric array, or scalar output pointer."""
+    if name in types and types[name][2] == "None":
+        return "core::ptr::null()"
+    if name in types and types[name][0] == "array":
+        return f"{name}.as_" + ("ptr()" if param.startswith("const ") else "mut_ptr()")
+    scalar = "size_t" in param or name == "rule_switch"
+    return f"&raw mut {name}" if scalar else f"{name}.as_mut_ptr()"
+
+
 def argument(param: str, types: dict, precision: str) -> str:
-    """Map a C argument to the example storage, lengths or documented enum code."""
+    """Map a C argument to example storage, lengths or documented enum codes."""
     name = param.rsplit(maxsplit=1)[-1].lstrip("*")
-    if name == "detail":
-        return "core::ptr::null_mut()"
-    if name == "grid":
-        return "&raw const grid"
+    special = dict.fromkeys(["nend", "extrapolate", "outside", "end"], "0")
+    special |= {
+        "detail": "core::ptr::null_mut()",
+        "grid": "&raw const grid",
+        "left": "core::ptr::null()",
+        "right": "core::ptr::null()",
+        "kernel": "1",
+        "ignored": "0.",
+        "axis_len": "axis_len.as_ptr()",
+        "ndim": "axis_len.len()",
+    }
     if "rm_interp_end" in param:
         return f"c::RmInterpEnd::<{precision}> {{ kind: 1, left: 0., right: 0. }}"
-    if name in {"left", "right"}:
-        return "core::ptr::null()"
-    if name in {"nend", "extrapolate", "outside", "end", "ignored"}:
-        return "0"
-    if name == "kernel":
-        return "1"
-    if name == "axis_len":
-        return "axis_len.as_ptr()"
-    if name == "ndim":
-        return "axis_len.len()"
+    if name in special:
+        return special[name]
     if name == "n":
-        source = next(
-            (n for n in ("x", "z", "pts", "v") if types.get(n, (None,))[0] == "array"),
-            "",
+        candidates = (
+            n for n in ("x", "z", "pts", "v") if types.get(n, (None,))[0] == "array"
         )
+        source = next(candidates, "")
         return f"{source}.len()" + (" / dim" if source == "pts" else "")
     if name.startswith("n") and name not in types:
         return name[1:].lstrip("_") + ".len()"
     if "*" in param:
-        if name in types and types[name][2] == "None":
-            return "core::ptr::null()"
-        if name in types and types[name][0] == "array":
-            return f"{name}.as_" + (
-                "ptr()" if param.startswith("const ") else "mut_ptr()"
-            )
-        return (
-            f"&raw mut {name}"
-            if "size_t" in param or name == "rule_switch"
-            else f"{name}.as_mut_ptr()"
-        )
+        return pointer_argument(param, name, types)
     return name
 
 
@@ -133,7 +133,11 @@ def example_call(function: object, row: dict, params: list[str], precision: str)
     ]
     for name in outputs:
         convert = ".map(f64::from)" if precision == "f32" else ""
-        lines.append(f"values.extend({name}.into_iter(){convert});")
+        lines.append(
+            f"values.extend({name}"
+            + (f".into_iter(){convert}" if convert else "")
+            + ");"
+        )
     # Counts and flags in these small examples all fit i32 exactly.
     lines.append(
         "(values, vec!["
@@ -170,13 +174,15 @@ def generate() -> str:
             single = example_call(function, row, params, "f32")
             double = example_call(function, row, params, "f64")
             tests += [
+                f"fn {function.name}_example_f32() -> (Vec<f64>, Vec<i32>) {{ {single} }}",
+                f"fn {function.name}_example_f64() -> (Vec<f64>, Vec<i32>) {{ {double} }}",
                 f"#[test]\nfn {function.name}_shared_example() {{",
-                f"let (single, single_counts): (Vec<f64>, Vec<i32>) = {{ {single} }};",
-                f"let (double, double_counts): (Vec<f64>, Vec<i32>) = {{ {double} }};",
+                f"let (single, single_counts) = {function.name}_example_f32();",
+                f"let (double, double_counts) = {function.name}_example_f64();",
                 "assert_eq!(single_counts, double_counts);",
                 "assert_eq!(single.len(), double.len());",
                 "for (single, double) in single.into_iter().zip(double) {",
-                "assert!((single-double).abs() <= 1e-4 * double.abs().max(1.),",
+                "assert!((single-double).abs() <= 64. * f64::from(f32::EPSILON) * double.abs().max(1.),",
                 '"single={single}, double={double}");',
                 "}",
                 "}",
