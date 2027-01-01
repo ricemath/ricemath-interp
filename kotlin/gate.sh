@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Gate of the Kotlin package: generated files are current, Kotlin compiles, tests and the page example run.
 set -euo pipefail
-cd "$(dirname "$(readlink -f "$0")")/.."
 
-command -v kotlinc >/dev/null 2>&1 || { echo "SKIPPED: Kotlin: kotlinc is not installed, nothing was tested"; exit 0; }
+command -v kotlinc >/dev/null 2>&1 || { echo "MISSING TOOL: kotlinc" >&2; exit 1; }
+cd "$(dirname "$(readlink -f "$0")")/.."
 fail() { echo "Kotlin gate error: $*" >&2; exit 1; }
 command -v javac >/dev/null 2>&1 || fail "javac is not installed"
 command -v java >/dev/null 2>&1 || fail "java is not installed"
