@@ -1752,6 +1752,47 @@ An error has these attributes:
 - A function without `_f32` calculates in double precision, with about 16 digits. Use it unless your data are single precision.
 - `EndKind` and `Extrapolate` are `IntEnum` classes. A plain `int` with the same value works too.
 
+<!-- BEGIN GENERATED PYTHON NUMBER FORMS -->
+
+These listed forms are unavailable:
+
+- `aaa_eval_ratio`: not in the C library.
+- `aaa_eval_i64`: not in the C library.
+- `bspline_value_ratio`: not in the C library.
+- `bspline_value_i64`: not in the C library.
+- `bspline_derivative_ratio`: not in the C library.
+- `bspline_derivative_i64`: not in the C library.
+- `bspline_integral_ratio`: not in the C library.
+- `bspline_integral_i64`: not in the C library.
+- `derivative_at_ratio`: not in the C library.
+- `derivative_at_i64`: not in the C library.
+- `noise_gain_ratio`: not in the C library.
+- `noise_gain_i64`: not in the C library.
+- `linear_nd_ratio`: not in the C library.
+- `linear_nd_i64`: not in the C library.
+- `linear3_ratio`: not in the C library.
+- `linear3_i64`: not in the C library.
+- `nearest_nd_ratio`: not in the C library.
+- `nearest_nd_i64`: not in the C library.
+- `barycentric_rational_eval_ratio`: not in the C library.
+- `barycentric_rational_eval_i64`: not in the C library.
+- `barycentric_rational_derivative_ratio`: not in the C library.
+- `barycentric_rational_derivative_i64`: not in the C library.
+- `rbf_value_ratio`: not in the C library.
+- `rbf_value_i64`: not in the C library.
+- `idw_value_ratio`: not in the C library.
+- `idw_value_i64`: not in the C library.
+- `linear_u_ratio`: not in the C library.
+- `linear_u_i64`: not in the C library.
+- `linear_u_cov_ratio`: not in the C library.
+- `linear_u_cov_i64`: not in the C library.
+- `linear_u_xq_ratio`: not in the C library.
+- `linear_u_xq_i64`: not in the C library.
+- `covariance_between_linear_ratio`: not in the C library.
+- `covariance_between_linear_i64`: not in the C library.
+
+<!-- END GENERATED PYTHON NUMBER FORMS -->
+
 ## Accuracy
 
 Each result was compared with a calculation in exact fractions, and with a second calculation at 60 digits (mpmath, a Python library).
