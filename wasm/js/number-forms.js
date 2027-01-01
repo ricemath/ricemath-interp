@@ -58,7 +58,7 @@ export function ratioForms(base, invalid) {
     },
     /** @param {ArrayLike<bigint>} x @param {number} minPoints */
     checkGridI64(x, minPoints) {
-      return base.checkGrid(Array.from(x, (v) => convert(v, invalid)), minPoints);
+      return base.checkGrid(Array.from(x, (v) => convert(part(v, invalid), invalid)), minPoints);
     },
     /** @param {ArrayLike<ExactInput>} v */
     checkValuesRatio(v) {
@@ -66,7 +66,7 @@ export function ratioForms(base, invalid) {
     },
     /** @param {ArrayLike<bigint>} v */
     checkValuesI64(v) {
-      return base.checkValues(Array.from(v, (v) => convert(v, invalid)));
+      return base.checkValues(Array.from(v, (v) => convert(part(v, invalid), invalid)));
     },
     /** @param {ArrayLike<ExactInput>} x @param {ExactInput} t */
     findIntervalRatio(x, t) {
@@ -74,7 +74,7 @@ export function ratioForms(base, invalid) {
     },
     /** @param {ArrayLike<bigint>} x @param {bigint} t */
     findIntervalI64(x, t) {
-      return base.findInterval(Array.from(x, (v) => convert(v, invalid)), convert(t, invalid));
+      return base.findInterval(Array.from(x, (v) => convert(part(v, invalid), invalid)), convert(part(t, invalid), invalid));
     },
   };
 }

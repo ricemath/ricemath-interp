@@ -3,6 +3,7 @@
 import csv
 import json
 import re
+import runpy
 import sys
 from pathlib import Path
 
@@ -16,6 +17,63 @@ def camel(name: str) -> str:
     return first + "".join(x.title() for x in rest)
 
 
+def js_value(text: str, split) -> object:
+    """Translate the shared example syntax without executing it."""
+    text = re.sub(r"(?<=\d)_(?:f32|f64)\b", "", text.strip())
+    text = text.removeprefix("&")
+    if text.startswith("["):
+        inner = text[1:-1]
+        if ";" in inner:
+            value, count = inner.split(";")
+            return [js_value(value, split)] * int(count)
+        return [js_value(v, split) for v in split(inner)]
+    constants = {
+        "None": [],
+        "Extrapolate::Error": "error",
+        "Outside::Error": "error",
+        "EndCondition::Natural": "natural",
+        "BsplineEnd::NotAKnot": "notAKnot",
+        "Kernel::Cubic": "cubic",
+    }
+    if text in constants:
+        return constants[text]
+    return float(text.replace("_", ""))
+
+
+def example(row: dict, source: str, forms: dict) -> list:
+    """Map real input examples to the existing JavaScript argument order."""
+    name = row["function"]
+    if name == "fd_stencil_uniform":
+        return [1, 2, "central"]
+    function = next(f for f in forms["read_module"](row["module"]) if f.name == name)
+    split = forms["split_top"]
+    args = split(row["example"])
+    values = {
+        p.name: js_value(arg, split)
+        for p, arg in zip(function.params, args, strict=True)
+        if p.kind != "out" and p.name != "name"
+    }
+    aliases = {
+        "fit": "out",
+        "order": "derivative_order",
+        "accuracy": "accuracy_order",
+        "u": "u_y",
+        "outsideRule": "outside",
+        "extrapolate": "ext",
+    }
+    signature = re.search(r"^    " + camel(name) + r"\(([^)]*)\)", source, re.MULTILINE)
+    result = []
+    for parameter in signature[1].split(","):
+        parameter = parameter.split("=")[0].strip()
+        key = re.sub(r"[A-Z]", lambda m: "_" + m[0].lower(), parameter)
+        if parameter in {"px", "py"}:
+            result.append(values["p"][parameter == "py"])
+        else:
+            key = key if key in values else aliases.get(parameter, key)
+            result.append(values[key])
+    return result
+
+
 def generate() -> dict[Path, str]:
     """Build adapters, declarations, and the exact coverage inventory."""
     rows = list(csv.DictReader((ROOT / "docs/number-forms.tsv").open(), delimiter="\t"))
@@ -23,6 +81,8 @@ def generate() -> dict[Path, str]:
     source = (ROOT / "wasm/js/interp.js").read_text()
     methods = set(re.findall(r"^    (\w+)\(", source, re.MULTILINE))
     inventory = {}
+    examples = {}
+    forms = runpy.run_path(str(ROOT / "tools/gen_number_forms.py"))
     omitted = {}
     adapters = []
     types = []
@@ -36,44 +96,113 @@ def generate() -> dict[Path, str]:
             key = f"{row['module']}.{name}.{form}"
             if available and method in methods and form == "f32":
                 inventory[key] = {"method": method}
-            elif available and method in methods and name in {"check_grid", "check_values", "find_interval"}:
+                examples[method] = example(row, source, forms)
+            elif (
+                available
+                and method in methods
+                and name in {"check_grid", "check_values", "find_interval"}
+            ):
                 ending = "Ratio" if form == "ratio" else "I64"
                 bound = method + ending
                 array = "v" if name == "check_values" else "x"
-                second = {"check_grid": ", minPoints", "check_values": "", "find_interval": ", t"}[name]
-                converted = ", convert(t, invalid)" if name == "find_interval" else second
+                second = {
+                    "check_grid": ", minPoints",
+                    "check_values": "",
+                    "find_interval": ", t",
+                }[name]
+                converted = (
+                    (
+                        ", convert(t, invalid)"
+                        if form == "ratio"
+                        else ", convert(part(t, invalid), invalid)"
+                    )
+                    if name == "find_interval"
+                    else second
+                )
                 scalar = "ExactInput" if form == "ratio" else "bigint"
                 adapters += [
                     f"    /** @param {{ArrayLike<{scalar}>}} {array}"
-                    + (" @param {number} minPoints" if name == "check_grid" else f" @param {{{scalar}}} t" if second else "")
+                    + (
+                        " @param {number} minPoints"
+                        if name == "check_grid"
+                        else f" @param {{{scalar}}} t"
+                        if second
+                        else ""
+                    )
                     + " */",
                     f"    {bound}({array}{second}) {{",
-                    f"      return base.{method}(Array.from({array}, (v) => convert(v, invalid)){converted});",
+                    f"      return base.{method}(Array.from({array}, (v) => "
+                    + (
+                        "convert(v, invalid)"
+                        if form == "ratio"
+                        else "convert(part(v, invalid), invalid)"
+                    )
+                    + f"){converted});",
                     "    },",
                 ]
                 result = "number" if name == "find_interval" else "void"
-                extra = ", minPoints: number" if name == "check_grid" else f", t: {scalar}" if second else ""
-                types.append(f"  {bound}({array}: ArrayLike<{scalar}>{extra}): {result};")
+                extra = (
+                    ", minPoints: number"
+                    if name == "check_grid"
+                    else f", t: {scalar}"
+                    if second
+                    else ""
+                )
+                types.append(
+                    f"  {bound}({array}: ArrayLike<{scalar}>{extra}): {result};"
+                )
                 inventory[key] = {"method": bound}
             else:
-                reason = "not in the C library" if not available else "no matching plain JavaScript binding"
+                reason = (
+                    "not in the C library"
+                    if not available
+                    else "no matching plain JavaScript binding"
+                )
                 inventory[key] = {"reason": reason}
                 omitted.setdefault(reason, set()).add(name)
     runtime = (ROOT / "tools/wasm_number_runtime.js").read_text()
-    js = BANNER + runtime + "\n/**\n * @param {Pick<import('./interp.js').Functions, 'checkGrid' | 'checkValues' | 'findInterval'>} base\n * @param {(reason: string) => never} invalid\n */\nexport function ratioForms(base, invalid) {\n  return {\n" + "\n".join(adapters) + "\n  };\n}\n"
-    declarations = BANNER + "export type ExactInput = bigint | { num: bigint; den: bigint };\nexport interface RatioFunctions {\n" + "\n".join(types) + "\n}\n"
+    js = (
+        BANNER
+        + runtime
+        + "\n/**\n * @param {Pick<import('./interp.js').Functions, 'checkGrid' | 'checkValues' | 'findInterval'>} base\n * @param {(reason: string) => never} invalid\n */\nexport function ratioForms(base, invalid) {\n  return {\n"
+        + "\n".join(adapters)
+        + "\n  };\n}\n"
+    )
+    declarations = (
+        BANNER
+        + "export type ExactInput = bigint | { num: bigint; den: bigint };\nexport interface RatioFunctions {\n"
+        + "\n".join(types)
+        + "\n}\n"
+    )
     declarations += "export declare function ratioForms(base: Pick<import('./interp.js').Functions, 'checkGrid' | 'checkValues' | 'findInterval'>, invalid: (reason: string) => never): RatioFunctions;\n"
     page = []
     for reason, names in sorted(omitted.items()):
-        page.append("Forms omitted (" + reason + "): " + ", ".join(f"`{n}`" for n in sorted(names)) + ".")
+        page.append(
+            "Forms omitted ("
+            + reason
+            + "): "
+            + ", ".join(f"`{n}`" for n in sorted(names))
+            + "."
+        )
     readme = (ROOT / "wasm/js/README.md").read_text()
     start, end = "<!-- number-form omissions -->", "<!-- end number-form omissions -->"
     content = start + "\n" + "\n\n".join(page) + "\n" + end
-    readme = re.sub(re.escape(start) + r".*?" + re.escape(end), lambda _: content, readme, flags=re.DOTALL)
+    readme = re.sub(
+        re.escape(start) + r".*?" + re.escape(end),
+        lambda _: content,
+        readme,
+        flags=re.DOTALL,
+    )
     return {
         ROOT / "wasm/js/number-forms.js": js,
         ROOT / "wasm/js/number-forms.d.ts": declarations,
-        ROOT / "wasm/tests/number-form-coverage.mjs": BANNER + "export const coverage = " + json.dumps(inventory, indent=2) + ";\n",
+        ROOT / "wasm/tests/number-form-coverage.mjs": BANNER
+        + "export const coverage = "
+        + json.dumps(inventory, indent=2)
+        + ";\n"
+        + "export const examples = "
+        + json.dumps(examples, indent=2)
+        + ";\n",
         ROOT / "wasm/js/README.md": readme,
     }
 
