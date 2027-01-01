@@ -181,7 +181,7 @@ def generate() -> str:
                 reference = "\n".join(
                     [
                         *native,
-                        "// GCV search bounds depend on precision; compare the plain Rust f32 form.",
+                        "// GCV uses precision-specific bounds; compare the plain Rust f32 form.",
                         "let info = ricemath_interp::smoothing::smoothing_spline_gcv(",
                         "&x, &y, None, &mut fit, &mut slopes, &mut work).unwrap();",
                         "let values = fit.into_iter().chain(slopes)",

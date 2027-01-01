@@ -2687,7 +2687,7 @@ fn smoothing_spline_gcv_shared_example() {
         let mut fit: [f32; _] = [0.0; 3];
         let mut slopes: [f32; _] = [0.0; 3];
         let mut work: [f32; _] = [0.0; 21];
-        // GCV search bounds depend on precision; compare the plain Rust f32 form.
+        // GCV uses precision-specific bounds; compare the plain Rust f32 form.
         let info = ricemath_interp::smoothing::smoothing_spline_gcv(
             &x,
             &y,

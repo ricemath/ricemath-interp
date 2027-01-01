@@ -236,6 +236,48 @@ fn native_f32_grid_examples_keep_the_plain_results() {
 }
 
 #[test]
+fn ratio_examples_and_each_rounded_form_reject_unrepresentable_integers() {
+    let none = core::ptr::null_mut();
+    let values = [
+        RmRatio { num: 20, den: 1 },
+        RmRatio { num: 37, den: 2 },
+        RmRatio { num: 21, den: 1 },
+    ];
+    assert_eq!(
+        call!(rm_interp_check_values_ratio(values.as_ptr(), 3, none)),
+        0
+    );
+    let big = RmRatio {
+        num: 9_007_199_254_740_993,
+        den: 1,
+    };
+    let zero = RmRatio { num: 0, den: 1 };
+    let grid = [zero, big];
+    assert_eq!(
+        call!(rm_interp_check_grid_ratio(grid.as_ptr(), 2, 2, none)),
+        262
+    );
+    assert_eq!(
+        call!(rm_interp_check_values_ratio(grid.as_ptr(), 2, none)),
+        262
+    );
+    let grid = [zero, RmRatio { num: 1, den: 1 }];
+    let mut out = 99;
+    assert_eq!(
+        call!(rm_interp_find_interval_ratio(
+            grid.as_ptr(),
+            2,
+            big,
+            &raw mut out,
+            none
+        )),
+        774
+    );
+    assert_eq!(out, 99);
+    assert_eq!(core::mem::size_of::<RmRatio>(), 16);
+}
+
+#[test]
 fn generated_coverage_rejects_a_missing_form() {
     use std::{fs, process::Command};
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
