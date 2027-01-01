@@ -53,7 +53,10 @@ unsafe fn inputs<'a, T>(
         return null(name, names).map(|()| &[][..]);
     }
     if n > isize::MAX as usize / size_of::<T>() {
-        let error = Error::InvalidInput { name: "n", reason: "is too large" };
+        let error = Error::InvalidInput {
+            name: "n",
+            reason: "is too large",
+        };
         return Err(fault_of(&error, core_code(&error, names)));
     }
     // SAFETY: the caller guarantees readable aligned storage; null and length were checked.
@@ -63,7 +66,11 @@ unsafe fn inputs<'a, T>(
 fn validate<T: Number>(values: &[T], minimum: usize, grid: bool) -> Result<(), Error> {
     let name = if grid { "x" } else { "v" };
     if values.len() < minimum {
-        return Err(Error::TooFewPoints { name, count: values.len(), needed: minimum });
+        return Err(Error::TooFewPoints {
+            name,
+            count: values.len(),
+            needed: minimum,
+        });
     }
     let mut previous = None;
     for (index, &item) in values.iter().enumerate() {
