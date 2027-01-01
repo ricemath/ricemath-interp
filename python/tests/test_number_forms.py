@@ -97,12 +97,8 @@ def test_each_form_example(row):
             if key == "end":
                 continue
             converted[key] = _map(converted[key], numpy.float32)
-        # End-condition defaults and tags must not influence precision selection.
-        if "end" not in real:
-            expected = getattr(rm, name + "_f32")(**converted)
-            assert _bits(function(**converted)) == _bits(expected)
-        else:
-            assert getattr(rm, name + "_f32")(*bound.args) == pytest.approx(plain)
+        expected = getattr(rm, name + "_f32")(**converted)
+        assert _bits(function(**converted)) == _bits(expected)
     if "_ratio" in forms:
         for convert in (Fraction, int):
             converted = {key: _map(value, convert) if key in real else value

@@ -1752,6 +1752,64 @@ An error has these attributes:
 - A function without `_f32` calculates in double precision, with about 16 digits. Use it unless your data are single precision.
 - `EndKind` and `Extrapolate` are `IntEnum` classes. A plain `int` with the same value works too.
 
+The usual name also chooses precision from the real inputs. All Python `float`
+inputs keep the double precision calculation and its existing bits. If every real
+input is a `numpy.float32`, the name calls its single precision form. The package
+does not import NumPy for you. Existing names ending in `_f32` still work.
+Counts, end-condition tags and other control values do not choose precision.
+Finite inputs above the single precision range raise `OverflowError` in that form.
+Single precision results remain Python `float` values.
+
+Integers and `fractions.Fraction` values use the C ratio form for `check_grid`,
+`check_values` and `find_interval` when no floating input is present. These forms
+round to double precision with checks; they return `None` or an integer index,
+not a new real number. The current list has no exact real-result form for Python.
+An exact real result, if such a form is added, must be a `Fraction`.
+With a floating input beside an integer or Fraction, the usual double precision
+form runs. Every integer must fit a Python float exactly: `2**53 + 1` raises
+`ValueError`, while exactly representable larger integers remain valid.
+Ratio numerators and denominators must fit signed 64-bit integers; their
+denominators must be positive. `Fraction(1, 0)` raises `ZeroDivisionError` before
+the function can run. A `bool` in a real input raises `TypeError`.
+
+```python
+from fractions import Fraction
+import pyrmathinterp as rm
+
+print(rm.find_interval([0.0, 1.0, 3.0], 1.5))
+print(rm.find_interval([0, 1, 3], 1))
+print(rm.find_interval([Fraction(0), Fraction(1), Fraction(3)], Fraction(3, 2)))
+```
+
+Output:
+
+```text
+1
+1
+1
+```
+
+With NumPy already imported, this calls the single precision calculation:
+
+```python
+import numpy as np
+import pyrmathinterp as rm
+
+print(rm.find_interval([np.float32(0), np.float32(1), np.float32(3)], np.float32(1.5)))
+```
+
+Output:
+
+```text
+1
+```
+
+Other functions with list, array or structure inputs have no C ratio form:
+their C signatures provide no caller-owned buffer for converting those inputs.
+Python does not add allocation inside the library to provide those forms.
+The precise unavailable names follow; forms marked `-` in the shared list
+are not promised by this package.
+
 <!-- BEGIN GENERATED PYTHON NUMBER FORMS -->
 
 These listed forms are unavailable:
