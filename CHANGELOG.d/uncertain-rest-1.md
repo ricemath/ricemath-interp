@@ -1,0 +1,1 @@
+- Record caller Monte Carlo as the uncertainty route for eleven variable-length interpolation functions; retain the twelve existing propagation and covariance forms.

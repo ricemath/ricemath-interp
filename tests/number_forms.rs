@@ -31,7 +31,10 @@ fn requested_uncertainty_forms_have_a_form_or_a_reason() {
     }
     let groups = [
         ("aaa", "aaa_eval"),
-        ("bspline", "bspline_value bspline_derivative bspline_integral"),
+        (
+            "bspline",
+            "bspline_value bspline_derivative bspline_integral",
+        ),
         (
             "rational",
             "barycentric_rational_eval barycentric_rational_derivative floater_hormann",
@@ -45,14 +48,18 @@ fn requested_uncertainty_forms_have_a_form_or_a_reason() {
         ),
     ];
     for (module, names) in groups {
-        let text = fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv")))
-            .unwrap();
+        let text =
+            fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv"))).unwrap();
         for name in names.split_whitespace() {
             let rows: Vec<_> = text
                 .lines()
                 .filter(|line| line.split('\t').next() == Some(name))
                 .collect();
-            assert_eq!(rows.len(), 1, "{module}::{name}: expected one inventory row");
+            assert_eq!(
+                rows.len(),
+                1,
+                "{module}::{name}: expected one inventory row"
+            );
             let cells: Vec<_> = rows.first().unwrap().split('\t').collect();
             assert_eq!(cells.len(), 9, "{module}::{name}: invalid inventory row");
             let form = cells.get(3).unwrap();
