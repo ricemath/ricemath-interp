@@ -68,7 +68,7 @@ END = re.compile(r"^(# A step of a task|for \w+ in tools/gate\.d/|printf '\\nGAT
 
 def owner(name: str) -> str | None:
     """Return the language of a changed file, "" for a neutral file and None for each other file."""
-    if name.startswith(NEUTRAL):
+    if name.startswith(NEUTRAL) or TEXT.fullmatch(name):
         return ""
     if name.startswith(PARTS):
         return part_owner(name)
@@ -79,15 +79,11 @@ def owner(name: str) -> str | None:
             own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
             if re.fullmatch(own, name):
                 return lang
-    if name.startswith("tests/"):
-        return RUST
-    if TEXT.fullmatch(name):
-        return ""
-    return None
+    return RUST if name.startswith("tests/") else None
 
 
 def part_owner(name: str) -> str | None:
-    """Return the language that a gate part, gap list or lint file names, or None when it names none."""
+    """Return the language that a gate part, gap list or lint file names, else None."""
     base = "-" + re.sub(r"[^a-z0-9]+", "-", name.split("/", 2)[2].lower()) + "-"
     best = None
     for lang, (_, _, stems) in LANGUAGES.items():
