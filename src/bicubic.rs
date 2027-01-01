@@ -247,8 +247,3 @@ pub fn bicubic<T: Float>(
     all_finite("value", &result)?;
     Ok(result)
 }
-
-#[rustfmt::skip]
-#[path = "generated/bicubic.rs"]
-mod forms;
-pub use forms::*;

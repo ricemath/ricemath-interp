@@ -119,7 +119,7 @@ pub use batch::{cubic_values_sorted, linear_values_sorted};
 pub use bicubic::{bicubic, bicubic_slopes};
 pub use bilinear::bilinear;
 pub use cubic::PiecewiseCubic;
-pub use grid::{Extrapolate, check_grid, check_values, find_interval};
+pub use grid::{Extrapolate, check_grid, check_values, find_interval, check_grid_ratio, check_values_ratio, find_interval_ratio};
 pub use linear::Linear;
 pub use pchip::pchip_slopes;
 pub use periodic::periodic_spline_slopes;

@@ -162,6 +162,8 @@ def main() -> int:
         else [
             (path.relative_to(ROOT), path.read_text(encoding="utf-8"))
             for path in sorted((ROOT / "src").rglob("*.rs"))
+            # Generated forms inherit the documentation of their plain functions.
+            if "generated" not in path.relative_to(ROOT / "src").parts
         ]
     )
     for path, source in sources:

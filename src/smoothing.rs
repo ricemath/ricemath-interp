@@ -784,7 +784,3 @@ pub fn smoothing_spline_gcv<T: Float>(
     emit(x, y, w, &s, work, fit, slopes)
 }
 
-#[rustfmt::skip]
-#[path = "generated/smoothing.rs"]
-mod forms;
-pub use forms::*;

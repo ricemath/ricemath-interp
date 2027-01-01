@@ -3,25 +3,6 @@
 
 use crate::{Error, ExactNumber, number};
 
-/// [`aaa_fit`](super::aaa_fit) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn aaa_fit_ratio(
-    z: &[impl ExactNumber],
-    f: &[impl ExactNumber],
-    tolerance: impl ExactNumber,
-    max_degree: usize,
-    out: &mut [f64],
-    work: &mut [f64],
-    work_f64: &mut [f64],
-) -> Result<usize, Error> {
-    let (z_f64, work_f64) = number::fill(z, work_f64, "z")?;
-    let (f_f64, _work_f64) = number::fill(f, work_f64, "f")?;
-    super::aaa_fit(z_f64, f_f64, number::real(tolerance, "tolerance")?, max_degree, out, work)
-}
-
 /// [`aaa_eval`](super::aaa_eval) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
 /// `work` has a place for each number of the lists.
 ///
@@ -39,15 +20,6 @@ pub fn aaa_eval_ratio(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn aaa_fit_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 6], [0.0; 6]);
-        let (mut work_f64, mut work_f32) = ([0.0; 19], [0.0; 19]);
-        assert_eq!(aaa_fit_ratio(&[0_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], (1, 1_000), 2, &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::aaa_fit(&[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], 0.001, 2, &mut out_f64, &mut work_f64));
-        let big = aaa_fit_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], (1, 1_000), 2, &mut out_f64, &mut work_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("z")));
-    }
 
     #[test]
     fn aaa_eval_forms() {

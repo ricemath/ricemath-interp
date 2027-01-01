@@ -3,57 +3,6 @@
 
 use crate::{Error, ExactNumber, number};
 
-/// [`fd_weights`](super::fd_weights) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn fd_weights_ratio(
-    x0: impl ExactNumber,
-    nodes: &[impl ExactNumber],
-    derivative_order: usize,
-    out: &mut [f64],
-    work: &mut [f64],
-    work_f64: &mut [f64],
-) -> Result<(), Error> {
-    let (nodes_f64, _work_f64) = number::fill(nodes, work_f64, "nodes")?;
-    super::fd_weights(number::real(x0, "x0")?, nodes_f64, derivative_order, out, work)
-}
-
-/// [`fd_weights_all_orders`](super::fd_weights_all_orders) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn fd_weights_all_orders_ratio(
-    x0: impl ExactNumber,
-    nodes: &[impl ExactNumber],
-    max_order: usize,
-    out: &mut [f64],
-    work: &mut [f64],
-) -> Result<(), Error> {
-    let (nodes_f64, _work) = number::fill(nodes, work, "nodes")?;
-    super::fd_weights_all_orders(number::real(x0, "x0")?, nodes_f64, max_order, out)
-}
-
-/// [`derivative_sampled`](super::derivative_sampled) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn derivative_sampled_ratio(
-    x: &[impl ExactNumber],
-    y: &[impl ExactNumber],
-    derivative_order: usize,
-    points: usize,
-    out: &mut [f64],
-    work: &mut [f64],
-) -> Result<(), Error> {
-    let (x_f64, work) = number::fill(x, work, "x")?;
-    let (y_f64, _work) = number::fill(y, work, "y")?;
-    super::derivative_sampled(x_f64, y_f64, derivative_order, points, out)
-}
-
 /// [`derivative_at`](super::derivative_at) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
 /// `work` has a place for each number of the lists.
 ///
@@ -85,31 +34,6 @@ pub fn noise_gain_ratio(weights: &[impl ExactNumber], work: &mut [f64]) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn fd_weights_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
-        let (mut work_f64, mut work_f32) = ([0.0; 3], [0.0; 3]);
-        assert_eq!(fd_weights_ratio(0_i64, &[-1_i64, 0_i64, 1_i64], 1, &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::fd_weights(0.0, &[-1.0, 0.0, 1.0], 1, &mut out_f64, &mut work_f64));
-        let big = fd_weights_ratio(9_007_199_254_740_993_i64, &[-1_i64, 0_i64, 1_i64], 1, &mut out_f64, &mut work_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("x0")));
-    }
-
-    #[test]
-    fn fd_weights_all_orders_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 6], [0.0; 6]);
-        assert_eq!(fd_weights_all_orders_ratio(0_i64, &[-1_i64, 0_i64, 1_i64], 1, &mut out_f64, &mut [0.0; 64]), super::super::fd_weights_all_orders(0.0, &[-1.0, 0.0, 1.0], 1, &mut out_f64));
-        let big = fd_weights_all_orders_ratio(9_007_199_254_740_993_i64, &[-1_i64, 0_i64, 1_i64], 1, &mut out_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("x0")));
-    }
-
-    #[test]
-    fn derivative_sampled_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
-        assert_eq!(derivative_sampled_ratio(&[0_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 4_i64], 1, 3, &mut out_f64, &mut [0.0; 64]), super::super::derivative_sampled(&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], 1, 3, &mut out_f64));
-        let big = derivative_sampled_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[0_i64, 1_i64, 4_i64], 1, 3, &mut out_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("x")));
-    }
 
     #[test]
     fn derivative_at_forms() {

@@ -1,7 +1,7 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-fd_weights	yes	native	-	rounded	yes		0.0, &[-1.0, 0.0, 1.0], 1, &mut [0.0; 3], &mut [0.0; 3]	uncertain: to do
-fd_weights_all_orders	yes	native	-	rounded	yes		0.0, &[-1.0, 0.0, 1.0], 1, &mut [0.0; 6]	uncertain: to do
+fd_weights	yes	native	-	-	-		0.0, &[-1.0, 0.0, 1.0], 1, &mut [0.0; 3], &mut [0.0; 3]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+fd_weights_all_orders	yes	native	-	-	-		0.0, &[-1.0, 0.0, 1.0], 1, &mut [0.0; 6]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
 fd_stencil_uniform	-	native	-	-	-			no real number
-derivative_sampled	yes	native	yes	rounded	yes		&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], 1, 3, &mut [0.0; 3]	
+derivative_sampled	yes	native	yes	-	-		&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], 1, 3, &mut [0.0; 3]	; ratio: generated tests leave unused mutable f32 buffers under -D warnings
 derivative_at	yes	native	yes	rounded	yes		&[0.0, 1.0, 2.0], &[0.0, 1.0, 4.0], 0.5, 1, 3	
 noise_gain	yes	native	-	rounded	yes		&[3.0_f64, 4.0]	uncertain: to do

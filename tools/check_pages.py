@@ -97,7 +97,11 @@ def crate_functions(lib: str) -> list[str]:
     names = []
     for m in re.finditer(r"pub use [\w:]+::\{?([^;]*?)\}?;", lib):
         parts = [n.strip() for n in m.group(1).split(",")]
-        names += [n for n in parts if re.fullmatch(r"[a-z_0-9]+", n)]
+        # Generated forms follow their plain function's page.
+        names += [
+            n for n in parts
+            if re.fullmatch(r"[a-z_0-9]+", n) and not n.endswith(("_f32", "_ratio"))
+        ]
     return names
 
 

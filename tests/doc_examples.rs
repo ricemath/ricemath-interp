@@ -441,7 +441,9 @@ fn readme_sections_and_root_function_index() {
         if let Some(export) = line.strip_prefix("pub use ") {
             let (_, items) = export.split_once("::").unwrap();
             for name in items.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
-                if name.starts_with(|c: char| c.is_ascii_lowercase()) {
+                // Generated forms follow the README section of the plain function.
+                if name.starts_with(|c: char| c.is_ascii_lowercase())
+                    && !name.ends_with("_ratio") && !name.ends_with("_f32") {
                     assert!(
                         readme.contains(&format!("\n- [`{name}`](#{name}): returns ")),
                         "missing {name}"

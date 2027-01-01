@@ -21,24 +21,6 @@ pub fn linear_nd_ratio(
     super::linear_nd(axes, z_f64, p_f64, outside)
 }
 
-/// [`linear_nd_grad`](super::linear_nd_grad) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn linear_nd_grad_ratio(
-    axes: &[&[f64]],
-    z: &[impl ExactNumber],
-    p: &[impl ExactNumber],
-    outside: Outside,
-    grad: &mut [f64],
-    work: &mut [f64],
-) -> Result<f64, Error> {
-    let (z_f64, work) = number::fill(z, work, "z")?;
-    let (p_f64, _work) = number::fill(p, work, "p")?;
-    super::linear_nd_grad(axes, z_f64, p_f64, outside, grad)
-}
-
 /// [`linear3`](super::linear3) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
 /// `work` has a place for each number of the lists.
 ///
@@ -77,50 +59,6 @@ pub fn nearest_nd_ratio(
     super::nearest_nd(axes, z_f64, p_f64, outside)
 }
 
-/// [`tricubic_slopes`](super::tricubic_slopes) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn tricubic_slopes_ratio(
-    x: &[impl ExactNumber],
-    y: &[impl ExactNumber],
-    w: &[impl ExactNumber],
-    z: &[impl ExactNumber],
-    work: &mut [f64],
-    slopes: &mut [f64],
-    work_f64: &mut [f64],
-) -> Result<(), Error> {
-    let (x_f64, work_f64) = number::fill(x, work_f64, "x")?;
-    let (y_f64, work_f64) = number::fill(y, work_f64, "y")?;
-    let (w_f64, work_f64) = number::fill(w, work_f64, "w")?;
-    let (z_f64, _work_f64) = number::fill(z, work_f64, "z")?;
-    super::tricubic_slopes(x_f64, y_f64, w_f64, z_f64, work, slopes)
-}
-
-/// [`tricubic`](super::tricubic) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn tricubic_ratio(
-    x: &[impl ExactNumber],
-    y: &[impl ExactNumber],
-    w: &[impl ExactNumber],
-    z: &[impl ExactNumber],
-    slopes: &[impl ExactNumber],
-    p: [f64; 3],
-    outside: Outside,
-    work: &mut [f64],
-) -> Result<[f64; 4], Error> {
-    let (x_f64, work) = number::fill(x, work, "x")?;
-    let (y_f64, work) = number::fill(y, work, "y")?;
-    let (w_f64, work) = number::fill(w, work, "w")?;
-    let (z_f64, work) = number::fill(z, work, "z")?;
-    let (slopes_f64, _work) = number::fill(slopes, work, "slopes")?;
-    super::tricubic(x_f64, y_f64, w_f64, z_f64, slopes_f64, p, outside)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -129,14 +67,6 @@ mod tests {
     fn linear_nd_forms() {
         assert_eq!(linear_nd_ratio(&[&[0.0, 1.0]], &[1_i64, 3_i64], &[(1, 2)], Outside::Error, &mut [0.0; 64]), super::super::linear_nd(&[&[0.0, 1.0]], &[1.0, 3.0], &[0.5], Outside::Error));
         let big = linear_nd_ratio(&[&[0.0, 1.0]], &[9_007_199_254_740_993_i64, 3_i64], &[(1, 2)], Outside::Error, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("z")));
-    }
-
-    #[test]
-    fn linear_nd_grad_forms() {
-        let (mut grad_f64, mut grad_f32) = ([0.0; 1], [0.0; 1]);
-        assert_eq!(linear_nd_grad_ratio(&[&[0.0, 1.0]], &[1_i64, 3_i64], &[(1, 2)], Outside::Error, &mut grad_f64, &mut [0.0; 64]), super::super::linear_nd_grad(&[&[0.0, 1.0]], &[1.0, 3.0], &[0.5], Outside::Error, &mut grad_f64));
-        let big = linear_nd_grad_ratio(&[&[0.0, 1.0]], &[9_007_199_254_740_993_i64, 3_i64], &[(1, 2)], Outside::Error, &mut grad_f64, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("z")));
     }
 
@@ -152,21 +82,5 @@ mod tests {
         assert_eq!(nearest_nd_ratio(&[&[0.0, 1.0]], &[1_i64, 3_i64], &[(1, 4)], Outside::Error, &mut [0.0; 64]), super::super::nearest_nd(&[&[0.0, 1.0]], &[1.0, 3.0], &[0.25], Outside::Error));
         let big = nearest_nd_ratio(&[&[0.0, 1.0]], &[9_007_199_254_740_993_i64, 3_i64], &[(1, 4)], Outside::Error, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("z")));
-    }
-
-    #[test]
-    fn tricubic_slopes_forms() {
-        let (mut work_f64, mut work_f32) = ([0.0; 6], [0.0; 6]);
-        let (mut slopes_f64, mut slopes_f32) = ([0.0; 56], [0.0; 56]);
-        assert_eq!(tricubic_slopes_ratio(&[0_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64], &[1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64], &mut work_f64, &mut slopes_f64, &mut [0.0; 64]), super::super::tricubic_slopes(&[0.0, 1.0], &[0.0, 1.0], &[0.0, 1.0], &[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], &mut work_f64, &mut slopes_f64));
-        let big = tricubic_slopes_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64], &[1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64, 1_i64], &mut work_f64, &mut slopes_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("x")));
-    }
-
-    #[test]
-    fn tricubic_forms() {
-        assert_eq!(tricubic_ratio(&[0_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64], &[0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64], [0.5, 0.5, 0.5], Outside::Error, &mut [0.0; 64]), super::super::tricubic(&[0.0, 1.0], &[0.0, 1.0], &[0.0, 1.0], &[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], &[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.5, 0.5, 0.5], Outside::Error));
-        let big = tricubic_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 1_i64], &[0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64], &[0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64, 0_i64], [0.5, 0.5, 0.5], Outside::Error, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("x")));
     }
 }

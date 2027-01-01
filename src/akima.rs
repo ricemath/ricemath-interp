@@ -215,8 +215,3 @@ fn weighted<T: Float>(mm2: T, mm1: T, m0: T, mp1: T, modified: bool) -> T {
         mm1 + (w2 / sum) * (m0 - mm1)
     }
 }
-
-#[rustfmt::skip]
-#[path = "generated/akima.rs"]
-mod forms;
-pub use forms::*;

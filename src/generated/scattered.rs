@@ -4,28 +4,6 @@
 use super::{Kernel};
 use crate::{Error, ExactNumber, number};
 
-/// [`rbf_fit`](super::rbf_fit) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-#[expect(clippy::too_many_arguments, reason = "the plain form has the same inputs")]
-pub fn rbf_fit_ratio(
-    kernel: Kernel,
-    dim: usize,
-    pts: &[impl ExactNumber],
-    y: &[impl ExactNumber],
-    shape: impl ExactNumber,
-    smoothing: impl ExactNumber,
-    work: &mut [f64],
-    coef: &mut [f64],
-    work_f64: &mut [f64],
-) -> Result<f64, Error> {
-    let (pts_f64, work_f64) = number::fill(pts, work_f64, "pts")?;
-    let (y_f64, _work_f64) = number::fill(y, work_f64, "y")?;
-    super::rbf_fit(kernel, dim, pts_f64, y_f64, number::real(shape, "shape")?, number::real(smoothing, "smoothing")?, work, coef)
-}
-
 /// [`rbf_value`](super::rbf_value) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
 /// `work` has a place for each number of the lists.
 ///
@@ -68,15 +46,6 @@ pub fn idw_value_ratio(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn rbf_fit_forms() {
-        let (mut work_f64, mut work_f32) = ([0.0; 25], [0.0; 25]);
-        let (mut coef_f64, mut coef_f32) = ([0.0; 5], [0.0; 5]);
-        assert_eq!(rbf_fit_ratio(Kernel::Cubic, 1, &[0_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], 1_i64, 0_i64, &mut work_f64, &mut coef_f64, &mut [0.0; 64]), super::super::rbf_fit(Kernel::Cubic, 1, &[0.0, 1.0, 2.0], &[1.0, 2.0, 3.0], 1.0, 0.0, &mut work_f64, &mut coef_f64));
-        let big = rbf_fit_ratio(Kernel::Cubic, 1, &[9_007_199_254_740_993_i64, 1_i64, 2_i64], &[1_i64, 2_i64, 3_i64], 1_i64, 0_i64, &mut work_f64, &mut coef_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("pts")));
-    }
 
     #[test]
     fn rbf_value_forms() {

@@ -136,7 +136,3 @@ fn end_slope<T: Float>(h0: T, h1: T, m0: T, m1: T) -> T {
     }
 }
 
-#[rustfmt::skip]
-#[path = "generated/pchip.rs"]
-mod forms;
-pub use forms::*;

@@ -1,12 +1,12 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 bspline_work_len	-	-	-	-	-			no real number
-bspline_basis	yes	native	-	rounded	yes		&[0.0, 0.0, 1.0, 1.0], 1, 0.5, &mut [0.0; 2]	uncertain: to do
-bspline_basis_derivs	yes	native	-	rounded	yes		&[0.0, 0.0, 1.0, 1.0], 1, 0.5, 1, &mut [0.0; 4]	uncertain: to do
+bspline_basis	yes	native	-	-	-		&[0.0, 0.0, 1.0, 1.0], 1, 0.5, &mut [0.0; 2]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+bspline_basis_derivs	yes	native	-	-	-		&[0.0, 0.0, 1.0, 1.0], 1, 0.5, 1, &mut [0.0; 4]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
 bspline_value	yes	native	-	rounded	yes		&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.5	uncertain: to do
 bspline_derivative	yes	native	-	rounded	yes		&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.5, 1, Extrapolate::Error	uncertain: to do
 bspline_integral	yes	native	-	rounded	yes		&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.0, 1.0	uncertain: to do
-bspline_insert_knot	yes	native	-	rounded	yes		&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.5, &mut [0.0; 5], &mut [0.0; 3]	uncertain: to do
-bspline_interpolate_knots	yes	native	-	rounded	yes		&[0.0, 0.0, 1.0, 1.0], &[0.0, 1.0], &[1.0, 3.0], 1, &mut [0.0; 2], &mut [0.0; 10]	uncertain: to do
-bspline_interpolate	yes	native	-	rounded	yes		&[0.0, 1.0], &[1.0, 3.0], 1, &mut [0.0; 4], &mut [0.0; 2], &mut [0.0; 10]	uncertain: to do
-bspline_interpolate_end	yes	native	-	rounded	yes		&[0.0, 1.0], &[1.0, 3.0], 1, BsplineEnd::NotAKnot, &mut [0.0; 4], &mut [0.0; 2], &mut [0.0; 10]	uncertain: to do
-bspline_least_squares	yes	native	-	rounded	yes		&[0.0, 0.0, 1.0, 1.0], &[0.0, 0.5, 1.0], &[1.0, 2.0, 3.0], 1, &mut [0.0; 2], &mut [0.0; 10]	uncertain: to do
+bspline_insert_knot	yes	native	-	-	-		&[0.0, 0.0, 1.0, 1.0], &[1.0, 3.0], 1, 0.5, &mut [0.0; 5], &mut [0.0; 3]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+bspline_interpolate_knots	yes	native	-	-	-		&[0.0, 0.0, 1.0, 1.0], &[0.0, 1.0], &[1.0, 3.0], 1, &mut [0.0; 2], &mut [0.0; 10]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+bspline_interpolate	yes	native	-	-	-		&[0.0, 1.0], &[1.0, 3.0], 1, &mut [0.0; 4], &mut [0.0; 2], &mut [0.0; 10]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+bspline_interpolate_end	yes	native	-	-	-		&[0.0, 1.0], &[1.0, 3.0], 1, BsplineEnd::NotAKnot, &mut [0.0; 4], &mut [0.0; 2], &mut [0.0; 10]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings
+bspline_least_squares	yes	native	-	-	-		&[0.0, 0.0, 1.0, 1.0], &[0.0, 0.5, 1.0], &[1.0, 2.0, 3.0], 1, &mut [0.0; 2], &mut [0.0; 10]	uncertain: to do; ratio: generated tests leave unused mutable f32 buffers under -D warnings

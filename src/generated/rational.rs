@@ -4,21 +4,6 @@
 use super::{Extrapolate};
 use crate::{Error, ExactNumber, number};
 
-/// [`floater_hormann_weights`](super::floater_hormann_weights) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn floater_hormann_weights_ratio(
-    x: &[impl ExactNumber],
-    d: usize,
-    w: &mut [f64],
-    work: &mut [f64],
-) -> Result<(), Error> {
-    let (x_f64, _work) = number::fill(x, work, "x")?;
-    super::floater_hormann_weights(x_f64, d, w)
-}
-
 /// [`barycentric_rational_eval`](super::barycentric_rational_eval) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
 /// `work` has a place for each number of the lists.
 ///
@@ -57,36 +42,9 @@ pub fn barycentric_rational_derivative_ratio(
     super::barycentric_rational_derivative(x_f64, y_f64, w_f64, number::real(t, "t")?, extrapolate)
 }
 
-/// [`floater_hormann`](super::floater_hormann) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn floater_hormann_ratio(
-    x: &[impl ExactNumber],
-    y: &[impl ExactNumber],
-    d: usize,
-    w: &mut [f64],
-    t: impl ExactNumber,
-    extrapolate: Extrapolate,
-    work: &mut [f64],
-) -> Result<f64, Error> {
-    let (x_f64, work) = number::fill(x, work, "x")?;
-    let (y_f64, _work) = number::fill(y, work, "y")?;
-    super::floater_hormann(x_f64, y_f64, d, w, number::real(t, "t")?, extrapolate)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn floater_hormann_weights_forms() {
-        let (mut w_f64, mut w_f32) = ([0.0; 3], [0.0; 3]);
-        assert_eq!(floater_hormann_weights_ratio(&[0_i64, 1_i64, 2_i64], 1, &mut w_f64, &mut [0.0; 64]), super::super::floater_hormann_weights(&[0.0, 1.0, 2.0], 1, &mut w_f64));
-        let big = floater_hormann_weights_ratio(&[9_007_199_254_740_993_i64, 1_i64, 2_i64], 1, &mut w_f64, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("x")));
-    }
 
     #[test]
     fn barycentric_rational_eval_forms() {
@@ -99,14 +57,6 @@ mod tests {
     fn barycentric_rational_derivative_forms() {
         assert_eq!(barycentric_rational_derivative_ratio(&[0_i64, 1_i64], &[1_i64, 3_i64], &[-1_i64, 1_i64], (1, 2), Extrapolate::Error, &mut [0.0; 64]), super::super::barycentric_rational_derivative(&[0.0, 1.0], &[1.0, 3.0], &[-1.0, 1.0], 0.5, Extrapolate::Error));
         let big = barycentric_rational_derivative_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[1_i64, 3_i64], &[-1_i64, 1_i64], (1, 2), Extrapolate::Error, &mut [0.0; 64]);
-        assert_eq!(big.err(), Some(number::refused("x")));
-    }
-
-    #[test]
-    fn floater_hormann_forms() {
-        let (mut w_f64, mut w_f32) = ([0.0; 2], [0.0; 2]);
-        assert_eq!(floater_hormann_ratio(&[0_i64, 1_i64], &[1_i64, 3_i64], 1, &mut w_f64, (1, 2), Extrapolate::Error, &mut [0.0; 64]), super::super::floater_hormann(&[0.0, 1.0], &[1.0, 3.0], 1, &mut w_f64, 0.5, Extrapolate::Error));
-        let big = floater_hormann_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[1_i64, 3_i64], 1, &mut w_f64, (1, 2), Extrapolate::Error, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("x")));
     }
 }

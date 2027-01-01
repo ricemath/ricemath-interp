@@ -167,7 +167,3 @@ fn row<T: Float>(x: &[T], y: &[T], i: usize) -> Result<(T, T, T, T), Error> {
     Ok((h, T::TWO * (hl + h), hl, T::THREE * (h * sl + hl * s)))
 }
 
-#[rustfmt::skip]
-#[path = "generated/periodic.rs"]
-mod forms;
-pub use forms::*;
